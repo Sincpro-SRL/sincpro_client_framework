@@ -26,6 +26,7 @@ export {
   restTransport,
   urlOf,
   type VersionDrift,
+  type XhrConstructor,
 } from "@sincpro/client-framework/client/adapters/rest";
 export { restOperations } from "@sincpro/client-framework/client/adapters/rest-operations";
 export {
@@ -103,6 +104,10 @@ export {
   type SendOptions,
   type Transport,
   TransportError,
+  type Uploaded,
+  type UploadOptions,
+  type UploadProgress,
+  uploadTo,
 } from "@sincpro/client-framework/client/domain/transport";
 export {
   announced,

@@ -66,7 +66,39 @@ export interface Transport {
    * `downloadRoute`.
    */
   download?(route: string, signal?: AbortSignal, options?: CallOptions): Promise<Download>;
+  /**
+   * A file's bytes sent to the link a server handed out for them — sincpro_framework's
+   * `PUT /files/uploads/{id}`, or a bucket's presigned URL —: the raw body, never a form, and
+   * what the server says it kept. Optional, as `read`; call it through `uploadTo`.
+   */
+  upload?(
+    link: string,
+    file: Blob,
+    signal?: AbortSignal,
+    options?: UploadOptions,
+  ): Promise<Uploaded | null>;
 }
+
+/**
+ * How an upload travels besides its bytes: the call's headers, and who hears how far it got.
+ *
+ * Context: a picture from a phone takes seconds; a screen shows its bar and lets the person
+ * cancel it (the call's `signal`). Where the platform has no way to watch a body leave (no
+ * `XMLHttpRequest`), the progress is told once, when it has all gone.
+ */
+export type UploadOptions = CallOptions & {
+  onProgress?: (progress: UploadProgress) => void;
+};
+
+/** How many of an upload's bytes have left: `loaded` of `total`. */
+export type UploadProgress = { loaded: number; total: number };
+
+/**
+ * What sincpro_framework says it kept of an upload (`201`): the key the publication opened, its
+ * size, and its type as its bytes say — not as the client named it. A bucket's presigned `PUT`
+ * says nothing, and is answered `null`.
+ */
+export type Uploaded = { key: string; size: number; content_type: string };
 
 /**
  * What a server streams instead of answering JSON — every record of a criteria as Parquet, an
@@ -110,6 +142,37 @@ export function downloadRoute(
       new Error(`this transport has no download(): it cannot ask GET ${route} — give it one`),
     );
   return transport.download(route, signal, options);
+}
+
+/**
+ * A file sent through `transport.upload` to the link a server handed out for it, or the reason it
+ * cannot be, by name.
+ *
+ *     const { id } = await client.attachProof({ payment_id });       // the backend publishes it
+ *     const kept = await uploadTo(transport, `/files/uploads/${id}`, file, signal, {
+ *       onProgress: ({ loaded, total }) => bar.set(loaded / total),
+ *     });
+ *     await client.confirmProof({ payment_id, upload_id: id });      // the Command names it
+ *
+ * Context: sincpro_framework takes no file inside a Command (#364): the Command asks for an upload
+ * id, the bytes go to it, and the next Command names it — the same request whether the bytes land
+ * on the service or on a bucket. A refusal is a `TransportError` whose problem says why by
+ * `reason` — `FILE_TOO_LARGE` (`max_bytes`), `FILE_TYPE_NOT_ALLOWED` (`allowed`, `found`),
+ * `FILE_EMPTY`, `PUBLICATION_EXPIRED` / `PUBLICATION_USED_UP` (ask for a new id) — read from its
+ * `extensions`, never written in the screen.
+ */
+export function uploadTo(
+  transport: Transport,
+  link: string,
+  file: Blob,
+  signal?: AbortSignal,
+  options?: UploadOptions,
+): Promise<Uploaded | null> {
+  if (transport.upload === undefined)
+    return Promise.reject(
+      new Error(`this transport has no upload(): it cannot send PUT ${link} — give it one`),
+    );
+  return transport.upload(link, file, signal, options);
 }
 
 /**

@@ -44,38 +44,47 @@ function answers(template: string, path: string): boolean {
   return new RegExp(`^${pattern}$`).test(path);
 }
 
-/** The entity a schema describes, or the one its records hold: an answer's records field. */
-function entityIn(
+/**
+ * The models a schema holds, in the order it names them: itself when it is one (`x-sincpro`),
+ * else the ones its records are — an answer's records field, a list's items. A model is not
+ * looked into: the models its own fields point at are its relations, not what was answered.
+ */
+function modelsIn(
   schema: DocumentSchema | undefined,
   schemas: Readonly<Record<string, DocumentSchema>>,
+  found: string[] = [],
   seen: Set<string> = new Set(),
-): string | undefined {
-  if (schema === undefined) return undefined;
+): string[] {
+  if (schema === undefined) return found;
   const named = nameOfRef(schema.$ref);
   if (named !== undefined) {
-    if (seen.has(named)) return undefined;
+    if (seen.has(named)) return found;
     seen.add(named);
     const target = schemas[named];
-    return target?.["x-sincpro"]?.entity !== undefined
-      ? named
-      : entityIn(target, schemas, seen);
+    if (target?.["x-sincpro"]?.entity !== undefined) found.push(named);
+    else modelsIn(target, schemas, found, seen);
+    return found;
   }
-  for (const one of [schema.items, ...(schema.anyOf ?? [])]) {
-    const found = entityIn(one, schemas, seen);
-    if (found !== undefined) return found;
-  }
-  for (const one of Object.values(schema.properties ?? {})) {
-    const found = entityIn(one, schemas, seen);
-    if (found !== undefined) return found;
-  }
-  return undefined;
+  for (const one of [schema.items, ...(schema.anyOf ?? [])])
+    modelsIn(one, schemas, found, seen);
+  for (const one of Object.values(schema.properties ?? {}))
+    modelsIn(one, schemas, found, seen);
+  return found;
 }
 
 /**
- * The model a request to `path` answers, by the name of its contract in the document: the
- * entity the operation says it belongs to, else the one its answer holds.
+ * The model a request to `path` answers, by the name of its contract in the document: the one
+ * its answer holds, else the entity the operation says it belongs to.
  *
- *     modelAt(published, "/v1/projects/p1", "get")   // "Project"
+ *     modelAt(published, "/v1/projects/p1", "get")         // "Project"
+ *     modelAt(published, "/v1/pagos/p1/events", "get")     // "PagosEvent", not "Pago"
+ *
+ * Context: an operation declares the entities it concerns (`x-sincpro-entities`), which is not
+ * always the model it answers: `GET /pagos/{id}/events` concerns a `Pago` and answers its
+ * events, with the event model's own `model_version`. Taking the declared entity compared that
+ * version with `Pago`'s — a false drift, and the document read again on every history read. So
+ * the answer's model wins; when it holds several, a declared one among them; and the declared
+ * entity stays for an answer that names no model (`execute` typed nothing).
  */
 export function modelAt(
   published: DiscoveryDocument,
@@ -87,10 +96,14 @@ export function modelAt(
     if (!answers(template, path)) continue;
     const operation = item[method.toLowerCase()];
     if (operation === undefined) continue;
-    const declared = operation["x-sincpro-entities"]?.[0];
-    if (declared !== undefined && schemas[declared] !== undefined) return declared;
-    const answered = operation.responses?.["200"]?.content?.["application/json"]?.schema;
-    return entityIn(answered, schemas);
+    const declared = (operation["x-sincpro-entities"] ?? []).filter(
+      (one) => schemas[one] !== undefined,
+    );
+    const answered = modelsIn(
+      operation.responses?.["200"]?.content?.["application/json"]?.schema,
+      schemas,
+    );
+    return answered.find((one) => declared.includes(one)) ?? answered[0] ?? declared[0];
   }
   return undefined;
 }

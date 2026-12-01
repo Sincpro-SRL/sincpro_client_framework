@@ -241,6 +241,95 @@ test("an answer of another version reads the document again, revalidated by its 
   assert.equal(again?.headers["If-None-Match"], '"v1"');
 });
 
+/**
+ * A service where `GET /v1/pagos/{id}/events` concerns a `Pago` (`x-sincpro-entities`) and
+ * answers its events — `PagosEvent`, a model of its own with its own version.
+ */
+function withHistory(served: { document: number }) {
+  const model = (entity: string, version: string) => ({
+    type: "object",
+    title: entity,
+    properties: { id: { type: "string", "x-sincpro": { type: "text" } } },
+    "x-sincpro": { entity, identity: "id", version },
+  });
+  const answered = (schema: string) => ({
+    responses: {
+      "200": {
+        content: {
+          "application/json": { schema: { $ref: `#/components/schemas/${schema}` } },
+        },
+      },
+    },
+  });
+  const document = {
+    paths: {
+      "/v1/pagos/{id}": {
+        get: { "x-sincpro-entities": ["Pago"], ...answered("ResponsePago") },
+      },
+      "/v1/pagos/{id}/events": {
+        get: { "x-sincpro-entities": ["Pago"], ...answered("ResponsePagoEvents") },
+      },
+    },
+    components: {
+      schemas: {
+        Pago: model("Pago", "pago-v1"),
+        PagosEvent: model("PagosEvent", "event-v7"),
+        ResponsePago: {
+          type: "object",
+          properties: { pago: { $ref: "#/components/schemas/Pago" } },
+        },
+        ResponsePagoEvents: {
+          type: "object",
+          properties: {
+            events: { type: "array", items: { $ref: "#/components/schemas/PagosEvent" } },
+          },
+        },
+      },
+    },
+  };
+  return (async (url: string) => {
+    if (url === "/openapi.json") {
+      served.document += 1;
+      return new Response(JSON.stringify(document));
+    }
+    if (url.endsWith("/events"))
+      return new Response(
+        JSON.stringify({ events: [{ id: "e1" }], model_version: "event-v7" }),
+      );
+    return new Response(JSON.stringify({ pago: { id: "p1" }, model_version: "pago-v1" }));
+  }) as typeof fetch;
+}
+
+test("a route that concerns one entity and answers another is described by what it answers — no false drift", async () => {
+  const drifts: VersionDrift[] = [];
+  const transport = restTransport({
+    base: "/v1",
+    fetch: withHistory({ document: 0 }),
+    snapshot: { Pago: "pago-v1", PagosEvent: "event-v7" },
+    onVersionDrift: (drift) => drifts.push(drift),
+  });
+
+  const history = await transport.one("/pagos/p1/events");
+  const record = await transport.one("/pagos/p1");
+
+  assert.equal(history.meta?.aggregate, "PagosEvent");
+  assert.equal(record.meta?.aggregate, "Pago");
+  // Compared with Pago's snapshot, the event model's version was a drift on every record.
+  assert.deepEqual(drifts, []);
+});
+
+test("reading a record's history again does not read the discovery document again", async () => {
+  const served = { document: 0 };
+  const transport = restTransport({ base: "/v1", fetch: withHistory(served) });
+
+  await transport.one("/pagos/p1/events");
+  await transport.one("/pagos/p2/events");
+  await transport.one("/pagos/p3/events");
+
+  // Taken for a Pago, «event-v7» was never the version held: the document was read every time.
+  assert.equal(served.document, 1);
+});
+
 test("an entity is domain:kind, and its record lives under its list", () => {
   const invoices = entity("billing:invoice", { list: "/invoices" });
   assert.equal(invoices.one("F 1"), "/invoices/F%201");
