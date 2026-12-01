@@ -247,6 +247,13 @@ options)`: no route, no verb, no RPC method. The contract's bindings (`rest`, `r
   a collector down, Loki unreachable or no network leave the run's own answer — or its own error —
   untouched.
 
+- **A file never travels inside a Command** (sincpro_framework #364): a Command asks for an upload
+  id, the raw bytes go to it (`Transport.upload`, `uploadTo` — `PUT /files/uploads/{id}` or a
+  bucket's presigned URL), and the next Command names it. No multipart body and no `File` type in
+  the generator until the backend publishes one. A path link is the service's and gets its
+  headers; a full URL of another origin gets none of them. Progress needs `XMLHttpRequest`
+  (`RestOptions.xmlHttpRequest`); without it, `fetch` and one report at the end.
+
 - **Only what is transversal comes here.** A value's wire form (a decimal as text, a day never
   an instant, a money with its currency) is the backend's contract, the same on every platform,
   so it lives in `src/common/`. How a value is shown to a person, typed in an input, or kept in

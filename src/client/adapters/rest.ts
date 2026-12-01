@@ -219,8 +219,8 @@ function uploadTarget(base: string, link: string): { url: string; own: boolean }
 }
 
 /** What a cancelled upload fails with — what `fetch` fails with: the signal's reason. */
-function abortedWith(signal: AbortSignal): unknown {
-  const reason: unknown = signal.reason;
+function abortedWith(signal: AbortSignal | undefined): unknown {
+  const reason: unknown = signal?.reason;
   return reason instanceof Error
     ? reason
     : Object.assign(new Error("The upload was cancelled"), { name: "AbortError" });
@@ -406,9 +406,7 @@ export function restTransport(options: RestOptions = {}): Transport {
       };
       request.onabort = () => {
         settled();
-        reject(
-          signal === undefined ? new Error("The upload was cancelled") : abortedWith(signal),
-        );
+        reject(abortedWith(signal));
       };
       signal?.addEventListener("abort", cancel, { once: true });
       request.send(file);

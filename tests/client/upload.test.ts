@@ -19,6 +19,7 @@ import {
   type XhrConstructor,
 } from "@sincpro/client-framework";
 import { memoryTracer } from "@sincpro/client-framework/testing";
+import { readProblem } from "@sincpro/criteria";
 import { beforeEach, test } from "vitest";
 
 /*
@@ -316,6 +317,70 @@ test("a transport with no upload says so by name", async () => {
     uploadTo(memoryTransport({}), "/files/uploads/0b9c", pdf()),
     /has no upload\(\)/,
   );
+});
+
+test("an upload request aborted with no signal of the caller's also fails AbortError", async () => {
+  const kept = uploadTo(restTransport({ xmlHttpRequest: Xhr }), "/files/uploads/0b9c", pdf());
+  (await opened()).abort();
+
+  await assert.rejects(kept, { name: "AbortError" });
+});
+
+test("the memory server keeps an upload as the service would: its answer, its progress, its refusal", async () => {
+  const received: [string, number][] = [];
+  const told: UploadProgress[] = [];
+  const transport = memoryTransport(
+    {},
+    {
+      upload: (link, file) => {
+        received.push([link, file.size]);
+        if (link.endsWith("/old"))
+          throw new TransportError(
+            link,
+            410,
+            readProblem(problem(410, "permission_denied", "PUBLICATION_EXPIRED")),
+          );
+        return KEPT;
+      },
+    },
+  );
+
+  const kept = await uploadTo(transport, "/files/uploads/0b9c", pdf(), undefined, {
+    onProgress: (progress) => told.push(progress),
+  });
+  const expired = await uploadTo(transport, "/files/uploads/old", pdf()).catch(
+    (failed: unknown) => failed,
+  );
+
+  assert.deepEqual(kept, KEPT);
+  assert.deepEqual(told, [{ loaded: 8, total: 8 }]);
+  assert.deepEqual(received, [
+    ["/files/uploads/0b9c", 8],
+    ["/files/uploads/old", 8],
+  ]);
+  assert.ok(expired instanceof TransportError);
+  assert.equal(expired.problem?.reason, "PUBLICATION_EXPIRED");
+});
+
+test("the memory server's upload is cancelled with its signal, before it keeps anything", async () => {
+  let kept = 0;
+  const transport = memoryTransport(
+    {},
+    {
+      latency: 50,
+      upload: () => {
+        kept += 1;
+        return KEPT;
+      },
+    },
+  );
+  const screen = new AbortController();
+
+  const sending = uploadTo(transport, "/files/uploads/0b9c", pdf(), screen.signal);
+  screen.abort();
+
+  await assert.rejects(sending, { name: "AbortError" });
+  assert.equal(kept, 0);
 });
 
 class CommandAttachProof extends Command<Uploaded | null> {

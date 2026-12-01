@@ -1,6 +1,6 @@
 ---
 name: sincpro-client-framework
-description: Build a Sincpro web or mobile application — or a platform framework (@sincpro/web-framework, @sincpro/mobile) — on @sincpro/client-framework. Use whenever you add a bounded context, a Command and its Feature or ApplicationService, a domain event and the use cases registered for it, a Command or an event that travels (its messages), a generated Command or event executed on the bus, the queue's Subscriber, a cron, a stored event queue, an adapter for a platform (an EventStore, an OperationTransport, a ContextStore, a Logger engine, a Tracer, an ErrorReporter), the client of a backend's contract, error handling, cancellation, a circuit breaker or observability to a TypeScript client. It explains what the package is, the rule for what goes in it versus in a platform's framework or an app, its vocabulary, how an application is laid out, and the mistakes to avoid. Read it before writing client code.
+description: Build a Sincpro web or mobile application — or a platform framework (@sincpro/web-framework, @sincpro/mobile) — on @sincpro/client-framework. Use whenever you add a bounded context, a Command and its Feature or ApplicationService, a domain event and the use cases registered for it, a Command or an event that travels (its messages), a generated Command or event executed on the bus, the queue's Subscriber, a cron, a stored event queue, an adapter for a platform (an EventStore, an OperationTransport, a ContextStore, a Logger engine, a Tracer, an ErrorReporter), the client of a backend's contract, a file upload, error handling, cancellation, a circuit breaker or observability to a TypeScript client. It explains what the package is, the rule for what goes in it versus in a platform's framework or an app, its vocabulary, how an application is laid out, and the mistakes to avoid. Read it before writing client code.
 ---
 
 # sincpro-client-framework
@@ -231,6 +231,26 @@ Errors a bounded context answers itself go in its handlers; a local refusal decl
 `class IssueClosed extends Error { static readonly failureKind = "domain"; }` — it ends `refused`
 and is never reported.
 
+### Send a file
+
+A file never travels inside a Command: sincpro_framework takes none (#364). The backend publishes
+an **upload id** (a Command of its own answers it), the bytes go raw to it, and the next Command
+names the id — the same request whether they land on the service or on a bucket's presigned URL:
+
+```ts
+const { upload_id } = await this.client.askProofUpload({ payment_id }); // the backend's Command
+await uploadTo(this.transport, `/files/uploads/${upload_id}`, dto.file, undefined, {
+  onProgress: dto.onProgress, // { loaded, total }; the run's signal cancels it
+});
+await this.client.attachProof({ payment_id, upload_id });
+```
+
+`restTransport` sends it over `XMLHttpRequest` where there is one (progress as it goes), else
+`fetch`. A refusal is a `TransportError` whose `problem.reason` says why — `FILE_TOO_LARGE`
+(`max_bytes`), `FILE_TYPE_NOT_ALLOWED` (`allowed`, `found`), `FILE_EMPTY`,
+`PUBLICATION_EXPIRED` / `PUBLICATION_USED_UP` (ask for a new id and try once more) — with what it
+allows in `problem.extensions`, never written in the screen.
+
 ### Publish and subscribe to events
 
 ```ts
@@ -338,7 +358,7 @@ salesBoundedContext.extend(auditing); // a module's pieces in one place
 Use the ports in memory: `configureProcess({ tracer: memoryTracer(), reporter: memoryReporter(), logger: { engine: memoryLogger() } })`
 in `beforeEach`; `restOperations(memoryTransport(tables))` or a fake `OperationTransport` for the
 backend — a `handle` that stands for an `Edit` reads its values with `assignableValues`, as the
-server does —; `memoryEventStore()` with `await queue.drain()` for events.
+server does; an `upload` that keeps a file or throws the problem it refuses with —; `memoryEventStore()` with `await queue.drain()` for events.
 
 ## Mistakes to avoid
 
@@ -364,6 +384,8 @@ server does —; `memoryEventStore()` with `await queue.drain()` for events.
   `featureBus.execute`, or it is neither traced nor reported.
 - **Two copies of the package.** A platform framework declares `@sincpro/client-framework` as a
   `peerDependency`; with two copies the process ports split silently.
+- **A file inside a Command** (a `File` field, base64, a form). Ask for an upload id, `uploadTo`
+  it, name the id in the next Command.
 - **Number for money, Date for a day.** Use `Decimal`, `Money`, and days as text (`isDay`, `dayOf`).
 
 ## Checklist before handing a change back
