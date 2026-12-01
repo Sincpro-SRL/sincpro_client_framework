@@ -6,6 +6,8 @@ import {
   type SendOptions,
   type Transport,
   TransportError,
+  type Uploaded,
+  type UploadOptions,
 } from "@sincpro/client-framework/client/domain/transport";
 import { announced, processChanges } from "@sincpro/client-framework/client/services/changes";
 import { bindableTransport } from "@sincpro/client-framework/client/services/propagation";
@@ -51,6 +53,13 @@ export type MemoryOptions = {
   /** Answer a read that is neither a page nor a record (`GET /me`), its route with its query.
    *  Without it, the transport has no `read`. */
   read?: (route: string) => unknown;
+  /**
+   * Keep a file sent to an upload link (`PUT /files/uploads/{id}`), the way the service would:
+   * answer what it kept, `null` as a bucket, or throw a `TransportError` with the problem it
+   * refuses with (`FILE_TOO_LARGE`, `PUBLICATION_EXPIRED`…). Without it, the transport has no
+   * `upload`. Its progress is told once, when it is kept.
+   */
+  upload?: (link: string, file: Blob) => Uploaded | null | Promise<Uploaded | null>;
   /** The draft this caller kept of a record, answered with it — sincpro_framework's `Drafts`. */
   draft?: (route: string) => Draft | null;
   /** Every list request, as it arrived: what a story or a test checks was really asked. */
@@ -193,6 +202,22 @@ export function memoryTransport(
             await check(route, signal);
             // A copy, as every answer: over a wire nobody holds the server's object.
             return copyOf(await options.read!(route)) as T;
+          },
+        }),
+
+    ...(options.upload === undefined
+      ? {}
+      : {
+          async upload(
+            link: string,
+            file: Blob,
+            signal?: AbortSignal,
+            call?: UploadOptions,
+          ): Promise<Uploaded | null> {
+            await check(link, signal);
+            const kept = (await options.upload!(link, file)) ?? null;
+            call?.onProgress?.({ loaded: file.size, total: file.size });
+            return copyOf(kept);
           },
         }),
   });
