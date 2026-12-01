@@ -161,6 +161,12 @@ Loki, buffers, endpoints, credentials and flush guarantees remain platform respo
 reader. Schema validation, class construction and business validation are distinct steps.
 A generic type annotation is not a reader, and a class constructor is not Pydantic.
 
+A file is never a Command's field. An **upload id** is what the backend publishes for one file
+(`ObjectStorage.publish(key, Access.WRITE, …)`); the **upload** is its raw bytes sent there
+(`PUT /files/uploads/{id}`, or a bucket's presigned URL — client: `uploadTo`); the next Command
+names the id or the key. Do not say «multipart DTO» or «file field»: the backend has neither
+(sincpro_framework #364).
+
 ## Explicit differences and adoption work
 
 - Python's callable bus is expressed as `.execute(...)` in TypeScript.

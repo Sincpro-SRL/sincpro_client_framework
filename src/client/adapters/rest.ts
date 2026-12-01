@@ -9,6 +9,8 @@ import {
   type SendOptions,
   type Transport,
   TransportError,
+  type Uploaded,
+  type UploadOptions,
 } from "@sincpro/client-framework/client/domain/transport";
 import { announced, processChanges } from "@sincpro/client-framework/client/services/changes";
 import {
@@ -49,6 +51,11 @@ import { RestError, restSource } from "@sincpro/criteria/rest";
  * only in the path. A key that travels in both is harmless: the wire reads a `DELETE` as
  * `{**query, **path_params}` — the path wins — and looks for misplaced fields only in its body.
  *
+ * A file goes as its own bytes to the link the server handed out for it (`upload`, sincpro_framework
+ * #364): a raw `PUT`, never a form, so the same call fills sincpro_framework's
+ * `/files/uploads/{id}` and a bucket's presigned URL. It goes over `XMLHttpRequest` where the
+ * platform has one, the only way to watch a body leave; `fetch` otherwise.
+ *
  * The definition of each model — what a list, a form and a select are built from — is read
  * from the bounded context's discovery document (`document`, `/openapi.json` by default), once,
  * and read again only when an answer says another version of its model (`model_version`); the
@@ -87,6 +94,23 @@ export type RestOptions = {
   /** Where each write is announced (`Change`): the process's feed (`processChanges`) by default,
    *  so a cache or a screen hears it whoever wrote — a screen, or a use case's client. */
   changes?: ChangeFeed;
+  /**
+   * What an upload is sent with, to tell its progress: the platform's `XMLHttpRequest` by default
+   * (a browser, React Native). `null`, or a platform with none: it goes over `fetch`, and its
+   * progress is told once, when it has all gone. Inject one for tests.
+   */
+  xmlHttpRequest?: XhrConstructor | null;
+};
+
+/** The part of `XMLHttpRequest` an upload uses — what a browser and React Native both have. */
+export type XhrConstructor = new () => Pick<
+  XMLHttpRequest,
+  "open" | "setRequestHeader" | "send" | "abort" | "status" | "responseText"
+> & {
+  upload: { onprogress: ((event: ProgressEvent) => void) | null } | null;
+  onload: (() => void) | null;
+  onerror: (() => void) | null;
+  onabort: (() => void) | null;
 };
 
 /** A model the server answers at another version than the snapshot the code came from. */
@@ -176,6 +200,32 @@ function pathOf(url: string): string {
   return /^https?:\/\//.test(path) ? new URL(path).pathname : path;
 }
 
+/**
+ * Where an upload's link is, and whether it is this service's: a path from the origin, as
+ * sincpro_framework hands its links out (`/files/uploads/{id}`), is at the origin of `base`; a
+ * full URL is where it says — a bucket's presigned one, which must get no header of this
+ * service's: not its token, and nothing a bucket's CORS would have to allow.
+ */
+function uploadTarget(base: string, link: string): { url: string; own: boolean } {
+  if (!/^https?:\/\//.test(link))
+    return {
+      url: /^https?:\/\//.test(base) ? new URL(link, base).toString() : link,
+      own: true,
+    };
+  return {
+    url: link,
+    own: /^https?:\/\//.test(base) && new URL(link).origin === new URL(base).origin,
+  };
+}
+
+/** What a cancelled upload fails with — what `fetch` fails with: the signal's reason. */
+function abortedWith(signal: AbortSignal): unknown {
+  const reason: unknown = signal.reason;
+  return reason instanceof Error
+    ? reason
+    : Object.assign(new Error("The upload was cancelled"), { name: "AbortError" });
+}
+
 /** Where the document is: `document` as given when absolute, else at the origin of `base`. */
 function documentUrl(base: string, document: string): string {
   if (/^https?:\/\//.test(document) || !/^https?:\/\//.test(base)) return document;
@@ -186,6 +236,10 @@ export function restTransport(options: RestOptions = {}): Transport {
   const base = options.base ?? "";
   const doFetch = options.fetch ?? ((input, init) => fetch(input, init));
   const changes = options.changes ?? processChanges;
+  const xhr =
+    options.xmlHttpRequest === undefined
+      ? (globalThis as { XMLHttpRequest?: XhrConstructor }).XMLHttpRequest
+      : (options.xmlHttpRequest ?? undefined);
 
   const decoders = options.decoders ?? [];
   const accept: Record<string, string> =
@@ -286,7 +340,99 @@ export function restTransport(options: RestOptions = {}): Transport {
     return text ? JSON.parse(text) : null;
   }
 
+  /** An upload's answer: what the service kept, `null` for a bucket's empty one, or its refusal. */
+  function uploaded(link: string, status: number, text: string): Uploaded | null {
+    if (status < 200 || status >= 300)
+      throw new TransportError(link, status, readProblem(text), undefined);
+    return text ? (JSON.parse(text) as Uploaded) : null;
+  }
+
+  /** The bytes over `fetch`: all at once, the progress told when they have gone. */
+  async function uploadByFetch(
+    link: string,
+    url: string,
+    file: Blob,
+    headers: Record<string, string>,
+    signal: AbortSignal | undefined,
+    onProgress: UploadOptions["onProgress"],
+  ): Promise<Uploaded | null> {
+    const response = await doFetch(url, {
+      method: "PUT",
+      headers,
+      body: file,
+      ...(signal ? { signal } : {}),
+    });
+    const text = await response.text();
+    const answer = uploaded(link, response.status, text);
+    onProgress?.({ loaded: file.size, total: file.size });
+    return answer;
+  }
+
+  /** The bytes over `XMLHttpRequest`, telling how far they got; cancelled with `signal`. */
+  function uploadByXhr(
+    Xhr: XhrConstructor,
+    link: string,
+    url: string,
+    file: Blob,
+    headers: Record<string, string>,
+    signal: AbortSignal | undefined,
+    onProgress: UploadOptions["onProgress"],
+  ): Promise<Uploaded | null> {
+    return new Promise((resolve, reject) => {
+      if (signal?.aborted) return reject(abortedWith(signal));
+      const request = new Xhr();
+      const cancel = () => request.abort();
+      const settled = () => signal?.removeEventListener("abort", cancel);
+      request.open("PUT", url);
+      for (const [name, value] of Object.entries(headers))
+        request.setRequestHeader(name, value);
+      if (onProgress !== undefined && request.upload !== null)
+        request.upload.onprogress = (event) =>
+          onProgress({
+            loaded: event.loaded,
+            total: event.lengthComputable ? event.total : file.size,
+          });
+      request.onload = () => {
+        settled();
+        try {
+          resolve(uploaded(link, request.status, request.responseText));
+        } catch (error) {
+          reject(error);
+        }
+      };
+      request.onerror = () => {
+        settled();
+        reject(new TransportError(link, null, null, `no answer to PUT ${link}`));
+      };
+      request.onabort = () => {
+        settled();
+        reject(
+          signal === undefined ? new Error("The upload was cancelled") : abortedWith(signal),
+        );
+      };
+      signal?.addEventListener("abort", cancel, { once: true });
+      request.send(file);
+    });
+  }
+
   return bindableTransport({
+    async upload(
+      link: string,
+      file: Blob,
+      signal?: AbortSignal,
+      call?: UploadOptions,
+    ): Promise<Uploaded | null> {
+      const target = uploadTarget(base, link);
+      // The bytes' own type, as a bucket's presigned PUT expects; the service judges them anyway.
+      const headers = {
+        ...(target.own ? { ...own(), ...call?.headers } : {}),
+        ...(file.type ? { "Content-Type": file.type } : {}),
+      };
+      return xhr === undefined
+        ? uploadByFetch(link, target.url, file, headers, signal, call?.onProgress)
+        : uploadByXhr(xhr, link, target.url, file, headers, signal, call?.onProgress);
+    },
+
     async list(route, criteria, signal, call) {
       const source = restSource<never>(`${base}${route}`, {
         // Only a page may come in another format: the decoders are said here, and nowhere else.

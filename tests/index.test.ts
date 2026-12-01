@@ -160,6 +160,7 @@ const PUBLIC = [
   "travels",
   "unanswered",
   "unpack",
+  "uploadTo",
   "verdictOf",
   "urlOf",
   "userOf",

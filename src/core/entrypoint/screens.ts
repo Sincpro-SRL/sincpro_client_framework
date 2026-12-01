@@ -6,6 +6,8 @@ import {
   SCREENS,
   type SendOptions,
   type Transport,
+  type Uploaded,
+  type UploadOptions,
 } from "@sincpro/client-framework/client/domain/transport";
 import { bindableTransport } from "@sincpro/client-framework/client/services/propagation";
 import { Command } from "@sincpro/client-framework/core/domain/dto";
@@ -49,6 +51,17 @@ class Export extends Command<Download> {
     readonly route: string,
     readonly signal?: AbortSignal,
     readonly options?: CallOptions,
+  ) {
+    super();
+  }
+}
+
+class Upload extends Command<Uploaded | null> {
+  constructor(
+    readonly link: string,
+    readonly file: Blob,
+    readonly signal?: AbortSignal,
+    readonly options?: UploadOptions,
   ) {
     super();
   }
@@ -110,6 +123,22 @@ class EntityExport extends Feature<Export, Download> {
   }
 }
 
+class EntityUpload extends Feature<Upload, Uploaded | null> {
+  declare readonly transport: Transport;
+  execute(dto: Upload): Promise<Uploaded | null> {
+    // The link holds the upload's id — a capability —, so the span names the route, not the id.
+    const path = dto.link.split("?")[0] ?? dto.link;
+    this.span.set({ "http.method": "PUT", "http.route": path.replace(/[^/]+$/, "{id}") });
+    const transport = this.transport;
+    if (!transport.upload) {
+      return Promise.reject(
+        new Error(`this transport cannot upload to ${dto.link}: it has no upload()`),
+      );
+    }
+    return transport.upload(dto.link, dto.file, dto.signal, dto.options);
+  }
+}
+
 class EntitySend extends Feature<Send<unknown>, unknown> {
   declare readonly transport: Transport;
   execute<T>(dto: Send<T>): Promise<T> {
@@ -131,6 +160,7 @@ export function screensTransport(transport: Transport, name = "screens"): Transp
   screens.feature(Read)(EntityRead);
   screens.feature(Export)(EntityExport);
   screens.feature(Send)(EntitySend);
+  screens.feature(Upload)(EntityUpload);
   const through: Transport = {
     list: <T>(
       route: string,
@@ -155,6 +185,10 @@ export function screensTransport(transport: Transport, name = "screens"): Transp
   if (transport.download) {
     through.download = (route, signal, options) =>
       screens.execute(new Export(route, signal, options));
+  }
+  if (transport.upload) {
+    through.upload = (link, file, signal, options) =>
+      screens.execute(new Upload(link, file, signal, options));
   }
   through[SCREENS] = true;
   return bindableTransport(through);

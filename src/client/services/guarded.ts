@@ -10,6 +10,7 @@ import {
   markedAs,
   type SendOptions,
   type Transport,
+  type UploadOptions,
 } from "@sincpro/client-framework/client/domain/transport";
 import {
   bindableOperations,
@@ -68,5 +69,13 @@ export function guardedTransport(
   if (download !== undefined)
     guarded.download = (route: string, signal?: AbortSignal, options?: CallOptions) =>
       breaker.call(() => download.call(transport, route, signal, options));
+  const upload = transport.upload;
+  if (upload !== undefined)
+    guarded.upload = (
+      link: string,
+      file: Blob,
+      signal?: AbortSignal,
+      options?: UploadOptions,
+    ) => breaker.call(() => upload.call(transport, link, file, signal, options));
   return bindableTransport(markedAs(guarded, transport));
 }

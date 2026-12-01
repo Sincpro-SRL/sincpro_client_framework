@@ -829,6 +829,34 @@ history — is each reader's to decide. A transport given `changes` announces th
 a transport that must not be heard), and a platform's own adapter wraps its `send` in
 `announced(feed, method, route, body, send)`.
 
+### Sending a file
+
+A file never travels inside a Command — sincpro_framework takes none (#364). A Command asks the
+backend for an upload id, the file's bytes go to it, and the next Command names the id: the same
+request whether the bytes land on the service (`PUT /files/uploads/{id}`) or on a bucket's
+presigned URL. `uploadTo` sends them raw — never a form, never base64 — with the progress a screen
+draws and the signal that cancels it:
+
+```ts
+import { uploadTo } from "@sincpro/client-framework";
+
+const kept = await uploadTo(transport, `/files/uploads/${id}`, file, signal, {
+  onProgress: ({ loaded, total }) => setProgress(loaded / total),
+}); // { key, size, content_type } — null from a bucket
+```
+
+`restTransport` sends it over `XMLHttpRequest` where the platform has one (a browser, React
+Native), the only way to watch a body leave, and over `fetch` elsewhere, telling the progress once
+at the end. A link that is a path is the service's, at the origin of `base`, and gets its headers
+— the token, the trace —; a full URL of another origin (a bucket) gets none of them. Inside a use
+case the bound transport carries the run's trace and signal, as every other call.
+
+A refusal is a `TransportError` whose problem says why by `reason`: `FILE_TOO_LARGE` (413,
+`max_bytes`), `FILE_TYPE_NOT_ALLOWED` (422, `allowed`, `found`), `FILE_EMPTY` (422),
+`PUBLICATION_EXPIRED` / `PUBLICATION_USED_UP` (410: ask for a new id), `PUBLICATION_FORGED` /
+`PUBLICATION_WRONG_ACCESS` (403), `PUBLICATION_UNKNOWN` (404). What a file may be is read from
+`problem.extensions`, never written in a screen.
+
 ### Acting on many records
 
 What a person chose — or a script found — is a `Selection`: a value, plain data, never a store.
@@ -1017,6 +1045,7 @@ needs them.
 | Bytes      | `{ "$bytes": "<base64>" }`             | `valuesOf`, `readValues`                       |
 | Collection | items, count and cursor                | `collectionOf`, `isPartial`, `relatedCriteria` |
 | Export     | Parquet, Arrow or JSON Lines           | `downloadRoute`, `exportRoute`                 |
+| Upload     | raw bytes to an upload id, never JSON  | `uploadTo`                                     |
 
 `Decimal` and `Money` compute exactly, on `BigInt`; a decimal never becomes a `number` and a day
 never a `Date`. `valuesOf`/`pack` write; `readValues` reads tagged values back; `rebuilt`/`unpack`

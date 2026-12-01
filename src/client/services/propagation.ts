@@ -7,6 +7,7 @@ import type {
   CallOptions,
   SendOptions,
   Transport,
+  UploadOptions,
 } from "@sincpro/client-framework/client/domain/transport";
 import { plainCodec } from "@sincpro/client-framework/context/adapters/plain-codec";
 import { CONTEXT_HEADER, travels } from "@sincpro/client-framework/context/domain/codec";
@@ -107,6 +108,14 @@ export function bindTransport(transport: Transport, execution: Execution): Trans
   if (download !== undefined)
     bound.download = (route: string, signal?: AbortSignal, options?: CallOptions) =>
       download.call(transport, route, signal ?? cancels, call(options));
+  const upload = transport.upload;
+  if (upload !== undefined)
+    bound.upload = (
+      link: string,
+      file: Blob,
+      signal?: AbortSignal,
+      options?: UploadOptions,
+    ) => upload.call(transport, link, file, signal ?? cancels, call(options));
   return keeping(transport, bound);
 }
 
