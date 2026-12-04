@@ -53,14 +53,21 @@ export type EntityOperations = { readonly search: Operation } & {
   readonly [R in Exclude<EntityRole, "search">]?: Operation;
 } & { readonly commands?: Readonly<Record<string, Operation>> };
 
+/** What a `Search` answers beside its records when its criteria groups (sincpro_framework
+ *  3.37.1): its groups and how many the first level makes — never the records. */
+type GroupingKey = "groups" | "groups_count";
+
 /**
  * The record an entity's operations answer: the one field of its `search` answer that is not
- * the envelope (`issues: Issue[]` → `Issue`), as sincpro_framework names it after its model.
+ * the envelope nor its groups (`issues: Issue[]` → `Issue`), as sincpro_framework names it after
+ * its model. A search's answer declares `groups` and `groups_count` beside its records; counted
+ * as fields of its own, they turned every generated entity's record into `AnyRecord`.
  */
 export type RecordOf<O extends EntityOperations> =
   O["search"] extends Operation<unknown, infer A>
     ? A extends AnyRecord
-      ? A[Exclude<keyof A, EnvelopeKey>] extends readonly (infer R extends AnyRecord)[]
+      ? A[Exclude<keyof A, EnvelopeKey | GroupingKey>] extends readonly (infer R extends
+          AnyRecord)[]
         ? R
         : AnyRecord
       : AnyRecord
