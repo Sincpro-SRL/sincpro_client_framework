@@ -23,7 +23,8 @@ it says what this package is responsible for and what it is not. This file is ho
 Each module is laid out as sincpro_framework's are: `domain/` (ports, types and rules),
 `adapters/` (implementations of the ports), `services/` (what uses them), `infrastructure/`
 (the process's state and technical support) and `entrypoint/` (the doors a caller uses). A
-module has only the layers it needs, and says what it offers in its own `index.ts`.
+module has only the layers it needs, and says what it offers in its own `index.ts` — exports only,
+never logic (what `sincpro-client check` also enforces on an application).
 
 | Folder               | What                                                                                            |
 | -------------------- | ----------------------------------------------------------------------------------------------- |

@@ -105,8 +105,9 @@ The same functions work as standard decorators, as legacy ones (`experimentalDec
 called: `salesBoundedContext.feature(CommandTotal)(Total)`. No DI library and no
 `reflect-metadata`. The tests compile both decorator forms with TypeScript; a bundler's transform
 (Vite, Metro/Babel) is each application's to configure and test. A service registers itself
-where it is written; `services/index.ts` imports each file, so all are registered before anyone
-executes.
+where it is written; `services/index.ts` exports each one's Command and Response, as a Python
+`__init__.py` names them — whoever uses a Command loads its module, which registers it. An index
+only exports: never a declaration, never an import for its effect (`sincpro-client check`).
 
 ### Names that survive a minifier
 
@@ -999,9 +1000,10 @@ Each method takes the operation's input and answers its answer, as `commands.ts`
 search answers its `Response…` with its records and cursor, as the backend's callers get it, on
 every wire. `scaffold` writes, once, the application's own files: its dependencies (the client
 over the `operations` the application exports — `--operations <module>` —), its `framework.ts`
-(the service bases with every dependency typed, and the instance) and `services/index.ts`. `check`
-enforces the application's layers and bounded-context
-boundaries.
+(the service bases with every dependency typed, and the instance), `services/index.ts` and
+`entrypoints/index.ts` — the context's door. `check` enforces the application's layers, the
+bounded-context boundaries (a context is entered by its `entrypoints/` only; its root holds no
+file) and that an index only exports.
 
 **Domain events, on demand.** A backend leaves its events out of the contract unless it is
 exported with `--events`. Then each event is a type as it is received — every field present,
@@ -1121,14 +1123,16 @@ src/
           <entity of the aggregate>/     payments/: a related entity with use cases of its own
             register-payment.feature.ts
             reconcile-payments.app-service.ts
-        index.ts                         imports each service: it registers itself (a decorator)
+        index.ts                         exports each use case's Command and Response
       infrastructure/
         dependencies.ts                  <Context>Dependencies and registerDependencies
         framework.ts                     servicesWith<…>() bases, and <context>BoundedContext
-      entrypoints/                     the doors: they translate, they decide nothing
+      entrypoints/                     the only way in: they translate, they decide nothing
+        index.ts                         the door: <context>BoundedContext and its Commands — exports only
+        react.ts                         web: what other contexts and faces embed — exports only
+        <face>/                          web: what one face (admin, sitio, portal) draws — its main components
         queue/                           the bus's event handlers: event → Command → bus
         cron/                            mobile only — its scheduler: tick → Command → bus
-      index.ts                         <context>BoundedContext, ready to execute
 ```
 
 - **Services by aggregate.** A simple entity is one folder with its Features (a CRUD). When an

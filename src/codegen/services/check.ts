@@ -20,14 +20,19 @@ import type * as TS from "typescript";
  * | components        | composer, a router                                                     |
  * | common            | any bounded context                                                    |
  * | domain, services  | another bounded context — it is injected (`infrastructure/dependencies`)|
- * | any layer         | another bounded context's insides — only its doors, where they are used |
- * | entrypoints/ root | a bounded context's insides — only its doors (and `common`)            |
- * | entrypoints/<face>| another face's door: `index.ts` or its own (`sales/admin.ts`)          |
+ * | any layer         | another bounded context's insides — only its entrypoints, where used  |
+ * | entrypoints/ root | a bounded context's insides — only its entrypoints (and `common`)      |
+ * | entrypoints/<face>| another face's screens: a context's `entrypoints/<face>/` is its own   |
+ * | a context's root  | any file: what it opens to the outside is in its `entrypoints/`        |
+ * | any `index.*`     | logic: only `export … from` — it names, it never declares or runs      |
+ * | components/lib/   | anything: a rule is domain/, a constant constants/, composition templates/ |
  *
- * A context's doors are the files in its root: `index.ts` — the bounded context itself — and one
- * per face of the application (`admin.ts`, `sitio.ts`, `portal.ts`) that exports what that face
- * draws of it. A face enters by its own door, so another face's screens never reach its bundle:
- * the public site does not load the back office's.
+ * A context is entered by its `entrypoints/`, as sincpro_framework's are: `entrypoints/index.ts`
+ * — the bounded context itself: its entities, its Commands, its types —, `entrypoints/react.ts` —
+ * what other contexts and faces embed — and `entrypoints/<face>/` — what one face of the
+ * application (`admin`, `sitio`, `portal`) draws of it, entered by that face only, so another
+ * face's screens never reach its bundle: the public site does not load the back office's. Its root
+ * holds no file: a door there only re-exported what `entrypoints/` already is.
  *
  * Context: the architecture says these rules are enforced, not recommended; a rule only read in a
  * page is the first to go under a deadline. Each import is resolved the way the application's
@@ -61,10 +66,14 @@ export type Place =
       context: string;
       layer: string | null;
       index: boolean;
-      /** A file in the context's root is one of its doors: `index`, `react`, or a face's (`admin`). */
-      door: string | null;
-      /** Inside its `entrypoints/<face>/`: that face. */
+      /** One of the context's doors to everyone: `entrypoints/index` or `entrypoints/react`. */
+      door: "index" | "react" | null;
+      /** Inside its `entrypoints/<face>/`: that face — the door its face alone enters by. */
       face?: string;
+      /** A file in the context's root, where nothing is written. */
+      root?: true;
+      /** Inside a `lib/` folder of its layer — a drawer that says nothing of what it holds. */
+      lib?: true;
     }
   /** An entrypoint, and the face of the application it belongs to (`entrypoints/admin/…`). */
   | { kind: "entrypoint"; face: string | null }
@@ -92,16 +101,19 @@ export function placeOf(path: string): Place {
   const rest = parts.slice(at + 2);
   const inside = rest[0] === "src" && rest.length > 1 ? rest.slice(1) : rest;
   const first = inside[0] ?? "";
-  const door = inside.length === 1 ? first.replace(SOURCE, "") : null;
-  const index = door === "index";
+  const named =
+    first === "entrypoints" && inside.length === 2 ? inside[1]!.replace(SOURCE, "") : "";
+  const door = named === "index" || named === "react" ? named : null;
   const face = first === "entrypoints" && inside.length > 2 ? inside[1] : undefined;
   return {
     kind: "context",
     context,
     layer: LAYERS.has(first) ? first : null,
-    index,
+    index: door === "index",
     door,
     ...(face === undefined ? {} : { face }),
+    ...(inside.length === 1 ? { root: true as const } : {}),
+    ...(inside[1] === "lib" && inside.length > 2 ? { lib: true as const } : {}),
   };
 }
 
@@ -131,7 +143,12 @@ const NEVER_OWN: Readonly<Record<string, readonly string[]>> = {
  * `common` orchestrates nothing and nothing comes in through it: no services, no screens.
  */
 export function placeViolationOf(from: Place): string | undefined {
-  if (from.kind !== "context" || from.context !== "common") return undefined;
+  if (from.kind !== "context") return undefined;
+  if (from.root === true && from.context !== "common")
+    return "a bounded context's root holds no file: it is entered by its entrypoints/ — index.ts, react.ts, <face>/";
+  if (from.layer === "components" && from.lib === true)
+    return "components/ holds no lib/: a rule goes to domain/, a constant to components/constants/, composition to components/templates/, the browser's IO to infrastructure/";
+  if (from.context !== "common") return undefined;
   if (from.layer === "entrypoints")
     return "common holds no entrypoints: a screen is a bounded context's, a face's frame is entrypoints/<face>/";
   if (from.layer === "services")
@@ -171,33 +188,33 @@ export function violationOf(
       ? undefined
       : "nothing imports the application's entrypoints";
   if (to.kind !== "context") return undefined;
-  // Outside the bounded contexts (the entrypoints, `main.tsx`, a `lib/`): only their doors — its
-  // index.ts, or the door of the face it belongs to (`sales/admin.ts` for `entrypoints/admin/`).
-  // Another face's door would bring that face's screens into this face's bundle.
+  // Outside the bounded contexts (the entrypoints, `main.tsx`, a `lib/`): only their entrypoints —
+  // `entrypoints/index.ts`, `entrypoints/react.ts`, or the face's own `entrypoints/<face>/`.
+  // Another face's would bring that face's screens into this face's bundle.
   if (from.kind !== "context") {
-    if (to.context === "common" || to.index || to.door === "react") return undefined;
-    if (to.door !== null) {
-      // A module that is neither a face nor a context (a helper, `main.tsx`) opens no face's door:
-      // a face that imported it would reach another face's screens through it.
+    if (to.context === "common" || to.door !== null) return undefined;
+    if (to.face !== undefined) {
+      // A module that is neither a face nor a context (a helper, `main.tsx`) opens no face: a face
+      // that imported it would reach another face's screens through it.
       if (from.kind !== "entrypoint")
-        return `a face's door (${to.door}) is opened only by the faces' entrypoints — a module outside them uses «${to.context}» through its index.ts`;
+        return `a context's entrypoints/${to.face}/ is entered only by the ${to.face} face — a module outside the faces uses «${to.context}» through its entrypoints/index.ts`;
       // The composition root (`entrypoints/app.tsx`, of no face) puts the faces together.
-      return from.face === null || to.door === from.face
+      return from.face === null || to.face === from.face
         ? undefined
-        : `the «${from.face}» face enters «${to.context}» by another face's door (${to.door}): by its index.ts or its ${from.face}.ts`;
+        : `the «${from.face}» face enters «${to.context}» by another face's entrypoints (${to.face}): by its entrypoints/index.ts or its entrypoints/${from.face}/`;
     }
-    return `outside a bounded context, it is used through its doors — its index.ts, or its face's — never its insides («${to.context}»)`;
+    return `outside a bounded context, it is entered by its entrypoints — index.ts, react.ts, or the face's own — never its insides («${to.context}»)`;
   }
   if (from.context === "common")
     return to.context === "common" ? undefined : "common never imports a bounded context";
   if (to.context === "common") return undefined;
-  // A door of the context: `index.ts` and `react.ts` never re-export a face — what a portal screen
-  // defines would reach the site through them —; a face's door re-exports its own face only.
-  if (to.context === from.context && from.door !== null && to.layer === "entrypoints") {
-    if (from.door === "index" || from.door === "react")
-      return `${from.door}.ts never re-exports a face: what it publishes lives in components/ (a face's screens go through its own door, <face>.ts)`;
-    if (to.face !== undefined && to.face !== from.door)
-      return `${from.door}.ts re-exports another face (${to.face}): a face's door holds its own face only`;
+  // A door to everyone never re-exports a face — what a portal screen defines would reach the
+  // site through it —; one face's screens never import another face's.
+  if (to.context === from.context && to.face !== undefined && from.layer === "entrypoints") {
+    if (from.door !== null)
+      return `entrypoints/${from.door}.ts never re-exports a face: what it publishes lives in components/ (a face's screens are its entrypoints/<face>/)`;
+    if (from.face !== undefined && from.face !== to.face)
+      return `entrypoints/${from.face}/ imports another face's screens (${to.face}): what both draw lives in components/`;
     return undefined;
   }
   if (to.context === from.context) {
@@ -206,14 +223,33 @@ export function violationOf(
       ? `${from.layer}/ never imports its own ${to.layer}/`
       : undefined;
   }
-  // Another context by its doors, where it is used: a file that only re-exports it says nothing.
-  if (!to.index && to.door !== "react")
-    return `a bounded context never imports another's insides («${to.context}»): only its doors, index.ts or react.ts`;
-  if (from.layer === null)
+  // Another context by its entrypoints, where it is used: a file that only re-exports it says nothing.
+  if (to.door === null)
+    return `a bounded context never imports another's insides («${to.context}»): only its entrypoints/index.ts or entrypoints/react.ts`;
+  if (from.door !== null || from.root === true)
     return `a door never re-exports another bounded context («${to.context}»): it publishes its own`;
-  if (INJECTED.includes(from.layer))
+  if (from.layer !== null && INJECTED.includes(from.layer))
     return `${from.layer}/ never names another bounded context («${to.context}»): it is injected (infrastructure/dependencies.ts)`;
   return undefined;
+}
+
+/** An index file, in any of the languages a source is written in. */
+const INDEX = /(^|\/)index\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
+
+/**
+ * Why an index file holds more than exports, or nothing: an index names what its folder offers —
+ * `export … from`, `export * as ns from` —; it never declares, computes or runs anything, not
+ * even an import for its effect (a service registers itself when its Command is exported).
+ */
+export function indexViolationOf(ts: Ts, name: string, source: string): string | undefined {
+  if (!INDEX.test(name) || name.endsWith(".d.ts")) return undefined;
+  const file = ts.createSourceFile(name, source, ts.ScriptTarget.Latest, false);
+  const logic = file.statements.find(
+    (one) => !(ts.isExportDeclaration(one) && one.moduleSpecifier !== undefined),
+  );
+  return logic === undefined
+    ? undefined
+    : `an index never holds logic — only \`export … from\` (line ${file.getLineAndCharacterOfPosition(logic.getStart(file)).line + 1}): what it declares lives in a file of its own`;
 }
 
 /** What a context is and does: another context reaches it injected, never imported. */
@@ -323,6 +359,8 @@ export async function checkImports(
     );
     const misplaced = placeViolationOf(from);
     if (misplaced !== undefined) violations.push({ file: name, imports: "", why: misplaced });
+    const logic = indexViolationOf(ts, name, source);
+    if (logic !== undefined) violations.push({ file: name, imports: "", why: logic });
     for (const { fileName: specifier } of ts.preProcessFile(source, true, true)
       .importedFiles) {
       if (ASSET.test(specifier)) continue;

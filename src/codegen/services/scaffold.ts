@@ -16,13 +16,15 @@ import {
  *       infrastructure/dependencies.ts     what its services count on, and who supplies it
  *       infrastructure/framework.ts        its Feature and ApplicationService — every dependency
  *                                          typed on `this` — and `projectBoundedContext`
- *       services/index.ts                  imports each service, which registers itself
- *       index.ts                           `projectBoundedContext`, ready to use
+ *       services/index.ts                  exports each use case's Command and Response
+ *       entrypoints/index.ts               the door: `projectBoundedContext` and its Commands
  *
  * Context: `dependencies.py`, `framework.py`, `services/` and `__init__.py` — a bounded context
- * starts the way every other does. The instance lives in `framework.ts`, not `index.ts`: a service
- * imports it to register itself (`@projectBoundedContext.feature(Command)`), and ES modules run
- * their imports first, so `index.ts` importing the services could not also define it. It is the
+ * starts the way every other does, and is entered by its `entrypoints/`, as sincpro_framework's
+ * are. An index only exports, as a Python `__init__.py` names its Commands: exporting a Command
+ * loads its module, and its Feature registers itself there (`@projectBoundedContext.feature`) —
+ * no import for its effect. The instance lives in `framework.ts`: a service imports it to
+ * register itself, so no index could define it. It is the
  * application's to change: the CLI writes a file only when it is not there, and never touches one
  * that is — unlike the `generated/` folders, which are written whole every time.
  */
@@ -126,19 +128,19 @@ export function scaffoldFilesOf(
     "",
     "// One file per use case, in its aggregate's folder (`services/<aggregate>/`, a related entity",
     "// with use cases of its own in a folder inside it). Each registers itself with",
-    `// \`@${name}.feature(CommandX)\` — or a list: \`@${name}.feature([CommandX, EventY])\` — and is`,
-    "// imported here, so it is registered before anyone executes. A generated DTO is a remote",
+    `// \`@${name}.feature(CommandX)\` — or a list: \`@${name}.feature([CommandX, EventY])\` —, and`,
+    "// its Command and Response are exported here, from the file that registers them:",
+    "// whoever uses the Command loads the module, which registers it. A generated DTO is a remote",
     `// contract (a type): \`import type * as remote from "${at("..", GENERATED_DOMAIN)}"\`.`,
     "export {};",
     "",
   ].join("\n");
 
   const index = [
-    HEADER(`«${alias}», ready to use`),
+    HEADER(`«${alias}», as the rest of the application enters it`),
     "",
-    `import "${at(".", "services")}";`,
-    "",
-    `export { ApplicationService, Feature, ${name} } from "${at(".", "infrastructure", "framework")}";`,
+    `export { ${name} } from "${at("..", "infrastructure", "framework")}";`,
+    `export * from "${at("..", "services")}";`,
     "",
   ].join("\n");
 
@@ -146,6 +148,6 @@ export function scaffoldFilesOf(
     "infrastructure/dependencies.ts": dependencies,
     "infrastructure/framework.ts": framework,
     "services/index.ts": services,
-    "index.ts": index,
+    "entrypoints/index.ts": index,
   };
 }

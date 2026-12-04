@@ -79,14 +79,16 @@ src/
       services/                          the use cases, one folder per aggregate or entity
         <aggregate>/                       sale_order/: Features and ApplicationServices of it
           <entity of the aggregate>/       payments/: a related entity with use cases of its own
-        index.ts                           imports each service — it registers itself (decorator)
+        index.ts                           exports each use case's Command and Response — exports only
       infrastructure/
         dependencies.ts                    <Context>Dependencies + registerDependencies
         framework.ts                       servicesWith<…>() bases + <context>BoundedContext
-      entrypoints/                       the doors — they translate, they decide nothing
+      entrypoints/                       the only way in — they translate, they decide nothing
+        index.ts                           the door: <context>BoundedContext and its Commands — exports only
+        react.ts                           web: what other contexts and faces embed — exports only
+        <face>/                            web: what one face draws — its main components only
         queue/                             the bus's event handlers: an event → its Commands
         cron/                              mobile only — its scheduler, each tick a Command
-      index.ts                           export const <context>BoundedContext — ready to execute
 ```
 
 - **Services by aggregate.** A simple entity is one folder of Features (a CRUD). An aggregate
@@ -187,8 +189,11 @@ export const salesBoundedContext = registerDependencies(
 );
 ```
 
-`sincpro-client scaffold` writes these once. The instance lives in `framework.ts`, not `index.ts`:
-a service imports it to register itself, and ES modules run their imports first.
+`sincpro-client scaffold` writes these once. The instance lives in `framework.ts`: a service
+imports it to register itself. **An index only exports** (`export … from`), never a declaration
+nor an import for its effect: `services/index.ts` exports each Command, and using it loads the
+module that registers it, as a Python `__init__.py`. A context's root holds no file; it is entered
+by its `entrypoints/` (`sincpro-client check`).
 
 ### Write a use case
 
