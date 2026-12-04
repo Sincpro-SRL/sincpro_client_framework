@@ -196,6 +196,30 @@ test("a component never imports its context's screens, and common holds neither 
   );
 });
 
+test("a component may name the workspace's types — never import the workspace", () => {
+  const row = placeOf("domains/common/components/hosts/menu.ts");
+  // A type decides nothing about where things open: a host's contract names `ViewSpec`.
+  assert.equal(
+    violationOf(row, "@sincpro/web-composer", null, { typeOnly: true }),
+    undefined,
+  );
+  assert.match(violationOf(row, "@sincpro/web-composer", null) ?? "", /where things open/);
+});
+
+test("a file that imports the workspace's types and a value of it imports the workspace", async () => {
+  const root = application({
+    "domains/common/components/hosts/menu.ts":
+      'import type { ViewSpec } from "@sincpro/web-composer";\nexport type Entry = { view: ViewSpec };\n',
+    "domains/common/components/hosts/phone.ts":
+      'import type { ViewProps } from "@sincpro/web-composer";\nimport { usePhone } from "@sincpro/web-composer";\nexport const phone = (api: ViewProps["api"]) => usePhone(api);\n',
+  });
+  const found = await checkImports(join(root, "src"));
+  assert.deepEqual(
+    [...new Set(found.map((one) => one.file))],
+    ["domains/common/components/hosts/phone.ts"],
+  );
+});
+
 test("what each layer never imports — and what it may", () => {
   const services = placeOf("domains/sales/services/close.ts");
   assert.match(violationOf(services, "react", null) ?? "", /plain logic/);

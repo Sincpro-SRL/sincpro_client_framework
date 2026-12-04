@@ -146,6 +146,8 @@ export function violationOf(
   from: Place,
   specifier: string,
   to: Place | null,
+  /** Only types are imported (`import type`): they decide nothing at run time. */
+  how: { typeOnly?: boolean } = {},
 ): string | undefined {
   if (to === null) {
     if (from.kind !== "context" || from.layer === null) return undefined;
@@ -154,7 +156,11 @@ export function violationOf(
       (REACT.test(specifier) || DRAWING.test(specifier) || SCREENS.test(specifier))
     )
       return `${from.layer}/ is plain logic: it never imports a screen's library (React, web-ui, composer, web-framework but its core)`;
-    if (from.layer === "components" && (COMPOSER.test(specifier) || ROUTER.test(specifier)))
+    if (
+      from.layer === "components" &&
+      how.typeOnly !== true &&
+      (COMPOSER.test(specifier) || ROUTER.test(specifier))
+    )
       return "a component never decides where things open: no composer, no router";
     return undefined;
   }
@@ -295,13 +301,22 @@ export async function checkImports(
   for (const file of sources(root)) {
     const name = relative(root, file).split(sep).join("/");
     const from = placeOf(name);
+    const source = readFileSync(file, "utf8");
+    // What a file imports only as types (`import type { … } from "x"`): a type opens nothing.
+    const asValues = new Set(
+      [
+        ...source.matchAll(/^(?:import|export)\s+(?!type\b)[^;]*?from\s+["']([^"']+)["']/gms),
+      ].map((m) => m[1]!),
+    );
+    const typeOnly = new Set(
+      [...source.matchAll(/^import type [^;]*?from\s+["']([^"']+)["']/gms)]
+        .map((m) => m[1]!)
+        .filter((specifier) => !asValues.has(specifier)),
+    );
     const misplaced = placeViolationOf(from);
     if (misplaced !== undefined) violations.push({ file: name, imports: "", why: misplaced });
-    for (const { fileName: specifier } of ts.preProcessFile(
-      readFileSync(file, "utf8"),
-      true,
-      true,
-    ).importedFiles) {
+    for (const { fileName: specifier } of ts.preProcessFile(source, true, true)
+      .importedFiles) {
       if (ASSET.test(specifier)) continue;
       // The first config that finds it inside the application, else any that finds it.
       let resolved: TS.ResolvedModuleFull | undefined;
@@ -330,7 +345,7 @@ export async function checkImports(
           : null;
       // A bounded context that is a package, named whole (`@acme/ventas`): its index.
       if (to?.kind === "context" && BARE.test(specifier)) to = { ...to, index: true };
-      const why = violationOf(from, specifier, to);
+      const why = violationOf(from, specifier, to, { typeOnly: typeOnly.has(specifier) });
       if (why !== undefined) violations.push({ file: name, imports: specifier, why });
     }
   }
