@@ -51,20 +51,38 @@ test("a file's place is its bounded context and its layer", () => {
     index: false,
     door: null,
   });
-  assert.deepEqual(placeOf("domains/sales/index.ts"), {
+  // A context is entered by its entrypoints: the bounded context itself, what it lets others
+  // embed, and what each face of the application draws of it.
+  assert.deepEqual(placeOf("domains/sales/entrypoints/index.ts"), {
     kind: "context",
     context: "sales",
-    layer: null,
+    layer: "entrypoints",
     index: true,
     door: "index",
   });
-  // A file in a context's root is one of its doors: the one a face of the application enters by.
+  assert.deepEqual(placeOf("domains/sales/entrypoints/react.ts"), {
+    kind: "context",
+    context: "sales",
+    layer: "entrypoints",
+    index: false,
+    door: "react",
+  });
+  assert.deepEqual(placeOf("domains/sales/entrypoints/admin/index.ts"), {
+    kind: "context",
+    context: "sales",
+    layer: "entrypoints",
+    index: false,
+    door: null,
+    face: "admin",
+  });
+  // A file in a context's root is no door any more: nothing is written there.
   assert.deepEqual(placeOf("domains/sales/admin.ts"), {
     kind: "context",
     context: "sales",
     layer: null,
     index: false,
-    door: "admin",
+    door: null,
+    root: true,
   });
   assert.deepEqual(placeOf("entrypoints/app.tsx"), { kind: "entrypoint", face: null });
   assert.deepEqual(placeOf("src/entrypoints/admin/menu.ts"), {
@@ -74,100 +92,133 @@ test("a file's place is its bounded context and its layer", () => {
   assert.deepEqual(placeOf("main.tsx"), { kind: "other" });
 });
 
-test("a face enters a bounded context by its index or by its own door — never another face's", () => {
-  const admin = placeOf("entrypoints/admin/menu.ts");
-  const site = placeOf("entrypoints/sitio/inicio.tsx");
-  // Its own door: what the face needs of the context, and nothing of the other faces.
+test("a bounded context's root holds no file: it is entered by its entrypoints", () => {
+  for (const door of ["index.ts", "react.ts", "admin.ts", "sitio.tsx"])
+    assert.match(
+      placeViolationOf(placeOf(`domains/sales/${door}`)) ?? "",
+      /root holds no file: it is entered by its entrypoints/,
+      door,
+    );
+  assert.equal(placeViolationOf(placeOf("domains/sales/entrypoints/index.ts")), undefined);
   assert.equal(
-    violationOf(admin, "@/domains/sales/admin", placeOf("domains/sales/admin.ts")),
+    placeViolationOf(placeOf("domains/sales/entrypoints/admin/menu.ts")),
     undefined,
-  );
-  assert.equal(
-    violationOf(site, "@/domains/sales/sitio", placeOf("domains/sales/sitio.ts")),
-    undefined,
-  );
-  assert.equal(
-    violationOf(site, "@/domains/sales", placeOf("domains/sales/index.ts")),
-    undefined,
-  );
-  // Another face's door would bring that face's screens into this face's bundle.
-  assert.match(
-    violationOf(site, "@/domains/sales/admin", placeOf("domains/sales/admin.ts")) ?? "",
-    /another face's door/,
-  );
-  // An entrypoint of no face (`entrypoints/app.tsx`) composes the faces: every door.
-  assert.equal(
-    violationOf(
-      placeOf("entrypoints/app.tsx"),
-      "@/domains/sales/admin",
-      placeOf("domains/sales/admin.ts"),
-    ),
-    undefined,
-  );
-  // A module that is neither a face nor a context (a helper, `main.tsx`) opens no face's door: a
-  // face that imported it would reach another face's screens through it.
-  assert.match(
-    violationOf(
-      placeOf("lib/menu.ts"),
-      "@/domains/sales/admin",
-      placeOf("domains/sales/admin.ts"),
-    ) ?? "",
-    /opened only by the faces' entrypoints/,
-  );
-  assert.equal(
-    violationOf(placeOf("lib/menu.ts"), "@/domains/sales", placeOf("domains/sales/index.ts")),
-    undefined,
-  );
-  // Every file a context may be written in names its door and its index the same way.
-  assert.equal((placeOf("domains/sales/admin.cts") as { door: string }).door, "admin");
-  assert.equal((placeOf("domains/sales/index.mjs") as { index: boolean }).index, true);
-  // Never the insides — a face's screens are reached through its door.
-  assert.match(
-    violationOf(
-      admin,
-      "@/domains/sales/entrypoints/admin",
-      placeOf("domains/sales/entrypoints/admin/index.ts"),
-    ) ?? "",
-    /its doors/,
   );
 });
 
-test("a context publishes components and hooks by react.ts — and no door leaks a face", () => {
-  const react = placeOf("domains/pagos/react.ts");
+test("a face enters a bounded context by its entrypoints/index.ts or by its own entrypoints/<face>/ — never another face's", () => {
+  const admin = placeOf("entrypoints/admin/menu.ts");
+  const site = placeOf("entrypoints/sitio/inicio.tsx");
+  const adminOfSales = placeOf("domains/sales/entrypoints/admin/index.ts");
+  // Its own face of the context: what it draws of it, and nothing of the other faces.
+  assert.equal(
+    violationOf(admin, "@/domains/sales/entrypoints/admin", adminOfSales),
+    undefined,
+  );
+  assert.equal(
+    violationOf(
+      site,
+      "@/domains/sales/entrypoints/sitio/guia",
+      placeOf("domains/sales/entrypoints/sitio/guia.tsx"),
+    ),
+    undefined,
+  );
+  assert.equal(
+    violationOf(
+      site,
+      "@/domains/sales/entrypoints",
+      placeOf("domains/sales/entrypoints/index.ts"),
+    ),
+    undefined,
+  );
+  // Another face's would bring that face's screens into this face's bundle.
+  assert.match(
+    violationOf(site, "@/domains/sales/entrypoints/admin", adminOfSales) ?? "",
+    /another face's entrypoints/,
+  );
+  // An entrypoint of no face (`entrypoints/app.tsx`) composes the faces: every one.
+  assert.equal(
+    violationOf(
+      placeOf("entrypoints/app.tsx"),
+      "@/domains/sales/entrypoints/admin",
+      adminOfSales,
+    ),
+    undefined,
+  );
+  // A module that is neither a face nor a context (a helper, `main.tsx`) opens no face: a face
+  // that imported it would reach another face's screens through it.
+  assert.match(
+    violationOf(placeOf("lib/menu.ts"), "@/domains/sales/entrypoints/admin", adminOfSales) ??
+      "",
+    /entered only by the admin face/,
+  );
+  assert.equal(
+    violationOf(
+      placeOf("lib/menu.ts"),
+      "@/domains/sales/entrypoints",
+      placeOf("domains/sales/entrypoints/index.ts"),
+    ),
+    undefined,
+  );
+  // Every file a context may be written in names its doors the same way.
+  assert.equal(
+    (placeOf("domains/sales/entrypoints/index.mjs") as { index: boolean }).index,
+    true,
+  );
+  // Never the insides.
+  assert.match(
+    violationOf(
+      admin,
+      "@/domains/sales/components/organisms/factura",
+      placeOf("domains/sales/components/organisms/factura.tsx"),
+    ) ?? "",
+    /entered by its entrypoints/,
+  );
+});
+
+test("a context publishes components and hooks by entrypoints/react.ts — and no door leaks a face", () => {
+  const react = placeOf("domains/pagos/entrypoints/react.ts");
   // react.ts is a door every context may use from its infrastructure, and every face from outside.
   assert.equal(
     violationOf(
       placeOf("domains/tienda/infrastructure/pagos.ts"),
-      "@/domains/pagos/react",
+      "@/domains/pagos/entrypoints/react",
       react,
     ),
     undefined,
   );
   assert.equal(
-    violationOf(placeOf("entrypoints/sitio/inicio.tsx"), "@/domains/pagos/react", react),
+    violationOf(
+      placeOf("entrypoints/sitio/inicio.tsx"),
+      "@/domains/pagos/entrypoints/react",
+      react,
+    ),
     undefined,
   );
-  // The bounded context's doors never re-export a face: what a portal screen defines would
-  // reach the site through them.
+  // The doors to everyone never re-export a face: what a portal screen defines would reach the
+  // site through them.
   const mine = placeOf("domains/pagos/entrypoints/portal/mis_pagos.tsx");
   assert.match(
-    violationOf(placeOf("domains/pagos/index.ts"), "./entrypoints/portal/mis_pagos", mine) ??
+    violationOf(placeOf("domains/pagos/entrypoints/index.ts"), "./portal/mis_pagos", mine) ??
       "",
     /never re-exports a face/,
   );
   assert.match(
-    violationOf(react, "./entrypoints/portal/mis_pagos", mine) ?? "",
+    violationOf(react, "./portal/mis_pagos", mine) ?? "",
     /never re-exports a face/,
   );
-  // A face's door re-exports its own face only.
+  // A face's screens are its own: they never import another face's.
   assert.equal(
-    violationOf(placeOf("domains/pagos/portal.ts"), "./entrypoints/portal/mis_pagos", mine),
+    violationOf(placeOf("domains/pagos/entrypoints/portal/index.ts"), "./mis_pagos", mine),
     undefined,
   );
   assert.match(
-    violationOf(placeOf("domains/pagos/admin.ts"), "./entrypoints/portal/mis_pagos", mine) ??
-      "",
-    /another face/,
+    violationOf(
+      placeOf("domains/pagos/entrypoints/admin/index.ts"),
+      "../portal/mis_pagos",
+      mine,
+    ) ?? "",
+    /another face's screens/,
   );
 });
 
@@ -194,6 +245,31 @@ test("a component never imports its context's screens, and common holds neither 
     placeViolationOf(placeOf("domains/common/components/money/money.molecule.tsx")),
     undefined,
   );
+});
+
+test("an index never holds logic: only exports, never a declaration nor an import for its effect", async () => {
+  const root = application({
+    "domains/sales/services/close.feature.ts":
+      "export class CommandClose {}\nexport const close = 1;\n",
+    // What a folder offers, named: its Commands, a namespace — nothing else.
+    "domains/sales/services/index.ts":
+      'export { CommandClose } from "./close.feature";\nexport * as cierre from "./close.feature";\n',
+    "domains/sales/entrypoints/index.ts": 'export { CommandClose } from "../services";\n',
+    // A menu declared in an index, a service imported for its effect, a component in an index.
+    "domains/sales/entrypoints/admin/index.ts":
+      'import { close } from "../../services/close.feature";\nexport const menu = { close };\n',
+    "domains/auth/services/index.ts": 'import "./login.feature";\n',
+    "domains/auth/services/login.feature.ts": "export {};\n",
+    "domains/auth/entrypoints/admin/bitacora/index.tsx":
+      "export function Bitacora() { return null; }\n",
+  });
+  const found = (await checkImports(join(root, "src"))).filter((one) => one.imports === "");
+  assert.deepEqual(found.map(({ file }) => file).sort(), [
+    "domains/auth/entrypoints/admin/bitacora/index.tsx",
+    "domains/auth/services/index.ts",
+    "domains/sales/entrypoints/admin/index.ts",
+  ]);
+  assert.match(found[0]?.why ?? "", /an index never holds logic/);
 });
 
 test("a component may name the workspace's types — never import the workspace", () => {
@@ -243,37 +319,43 @@ test("an application that keeps the layers passes; each break is said, with its 
   const root = application({
     "domains/common/infrastructure/transport.ts": "export const transport = {};\n",
     "domains/common/domain/money.ts": "export type Money = { amount: string };\n",
-    "domains/auth/index.ts": "export const auth = {};\n",
+    "domains/auth/infrastructure/framework.ts": "export const auth = {};\n",
+    "domains/auth/entrypoints/index.ts":
+      'export { auth } from "../infrastructure/framework";\n',
     "domains/auth/services/session.ts": "export const session = {};\n",
     "domains/sales/domain/invoice.ts":
       'import type { Money } from "@/domains/common/domain/money";\nexport type Invoice = { total: Money };\n',
     "domains/sales/adapters/printer.ts": "export const printer = {};\n",
     "domains/sales/infrastructure/dependencies.ts":
-      'import { auth } from "@/domains/auth";\nimport { transport } from "../../common/infrastructure/transport";\nexport const deps = { auth, transport };\n',
+      'import { auth } from "@/domains/auth/entrypoints";\nimport { transport } from "../../common/infrastructure/transport";\nexport const deps = { auth, transport };\n',
     "domains/sales/services/close.ts":
       'import { deps } from "../infrastructure/dependencies";\nexport const close = () => deps;\n',
-    "domains/sales/index.ts": 'export { close } from "./services/close";\n',
+    "domains/sales/entrypoints/index.ts": 'export { close } from "../services/close";\n',
     "entrypoints/app.tsx":
-      'import { close } from "@/domains/sales";\nexport const app = close;\n',
+      'import { close } from "@/domains/sales/entrypoints";\nexport const app = close;\n',
   });
   assert.deepEqual(await checkImports(join(root, "src")), []);
 
   const broken = application({
     "domains/auth/services/session.ts": "export const session = {};\n",
-    "domains/auth/index.ts": "export const auth = {};\n",
+    "domains/auth/infrastructure/framework.ts": "export const auth = {};\n",
+    "domains/auth/entrypoints/index.ts":
+      'export { auth } from "../infrastructure/framework";\n',
+    "domains/sales/admin.ts": 'export { close } from "./services/close";\n',
     "domains/sales/adapters/printer.ts": "export const printer = {};\n",
     "domains/sales/domain/invoice.ts":
       'import { printer } from "../adapters/printer";\nexport const invoice = printer;\n',
     "domains/sales/services/close.ts":
       'import { useState } from "react";\nimport { session } from "@/domains/auth/services/session";\nexport const close = [useState, session];\n',
     "domains/common/domain/x.ts":
-      'import { auth } from "../../auth";\nexport const x = auth;\n',
+      'import { auth } from "../../auth/entrypoints";\nexport const x = auth;\n',
     "entrypoints/app.tsx":
       'import { close } from "../domains/sales/services/close";\nexport const app = close;\n',
   });
   const found = await checkImports(join(broken, "src"));
   assert.deepEqual(found.map(({ file, imports }) => `${file} → ${imports}`).sort(), [
-    "domains/common/domain/x.ts → ../../auth",
+    "domains/common/domain/x.ts → ../../auth/entrypoints",
+    "domains/sales/admin.ts → ",
     "domains/sales/domain/invoice.ts → ../adapters/printer",
     "domains/sales/services/close.ts → @/domains/auth/services/session",
     "domains/sales/services/close.ts → react",
@@ -352,7 +434,7 @@ test("within a bounded context, each layer never imports what the table forbids;
   ]);
 });
 
-test("a bounded context that is a package of its own (a monorepo): its src/ is its layers, its name its index", () => {
+test("a bounded context that is a package of its own (a monorepo): its src/ is its layers, its entrypoints its doors", () => {
   assert.deepEqual(placeOf("domains/ventas/src/services/close.ts"), {
     kind: "context",
     context: "ventas",
@@ -360,27 +442,35 @@ test("a bounded context that is a package of its own (a monorepo): its src/ is i
     index: false,
     door: null,
   });
-  assert.deepEqual(placeOf("src/domains/ventas/index.ts"), {
+  assert.deepEqual(placeOf("domains/ventas/src/entrypoints/index.ts"), {
     kind: "context",
     context: "ventas",
-    layer: null,
+    layer: "entrypoints",
     index: true,
     door: "index",
   });
   assert.deepEqual(placeOf("src/entrypoints/app.tsx"), { kind: "entrypoint", face: null });
 });
 
-test("another context is imported by its door where it is used — never a file that re-exports it", () => {
-  const index = placeOf("domains/pagos/index.ts");
-  const react = placeOf("domains/pagos/react.ts");
+test("another context is imported by its entrypoints where it is used — never a file that re-exports it", () => {
+  const index = placeOf("domains/pagos/entrypoints/index.ts");
+  const react = placeOf("domains/pagos/entrypoints/react.ts");
   // A component, a screen and an adapter of infrastructure reach another context by its doors.
   for (const from of [
     "domains/tienda/components/organisms/carrito.tsx",
     "domains/tienda/entrypoints/admin/pedidos/index.ts",
     "domains/tienda/infrastructure/dependencies.ts",
   ]) {
-    assert.equal(violationOf(placeOf(from), "@/domains/pagos", index), undefined, from);
-    assert.equal(violationOf(placeOf(from), "@/domains/pagos/react", react), undefined, from);
+    assert.equal(
+      violationOf(placeOf(from), "@/domains/pagos/entrypoints", index),
+      undefined,
+      from,
+    );
+    assert.equal(
+      violationOf(placeOf(from), "@/domains/pagos/entrypoints/react", react),
+      undefined,
+      from,
+    );
   }
   // What it is and what it does never name another context: services get it injected.
   for (const from of [
@@ -388,10 +478,19 @@ test("another context is imported by its door where it is used — never a file 
     "domains/tienda/services/comprar.feature.ts",
   ])
     assert.match(
-      violationOf(placeOf(from), "@/domains/pagos", index) ?? "",
+      violationOf(placeOf(from), "@/domains/pagos/entrypoints", index) ?? "",
       /injected/,
       from,
     );
+  // Never another context's face: a face's screens are entered by that face only.
+  assert.match(
+    violationOf(
+      placeOf("domains/tienda/components/organisms/carrito.tsx"),
+      "@/domains/pagos/entrypoints/portal/mis_pagos",
+      placeOf("domains/pagos/entrypoints/portal/mis_pagos.tsx"),
+    ) ?? "",
+    /never imports another's insides/,
+  );
   // And never its insides, from anywhere.
   assert.match(
     violationOf(

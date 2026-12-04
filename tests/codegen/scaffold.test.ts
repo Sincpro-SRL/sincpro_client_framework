@@ -15,7 +15,7 @@ const project = contract as unknown as Metamodel;
 test("a bounded context's skeleton is the backend's layout, named after the contract", () => {
   const files = scaffoldFilesOf(project);
   assert.deepEqual(Object.keys(files).sort(), [
-    "index.ts",
+    "entrypoints/index.ts",
     "infrastructure/dependencies.ts",
     "infrastructure/framework.ts",
     "services/index.ts",
@@ -51,7 +51,14 @@ test("a bounded context's skeleton is the backend's layout, named after the cont
       "infrastructure/framework.ts"
     ]?.includes('import { operations } from "@/app/operations";'),
   );
-  assert.ok(files["index.ts"]?.includes('import "./services";'));
+  // The door only exports: the bounded context and its Commands — no import for its effect.
+  assert.equal(
+    files["entrypoints/index.ts"]
+      ?.split("\n")
+      .filter((line) => line !== "" && !line.startsWith("//"))
+      .join("\n"),
+    'export { projectBoundedContext } from "../infrastructure/framework";\nexport * from "../services";',
+  );
 });
 
 test("the constant says it is a bounded context, whatever the alias: never a bare word or an abbreviation", () => {
@@ -92,13 +99,16 @@ test("the skeleton compiles as it is written, beside what the generator writes",
       "",
     ].join("\n"),
   );
-  writeFileSync(join(own, "services", "index.ts"), 'import "./project/count.feature";\n');
+  writeFileSync(
+    join(own, "services", "index.ts"),
+    'export { CommandCount } from "./project/count.feature";\n',
+  );
   mkdirSync(join(root, "domains", "common", "infrastructure"), { recursive: true });
   writeFileSync(
     join(root, "domains", "common", "infrastructure", "operations.ts"),
     'import { memoryTransport, restOperations } from "@sincpro/client-framework";\nexport const operations = restOperations(memoryTransport({}));\n',
   );
-  const program = ts.createProgram([join(own, "index.ts")], {
+  const program = ts.createProgram([join(own, "entrypoints", "index.ts")], {
     strict: true,
     noEmit: true,
     target: ts.ScriptTarget.ESNext,
