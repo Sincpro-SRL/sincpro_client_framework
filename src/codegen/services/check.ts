@@ -229,6 +229,8 @@ export function violationOf(
     return `outside a bounded context, it is entered by its entrypoints — index.ts, react.ts, or the face's own — never its insides («${to.context}»)`;
   }
   // The level of a component is read by what it imports, in its own context and in common.
+  if (from.level === "atoms" && to.context !== from.context && to.context !== "common")
+    return `an atom has no context, only props: it never imports a bounded context («${to.context}») — coupled to one, it is a molecule`;
   if (from.level !== undefined && (to.context === from.context || to.context === "common")) {
     const said = levelViolationOf(from.level, to);
     if (said !== undefined) return said;

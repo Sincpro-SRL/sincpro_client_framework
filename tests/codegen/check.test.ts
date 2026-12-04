@@ -546,6 +546,15 @@ test("components/ is atomic design: each level is read by what it imports", () =
     ) ?? "",
     /an atom never imports components\/hooks\//,
   );
+  // Not another bounded context either, not even by its entrypoints.
+  assert.match(
+    violationOf(
+      placeOf("domains/pagos/components/atoms/avance.tsx"),
+      "@/domains/cursos/entrypoints",
+      placeOf("domains/cursos/entrypoints/index.ts"),
+    ) ?? "",
+    /never imports a bounded context \(«cursos»\)/,
+  );
   // What an atom may use: another atom, a constant, the app's technical infrastructure.
   for (const [specifier, file] of [
     [
