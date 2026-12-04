@@ -758,76 +758,114 @@ const forge = clientOf(restOperations(restTransport({ base: "/v1", headers: sess
 // or clientOf(jsonRpcOperations({ endpoint: "/rpc", headers: session }))
 // or clientOf(grpcOperations(channel)) — a platform's adapter, the same port
 
-await forge.sendIssue({ issue_id: "acme-3", message: "hola" }); // ResponseSendIssue
+await forge.issue.send({ issue_id: "acme-3", message: "hola" }); // ResponseSendIssue
+await forge.project.list({ criteria }); // a group per entity; the context's own at the top
 ```
 
-| Piece                             | What it does                                                                          |
-| --------------------------------- | ------------------------------------------------------------------------------------- |
-| `OperationTransport` port         | `call(operation, input, options)`: an operation by who it is, over any wire           |
-| `restOperations(transport)`       | over REST: the path from the input, a Query's and a DELETE's query, a Command's body  |
-| `jsonRpcOperations({ endpoint })` | over JSON-RPC 2.0: one `POST`, the operation's method, its input as named params      |
-| `restTransport({ base })`         | REST over `fetch`: `Idempotency-Key`, the server's `Problem`, model versions, Parquet |
-| `memoryTransport(tables)`         | the same REST contract in memory, copying by the wire's rules — for tests and demos   |
-| `assignableValues(route, values)` | an `Edit`'s values as the server reads them, for a memory `handle`                    |
-| `entity(key, routes)`             | a model's routes and Commands, typed — what a generated `entities.ts` declares        |
-| `retryKeys()`                     | one `Idempotency-Key` per gesture, kept while a retry may repeat it                   |
-| `guardedTransport(t, breaker)`    | every call of a transport through a circuit breaker                                   |
-| `screensTransport(transport)`     | screen reads and writes run as use cases of `screens`: traced and reported            |
-| `markedAs(wrapper, inner)`        | a wrapper of a screens transport keeps its mark: one `screens` context, not two       |
-| `parquetDecoder` (`./parquet`)    | large pages read as Parquet through the same transport                                |
+The generated file holds no method: `operations` is the contract as typed data
+(`operation<CommandSendIssue, ResponseSendIssue>({…})`), `api` groups them by the entity they work
+on — named by the operation without the entity's name, `CommandSendIssue` → `issue.send` —, and
+`apiOf` implements that description. A method is changed where the client is made, keeping its
+signature; the original carries the run like any other call:
+
+```ts
+const forge = clientOf(transport, {
+  issue: { get: (original) => (input, options) => kept(input) ?? original(input, options) },
+});
+```
+
+| Piece                             | What it does                                                                             |
+| --------------------------------- | ---------------------------------------------------------------------------------------- |
+| `OperationTransport` port         | `call(operation, input, options)`: an operation by who it is, over any wire              |
+| `apiOf(description, transport)`   | a description of operations, implemented: each a typed method; `overrides` replace one   |
+| `restOperations(transport)`       | over REST: the path from the input, a Query's and a DELETE's query, a Command's body     |
+| `jsonRpcOperations({ endpoint })` | over JSON-RPC 2.0: one `POST`, the operation's method, its input as named params         |
+| `restTransport({ base })`         | REST over `fetch`: `Idempotency-Key`, the server's `Problem`, model versions, Parquet    |
+| `memoryTransport(tables)`         | the same REST server in memory, copying by the wire's rules — for tests and demos        |
+| `assignableValues(route, values)` | an `Edit`'s values as the server reads them, for a memory `handle`                       |
+| `entity(key, operations)`         | an index over a model's operations by role, and its Commands — a generated `entities.ts` |
+| `readPage(t, entity, criteria)`   | a page of an entity through its `search`, grouped or not, over any wire                  |
+| `readRecord(t, entity, id)`       | one record through its `get`, with the caller's draft when the entity keeps them         |
+| `retryKeys()`                     | one `Idempotency-Key` per gesture, kept while a retry may repeat it                      |
+| `guardedTransport(t, breaker)`    | every call of a transport through a circuit breaker                                      |
+| `screensOperations(transport)`    | every operation a screen calls runs as a use case of `screens`: traced and reported      |
+| `markedAs(wrapper, inner)`        | a wrapper of the screens' operations keeps their mark: one `screens` context, not two    |
+| `parquetDecoder` (`./parquet`)    | large pages read as Parquet through the same transport                                   |
 
 Inside a Feature, inject the generated client as it is: the run binds it, so every call carries
 its trace (`traceparent`), its context (`sincpro-context`) and its signal — as headers over HTTP,
-as metadata where a platform's adapter puts them. `screensTransport` and `entity()` stay on the
-REST `Transport`: they are how a screen reads pages of an entity, with its model and its drafts.
+as metadata where a platform's adapter puts them.
+
+A screen reads and writes through the same operations, never through a route. An entity is an
+index over them — which is its `search`, its `get`, its `edit`, its trash, its history, its
+export, and its Commands by name — read off the contract by the generator, so an entity exists
+over JSON-RPC as over REST. `readPage` asks its `search` with the criteria as plain JSON (REST
+writes it in `?criteria=`, JSON-RPC as its params) and reads the answer as `pageFrom` reads any
+page; `readRecord` asks its `get` with the id in the field the operation names, and reads the
+one field of its own beside the envelope (`recordOf`). The definition of the model is the
+contract's (`metasOf`) or one a platform keeps, given as `meta`: an answer says only its version.
+
+```ts
+const operations = screensOperations(restOperations(restTransport({ base: "/v1" })), "web");
+const page = await readPage(operations, issues, criteria<Issue>().limit(20), { meta });
+const { record, draft } = await readRecord(operations, projects, "acme");
+await operations.call(
+  issues.operations.commands.send,
+  targeted(issues, send, "acme-3", { message }),
+);
+```
 
 An edit — the backend's `Edit`, role `edit` — creates a record under the key its caller names.
 Its generated method mints one when the input names none (`newEntityId`, a UUID v7, as the
-server would), so `forge.editProject({ values, action: "save" })` creates a project over any
+server would), so `forge.project.edit({ values, action: "save" })` creates a project over any
 wire, REST's `PUT /projects/{id}/edit` included. A screen that keeps a draft of a new record
 names its key once, so every save of the draft reaches the same record. A Command that answers
 nothing — a `DELETE`'s 204 — resolves `null`, never `undefined`, over REST and in memory alike.
 
-A `DELETE` — the backend's `Delete`, role `delete`, an entity's `delete` route — is read from its
+A `DELETE` — the backend's `Delete`, role `delete`, an entity's `delete` — is read from its
 URL, never from a body. `restTransport` sends its fields in the query string, as the server decodes
 them (plain values as text, anything else as JSON): `DELETE /projects/acme?dry_run=true` answers
 the `Preview` of what would go, and `origin_version` refuses a delete of a record that moved on.
 Sent in a body they are dropped, and a rehearsal would run the real delete.
 
 A trash — the backend's `Archive`, `Restore` and `Purge`, roles `archive`, `restore` and `purge` —
-is three more routes of an entity: `archive` and `restore` by the record's key, `purge` over the
+is three more operations of an entity: `archive` and `restore` by the record's key, `purge` over the
 whole collection (`older_than`, a duration as the contract writes it: `"P30D"`). Each answers
 nothing — `null` — or, with `dry_run: true`, the `Preview` of what it would do; a purge's says how
 many would go (`data: { count }`). The trash itself is the entity's list asked for what is
 archived (`archived_at` not null), which every other reading leaves out.
 
 Which of the ways a screen reaches the backend fits a call — an entity's screens, the generated
-client over the screens transport, or a Command and its Feature — is in
+client over the screens' operations, or a Command and its Feature — is in
 [docs/WEB.md](docs/WEB.md#which-way-a-screen-reaches-the-backend).
 
-A wrapper over a screens transport — a cache, a guard — keeps its mark, so the screens are not made
-twice: `guardedTransport` does it, and a platform's own wrapper calls `markedAs(wrapper, inner)`.
-One span then answers each screen read, whether the wrapper answered it from its own memory or not.
+A wrapper over the screens' operations — a cache, a guard — keeps their mark, so the screens are
+not made twice: `guardedTransport` does it, and a platform's own wrapper calls
+`markedAs(wrapper, inner)`. One span then answers each screen call, whether the wrapper answered
+it from its own memory or not.
 
 ### What a write changed
 
 A client keeps what it read — a cache, a list on screen, a record — and every one of them goes
-stale when a write lands, whoever wrote it. So every write says so: `restTransport` and
-`memoryTransport` announce each `send` on the process's change feed (`processChanges`), whether it
-came from a screen or from a use case's generated client, answered or refused. A preview and a dry
-run announce nothing. A reader follows the feed, never the writer's transport:
+stale when a write lands, whoever wrote it. So every write says so: `restOperations` and
+`jsonRpcOperations` announce each Command on the process's change feed (`processChanges`),
+whether it came from a screen or from a use case's generated client, answered or refused. A
+Query, a preview and a dry run announce nothing. A change is said in the contract's words — the
+operation, its entities, the keys of the records it named —, the same over every wire. A reader
+follows the feed, never the writer's transport:
 
 ```ts
 import { processChanges } from "@sincpro/client-framework";
 
-const stop = processChanges.follow((change) => forgetUnder(change.route)); // { method, route }
+// { operation: "shop.CommandPayOrder", entities: ["Order"], keys: { Order: ["O-7"] } }
+const stop = processChanges.follow((change) => forget(change.entities, change.keys));
 stop();
 ```
 
-A change says only what was written; what it touches — the collections a route names, a record's
-history — is each reader's to decide. A transport given `changes` announces there instead (a test,
-a transport that must not be heard), and a platform's own adapter wraps its `send` in
-`announced(feed, method, route, body, send)`.
+What a change touches is each reader's to decide: the records it named, or every reading of an
+entity when it named none (a Command that creates). An adapter given `changes` announces there
+instead (a test, one that must not be heard), and a platform's own adapter (gRPC) wraps its call
+in `announced(feed, operation, input, call)`.
 
 ### Sending a file
 
@@ -872,8 +910,8 @@ const recipients = toggled(
 );
 sizeOf(recipients); // 36
 const keys = await keysOf(recipients, {
-  transport,
-  route: "/contacts",
+  transport: operations,
+  entity: contacts,
   identity: "id",
   limit: 200,
 });
@@ -943,14 +981,14 @@ sincpro-client check --root src
 `generate` writes, from the contract the backend exports — never edited, written again whole —,
 each file in the layer it belongs to, under the bounded context's folder (`--out`):
 
-| File                             | What                                                                                          |
-| -------------------------------- | --------------------------------------------------------------------------------------------- |
-| `domain/generated/models.ts`     | the entities and value objects: a type per model, and the definitions they hold               |
-| `domain/generated/commands.ts`   | every operation's Command and Response, and the `<Name>Input` a caller sends                  |
-| `domain/generated/events.ts`     | the domain events and `DomainEvent`, their union — when the contract carries them             |
-| `domain/generated/index.ts`      | the three, re-exported: `import type * as remote from "../domain/generated"`                  |
-| `adapters/generated/client.ts`   | `clientOf(operations)`: a method per operation, over any wire; `operations` and `events` data |
-| `adapters/generated/entities.ts` | each entity's list, record, edit, delete, trash, export, Commands and history, for screens    |
+| File                             | What                                                                                             |
+| -------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `domain/generated/models.ts`     | the entities and value objects: a type per model, and the definitions they hold                  |
+| `domain/generated/commands.ts`   | every operation's Command and Response, and the `<Name>Input` a caller sends                     |
+| `domain/generated/events.ts`     | the domain events and `DomainEvent`, their union — when the contract carries them                |
+| `domain/generated/index.ts`      | the three, re-exported: `import type * as remote from "../domain/generated"`                     |
+| `adapters/generated/client.ts`   | `operations` (typed data), `api` (by entity), `Api`, `clientOf(transport, overrides?)`, `events` |
+| `adapters/generated/entities.ts` | each entity's operations by role — search, get, edit, trash, export, history — and its Commands  |
 
 The backend keeps them apart — the domain's words, the application layer's DTOs, the facts, the
 adapters to another system —, and so does the application: each beside its own code of that layer.
@@ -1044,7 +1082,7 @@ needs them.
 | Entity ref | `"billing.Invoice:0192…"`              | `EntityRef`, `parseEntityRef`, `entityRefOf`   |
 | Bytes      | `{ "$bytes": "<base64>" }`             | `valuesOf`, `readValues`                       |
 | Collection | items, count and cursor                | `collectionOf`, `isPartial`, `relatedCriteria` |
-| Export     | Parquet, Arrow or JSON Lines           | `downloadRoute`, `exportRoute`                 |
+| Export     | Parquet, Arrow or JSON Lines           | an entity's `export` (`streamed`), `Download`  |
 | Upload     | raw bytes to an upload id, never JSON  | `uploadTo`                                     |
 
 `Decimal` and `Money` compute exactly, on `BigInt`; a decimal never becomes a `number` and a day
@@ -1139,7 +1177,7 @@ src/
     domain/          Command, DomainEvent, Response, Feature, ApplicationService, FeatureBus,
                      ErrorHandler, the pipeline's extension points
     services/        the execution pipeline, interceptors, dependency binding, the handler chain
-    entrypoint/      BoundedContext, screensTransport
+    entrypoint/      BoundedContext, screensOperations
     infrastructure/  configureProcess, configureLogger, processListeners
   event_driven/
     domain/          Envelope, the messages (an event's, a Command's), the MessageQueue,

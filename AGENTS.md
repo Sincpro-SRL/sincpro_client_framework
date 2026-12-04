@@ -168,7 +168,7 @@ module has only the layers it needs, and says what it offers in its own `index.t
   tests; do not claim Metro (Babel) or web bundler support without testing those configurations.
 - **A run binds what says it can be bound, never what looks like a transport.** A dependency is
   bound only when it carries `BIND`: a generated client, `restOperations`, `jsonRpcOperations`,
-  `restTransport`, `memoryTransport`, `guardedTransport`, `screensTransport`, and what a
+  `restTransport`, `memoryTransport`, `guardedTransport`, `screensOperations`, and what a
   platform marks with `bindableOperations(…)` / `bindableTransport(…)`. Nothing else — not an
   object with `list`/`one`/`send`, not one with a `call` — is ever wrapped: an application's
   abstraction reaches its use cases as it is.
@@ -186,12 +186,21 @@ module has only the layers it needs, and says what it offers in its own `index.t
 - **A store's `load` may answer a new object each time** (one that parses JSON does): `Context`
   keeps one object per `version`, so a screen can hand `values` to `useSyncExternalStore`. A store
   that changes without moving the version is a broken store.
-- **The generated client never names a wire.** A method is `transport.call(operations.X, input,
-options)`: no route, no verb, no RPC method. The contract's bindings (`rest`, `rpc`, `grpc`,
-  `mcp`) are data in `operations`; an `OperationTransport` adapter reads the one of its wire
-  (`restOperations`, `jsonRpcOperations`, a platform's gRPC) and throws `OperationNotPublished`
-  for the rest. A run binds an `OperationTransport` as it binds a `Transport`: headers and signal.
-  The REST `Transport` stays for `restOperations` and for screens (`entity()`, pages, drafts).
+- **The generated client never names a wire, and is written by nobody.** `operations` is typed
+  data (`operation<I, O>({…})`) and `api` groups it by entity; `apiOf` implements it — no method
+  body is generated or written. The contract's bindings (`rest`, `rpc`, `grpc`, `mcp`) are data;
+  an `OperationTransport` adapter reads the one of its wire (`restOperations`,
+  `jsonRpcOperations`, a platform's gRPC) and throws `OperationNotPublished` for the rest. A run
+  binds an `OperationTransport` as it binds a `Transport`: headers and signal. The REST
+  `Transport` is that adapter's and files' (`uploadTo`); nothing above an adapter names a route.
+- **An entity is an index over operations, and screens read through them.** `entity()` holds
+  which operation is its `search`, `get`, `edit`… — by `role`, never by path — and its Commands;
+  `readPage` / `readRecord` read any wire's answer (`pageFrom`, `recordOf`); the screens'
+  calls are one Feature (`screensOperations`, span `sincpro.operation`), never one per verb.
+- **A change is the contract's, announced by the operation adapters.** `restOperations` and
+  `jsonRpcOperations` announce each Command — operation, entities, the keys its `targets` name
+  — on `processChanges`, answered or refused; a Query, a `preview` and a `dry_run` never. A
+  platform's adapter announces through `announced(feed, operation, input, call)`.
 - **What is generated is types, never classes.** A generated DTO is the remote contract: a
   class extending `Command` could be registered on the local bus, which is what keeps a remote
   operation and a local use case apart. Runtime knowledge goes in data (`operations`, `events`);

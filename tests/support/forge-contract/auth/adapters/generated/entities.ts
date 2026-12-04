@@ -4,102 +4,68 @@
 
 import { entity } from "@sincpro/client-framework";
 
-import type * as dto from "../../domain/generated/index";
+import { operations } from "./client";
 
 /**
  * `Group`: its list, its record and the Commands that run on it or create it.
  */
-export const groups = entity<
-  dto.Group,
-  {
-    addMember: Omit<dto.CommandAddMember, "group_id">;
-    createGroup: Omit<dto.CommandCreateGroup, "group_id">;
-    removeMember: Omit<dto.CommandRemoveMember, "group_id">;
-  },
-  {
-    addMember: dto.ResponseAddMember;
-    createGroup: dto.ResponseCreateGroup;
-    removeMember: dto.ResponseRemoveMember;
-  }
->("auth:group", {
-  list: "/groups",
-  one: "/groups/{id}?draft=true",
-  edit: "PUT /groups/{id}/edit",
-  history: "/groups/{id}/events",
+export const groups = entity("auth:group", {
+  model: "Group",
+  search: operations.CommandListGroups,
+  get: operations.CommandGetGroup,
+  edit: operations.CommandEditGroup,
+  events: operations.CommandListGroupEvents,
+  drafts: true,
   commands: {
-    addMember: { route: "POST /groups/{group_id}/members", target: "group_id" },
-    createGroup: { route: "POST /groups", target: "group_id" },
-    removeMember: { route: "POST /groups/{group_id}/members/{email}/remove", target: "group_id" },
+    addMember: operations.CommandAddMember,
+    create: operations.CommandCreateGroup,
+    removeMember: operations.CommandRemoveMember,
   },
 });
 
 /**
  * `Membership`: its list, its record and the Commands that run on it or create it.
  */
-export const memberships = entity<dto.Membership>("auth:membership", {
-  list: "/tenants/{tenant_id}/members",
+export const memberships = entity("auth:membership", {
+  model: "Membership",
+  search: operations.CommandListTenantMembers,
 });
 
 /**
  * `Tenant`: its list, its record and the Commands that run on it or create it.
  */
-export const tenants = entity<
-  dto.Tenant,
-  {
-    createTenant: Omit<dto.CommandCreateTenant, "tenant_id">;
-    joinTenant: Omit<dto.CommandJoinTenant, "tenant_id">;
-    leaveTenant: Omit<dto.CommandLeaveTenant, "tenant_id">;
-  },
-  {
-    createTenant: dto.ResponseCreateTenant;
-    joinTenant: dto.ResponseJoinTenant;
-    leaveTenant: dto.ResponseLeaveTenant;
-  }
->("auth:tenant", {
-  list: "/tenants",
-  one: "/tenants/{id}?draft=true",
-  edit: "PUT /tenants/{id}/edit",
-  history: "/tenants/{id}/events",
+export const tenants = entity("auth:tenant", {
+  model: "Tenant",
+  search: operations.CommandListTenants,
+  get: operations.CommandGetTenant,
+  edit: operations.CommandEditTenant,
+  events: operations.CommandListTenantEvents,
+  drafts: true,
   commands: {
-    createTenant: { route: "POST /tenants", target: "tenant_id" },
-    joinTenant: { route: "POST /users/{email}/tenants", target: "tenant_id" },
-    leaveTenant: { route: "POST /users/{email}/tenants/{tenant_id}/leave", target: "tenant_id" },
+    create: operations.CommandCreateTenant,
+    join: operations.CommandJoinTenant,
+    leave: operations.CommandLeaveTenant,
   },
 });
 
 /**
  * `User`: its list, its record and the Commands that run on it or create it.
  */
-export const users = entity<
-  dto.User,
-  {
-    addMember: dto.CommandAddMember;
-    addUser: dto.CommandAddUser;
-    issueToken: dto.CommandIssueToken;
-    joinTenant: dto.CommandJoinTenant;
-    leaveTenant: dto.CommandLeaveTenant;
-    removeMember: dto.CommandRemoveMember;
-  },
-  {
-    addMember: dto.ResponseAddMember;
-    addUser: dto.ResponseAddUser;
-    issueToken: dto.ResponseIssueToken;
-    joinTenant: dto.ResponseJoinTenant;
-    leaveTenant: dto.ResponseLeaveTenant;
-    removeMember: dto.ResponseRemoveMember;
-  }
->("auth:user", {
-  list: "/users",
-  one: "/users/{id}?draft=true",
-  edit: "PUT /users/{id}/edit",
-  history: "/users/{id}/events",
+export const users = entity("auth:user", {
+  model: "User",
+  search: operations.CommandListUsers,
+  get: operations.CommandGetUser,
+  edit: operations.CommandEditUser,
+  events: operations.CommandListUserEvents,
+  drafts: true,
   commands: {
-    addMember: "POST /groups/{group_id}/members",
-    addUser: "POST /users",
-    issueToken: "POST /tokens",
-    joinTenant: "POST /users/{email}/tenants",
-    leaveTenant: "POST /users/{email}/tenants/{tenant_id}/leave",
-    removeMember: "POST /groups/{group_id}/members/{email}/remove",
+    addMember: operations.CommandAddMember,
+    add: operations.CommandAddUser,
+    getCaller: operations.CommandGetCaller,
+    issueToken: operations.CommandIssueToken,
+    joinTenant: operations.CommandJoinTenant,
+    leaveTenant: operations.CommandLeaveTenant,
+    removeMember: operations.CommandRemoveMember,
   },
 });
 
@@ -107,6 +73,6 @@ export const users = entity<
  * Every entity of «auth», for `FrameworkProvider entities`.
  *
  * Without an entity here:
- * - `AuthEvent`: no `search` a transport reads.
+ * - `AuthEvent`: no `search`.
  */
 export const entities = [groups, memberships, tenants, users] as const;

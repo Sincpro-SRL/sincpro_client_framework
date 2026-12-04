@@ -7,7 +7,7 @@
  *                    bases (`servicesWith`: typed with a context's dependencies), the error
  *                    handlers, a batch's outcomes (`BatchResult`)
  *   services/        the execution pipeline, dependency binding, the handler chain
- *   entrypoint/      `BoundedContext`, `screensTransport`, `runBatch`
+ *   entrypoint/      `BoundedContext`, `screensOperations`, `runBatch`
  *   infrastructure/  `configureProcess`, `configureLogger`
  */
 export type { BatchResult, ItemOutcome } from "@sincpro/client-framework/core/domain/batch";
@@ -72,7 +72,7 @@ export {
   type Registrar,
   type RegistrationOptions,
 } from "@sincpro/client-framework/core/entrypoint/bounded-context";
-export { screensTransport } from "@sincpro/client-framework/core/entrypoint/screens";
+export { screensOperations } from "@sincpro/client-framework/core/entrypoint/screens";
 export { processListeners } from "@sincpro/client-framework/core/infrastructure/listeners";
 export {
   configureLogger,

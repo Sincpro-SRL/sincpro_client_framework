@@ -238,9 +238,9 @@ function useForgeAsGenerated(issue: Issue) {
   const missing: CommandSendIssue = { issue_id: "i1" };
 
   const client = clientOf(restOperations(memoryTransport({})));
-  void client.sendIssue({ issue_id: "i1", message: "y el reporte también" });
+  void client.issue.send({ issue_id: "i1", message: "y el reporte también" });
   // @ts-expect-error — the client takes the Command whole: its key goes in the body
-  void client.sendIssue({ message: "y el reporte también" });
+  void client.issue.send({ message: "y el reporte también" });
   return [status, wrong, sent, missing];
 }
 
@@ -312,12 +312,14 @@ test("a model a caller sends is its Input: what the contract requires, the serve
   assert.ok(source.includes("  preparation?: ProjectPreparationInput;\n"));
 });
 
-test("a record's events (DomainEvents) are its entity's history, read by its key", () => {
+test("a record's events (DomainEvents) are its entity's `events`, read by its key", () => {
   const project = entitiesFileOf(forge("project"), options);
-  assert.ok(project.includes('  history: "/issues/{id}/events",'));
-  assert.ok(project.includes('  history: "/projects/{id}/events",'));
+  assert.ok(project.includes("  events: operations.CommandListIssueEvents,"), project);
+  assert.ok(project.includes("  events: operations.CommandListProjectEvents,"));
   assert.ok(
-    entitiesFileOf(forge("auth"), options).includes('  history: "/tenants/{id}/events",'),
+    entitiesFileOf(forge("auth"), options).includes(
+      "  events: operations.CommandListTenantEvents,",
+    ),
   );
 });
 
@@ -336,23 +338,27 @@ test("criteria is imported from its package, and only the definitions something 
 test("every operation is a method called by who it is; how each wire reaches it is only data", () => {
   const source = clientFileOf(shop, options);
   assert.ok(
-    source.includes("export function clientOf(transport: OperationTransport) {"),
+    source.includes(
+      "export function clientOf(transport: OperationTransport, overrides?: Overrides<Api>): Api {\n  return apiOf(api, transport, overrides);\n}",
+    ),
     source,
   );
   assert.ok(
     source.includes(
-      'import { bindable, type OperationOptions, type OperationTransport } from "@sincpro/client-framework";',
+      'import { type ApiOf, apiOf, operation, type OperationTransport, type Overrides } from "@sincpro/client-framework";',
     ),
   );
   assert.ok(
     source.includes(
-      "payOrder: (input: dto.CommandPayOrder, options?: OperationOptions) =>\n      transport.call<dto.CommandPayOrderAnswer>(operations.CommandPayOrder, input, options),",
+      "  CommandPayOrder: operation<dto.CommandPayOrder, dto.CommandPayOrderAnswer>({",
     ),
     source,
   );
+  // The API groups it under the entity it works on, by its name without the entity's.
+  assert.match(source, /\n {4}pay: operations\.CommandPayOrder,/);
   assert.match(
     source,
-    /listOrders: \(input\?: dto\.QueryListOrders, options\?: OperationOptions\) =>\n {6}transport\.call<dto\.\w+>\(operations\.QueryListOrders, input \?\? \{\}, options\),/,
+    /\n {2}QueryListOrders: operation<dto\.QueryListOrders \| undefined, dto\.\w+>\(\{/,
   );
   assert.ok(
     source.includes('rest: { method: "POST", path: "/orders/{order_id}/payments" },'),
@@ -370,7 +376,7 @@ test("every operation is a method called by who it is; how each wire reaches it 
 test("a Query is a method like any other: its input, its answer", () => {
   assert.ok(
     clientFileOf(shop, options).includes(
-      "getCaller: (input?: dto.QueryGetCaller, options?: OperationOptions) =>\n      transport.call<dto.QueryGetCallerAnswer>(operations.QueryGetCaller, input ?? {}, options),",
+      "  QueryGetCaller: operation<dto.QueryGetCaller | undefined, dto.QueryGetCallerAnswer>({",
     ),
   );
 });
@@ -408,8 +414,9 @@ test("a list under a record keeps its path as data; the entity lists it there", 
       'rest: { method: "GET", path: "/customers/{customer_id}/orders" },',
     ),
   );
+  // The entity lists it by the operation: its keys are the screen's parameters, its path REST's.
   assert.ok(
-    entitiesFileOf(members, options).includes('  list: "/customers/{customer_id}/orders",'),
+    entitiesFileOf(members, options).includes("  search: operations.QueryListOrders,"),
   );
 });
 
@@ -418,9 +425,15 @@ test("an operation no wire publishes still has its method: the adapter says it i
     ...shop,
     operations: { ...shop.operations, "shop.CommandRecount": operation({}) },
   };
+  const source = clientFileOf(unpublished, options);
   assert.ok(
-    clientFileOf(unpublished, options).includes("    recount: (input?: dto.CommandRecount"),
+    source.includes(
+      "  CommandRecount: operation<dto.CommandRecount | undefined, dto.CommandRecountAnswer>({",
+    ),
+    source,
   );
+  // Of no entity: the context's own, at the top of the API.
+  assert.match(source, /\n {2}recount: operations\.CommandRecount,/);
 });
 
 test("a path outside the base is refused, never sent half-right", () => {
@@ -431,34 +444,34 @@ test("a path outside the base is refused, never sent half-right", () => {
   );
 });
 
-test("an entity's routes come from what each operation is for it", () => {
+test("an entity's operations come from what each one is for it: never a route", () => {
   const source = entitiesFileOf(shop, { ...options, domain: "tienda" });
-  // The edit is the record's `edit`, never one of its Commands.
-  assert.ok(!source.includes("editOrder"));
   assert.ok(
     source.includes(
-      '>("tienda:order", {\n  list: "/orders",\n  one: "/orders/{id}",\n  edit: "PUT /orders/{id}/edit",',
+      'export const orders = entity("tienda:order", {\n  model: "Order",\n  search: operations.QueryListOrders,\n  get: operations.QueryGetOrder,\n  edit: operations.CommandEditOrder,',
     ),
+    source,
   );
-  assert.ok(source.includes('    payOrder: Omit<dto.CommandPayOrder, "order_id">;'));
-  assert.ok(source.includes("    placeOrder: dto.CommandPlaceOrder;"));
-  assert.ok(source.includes("    payOrder: dto.CommandPayOrderAnswer;"));
-  assert.ok(
-    source.includes(
-      '    payOrder: { route: "POST /orders/{order_id}/payments", target: "order_id" },',
-    ),
-  );
-  assert.ok(source.includes('    placeOrder: "POST /orders",'));
+  // The edit is the record's `edit`, never one of its Commands; a Command goes by its name
+  // without the entity's.
+  assert.ok(!/commands: \{[^}]*CommandEditOrder/.test(source));
+  assert.ok(source.includes("    pay: operations.CommandPayOrder,"));
+  assert.ok(source.includes("    place: operations.CommandPlaceOrder,"));
+  assert.ok(source.includes('import { operations } from "./client";'));
+  assert.doesNotMatch(source, /"(GET|POST|PUT|PATCH|DELETE) \/|dto\./);
   assert.ok(source.includes("export const entities = [orders] as const;"));
 });
 
-test("a `Delete` is the entity's delete route, never one of its Commands; its method answers null", () => {
+test("a `Delete` is the entity's delete, never one of its Commands; it answers null", () => {
   const entities = entitiesFileOf(shop, options);
   assert.ok(
-    entities.includes('  edit: "PUT /orders/{id}/edit",\n  delete: "DELETE /orders/{id}",'),
+    entities.includes(
+      "  edit: operations.CommandEditOrder,\n  delete: operations.CommandDeleteOrder,",
+    ),
+    entities,
   );
-  assert.ok(!entities.includes("deleteOrder"));
-  // Its key under another name is written `{id}`, as `entity()` fills it.
+  assert.ok(!/commands: \{[^}]*CommandDeleteOrder/.test(entities));
+  // Its key under another name is the operation's `targets`' to say.
   const keyed: Metamodel = {
     ...shop,
     operations: {
@@ -479,11 +492,13 @@ test("a `Delete` is the entity's delete route, never one of its Commands; its me
       },
     },
   };
-  assert.ok(entitiesFileOf(keyed, options).includes('  delete: "DELETE /orders/{id}",'));
+  assert.ok(
+    entitiesFileOf(keyed, options).includes("  delete: operations.CommandDeleteOrder,"),
+  );
   // The client still calls it by who it is; how a DELETE travels is the REST adapter's.
   assert.ok(
     clientFileOf(shop, options).includes(
-      "deleteOrder: (input: dto.CommandDeleteOrder, options?: OperationOptions) =>\n      transport.call<dto.CommandDeleteOrderAnswer>(operations.CommandDeleteOrder, input, options),",
+      "  CommandDeleteOrder: operation<dto.CommandDeleteOrder, dto.CommandDeleteOrderAnswer>({",
     ),
   );
   assert.ok(domainOf(shop).includes("export type CommandDeleteOrderAnswer = null;"));
@@ -506,14 +521,12 @@ test("an entity edited through `Edit` reads its record with the caller's draft; 
       ...over.operations,
     },
   });
-  assert.ok(
-    entitiesFileOf(drafted({}), options).includes('  one: "/orders/{id}?draft=true",'),
-  );
+  assert.ok(entitiesFileOf(drafted({}), options).includes("  drafts: true,"));
   // No `Edit`: no draft is kept, so none is asked for.
   const { "shop.CommandEditOrder": _edit, ...withoutEdit } = drafted({}).operations;
   const source = entitiesFileOf({ ...drafted({}), operations: withoutEdit }, options);
-  assert.ok(source.includes('  one: "/orders/{id}",'));
-  assert.ok(!source.includes("draft=true"));
+  assert.ok(source.includes("  get: operations.QueryGetOrder,"));
+  assert.ok(!source.includes("drafts"));
 });
 
 test("a value a record holds is a named type, never an entity nor a preloaded definition", () => {
@@ -556,9 +569,14 @@ test("a list of keys as a Command's target is the screen's to send: no `target`"
       },
     },
   };
-  const source = entitiesFileOf(archive, options);
-  assert.ok(source.includes("    archiveOrders: dto.CommandArchiveOrders;"));
-  assert.ok(source.includes('    archiveOrders: "POST /orders/archive",'));
+  // A Command still: its operation says its target holds many keys, so a record's id goes as a
+  // list of one (`targeted`).
+  assert.ok(
+    entitiesFileOf(archive, options).includes(
+      "    archive: operations.CommandArchiveOrders,",
+    ),
+  );
+  assert.ok(clientFileOf(archive, options).includes('    many: ["Order"],'));
 });
 
 test("the context is named by its alias, else by its bounded context; a contract that names neither is refused", () => {
@@ -568,7 +586,7 @@ test("the context is named by its alias, else by its bounded context; a contract
       "// The entities and value objects of «ventas» (shop), generated",
     ),
   );
-  assert.ok(entitiesFileOf(aliased, options).includes('>("ventas:order", {'));
+  assert.ok(entitiesFileOf(aliased, options).includes('entity("ventas:order", {'));
   const { alias: _, ...own } = shop;
   assert.ok(
     domainFilesOf(own)["commands.ts"]!.startsWith(
@@ -594,7 +612,7 @@ test("two searches for one model and none `own`: no entity, and the file says wh
   };
   assert.ok(
     entitiesFileOf(owned, options).includes(
-      'export const lines = entity<dto.Line>("shop:line", {\n  list: "/lines",\n});',
+      'export const lines = entity("shop:line", {\n  model: "Line",\n  search: operations.QueryListLines,\n});',
     ),
   );
 });
@@ -610,7 +628,10 @@ test("two things with one TypeScript name are refused, naming both", () => {
   );
   const methods: Metamodel = {
     ...shop,
-    operations: { ...shop.operations, "shop.QueryPayOrder": operation({}) },
+    operations: {
+      ...shop.operations,
+      "shop.QueryPayOrder": operation({ entities: ["Order"] }),
+    },
     bindings: {
       rest: {
         ...shop.bindings!.rest,
@@ -622,6 +643,28 @@ test("two things with one TypeScript name are refused, naming both", () => {
     () => clientFileOf(methods, options),
     /operation shop\.QueryPayOrder and operation shop\.CommandPayOrder are both "payOrder"/,
   );
+  // An operation of the context's own named as an entity's group.
+  const grouped: Metamodel = {
+    ...shop,
+    operations: { ...shop.operations, "shop.CommandOrder": operation({}) },
+  };
+  assert.throws(
+    () => clientFileOf(grouped, options),
+    /the operations of Order and operation shop\.CommandOrder are both "order"/,
+  );
+});
+
+test("two operations a group would call alike keep their whole names: a new one renames none", () => {
+  const alike: Metamodel = {
+    ...shop,
+    operations: {
+      ...shop.operations,
+      "shop.CommandPay": operation({ entities: ["Order"], targets: { Order: "order_id" } }),
+    },
+  };
+  const source = clientFileOf(alike, options);
+  assert.match(source, /\n {4}pay: operations\.CommandPay,/);
+  assert.match(source, /\n {4}payOrder: operations\.CommandPayOrder,/);
 });
 
 test("a reference outside the metamodel is refused, never guessed", () => {
@@ -665,10 +708,7 @@ test("an answer goes by the backend's own name, never under a second one", () =>
   const domain = domainOf(named);
   assert.ok(domain.includes("export type ResponsePlaceOrder = {\n  order_id?: string;\n};"));
   assert.ok(!domain.includes("CommandPlaceOrderAnswer"));
-  assert.ok(
-    entitiesFileOf(named, options).includes("    placeOrder: dto.ResponsePlaceOrder;"),
-  );
-  assert.ok(clientFileOf(named, options).includes("transport.call<dto.ResponsePlaceOrder>("));
+  assert.ok(clientFileOf(named, options).includes(", dto.ResponsePlaceOrder>({"));
   // Without a name of its own, as before.
   assert.ok(domain.includes("export type CommandPayOrderAnswer = null;"));
 });
@@ -809,11 +849,11 @@ test("an export answers a Download, says it streams, and is the entity's export"
   assert.ok(client.includes("    streamed: true,"), client);
   assert.ok(
     client.includes(
-      "transport.call<dto.QueryExportEntriesAnswer>(operations.QueryExportEntries, input ?? {}, options),",
+      "  QueryExportEntries: operation<dto.QueryExportEntries | undefined, dto.QueryExportEntriesAnswer>({",
     ),
     client,
   );
-  assert.ok(entities.includes('  export: "/entries/export",'));
+  assert.ok(entities.includes("  export: operations.QueryExportEntries,"), entities);
 });
 
 test("an export under a record's keys keeps its path as data", () => {
@@ -937,7 +977,7 @@ test("a ref to a record of any bounded context is an EntityRef, imported; anothe
   // Resolving is the operation of whoever publishes it: a method like any other.
   assert.ok(
     clientFileOf(referring, options).includes(
-      "transport.call<dto.QueryResolveAnswer>(operations.QueryResolve, input, options),",
+      "  QueryResolve: operation<dto.QueryResolve, dto.QueryResolveAnswer>({",
     ),
   );
 });
@@ -1012,30 +1052,26 @@ const trashed: Metamodel = {
   },
 };
 
-test("a trash's Archive, Restore and Purge are the entity's routes, never its Commands; their methods answer null", () => {
+test("a trash's Archive, Restore and Purge are the entity's own operations, never its Commands; they answer null", () => {
   const entities = entitiesFileOf(trashed, options);
   assert.ok(
     entities.includes(
       [
-        '  delete: "DELETE /orders/{id}",',
-        '  archive: "POST /orders/{id}/archive",',
-        // Its key under another name is written `{id}`, as `entity()` fills it.
-        '  restore: "POST /orders/{id}/restore",',
-        // A purge names no record: the collection's own route.
-        '  purge: "POST /orders/purge",',
+        "  delete: operations.CommandDeleteOrder,",
+        "  archive: operations.CommandArchiveOrder,",
+        "  restore: operations.CommandRestoreOrder,",
+        "  purge: operations.CommandPurgeOrders,",
       ].join("\n"),
     ),
     entities,
   );
-  for (const method of ["archiveOrder", "restoreOrder", "purgeOrders"])
-    assert.ok(!entities.includes(method), method);
+  for (const name of ["CommandArchiveOrder", "CommandRestoreOrder", "CommandPurgeOrders"])
+    assert.ok(!new RegExp(`commands: \\{[^}]*${name}`).test(entities), name);
   // The client calls each by who it is, as any other operation.
   const client = clientFileOf(trashed, options);
   for (const name of ["CommandArchiveOrder", "CommandRestoreOrder", "CommandPurgeOrders"])
     assert.ok(
-      client.includes(
-        `transport.call<dto.${name}Answer>(operations.${name}, input, options),`,
-      ),
+      client.includes(`  ${name}: operation<dto.${name}, dto.${name}Answer>({`),
       name,
     );
   const domain = domainOf(trashed);
@@ -1043,7 +1079,7 @@ test("a trash's Archive, Restore and Purge are the entity's routes, never its Co
   assert.ok(domain.includes("  older_than: string;\n"));
 });
 
-test("two archives of one entity and none `own`: no archive route, and the file says which", () => {
+test("two archives of one entity and none `own`: no archive, and the file says which", () => {
   const twice: Metamodel = {
     ...trashed,
     operations: {

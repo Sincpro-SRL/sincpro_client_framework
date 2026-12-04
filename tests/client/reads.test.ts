@@ -1,0 +1,139 @@
+/**
+ * An entity's page and record are read through its operations, over whatever wire: the same
+ * answer as REST's `list` and `one` gave, with no route in the screen.
+ */
+
+import assert from "node:assert/strict";
+
+import {
+  jsonRpcOperations,
+  memoryTransport,
+  type OperationOptions,
+  type OperationTransport,
+  readPage,
+  readRecord,
+  RecordNotAnswered,
+  recordOf,
+  type RemoteOperation,
+  restOperations,
+} from "@sincpro/client-framework";
+import { criteria, resumingFrom } from "@sincpro/criteria";
+import { test } from "vitest";
+
+import { projects } from "../support/forge-contract/project/adapters/generated/entities";
+import {
+  type Factura,
+  FACTURA_GRANDE,
+  facturaMeta,
+  facturas,
+  VENTAS,
+} from "../support/ventas";
+
+const overRest = () => restOperations(memoryTransport(VENTAS));
+
+test("a page is the entity's search: its rows, its count, its cursor and the definition given", async () => {
+  const page = await readPage(overRest(), facturas, criteria<Factura>().limit(5), {
+    meta: facturaMeta,
+  });
+  assert.equal(page.rows.length, 5);
+  assert.equal(page.count?.value, 64);
+  assert.equal(page.meta, facturaMeta);
+  const next = await readPage(
+    overRest(),
+    facturas,
+    resumingFrom({ pagination: { limit: 5 } }, page.cursor),
+  );
+  assert.equal(next.rows.length, 5);
+  assert.notDeepEqual(
+    next.rows.map((row) => row.number),
+    page.rows.map((row) => row.number),
+  );
+  assert.equal(next.meta, null);
+});
+
+test("a grouped question is answered with its groups, by the same operation", async () => {
+  const page = await readPage(
+    overRest(),
+    facturas,
+    criteria<Factura>().groupBy("customer_id").limit(3),
+  );
+  assert.ok(page.rows.length > 0);
+  assert.ok(page.rows.every((row) => "count" in (row as object)));
+});
+
+test("a record is the entity's get, the id where the operation names it", async () => {
+  const { record, draft, dropped } = await readRecord(overRest(), facturas, FACTURA_GRANDE);
+  assert.equal(record.number, FACTURA_GRANDE);
+  assert.equal(draft, null);
+  assert.deepEqual(dropped, []);
+});
+
+test("over JSON-RPC the same reading: the criteria as params, the answer read alike", async () => {
+  const asked: unknown[] = [];
+  const fetched = (async (_url: string, init?: RequestInit) => {
+    const { method, params } = JSON.parse(String(init?.body)) as {
+      method: string;
+      params: unknown;
+    };
+    asked.push({ method, params });
+    const result =
+      method === "ventas.get"
+        ? { factura: { number: "F-1" }, model_version: "2" }
+        : { facturas: [{ number: "F-1" }], cursor: null, count: { value: 1, exact: true } };
+    return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result }));
+  }) as typeof fetch;
+  const rpc = jsonRpcOperations({ endpoint: "/rpc", fetch: fetched });
+  const overRpc = {
+    ...facturas,
+    operations: {
+      ...facturas.operations,
+      search: { ...facturas.operations.search, rpc: { method: "ventas.list" } },
+      get: { ...facturas.operations.get!, rpc: { method: "ventas.get" } },
+    },
+  };
+  const page = await readPage(rpc, overRpc, criteria<Factura>().limit(1));
+  const one = await readRecord(rpc, overRpc, "F-1");
+  assert.deepEqual(
+    page.rows.map((row) => row.number),
+    ["F-1"],
+  );
+  assert.equal(one.record.number, "F-1");
+  assert.deepEqual(asked, [
+    { method: "ventas.list", params: { criteria: { pagination: { limit: 1 } } } },
+    { method: "ventas.get", params: { number: "F-1" } },
+  ]);
+});
+
+test("an entity edited through `Edit` is read with the caller's draft", async () => {
+  const called: { input: unknown; options: OperationOptions | undefined }[] = [];
+  const wire: OperationTransport = {
+    async call<T>(_operation: RemoteOperation, input: unknown, options?: OperationOptions) {
+      called.push({ input, options });
+      return { project: { id: "acme" }, draft: { version: 2 } } as T;
+    },
+  };
+  const aborter = new AbortController();
+  const { record, draft } = await readRecord(wire, projects, "acme", {
+    signal: aborter.signal,
+  });
+  assert.equal(record.id, "acme");
+  assert.deepEqual(draft, { version: 2 });
+  assert.deepEqual(called[0]?.input, { id: "acme", draft: true });
+  // The definition never travels; the signal does.
+  assert.equal(called[0]?.options?.signal, aborter.signal);
+});
+
+test("an answer that is not one record says so, by the operation that answered", () => {
+  assert.throws(
+    () => recordOf({ a: 1, b: 2, model_version: "1" }, null, "ventas.QueryGetFactura"),
+    (error: unknown) =>
+      error instanceof RecordNotAnswered &&
+      /ventas.QueryGetFactura answered 2 fields of its own \(a, b\)/.test(error.message),
+  );
+});
+
+test("an entity without a get opens no record", async () => {
+  const { get: _none, ...rest } = facturas.operations;
+  const listed = { ...facturas, operations: rest };
+  await assert.rejects(readRecord(overRest(), listed, "F-1"), /ventas:factura has no get/);
+});

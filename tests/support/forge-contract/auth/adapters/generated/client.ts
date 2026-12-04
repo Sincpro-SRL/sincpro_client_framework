@@ -2,226 +2,208 @@
 // Version 008a5966d192c1c3b1b6606ba3fb913c765f61ef732a74d49ba267333c71dbd2.
 // Do not edit: regenerate it (`sincpro-client generate`).
 
-import { bindable, newEntityId, type OperationOptions, type OperationTransport } from "@sincpro/client-framework";
+import { type ApiOf, apiOf, operation, type OperationTransport, type Overrides } from "@sincpro/client-framework";
 
 import type * as dto from "../../domain/generated/index";
 
-/** Every operation of «auth», as data: what it is, and how each wire reaches it. */
+/** Every operation of «auth», as data: what it is, how each wire reaches it, what it takes and answers. */
 export const operations = {
-  CommandAddMember: {
+  CommandAddMember: operation<dto.CommandAddMember, dto.ResponseAddMember>({
     identity: "sincpro-forge-auth.CommandAddMember",
     role: "command",
     query: false,
     entities: ["Group","User"],
     targets: { Group: "group_id" },
     rest: { method: "POST", path: "/groups/{group_id}/members" },
-  },
-  CommandAddUser: {
+  }),
+  CommandAddUser: operation<dto.CommandAddUser, dto.ResponseAddUser>({
     identity: "sincpro-forge-auth.CommandAddUser",
     role: "command",
     query: false,
     entities: ["User"],
     targets: {},
     rest: { method: "POST", path: "/users" },
-  },
-  CommandCreateGroup: {
+  }),
+  CommandCreateGroup: operation<dto.CommandCreateGroup, dto.ResponseCreateGroup>({
     identity: "sincpro-forge-auth.CommandCreateGroup",
     role: "command",
     query: false,
     entities: ["Group"],
     targets: { Group: "group_id" },
     rest: { method: "POST", path: "/groups" },
-  },
-  CommandCreateTenant: {
+  }),
+  CommandCreateTenant: operation<dto.CommandCreateTenant, dto.ResponseCreateTenant>({
     identity: "sincpro-forge-auth.CommandCreateTenant",
     role: "command",
     query: false,
     entities: ["Tenant"],
     targets: { Tenant: "tenant_id" },
     rest: { method: "POST", path: "/tenants" },
-  },
-  CommandEditGroup: {
+  }),
+  CommandEditGroup: operation<dto.CommandEditGroup | undefined, dto.ResponseEditGroup>({
     identity: "sincpro-forge-auth.CommandEditGroup",
     role: "edit",
     query: false,
     entities: ["Group"],
     targets: { Group: "id" },
+    mints: "id",
     rest: { method: "PUT", path: "/groups/{id}/edit" },
-  },
-  CommandEditTenant: {
+  }),
+  CommandEditTenant: operation<dto.CommandEditTenant | undefined, dto.ResponseEditTenant>({
     identity: "sincpro-forge-auth.CommandEditTenant",
     role: "edit",
     query: false,
     entities: ["Tenant"],
     targets: { Tenant: "id" },
+    mints: "id",
     rest: { method: "PUT", path: "/tenants/{id}/edit" },
-  },
-  CommandEditUser: {
+  }),
+  CommandEditUser: operation<dto.CommandEditUser | undefined, dto.ResponseEditUser>({
     identity: "sincpro-forge-auth.CommandEditUser",
     role: "edit",
     query: false,
     entities: ["User"],
     targets: { User: "id" },
+    mints: "id",
     rest: { method: "PUT", path: "/users/{id}/edit" },
-  },
-  CommandGetCaller: {
+  }),
+  CommandGetCaller: operation<dto.CommandGetCaller | undefined, dto.ResponseGetCaller>({
     identity: "sincpro-forge-auth.CommandGetCaller",
     role: "command",
     query: true,
     entities: ["User"],
     targets: {},
     rest: { method: "GET", path: "/me" },
-  },
-  CommandGetGroup: {
+  }),
+  CommandGetGroup: operation<dto.CommandGetGroup, dto.ResponseGetGroup>({
     identity: "sincpro-forge-auth.CommandGetGroup",
     role: "get",
     query: true,
     entities: ["Group"],
     targets: { Group: "id" },
     rest: { method: "GET", path: "/groups/{id}" },
-  },
-  CommandGetTenant: {
+  }),
+  CommandGetTenant: operation<dto.CommandGetTenant, dto.ResponseGetTenant>({
     identity: "sincpro-forge-auth.CommandGetTenant",
     role: "get",
     query: true,
     entities: ["Tenant"],
     targets: { Tenant: "id" },
     rest: { method: "GET", path: "/tenants/{id}" },
-  },
-  CommandGetUser: {
+  }),
+  CommandGetUser: operation<dto.CommandGetUser, dto.ResponseGetUser>({
     identity: "sincpro-forge-auth.CommandGetUser",
     role: "get",
     query: true,
     entities: ["User"],
     targets: { User: "id" },
     rest: { method: "GET", path: "/users/{id}" },
-  },
-  CommandIssueToken: {
+  }),
+  CommandIssueToken: operation<dto.CommandIssueToken, dto.ResponseIssueToken>({
     identity: "sincpro-forge-auth.CommandIssueToken",
     role: "command",
     query: false,
     entities: ["User"],
     targets: {},
     rest: { method: "POST", path: "/tokens" },
-  },
-  CommandJoinTenant: {
+  }),
+  CommandJoinTenant: operation<dto.CommandJoinTenant, dto.ResponseJoinTenant>({
     identity: "sincpro-forge-auth.CommandJoinTenant",
     role: "command",
     query: false,
     entities: ["User","Tenant"],
     targets: { Tenant: "tenant_id" },
     rest: { method: "POST", path: "/users/{email}/tenants" },
-  },
-  CommandLeaveTenant: {
+  }),
+  CommandLeaveTenant: operation<dto.CommandLeaveTenant, dto.ResponseLeaveTenant>({
     identity: "sincpro-forge-auth.CommandLeaveTenant",
     role: "command",
     query: false,
     entities: ["User","Tenant"],
     targets: { Tenant: "tenant_id" },
     rest: { method: "POST", path: "/users/{email}/tenants/{tenant_id}/leave" },
-  },
-  CommandListGroupEvents: {
+  }),
+  CommandListGroupEvents: operation<dto.CommandListGroupEvents, dto.ResponseListGroupEvents>({
     identity: "sincpro-forge-auth.CommandListGroupEvents",
     role: "events",
     query: true,
     entities: ["Group"],
     targets: { Group: "id" },
     rest: { method: "GET", path: "/groups/{id}/events" },
-  },
-  CommandListGroups: {
+  }),
+  CommandListGroups: operation<dto.CommandListGroups | undefined, dto.ResponseListGroups>({
     identity: "sincpro-forge-auth.CommandListGroups",
     role: "search",
     query: true,
     entities: ["Group"],
     targets: {},
     rest: { method: "GET", path: "/groups" },
-  },
-  CommandListTenantEvents: {
+  }),
+  CommandListTenantEvents: operation<dto.CommandListTenantEvents, dto.ResponseListTenantEvents>({
     identity: "sincpro-forge-auth.CommandListTenantEvents",
     role: "events",
     query: true,
     entities: ["Tenant"],
     targets: { Tenant: "id" },
     rest: { method: "GET", path: "/tenants/{id}/events" },
-  },
-  CommandListTenantMembers: {
+  }),
+  CommandListTenantMembers: operation<dto.CommandListTenantMembers, dto.ResponseListTenantMembers>({
     identity: "sincpro-forge-auth.CommandListTenantMembers",
     role: "search",
     query: true,
     entities: ["Membership"],
     targets: {},
     rest: { method: "GET", path: "/tenants/{tenant_id}/members" },
-  },
-  CommandListTenants: {
+  }),
+  CommandListTenants: operation<dto.CommandListTenants | undefined, dto.ResponseListTenants>({
     identity: "sincpro-forge-auth.CommandListTenants",
     role: "search",
     query: true,
     entities: ["Tenant"],
     targets: {},
     rest: { method: "GET", path: "/tenants" },
-  },
-  CommandListUserEvents: {
+  }),
+  CommandListUserEvents: operation<dto.CommandListUserEvents, dto.ResponseListUserEvents>({
     identity: "sincpro-forge-auth.CommandListUserEvents",
     role: "events",
     query: true,
     entities: ["User"],
     targets: { User: "id" },
     rest: { method: "GET", path: "/users/{id}/events" },
-  },
-  CommandListUsers: {
+  }),
+  CommandListUsers: operation<dto.CommandListUsers | undefined, dto.ResponseListUsers>({
     identity: "sincpro-forge-auth.CommandListUsers",
     role: "search",
     query: true,
     entities: ["User"],
     targets: {},
     rest: { method: "GET", path: "/users" },
-  },
-  CommandRemoveMember: {
+  }),
+  CommandRemoveMember: operation<dto.CommandRemoveMember, dto.ResponseRemoveMember>({
     identity: "sincpro-forge-auth.CommandRemoveMember",
     role: "command",
     query: false,
     entities: ["Group","User"],
     targets: { Group: "group_id" },
     rest: { method: "POST", path: "/groups/{group_id}/members/{email}/remove" },
-  },
+  }),
 } as const;
 
-/**
- * «auth» over any wire: a method per operation, called by who it is. The transport
- * decides how it travels — `restOperations(restTransport(…))`, `jsonRpcOperations(…)`, a
- * platform's —; used by a Feature, each call carries the run's trace, context and signal.
- */
-export function clientOf(transport: OperationTransport) {
-  return bindable(transport, (transport) => ({
+/** The API of «auth»: its operations by the entity they work on, and its own at the top. */
+export const api = {
+  group: {
     /**
      * Put a user in a group.
      *
      * Published over REST.
      */
-    addMember: (input: dto.CommandAddMember, options?: OperationOptions) =>
-      transport.call<dto.ResponseAddMember>(operations.CommandAddMember, input, options),
-    /**
-     * Add a person who uses forge, in a first tenant or in none yet. More tenants:
-     * ``POST /v1/users/{email}/tenants``.
-     *
-     * Published over REST.
-     */
-    addUser: (input: dto.CommandAddUser, options?: OperationOptions) =>
-      transport.call<dto.ResponseAddUser>(operations.CommandAddUser, input, options),
+    addMember: operations.CommandAddMember,
     /**
      * Create a group of users, in a tenant or across tenants.
      *
      * Published over REST.
      */
-    createGroup: (input: dto.CommandCreateGroup, options?: OperationOptions) =>
-      transport.call<dto.ResponseCreateGroup>(operations.CommandCreateGroup, input, options),
-    /**
-     * Register a client of Sincpro as a tenant of forge.
-     *
-     * Published over REST.
-     */
-    createTenant: (input: dto.CommandCreateTenant, options?: OperationOptions) =>
-      transport.call<dto.ResponseCreateTenant>(operations.CommandCreateTenant, input, options),
+    create: operations.CommandCreateGroup,
     /**
      * Change a group's name: a draft, a save or a discard.
      *
@@ -229,8 +211,47 @@ export function clientOf(transport: OperationTransport) {
      *
      * Published over REST.
      */
-    editGroup: (input?: dto.CommandEditGroup, options?: OperationOptions) =>
-      transport.call<dto.ResponseEditGroup>(operations.CommandEditGroup, { ...input, id: input?.id || newEntityId() }, options),
+    edit: operations.CommandEditGroup,
+    /**
+     * One group, by its id.
+     *
+     * Published over REST.
+     */
+    get: operations.CommandGetGroup,
+    /**
+     * A group's facts, oldest first; only the admin reads them.
+     *
+     * Published over REST.
+     */
+    listEvents: operations.CommandListGroupEvents,
+    /**
+     * The groups of one tenant, or the groups across tenants.
+     *
+     * Published over REST.
+     */
+    list: operations.CommandListGroups,
+    /**
+     * Take a user out of a group.
+     *
+     * Published over REST.
+     */
+    removeMember: operations.CommandRemoveMember,
+  },
+  membership: {
+    /**
+     * Who belongs to one tenant, with their role there.
+     *
+     * Published over REST.
+     */
+    listTenantMembers: operations.CommandListTenantMembers,
+  },
+  tenant: {
+    /**
+     * Register a client of Sincpro as a tenant of forge.
+     *
+     * Published over REST.
+     */
+    create: operations.CommandCreateTenant,
     /**
      * Change a tenant's name or whether it is active: a draft, a save or a discard.
      *
@@ -238,8 +259,46 @@ export function clientOf(transport: OperationTransport) {
      *
      * Published over REST.
      */
-    editTenant: (input?: dto.CommandEditTenant, options?: OperationOptions) =>
-      transport.call<dto.ResponseEditTenant>(operations.CommandEditTenant, { ...input, id: input?.id || newEntityId() }, options),
+    edit: operations.CommandEditTenant,
+    /**
+     * One tenant: whether it exists and whether it may use forge (``active``).
+     *
+     * Published over REST.
+     */
+    get: operations.CommandGetTenant,
+    /**
+     * Add a user to a tenant with a role; they keep the tenants they already had.
+     *
+     * Published over REST.
+     */
+    join: operations.CommandJoinTenant,
+    /**
+     * Take a user out of a tenant; they keep the others.
+     *
+     * Published over REST.
+     */
+    leave: operations.CommandLeaveTenant,
+    /**
+     * A tenant's facts, oldest first; only the admin reads them.
+     *
+     * Published over REST.
+     */
+    listEvents: operations.CommandListTenantEvents,
+    /**
+     * Every tenant forge knows, newest first.
+     *
+     * Published over REST.
+     */
+    list: operations.CommandListTenants,
+  },
+  user: {
+    /**
+     * Add a person who uses forge, in a first tenant or in none yet. More tenants:
+     * ``POST /v1/users/{email}/tenants``.
+     *
+     * Published over REST.
+     */
+    add: operations.CommandAddUser,
     /**
      * Change a user's name: a draft, a save or a discard.
      *
@@ -247,112 +306,49 @@ export function clientOf(transport: OperationTransport) {
      *
      * Published over REST.
      */
-    editUser: (input?: dto.CommandEditUser, options?: OperationOptions) =>
-      transport.call<dto.ResponseEditUser>(operations.CommandEditUser, { ...input, id: input?.id || newEntityId() }, options),
+    edit: operations.CommandEditUser,
     /**
      * Who calls and what they may do: the admin, or a user and the tenant they act in.
      *
      * Published over REST.
      */
-    getCaller: (input?: dto.CommandGetCaller, options?: OperationOptions) =>
-      transport.call<dto.ResponseGetCaller>(operations.CommandGetCaller, input ?? {}, options),
-    /**
-     * One group, by its id.
-     *
-     * Published over REST.
-     */
-    getGroup: (input: dto.CommandGetGroup, options?: OperationOptions) =>
-      transport.call<dto.ResponseGetGroup>(operations.CommandGetGroup, input, options),
-    /**
-     * One tenant: whether it exists and whether it may use forge (``active``).
-     *
-     * Published over REST.
-     */
-    getTenant: (input: dto.CommandGetTenant, options?: OperationOptions) =>
-      transport.call<dto.ResponseGetTenant>(operations.CommandGetTenant, input, options),
+    getCaller: operations.CommandGetCaller,
     /**
      * One user, by their email, with the tenants they belong to.
      *
      * Published over REST.
      */
-    getUser: (input: dto.CommandGetUser, options?: OperationOptions) =>
-      transport.call<dto.ResponseGetUser>(operations.CommandGetUser, input, options),
+    get: operations.CommandGetUser,
     /**
      * A bearer token for a user: the admin issues anyone's, a user renews their own.
      *
      * Published over REST.
      */
-    issueToken: (input: dto.CommandIssueToken, options?: OperationOptions) =>
-      transport.call<dto.ResponseIssueToken>(operations.CommandIssueToken, input, options),
-    /**
-     * Add a user to a tenant with a role; they keep the tenants they already had.
-     *
-     * Published over REST.
-     */
-    joinTenant: (input: dto.CommandJoinTenant, options?: OperationOptions) =>
-      transport.call<dto.ResponseJoinTenant>(operations.CommandJoinTenant, input, options),
-    /**
-     * Take a user out of a tenant; they keep the others.
-     *
-     * Published over REST.
-     */
-    leaveTenant: (input: dto.CommandLeaveTenant, options?: OperationOptions) =>
-      transport.call<dto.ResponseLeaveTenant>(operations.CommandLeaveTenant, input, options),
-    /**
-     * A group's facts, oldest first; only the admin reads them.
-     *
-     * Published over REST.
-     */
-    listGroupEvents: (input: dto.CommandListGroupEvents, options?: OperationOptions) =>
-      transport.call<dto.ResponseListGroupEvents>(operations.CommandListGroupEvents, input, options),
-    /**
-     * The groups of one tenant, or the groups across tenants.
-     *
-     * Published over REST.
-     */
-    listGroups: (input?: dto.CommandListGroups, options?: OperationOptions) =>
-      transport.call<dto.ResponseListGroups>(operations.CommandListGroups, input ?? {}, options),
-    /**
-     * A tenant's facts, oldest first; only the admin reads them.
-     *
-     * Published over REST.
-     */
-    listTenantEvents: (input: dto.CommandListTenantEvents, options?: OperationOptions) =>
-      transport.call<dto.ResponseListTenantEvents>(operations.CommandListTenantEvents, input, options),
-    /**
-     * Who belongs to one tenant, with their role there.
-     *
-     * Published over REST.
-     */
-    listTenantMembers: (input: dto.CommandListTenantMembers, options?: OperationOptions) =>
-      transport.call<dto.ResponseListTenantMembers>(operations.CommandListTenantMembers, input, options),
-    /**
-     * Every tenant forge knows, newest first.
-     *
-     * Published over REST.
-     */
-    listTenants: (input?: dto.CommandListTenants, options?: OperationOptions) =>
-      transport.call<dto.ResponseListTenants>(operations.CommandListTenants, input ?? {}, options),
+    issueToken: operations.CommandIssueToken,
     /**
      * A user's facts, oldest first; only the admin reads them.
      *
      * Published over REST.
      */
-    listUserEvents: (input: dto.CommandListUserEvents, options?: OperationOptions) =>
-      transport.call<dto.ResponseListUserEvents>(operations.CommandListUserEvents, input, options),
+    listEvents: operations.CommandListUserEvents,
     /**
      * Every user forge knows, newest first.
      *
      * Published over REST.
      */
-    listUsers: (input?: dto.CommandListUsers, options?: OperationOptions) =>
-      transport.call<dto.ResponseListUsers>(operations.CommandListUsers, input ?? {}, options),
-    /**
-     * Take a user out of a group.
-     *
-     * Published over REST.
-     */
-    removeMember: (input: dto.CommandRemoveMember, options?: OperationOptions) =>
-      transport.call<dto.ResponseRemoveMember>(operations.CommandRemoveMember, input, options),
-  }));
+    list: operations.CommandListUsers,
+  },
+} as const;
+
+/** What the API offers, method by method. */
+export type Api = ApiOf<typeof api>;
+
+/**
+ * «auth» over any wire: `api` implemented by `apiOf`. The transport decides how
+ * it travels — `restOperations(restTransport(…))`, `jsonRpcOperations(…)`, a platform's —; used
+ * by a Feature, each call carries the run's trace, context and signal. `overrides` replaces a
+ * method with one that receives the original.
+ */
+export function clientOf(transport: OperationTransport, overrides?: Overrides<Api>): Api {
+  return apiOf(api, transport, overrides);
 }

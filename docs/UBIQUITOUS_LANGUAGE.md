@@ -60,23 +60,23 @@ Entrypoint -> BoundedContext.execute(Command | event) -> Feature or ApplicationS
 
 ## Remote contracts are not local services
 
-| Word                | Meaning                                                                                                                                                        |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Client contract     | What a remote service publishes: models, operations, input/output schemas and bindings                                                                         |
-| Generated client    | Typed methods per remote operation, over an `OperationTransport`; injected into a Feature                                                                      |
-| Remote operation    | An operation of the contract: its identity and each wire's binding (`rest`, `rpc`, `grpc`)                                                                     |
-| Operation transport | The port that calls an operation by who it is; one adapter per wire, injected by the app                                                                       |
-| Generated DTO       | A compile-time type from that contract — never a class, never on the local bus                                                                                 |
-| Domain event        | A fact a context recorded, known by its wire `name`; in the contract only on `--events`                                                                        |
-| Recorded event      | One of the context's own events: its aggregates record it                                                                                                      |
-| Handled event       | An event the context has a use case of (a Feature registered for its class)                                                                                    |
-| `DomainEvent`       | The generated union of a contract's events, narrowed by `name`                                                                                                 |
-| Mapping Entity      | The remote descriptor exported as `Entity`, used for routes, fields and commands                                                                               |
-| Resource ref        | Where the workspace opens an entity: composer's `ResourceRef`, `{domain, kind, id?, params?}` — `ref`, `newRef`, `chooserRef`, `listRef`; never «entity ref»   |
-| Entity ref          | A record of any bounded context named by one text, `bounded_context.Entity:key` — the backend's `EntityRef`; read by its own `Get` (`Resolve`)                 |
-| Trash               | Where an archived record waits, out of every reading: `archive` puts it there, `restore` brings it back, `purge` deletes the long archived — entity routes     |
-| Transport           | REST's own port: what `restOperations` and screens (`entity()`, pages) stand on                                                                                |
-| Screens transport   | A transport whose reads and writes run as use cases of `screens`; marked with `SCREENS`, so a wrapper of it is not made twice — `screensTransport`, `markedAs` |
+| Word                | Meaning                                                                                                                                                      |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Client contract     | What a remote service publishes: models, operations, input/output schemas and bindings                                                                       |
+| Generated client    | Typed methods per remote operation, over an `OperationTransport`; injected into a Feature                                                                    |
+| Remote operation    | An operation of the contract: its identity and each wire's binding (`rest`, `rpc`, `grpc`)                                                                   |
+| Operation transport | The port that calls an operation by who it is; one adapter per wire, injected by the app                                                                     |
+| Generated DTO       | A compile-time type from that contract — never a class, never on the local bus                                                                               |
+| Domain event        | A fact a context recorded, known by its wire `name`; in the contract only on `--events`                                                                      |
+| Recorded event      | One of the context's own events: its aggregates record it                                                                                                    |
+| Handled event       | An event the context has a use case of (a Feature registered for its class)                                                                                  |
+| `DomainEvent`       | The generated union of a contract's events, narrowed by `name`                                                                                               |
+| Mapping Entity      | The remote descriptor exported as `Entity`: an index over its operations by role, and its Commands                                                           |
+| Resource ref        | Where the workspace opens an entity: composer's `ResourceRef`, `{domain, kind, id?, params?}` — `ref`, `newRef`, `chooserRef`, `listRef`; never «entity ref» |
+| Entity ref          | A record of any bounded context named by one text, `bounded_context.Entity:key` — the backend's `EntityRef`; read by its own `Get` (`Resolve`)               |
+| Trash               | Where an archived record waits, out of every reading: `archive` puts it there, `restore` brings it back, `purge` deletes the long archived — entity routes   |
+| Transport           | REST's own port: what `restOperations` stands on, and files (`uploadTo`)                                                                                     |
+| Screens' operations | The operations a screen calls, each a use case of `screens` (one Feature, span `sincpro.operation`); marked with `SCREENS` — `screensOperations`, `markedAs` |
 
 Local classes may implement generated DTO types, but a generated client is not automatically
 an ApplicationService or registered local executor. A history response containing event records
@@ -107,7 +107,7 @@ rule: the wire is JSON, and the local bus routes only the application's own Comm
 | Outcome             | `ok`, `refused`, `aborted` or `failed`; a business refusal is not an incident                                                                                                                                                            |
 | Failure             | What an error is: `kind`, `nextStep`, retryable, permanent, fault — `failureOf(error)`                                                                                                                                                   |
 | Failure kind        | The backend's twelve (`invalid` … `internal`), the same on every wire; an error may declare it                                                                                                                                           |
-| Change              | A write that may have changed what was read: its method and route; a preview or a dry run is none                                                                                                                                        |
+| Change              | A write that may have changed what was read: its operation, its entities and the keys it named; a Query, a preview or a dry run is none                                                                                                  |
 | Change feed         | Where writes are announced and readers follow them, so neither knows the other — `processChanges`, `follow`, `announce`                                                                                                                  |
 | Cancellation        | `execute(…, { signal })`: the run, its Features and its requests end `aborted`                                                                                                                                                           |
 | Logger              | Structured records tagged by layer and execution; not a synonym for Tracer or ErrorReporter                                                                                                                                              |

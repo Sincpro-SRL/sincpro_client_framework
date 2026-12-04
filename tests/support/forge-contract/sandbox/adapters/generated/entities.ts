@@ -4,28 +4,33 @@
 
 import { entity } from "@sincpro/client-framework";
 
-import type * as dto from "../../domain/generated/index";
+import { operations } from "./client";
 
 /**
  * `Reservation`: its list, its record and the Commands that run on it or create it.
  */
-export const reservations = entity<dto.Reservation>("sandbox:reservation", {
-  list: "/reservations",
+export const reservations = entity("sandbox:reservation", {
+  model: "Reservation",
+  search: operations.CommandListReservations,
+  commands: {
+    listOccupiedSandboxes: operations.CommandListOccupiedSandboxes,
+  },
 });
 
 /**
  * `SandboxEvent`: its list, its record and the Commands that run on it or create it.
  */
-export const sandboxEvents = entity<dto.SandboxEvent>("sandbox:sandbox_event", {
-  list: "/sandbox-events",
+export const sandboxEvents = entity("sandbox:sandbox_event", {
+  model: "SandboxEvent",
+  search: operations.CommandListSandboxEvents,
 });
 
 /**
  * Every entity of «sandbox», for `FrameworkProvider entities`.
  *
  * Without an entity here:
- * - `Delivery`: no `search` a transport reads.
- * - `RepositoryChange`: no `search` a transport reads.
- * - `Sandbox`: no `search` a transport reads.
+ * - `Delivery`: no `search`.
+ * - `RepositoryChange`: no `search`.
+ * - `Sandbox`: no `search`.
  */
 export const entities = [reservations, sandboxEvents] as const;

@@ -1,0 +1,62 @@
+import type { Draft, One } from "@sincpro/client-framework/client/domain/transport";
+import type { Dropped, Meta } from "@sincpro/criteria";
+
+/**
+ * The keys of sincpro_framework's answer that are not its record: the envelope. What is left is
+ * the record's own field, named after its model (`issue`, `issues`).
+ */
+export const ENVELOPE_KEYS = [
+  "cursor",
+  "count",
+  "model_version",
+  "dropped",
+  "draft",
+  "missing",
+] as const;
+
+export type EnvelopeKey = (typeof ENVELOPE_KEYS)[number];
+
+const ENVELOPE = new Set<string>(ENVELOPE_KEYS);
+
+/** An answer that is not the one record it was asked for: none, or more than one field of its own. */
+export class RecordNotAnswered extends Error {
+  static readonly failureKind = "unknown_outcome";
+
+  constructor(
+    readonly from: string,
+    readonly own: readonly string[],
+  ) {
+    super(
+      `${from} answered ${own.length} fields of its own (${own.join(", ")}); a record answers one`,
+    );
+    this.name = "RecordNotAnswered";
+  }
+}
+
+/** The fields of an answer that are not its envelope. */
+export function ownFieldsOf(answer: Readonly<Record<string, unknown>>): string[] {
+  return Object.keys(answer).filter((key) => !ENVELOPE.has(key));
+}
+
+/**
+ * One record as a `Get` answers it — the one field of its own, beside the envelope —, with the
+ * definition of its model, what was dropped of it and the caller's draft.
+ *
+ *     recordOf({ issue: { id: "i1" }, model_version: "3", draft: null }, meta, "project.QueryGetIssue")
+ *       ->  { record: { id: "i1" }, meta, dropped: [], draft: null }
+ *
+ * Context: the same reading over every wire — REST's `one`, an entity's `get` over any
+ * `OperationTransport` —, as criteria's `pageFrom` reads a page whatever brought it.
+ */
+export function recordOf<T>(answer: unknown, meta: Meta | null, from: string): One<T> {
+  const fields = (answer ?? {}) as Readonly<Record<string, unknown>>;
+  const own = ownFieldsOf(fields);
+  const [key] = own;
+  if (own.length !== 1 || key === undefined) throw new RecordNotAnswered(from, own);
+  return {
+    record: fields[key] as T,
+    meta,
+    dropped: (fields["dropped"] as Dropped[] | undefined) ?? [],
+    draft: (fields["draft"] as Draft | undefined) ?? null,
+  };
+}

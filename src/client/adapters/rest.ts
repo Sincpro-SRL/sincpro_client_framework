@@ -1,9 +1,8 @@
-import type { ChangeFeed } from "@sincpro/client-framework/client/domain/changes";
+import { RecordNotAnswered, recordOf } from "@sincpro/client-framework/client/domain/answer";
 import {
   type CallOptions,
   type Decoder,
   type Download,
-  type Draft,
   type Method,
   type One,
   type SendOptions,
@@ -12,7 +11,6 @@ import {
   type Uploaded,
   type UploadOptions,
 } from "@sincpro/client-framework/client/domain/transport";
-import { announced, processChanges } from "@sincpro/client-framework/client/services/changes";
 import {
   definitionOf,
   type DiscoveryDocument,
@@ -20,13 +18,7 @@ import {
 } from "@sincpro/client-framework/client/services/discovery";
 import { bindableTransport } from "@sincpro/client-framework/client/services/propagation";
 import { valuesOf } from "@sincpro/client-framework/common/serialization";
-import {
-  type Criteria,
-  type Dropped,
-  type Meta,
-  type Page,
-  readProblem,
-} from "@sincpro/criteria";
+import { type Criteria, type Meta, type Page, readProblem } from "@sincpro/criteria";
 import { RestError, restSource } from "@sincpro/criteria/rest";
 
 /**
@@ -45,9 +37,8 @@ import { RestError, restSource } from "@sincpro/criteria/rest";
  * body. Sent in a body, `dry_run` is lost and a rehearsal would run the real delete, and so is
  * `origin_version`, so a stale delete would go through.
  *
- * The fields reach `send` as its `body` whatever the method — the change feed reads `dry_run`
- * there — and `send` gets the path already filled, so leaving out a key the path took is the
- * caller's, who knows the template: `restOperations` does, and an entity's `delete` puts its key
+ * The fields reach `send` as its `body` whatever the method, and `send` gets the path already
+ * filled, so leaving out a key the path took is the caller's, who knows the template: `restOperations` does, and an entity's `delete` puts its key
  * only in the path. A key that travels in both is harmless: the wire reads a `DELETE` as
  * `{**query, **path_params}` — the path wins — and looks for misplaced fields only in its body.
  *
@@ -91,9 +82,6 @@ export type RestOptions = {
   /** Called once per model and version the server answers that the snapshot does not hold —
    *  never an error: the screen keeps working on the live definition. */
   onVersionDrift?: (drift: VersionDrift) => void;
-  /** Where each write is announced (`Change`): the process's feed (`processChanges`) by default,
-   *  so a cache or a screen hears it whoever wrote — a screen, or a use case's client. */
-  changes?: ChangeFeed;
   /**
    * What an upload is sent with, to tell its progress: the platform's `XMLHttpRequest` by default
    * (a browser, React Native). `null`, or a platform with none: it goes over `fetch`, and its
@@ -115,9 +103,6 @@ export type XhrConstructor = new () => Pick<
 
 /** A model the server answers at another version than the snapshot the code came from. */
 export type VersionDrift = { model: string; snapshot: string; live: string };
-
-/** The keys of an answer that are not the record: what is left is the record's own field. */
-const ENVELOPE = new Set(["cursor", "count", "model_version", "dropped", "draft", "missing"]);
 
 /**
  * The name a `Content-Disposition` says to save a file as; `""` when it says none. The encoded
@@ -235,7 +220,6 @@ function documentUrl(base: string, document: string): string {
 export function restTransport(options: RestOptions = {}): Transport {
   const base = options.base ?? "";
   const doFetch = options.fetch ?? ((input, init) => fetch(input, init));
-  const changes = options.changes ?? processChanges;
   const xhr =
     options.xmlHttpRequest === undefined
       ? (globalThis as { XMLHttpRequest?: XhrConstructor }).XMLHttpRequest
@@ -492,25 +476,18 @@ export function restTransport(options: RestOptions = {}): Transport {
         undefined,
         call,
       )) as Record<string, unknown>;
-      const own = Object.keys(answer).filter((key) => !ENVELOPE.has(key));
-      const [key] = own;
-      if (own.length !== 1 || key === undefined)
-        throw new TransportError(
-          route,
-          200,
-          null,
-          `${route} answered ${own.length} fields of its own (${own.join(", ")}); a record answers one`,
-        );
-      return {
-        record: answer[key] as T,
-        meta: await definitionAt(
-          urlOf(base, route),
-          "get",
-          answer["model_version"] as string | undefined,
-        ),
-        dropped: (answer["dropped"] as Dropped[] | undefined) ?? [],
-        draft: (answer["draft"] as Draft | undefined) ?? null,
-      };
+      const meta = await definitionAt(
+        urlOf(base, route),
+        "get",
+        answer["model_version"] as string | undefined,
+      );
+      try {
+        return recordOf<T>(answer, meta, route);
+      } catch (error) {
+        if (error instanceof RecordNotAnswered)
+          throw new TransportError(route, 200, null, error.message);
+        throw error;
+      }
     },
 
     async send<T>(
@@ -525,15 +502,13 @@ export function restTransport(options: RestOptions = {}): Transport {
         base,
         FROM_URL.has(method) ? withQuery(route, queryOf(urlFieldsOf(route, body))) : route,
       );
-      return announced(changes, method, route, body, async () => {
-        return (await get(
-          route,
-          url,
-          signal,
-          { method, body, key: sending?.idempotencyKey },
-          sending,
-        )) as T;
-      });
+      return (await get(
+        route,
+        url,
+        signal,
+        { method, body, key: sending?.idempotencyKey },
+        sending,
+      )) as T;
     },
   });
 }

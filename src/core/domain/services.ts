@@ -22,7 +22,7 @@ export type ServiceInput<R> = Command<R> | DomainEvent | RemoteEvent | RemoteCom
  *     class CancelIssue extends Feature<CommandCancelIssue, ResponseCancelIssue> {
  *       async execute(command: CommandCancelIssue) {
  *         this.logger.info("Cancelling");                 // bound to this run
- *         return new ResponseCancelIssue(await this.client.cancelIssue(command));
+ *         return new ResponseCancelIssue(await this.client.issue.cancel(command));
  *       }
  *     }
  *

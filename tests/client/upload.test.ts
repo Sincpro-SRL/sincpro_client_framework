@@ -9,7 +9,6 @@ import {
   guardedTransport,
   memoryTransport,
   restTransport,
-  screensTransport,
   type Transport,
   TransportError,
   type Uploaded,
@@ -431,20 +430,13 @@ test("a use case's upload carries its trace and is cancelled with its run", asyn
   assert.equal(second.aborted, true);
 });
 
-test("a screen's upload is a use case of `screens`, its route without the id; a guarded transport keeps it", async () => {
-  const tracer = memoryTracer();
-  configureProcess({ tracer, logger: { engine: false } });
+test("an upload through a guarded transport goes through its circuit, with its bytes as they are", async () => {
   const sent: Sent[] = [];
   const raw = restTransport({ fetch: server(201, KEPT, sent), xmlHttpRequest: null });
-  const screens = guardedTransport(screensTransport(raw), new CircuitBreaker("files"));
+  const guarded = guardedTransport(raw, new CircuitBreaker("files"));
 
-  assert.deepEqual(await uploadTo(screens, "/files/uploads/0b9c", pdf()), KEPT);
-
-  const [span] = tracer.spans;
-  assert.equal(span?.name, "screens/EntityUpload");
-  assert.equal(span?.attributes["http.method"], "PUT");
-  assert.equal(span?.attributes["http.route"], "/files/uploads/{id}");
-  assert.equal(sent[0]?.headers["traceparent"], `00-${span?.traceId}-${span?.spanId}-01`);
+  assert.deepEqual(await uploadTo(guarded, "/files/uploads/0b9c", pdf()), KEPT);
+  assert.equal(sent.length, 1);
 });
 
 test("a Command's bytes still travel as JSON, tagged $bytes — the upload path changes nothing else", async () => {

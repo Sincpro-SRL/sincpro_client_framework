@@ -1,9 +1,11 @@
+import type { ChangeFeed } from "@sincpro/client-framework/client/domain/changes";
 import {
   OperationNotPublished,
   type OperationOptions,
   type OperationTransport,
   type RemoteOperation,
 } from "@sincpro/client-framework/client/domain/operation";
+import { announced, processChanges } from "@sincpro/client-framework/client/services/changes";
 import { bindableOperations } from "@sincpro/client-framework/client/services/propagation";
 import { kindOfJsonRpcCode } from "@sincpro/client-framework/common/failures";
 import { type FailureKind, type Problem, readProblem } from "@sincpro/criteria";
@@ -15,6 +17,8 @@ export type JsonRpcOptions = {
   headers?: Record<string, string> | (() => Record<string, string>);
   /** Defaults to the global `fetch`. Inject one for tests, or a platform's. */
   fetch?: typeof fetch;
+  /** Where each write is announced (`Change`): the process's feed (`processChanges`) by default. */
+  changes?: ChangeFeed;
 };
 
 /**
@@ -64,66 +68,76 @@ let next = 0;
  *    (its `message` the detail when the problem has none).
  * 4. No answer (the network, an `AbortError` aside): a `JsonRpcError` nobody answered — it may
  *    have run.
+ * 5. A write's change announced on `changes`, whatever it answered (`announced`).
  * Final: the `result`, the operation's answer as the contract describes it.
  */
 export function jsonRpcOperations(options: JsonRpcOptions): OperationTransport {
   const send = options.fetch ?? ((...args: Parameters<typeof fetch>) => fetch(...args));
   const own = () =>
     typeof options.headers === "function" ? options.headers() : options.headers;
+  const changes = options.changes ?? processChanges;
   return bindableOperations({
     async call<T>(operation: RemoteOperation, input: unknown, call: OperationOptions = {}) {
       const method = operation.rpc?.method;
       if (method === undefined)
         throw new OperationNotPublished(operation.identity, "JSON-RPC");
-      const id = ++next;
-      let response: Response;
-      try {
-        response = await send(options.endpoint, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-            ...own(),
-            ...call.headers,
-            ...(call.idempotencyKey ? { "Idempotency-Key": call.idempotencyKey } : {}),
-          },
-          body: JSON.stringify({ jsonrpc: "2.0", id, method, params: input ?? {} }),
-          ...(call.signal ? { signal: call.signal } : {}),
-        });
-      } catch (error) {
-        if ((error as { name?: unknown })?.name === "AbortError") throw error;
-        throw new JsonRpcError(method, null, null, `${method} got no answer`);
-      }
-      const text = await response.text();
-      let answer: { result?: unknown; error?: unknown };
-      try {
-        answer = JSON.parse(text) as typeof answer;
-      } catch {
-        throw new JsonRpcError(
-          method,
-          null,
-          readProblem(text),
-          `${method} answered no JSON-RPC`,
-        );
-      }
-      if (answer.error !== undefined) {
-        const { code, message, data } = answer.error as {
-          code?: unknown;
-          message?: unknown;
-          data?: unknown;
-        };
-        const said = typeof message === "string" ? message : undefined;
-        const problem = readProblem(data);
-        throw new JsonRpcError(
-          method,
-          typeof code === "number" ? code : null,
-          problem && problem.detail === undefined && said
-            ? { ...problem, detail: said }
-            : problem,
-          said,
-        );
-      }
-      return answer.result as T;
+      return announced(changes, operation, input, () => requested<T>(method, input, call));
     },
   });
+
+  async function requested<T>(
+    method: string,
+    input: unknown,
+    call: OperationOptions,
+  ): Promise<T> {
+    const id = ++next;
+    let response: Response;
+    try {
+      response = await send(options.endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          ...own(),
+          ...call.headers,
+          ...(call.idempotencyKey ? { "Idempotency-Key": call.idempotencyKey } : {}),
+        },
+        body: JSON.stringify({ jsonrpc: "2.0", id, method, params: input ?? {} }),
+        ...(call.signal ? { signal: call.signal } : {}),
+      });
+    } catch (error) {
+      if ((error as { name?: unknown })?.name === "AbortError") throw error;
+      throw new JsonRpcError(method, null, null, `${method} got no answer`);
+    }
+    const text = await response.text();
+    let answer: { result?: unknown; error?: unknown };
+    try {
+      answer = JSON.parse(text) as typeof answer;
+    } catch {
+      throw new JsonRpcError(
+        method,
+        null,
+        readProblem(text),
+        `${method} answered no JSON-RPC`,
+      );
+    }
+    if (answer.error !== undefined) {
+      const { code, message, data } = answer.error as {
+        code?: unknown;
+        message?: unknown;
+        data?: unknown;
+      };
+      const said = typeof message === "string" ? message : undefined;
+      const problem = readProblem(data);
+      throw new JsonRpcError(
+        method,
+        typeof code === "number" ? code : null,
+        problem && problem.detail === undefined && said
+          ? { ...problem, detail: said }
+          : problem,
+        said,
+      );
+    }
+    return answer.result as T;
+  }
 }

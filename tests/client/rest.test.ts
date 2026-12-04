@@ -2,12 +2,11 @@ import assert from "node:assert/strict";
 
 import {
   Decimal,
-  entity,
   memoryTransport,
   Money,
-  pathFor,
   readRoute,
   restTransport,
+  type Transport,
   TransportError,
   type VersionDrift,
 } from "@sincpro/client-framework";
@@ -91,7 +90,11 @@ test("a refused read carries the server's problem, as every other call", async (
 });
 
 test("a transport with no read says so by name, never a TypeError inside a screen", async () => {
-  const bare = memoryTransport({});
+  const bare: Transport = {
+    list: () => Promise.reject(new Error("no")),
+    one: () => Promise.reject(new Error("no")),
+    send: () => Promise.reject(new Error("no")),
+  };
   await assert.rejects(
     readRoute(bare, "/me"),
     /this transport has no read\(\): it cannot ask GET \/me/,
@@ -103,7 +106,7 @@ test("a transport with no read says so by name, never a TypeError inside a scree
 test("one record is the answer's own field; the envelope is left out", async () => {
   const answer = { tenant: { id: "acme" }, model_version: "v1", dropped: [], draft: null };
   const transport = restTransport({ fetch: server(200, answer, []) });
-  const one = await transport.one(entity("auth:tenant", { list: "/tenants" }).one("acme"));
+  const one = await transport.one("/tenants/acme");
   assert.deepEqual(one.record, { id: "acme" });
 });
 
@@ -330,12 +333,6 @@ test("reading a record's history again does not read the discovery document agai
   assert.equal(served.document, 1);
 });
 
-test("an entity is domain:kind, and its record lives under its list", () => {
-  const invoices = entity("billing:invoice", { list: "/invoices" });
-  assert.equal(invoices.one("F 1"), "/invoices/F%201");
-  assert.throws(() => entity("invoice", { list: "/invoices" }), /domain:kind/);
-});
-
 type Sent = { url: string; method: string; body: unknown; headers: Headers };
 
 /** A `fetch` that keeps what each request really carried — its method, its URL and its body. */
@@ -410,17 +407,14 @@ test("a DELETE's fields travel as the wire decodes them: plain values as text, a
   assert.equal(sent.length, 1, "a body that is no set of fields is never sent");
 });
 
-test("an entity's delete is its own route: its dry run asks in the URL and reads the Preview", async () => {
-  const orders = entity("shop:order", { list: "/orders", delete: "DELETE /orders/{id}" });
-  assert.deepEqual(orders.delete, { method: "DELETE", path: "/orders/{id}" });
+test("a delete's dry run asks in the URL and reads the Preview", async () => {
   const sent: Sent[] = [];
   const preview = { text: "Would delete Order o 1", data: { id: "o 1", version: 3 } };
   const transport = restTransport({
     document: null,
     fetch: recorded(sent, () => Response.json(preview)),
   });
-  const route = orders.delete!;
-  const answer = await transport.send(route.method, pathFor(route, "o 1"), { dry_run: true });
+  const answer = await transport.send("DELETE", "/orders/o%201", { dry_run: true });
   assert.deepEqual(answer, preview);
   assert.equal(sent[0]?.url, "/orders/o%201?dry_run=true");
   assert.equal(sent[0]?.body, undefined);

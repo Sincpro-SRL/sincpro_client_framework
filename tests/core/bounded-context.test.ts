@@ -28,12 +28,14 @@ function application() {
   let authorized = 0;
   const dependencies: ProjectDependencies = {
     client: {
-      async cancelIssue(dto) {
-        sent.push(dto.issue_id);
-        return { issue_id: dto.issue_id, resolution: "cancelled" };
-      },
-      async sendIssue(dto) {
-        return { issue_id: dto.issue_id, run_id: "run-1", status: dto.message };
+      issue: {
+        async cancel(dto) {
+          sent.push(dto.issue_id);
+          return { issue_id: dto.issue_id, resolution: "cancelled" };
+        },
+        async send(dto) {
+          return { issue_id: dto.issue_id, run_id: "run-1", status: dto.message };
+        },
       },
     },
     access: {
@@ -91,9 +93,11 @@ test("unexpected errors propagate and are reported once across the execution lay
   project.addDependency(
     "client",
     {
-      ...dependencies.client,
-      async cancelIssue() {
-        throw failure;
+      issue: {
+        ...dependencies.client.issue,
+        async cancel() {
+          throw failure;
+        },
       },
     },
     { replaces: dependencies.client },
@@ -115,9 +119,11 @@ test("business refusals retain the existing outcome policy and are not reported"
   project.addDependency(
     "client",
     {
-      ...dependencies.client,
-      async cancelIssue() {
-        throw failure;
+      issue: {
+        ...dependencies.client.issue,
+        async cancel() {
+          throw failure;
+        },
       },
     },
     { replaces: dependencies.client },
@@ -156,9 +162,11 @@ test("dependency replacement rebuilds the next generation", async () => {
   project.addDependency(
     "client",
     {
-      ...dependencies.client,
-      async cancelIssue(dto) {
-        return { issue_id: dto.issue_id, resolution: "replacement" };
+      issue: {
+        ...dependencies.client.issue,
+        async cancel(dto) {
+          return { issue_id: dto.issue_id, resolution: "replacement" };
+        },
       },
     },
     { replaces: dependencies.client },
@@ -269,9 +277,11 @@ test("in-flight execution retains its generation even before it calls a Feature"
   project.addDependency(
     "client",
     {
-      ...dependencies.client,
-      async cancelIssue(dto) {
-        return { issue_id: dto.issue_id, resolution: "new" };
+      issue: {
+        ...dependencies.client.issue,
+        async cancel(dto) {
+          return { issue_id: dto.issue_id, resolution: "new" };
+        },
       },
     },
     { replaces: dependencies.client },

@@ -40,10 +40,15 @@ export function guardedTransport(
   breaker: CircuitBreaker,
 ): Transport | OperationTransport {
   if (isOperationTransport(transport))
-    return bindableOperations({
-      call: <T>(operation: RemoteOperation, input: unknown, options?: OperationOptions) =>
-        breaker.call(() => transport.call<T>(operation, input, options)),
-    });
+    return bindableOperations(
+      markedAs<OperationTransport>(
+        {
+          call: <T>(operation: RemoteOperation, input: unknown, options?: OperationOptions) =>
+            breaker.call(() => transport.call<T>(operation, input, options)),
+        },
+        transport,
+      ),
+    );
   const guarded: Transport = {
     list: <T>(
       route: string,
@@ -77,5 +82,5 @@ export function guardedTransport(
       signal?: AbortSignal,
       options?: UploadOptions,
     ) => breaker.call(() => upload.call(transport, link, file, signal, options));
-  return bindableTransport(markedAs(guarded, transport));
+  return bindableTransport(guarded);
 }

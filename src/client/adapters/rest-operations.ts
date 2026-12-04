@@ -1,4 +1,5 @@
 import { queryOf, withQuery } from "@sincpro/client-framework/client/adapters/rest";
+import type { ChangeFeed } from "@sincpro/client-framework/client/domain/changes";
 import {
   OperationNotPublished,
   type OperationOptions,
@@ -11,6 +12,7 @@ import {
   readRoute,
   type Transport,
 } from "@sincpro/client-framework/client/domain/transport";
+import { announced, processChanges } from "@sincpro/client-framework/client/services/changes";
 import { bindableOperations } from "@sincpro/client-framework/client/services/propagation";
 
 const PATH_KEY = /\{([A-Za-z_][A-Za-z0-9_]*)\}/g;
@@ -46,17 +48,22 @@ function placed(
  *    answer as it came; one that answers bytes (`streamed`, an export) is downloaded.
  * 4. Anything else — a Command — is sent with the gesture's `Idempotency-Key`: the input whole as
  *    its body; a `DELETE`, read from its URL as a `GET` is, only the fields its path did not take
- *    — the REST transport writes them as its query (`restTransport`), and a key is not said twice.
+ *    — the REST transport writes them as its query (`restTransport`), and a key is not said twice
+ *    —, and its change announced on `changes` (`processChanges` by default), whatever it answered.
  * Final: the operation's answer, as the contract describes it — `null` for one that answers
  *    nothing (a `DELETE`'s 204).
  */
-export function restOperations(transport: Transport): OperationTransport {
+export function restOperations(
+  transport: Transport,
+  options: { changes?: ChangeFeed } = {},
+): OperationTransport {
+  const changes = options.changes ?? processChanges;
   return bindableOperations({
-    call<T>(operation: RemoteOperation, input: unknown, options: OperationOptions = {}) {
+    call<T>(operation: RemoteOperation, input: unknown, called: OperationOptions = {}) {
       const rest = operation.rest;
       if (rest === undefined)
         return Promise.reject(new OperationNotPublished(operation.identity, "REST"));
-      const { signal, ...call } = options;
+      const { signal, ...call } = called;
       const fields = (input ?? {}) as Readonly<Record<string, unknown>>;
       try {
         const { route, rest: others } = placed(operation, rest.path, fields);
@@ -67,7 +74,9 @@ export function restOperations(transport: Transport): OperationTransport {
             : readRoute<T>(transport, asked, signal, call);
         }
         const sent = rest.method === "DELETE" ? others : fields;
-        return transport.send<T>(rest.method as Method, route, sent, signal, call);
+        return announced(changes, operation, fields, () =>
+          transport.send<T>(rest.method as Method, route, sent, signal, call),
+        );
       } catch (error) {
         return Promise.reject(error);
       }

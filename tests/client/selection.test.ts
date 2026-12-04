@@ -5,12 +5,15 @@ import {
   chosen,
   criteriaOf,
   defineMeta,
+  entity,
   field,
   isChosen,
   isEmpty,
   keysOf,
   memoryTransport,
   NOTHING_CHOSEN,
+  operation,
+  restOperations,
   SelectionTooLarge,
   sizeOf,
   toggled,
@@ -23,6 +26,19 @@ const contactMeta = defineMeta({
   identity: "id",
   display: "name",
   fields: { id: field.text(), name: field.text(), company: field.text() },
+});
+
+/** Contacts, searched through their operation: over REST, on a server in memory. */
+const people = entity("crm:contact", {
+  model: "Contact",
+  search: operation<{ criteria?: unknown }, { contacts: { id: string }[] }>({
+    identity: "crm.QueryListContacts",
+    role: "search",
+    query: true,
+    entities: ["Contact"],
+    targets: {},
+    rest: { method: "GET", path: "/contacts" },
+  }),
 });
 
 /** Contacts of two companies: 5 of SINCPRO, 3 of ACME. */
@@ -40,9 +56,11 @@ function contacts() {
     })),
   ];
   const asked: Criteria[] = [];
-  const transport = memoryTransport(
-    { "/contacts": { meta: contactMeta, rows } },
-    { observe: (_route, criteria) => void asked.push(criteria) },
+  const transport = restOperations(
+    memoryTransport(
+      { "/contacts": { meta: contactMeta, rows } },
+      { observe: (_route, criteria) => void asked.push(criteria) },
+    ),
   );
   return { transport, asked };
 }
@@ -96,7 +114,7 @@ test("the keys of «all that match» are read as one page of references, the exc
   const { transport, asked } = contacts();
   const keys = await keysOf(toggled(allMatching(ofSincpro, 5), "S-3"), {
     transport,
-    route: "/contacts",
+    entity: people,
     identity: "id",
     limit: 10,
   });
@@ -110,7 +128,7 @@ test("keys in hand are the answer: nothing is read", async () => {
   const { transport, asked } = contacts();
   const keys = await keysOf(chosen(["A-2", "S-1"]), {
     transport,
-    route: "/contacts",
+    entity: people,
     identity: "id",
     limit: 10,
   });
@@ -120,7 +138,7 @@ test("keys in hand are the answer: nothing is read", async () => {
 
 test("past the ceiling a selection is refused, never cut: counted before reading, else by reading one more", async () => {
   const { transport, asked } = contacts();
-  const options = { transport, route: "/contacts", identity: "id", limit: 4 };
+  const options = { transport, entity: people, identity: "id", limit: 4 };
   // Counted: refused before anything is read.
   await assert.rejects(keysOf(allMatching(ofSincpro, 5), options), (error: unknown) => {
     assert.ok(error instanceof SelectionTooLarge);
@@ -148,7 +166,7 @@ test("a selection of a typed record goes through every function, typed", async (
   const { transport } = contacts();
   const keys = await keysOf(butOne, {
     transport,
-    route: "/contacts",
+    entity: people,
     identity: "id",
     limit: 10,
   });

@@ -1,12 +1,15 @@
 /**
- * The seam with a server: the `Transport` port and its implementations, entities with typed
- * commands, the service's client contract, and how a run's trace and context reach the wire.
+ * The seam with a server: the `OperationTransport` port and its wires, the API a contract
+ * describes, entities as an index over their operations, the service's client contract, and how a
+ * run's trace and context reach the wire. REST's own `Transport` is its wire's.
  *
  *   domain/    the port and the server's words: `Transport`, `TransportError`, `entity()`, the
- *              client contract, what a write changed (`Change`, `ChangeFeed`), which records
- *              were chosen (`Selection`)
+ *              client contract, how an answer holds its record (`recordOf`), what a write
+ *              changed (`Change`, `ChangeFeed`), which records were chosen (`Selection`)
  *   adapters/  REST, memory, and Parquet (optional entry `./parquet`)
- *   services/  discovery, retry keys, propagation (`traceparent`, `sincpro-context`), the
+ *   services/  the API a description implements (`apiOf`), an entity's page and record over any
+ *              wire (`readPage`, `readRecord`), discovery, retry keys, propagation
+ *              (`traceparent`, `sincpro-context`), the
  *              process's change feed (`processChanges`), the keys of a selection (`keysOf`)
  */
 export {
@@ -30,6 +33,13 @@ export {
 } from "@sincpro/client-framework/client/adapters/rest";
 export { restOperations } from "@sincpro/client-framework/client/adapters/rest-operations";
 export {
+  ENVELOPE_KEYS,
+  type EnvelopeKey,
+  ownFieldsOf,
+  RecordNotAnswered,
+  recordOf,
+} from "@sincpro/client-framework/client/domain/answer";
+export {
   type Change,
   type ChangeFeed,
   changeOf,
@@ -43,20 +53,16 @@ export {
   versionsOf,
 } from "@sincpro/client-framework/client/domain/contract";
 export {
-  bodyFor,
-  type CommandAnswers,
-  type CommandBodies,
-  type CommandRoute,
   type Entity,
   entity,
-  type EntityRoutes,
-  type ExportFormat,
-  exportRoute,
-  listRoute,
+  ENTITY_ROLES,
+  type EntityOperations,
+  type EntityOptions,
+  type EntityRole,
   NEW_PARAM,
-  pathFor,
   PICK_PARAM,
   QUERY_PARAM,
+  type RecordOf,
   type ResourceRef,
   SCOPE_NAME_PARAM,
   SCOPE_PARAM,
@@ -65,12 +71,13 @@ export {
   startingValuesOf,
   type SummaryFields,
   type SummaryPart,
+  targeted,
   TRAIL_PARAM,
   WITH_PARAM,
-  type WriteRoute,
-  writeRoute,
 } from "@sincpro/client-framework/client/domain/entity";
 export {
+  type Operation,
+  operation,
   OperationNotPublished,
   type OperationOptions,
   type OperationTransport,
@@ -110,6 +117,13 @@ export {
   uploadTo,
 } from "@sincpro/client-framework/client/domain/transport";
 export {
+  type ApiDescription,
+  type ApiOf,
+  apiOf,
+  type Call,
+  type Overrides,
+} from "@sincpro/client-framework/client/services/api";
+export {
   announced,
   changeFeed,
   processChanges,
@@ -123,6 +137,11 @@ export {
   bindTransport,
   headersOf,
 } from "@sincpro/client-framework/client/services/propagation";
+export {
+  type ReadOptions,
+  readPage,
+  readRecord,
+} from "@sincpro/client-framework/client/services/reads";
 export {
   type RetryKeys,
   retryKeys,

@@ -54,7 +54,7 @@ piece; give it the tool and let it adopt it.
 | `CircuitBreaker` / `guardedTransport`                                                    | The backend's breaker; guard any transport. `CircuitOpen` is `unavailable` with its wait.                                                                                                            | same                                          |
 | `OperationTransport`                                                                     | `call(operation, input, options)`: the port a generated client is made over.                                                                                                                         | same                                          |
 | `restOperations` / `jsonRpcOperations`                                                   | Adapters for REST (over a `Transport`) and JSON-RPC. gRPC is a platform's.                                                                                                                           | same                                          |
-| `Transport`                                                                              | REST's own port (`restTransport`, `memoryTransport`): what `restOperations` and entity screens stand on.                                                                                             | same                                          |
+| `Transport`                                                                              | REST's own port (`restTransport`, `memoryTransport`): what `restOperations` stands on, and files (`uploadTo`).                                                                                       | same                                          |
 | `Publisher` / `Subscriber`                                                               | Publish from a Feature (bound to its run); the queue's composite entrypoint: its event handlers and the buses added (`addBus`), Commands only declared.                                              | same                                          |
 | `EventHandler` / `handlersWith<D>()`                                                     | The entrypoint an event reaches — on a bus (`@bus.handler([...])`: its dependencies and `this.boundedContext`) or on a `Subscriber` (its explicit dependencies). Executes Commands, decides nothing. | same                                          |
 | `syncQueue` / `storedQueue` / `EventStore`                                               | In-call delivery; store-and-forward delivery over a store the platform plugs (`memoryEventStore` here).                                                                                              | same                                          |
@@ -143,24 +143,28 @@ export const operations = guardedTransport(
 // or jsonRpcOperations({ endpoint: "/rpc", headers }) — or a platform's gRPC adapter
 ```
 
-The generated `clientOf(operations)` is injected as a dependency (`addDependency("client", …)`); a
-run binds it, so each call carries `traceparent`, `sincpro-context` and the run's signal. Each
+The generated `clientOf(operations)` is injected as a dependency (`addDependency("client", …)`,
+typed `Api`); a run binds it, so each call carries `traceparent`, `sincpro-context` and the run's
+signal. Its methods are grouped by the entity they work on — `this.client.issue.send(…)`, the
+context's own at the top (`this.client.getPrice(…)`) —; `apiOf` implements them from the
+generated `api`, and `clientOf(operations, { issue: { send: (original) => … } })` replaces one. Each
 method takes the operation's input DTO and answers its answer DTO, as `domain/generated/commands.ts`
 types them. A local Command may `implements remote.CommandX` (`import type * as remote`). An
 edit's method mints the record's key when the input names none (`newEntityId`), so a new record
 is created with no key in hand; a Command that answers nothing (a 204) resolves `null`. A
 `DELETE` is read from its URL: `restTransport` sends its fields (`dry_run`, `origin_version`) in
 the query string, never in a body. A trash's `Archive` and `Restore` (by the record's key) and
-`Purge` (the whole collection) are an entity's `archive`, `restore` and `purge` routes, never
-Commands; each answers `null`, or its `Preview` with `dry_run: true`. A field published as `format: "entity-ref"` — the backend's
+`Purge` (the whole collection) are an entity's `archive`, `restore` and `purge` operations, by
+role, never named Commands; each answers `null`, or its `Preview` with `dry_run: true`. A field published as `format: "entity-ref"` — the backend's
 `EntityRef`, a record of any bounded context as one text (`billing.Invoice:0192…`) — is typed
 `EntityRef`: read one with `parseEntityRef`, write one with `entityRefOf`; resolving it is the
 backend's `Resolve`, a generated operation like any other.
 
 **Is a use case worth it?** A call with no logic of its own needs no Command and Feature: an
-entity's screens use the platform's entity pieces, and one operation from a screen goes through
-the generated client over the screens transport (`clientOf(restOperations(screens))`, `screens =
-screensTransport(rest)`), each call a use case of `screens`. A Command and its Feature earn their
+entity's screens use the platform's entity pieces — an entity is an index over the generated
+operations, read with `readPage` / `readRecord` over any wire —, and one operation from a screen
+goes through the generated client over the screens' operations (`clientOf(screens)`, `screens =
+screensOperations(operations)`), each call a use case of `screens`. A Command and its Feature earn their
 place when the call decides something, composes calls, publishes or consumes an event, travels
 in a queue, or is reused — [docs/WEB.md](../../../docs/WEB.md#which-way-a-screen-reaches-the-backend).
 
@@ -169,7 +173,7 @@ in a queue, or is reused — [docs/WEB.md](../../../docs/WEB.md#which-way-a-scre
 ```ts
 // infrastructure/dependencies.ts
 export interface SalesDependencies {
-  client: ReturnType<typeof clientOf>;
+  client: Api;
 }
 export function registerDependencies(boundedContext: BoundedContext<SalesDependencies>) {
   boundedContext.addDependency("client", clientOf(operations));
