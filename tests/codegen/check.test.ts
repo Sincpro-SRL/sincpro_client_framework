@@ -103,6 +103,23 @@ test("a face enters a bounded context by its index or by its own door — never 
     ),
     undefined,
   );
+  // A module that is neither a face nor a context (a helper, `main.tsx`) opens no face's door: a
+  // face that imported it would reach another face's screens through it.
+  assert.match(
+    violationOf(
+      placeOf("lib/menu.ts"),
+      "@/domains/sales/admin",
+      placeOf("domains/sales/admin.ts"),
+    ) ?? "",
+    /opened only by the faces' entrypoints/,
+  );
+  assert.equal(
+    violationOf(placeOf("lib/menu.ts"), "@/domains/sales", placeOf("domains/sales/index.ts")),
+    undefined,
+  );
+  // Every file a context may be written in names its door and its index the same way.
+  assert.equal((placeOf("domains/sales/admin.cts") as { door: string }).door, "admin");
+  assert.equal((placeOf("domains/sales/index.mjs") as { index: boolean }).index, true);
   // Never the insides — a face's screens are reached through its door.
   assert.match(
     violationOf(

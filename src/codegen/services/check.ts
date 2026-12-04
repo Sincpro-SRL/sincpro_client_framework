@@ -71,6 +71,9 @@ export type Place =
  * `domains/sales/services/close.ts` → the bounded context `sales`, the layer `services` — wherever
  * the `domains/` folder is (`src/domains/…`, a workspace's `domains/sales/src/services/…`).
  */
+/** What a source file ends in — the checker reads every one, and names a door by what is before. */
+const SOURCE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
+
 export function placeOf(path: string): Place {
   const parts = path.split(/[\\/]/).filter((one) => one !== "");
   const start = parts[0] === "src" ? 1 : 0;
@@ -86,8 +89,8 @@ export function placeOf(path: string): Place {
   const rest = parts.slice(at + 2);
   const inside = rest[0] === "src" && rest.length > 1 ? rest.slice(1) : rest;
   const first = inside[0] ?? "";
-  const index = inside.length === 1 && /^index\.(ts|tsx|js|jsx|mts)$/.test(first);
-  const door = inside.length === 1 ? first.replace(/\.(ts|tsx|js|jsx|mts)$/, "") : null;
+  const door = inside.length === 1 ? first.replace(SOURCE, "") : null;
+  const index = door === "index";
   return { kind: "context", context, layer: LAYERS.has(first) ? first : null, index, door };
 }
 
@@ -141,12 +144,17 @@ export function violationOf(
   // Another face's door would bring that face's screens into this face's bundle.
   if (from.kind !== "context") {
     if (to.context === "common" || to.index) return undefined;
-    const face = from.kind === "entrypoint" ? from.face : null;
-    if (to.door !== null)
-      return face === null || to.door === face
+    if (to.door !== null) {
+      // A module that is neither a face nor a context (a helper, `main.tsx`) opens no face's door:
+      // a face that imported it would reach another face's screens through it.
+      if (from.kind !== "entrypoint")
+        return `a face's door (${to.door}) is opened only by the faces' entrypoints — a module outside them uses «${to.context}» through its index.ts`;
+      // The composition root (`entrypoints/app.tsx`, of no face) puts the faces together.
+      return from.face === null || to.door === from.face
         ? undefined
-        : `the «${face}» face enters «${to.context}» by another face's door (${to.door}): by its index.ts or its ${face}.ts`;
-    return `outside a bounded context, it is used through its doors — its index.ts, or its face's (${face ?? "admin"}.ts) — never its insides («${to.context}»)`;
+        : `the «${from.face}» face enters «${to.context}» by another face's door (${to.door}): by its index.ts or its ${from.face}.ts`;
+    }
+    return `outside a bounded context, it is used through its doors — its index.ts, or its face's — never its insides («${to.context}»)`;
   }
   if (from.context === "common")
     return to.context === "common" ? undefined : "common never imports a bounded context";
@@ -169,8 +177,7 @@ function sources(root: string): string[] {
     if (entry.name === "node_modules" || entry.name.startsWith(".")) continue;
     const path = join(root, entry.name);
     if (entry.isDirectory()) found.push(...sources(path));
-    else if (/\.(ts|tsx|mts|cts|js|jsx)$/.test(entry.name) && !entry.name.endsWith(".d.ts"))
-      found.push(path);
+    else if (SOURCE.test(entry.name) && !entry.name.endsWith(".d.ts")) found.push(path);
   }
   return found;
 }
