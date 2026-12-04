@@ -369,3 +369,36 @@ test("a bounded context that is a package of its own (a monorepo): its src/ is i
   });
   assert.deepEqual(placeOf("src/entrypoints/app.tsx"), { kind: "entrypoint", face: null });
 });
+
+test("another context is imported by its door where it is used — never a file that re-exports it", () => {
+  const index = placeOf("domains/pagos/index.ts");
+  const react = placeOf("domains/pagos/react.ts");
+  // A component, a screen and an adapter of infrastructure reach another context by its doors.
+  for (const from of [
+    "domains/tienda/components/organisms/carrito.tsx",
+    "domains/tienda/entrypoints/admin/pedidos/index.ts",
+    "domains/tienda/infrastructure/dependencies.ts",
+  ]) {
+    assert.equal(violationOf(placeOf(from), "@/domains/pagos", index), undefined, from);
+    assert.equal(violationOf(placeOf(from), "@/domains/pagos/react", react), undefined, from);
+  }
+  // What it is and what it does never name another context: services get it injected.
+  for (const from of [
+    "domains/tienda/domain/pedido.ts",
+    "domains/tienda/services/comprar.feature.ts",
+  ])
+    assert.match(
+      violationOf(placeOf(from), "@/domains/pagos", index) ?? "",
+      /injected/,
+      from,
+    );
+  // And never its insides, from anywhere.
+  assert.match(
+    violationOf(
+      placeOf("domains/tienda/components/organisms/carrito.tsx"),
+      "@/domains/pagos/components/organisms/qr",
+      placeOf("domains/pagos/components/organisms/qr.tsx"),
+    ) ?? "",
+    /never imports another's insides/,
+  );
+});

@@ -19,7 +19,8 @@ import type * as TS from "typescript";
  * | infrastructure    | its own components                                                     |
  * | components        | composer, a router                                                     |
  * | common            | any bounded context                                                    |
- * | any layer         | another bounded context — but its `index.ts`, from `infrastructure/`   |
+ * | domain, services  | another bounded context — it is injected (`infrastructure/dependencies`)|
+ * | any layer         | another bounded context's insides — only its doors, where they are used |
  * | entrypoints/ root | a bounded context's insides — only its doors (and `common`)            |
  * | entrypoints/<face>| another face's door: `index.ts` or its own (`sales/admin.ts`)          |
  *
@@ -205,11 +206,18 @@ export function violationOf(
       ? `${from.layer}/ never imports its own ${to.layer}/`
       : undefined;
   }
-  if ((to.index || to.door === "react") && from.layer === "infrastructure") return undefined;
-  return to.index
-    ? `another bounded context («${to.context}») is a dependency: added in infrastructure/, never imported here`
-    : `a bounded context never imports another's insides («${to.context}»): only its index.ts, from infrastructure/`;
+  // Another context by its doors, where it is used: a file that only re-exports it says nothing.
+  if (!to.index && to.door !== "react")
+    return `a bounded context never imports another's insides («${to.context}»): only its doors, index.ts or react.ts`;
+  if (from.layer === null)
+    return `a door never re-exports another bounded context («${to.context}»): it publishes its own`;
+  if (INJECTED.includes(from.layer))
+    return `${from.layer}/ never names another bounded context («${to.context}»): it is injected (infrastructure/dependencies.ts)`;
+  return undefined;
 }
+
+/** What a context is and does: another context reaches it injected, never imported. */
+const INJECTED: readonly string[] = ["generated", "domain", "adapters", "services"];
 
 function sources(root: string): string[] {
   const found: string[] = [];
