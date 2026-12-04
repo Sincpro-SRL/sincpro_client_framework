@@ -22,6 +22,36 @@ test("a page comes back the size asked, with the total and the definition", asyn
   assert.notEqual(page.cursor, null);
 });
 
+test("a search read over GET is observed as `list` is: its route and its criteria apart", async () => {
+  const asked: { route: string; criteria: unknown }[] = [];
+  const observed = memoryTransport(VENTAS, {
+    observe: (route, criteria) => void asked.push({ route, criteria }),
+  });
+  const question = plain(criteria().limit(3));
+  await observed.list("/facturas?company=acme", question);
+  await observed.read!(
+    `/facturas?company=acme&criteria=${encodeURIComponent(JSON.stringify(question))}`,
+  );
+  assert.deepEqual(asked, [
+    { route: "/facturas?company=acme", criteria: question },
+    { route: "/facturas?company=acme", criteria: question },
+  ]);
+});
+
+test("a record read over GET brings the caller's draft by the record's route", async () => {
+  const asked: string[] = [];
+  const drafting = memoryTransport(VENTAS, {
+    draft: (route) => {
+      asked.push(route);
+      return { version: 2, origin_version: 1 };
+    },
+  });
+  const id = FACTURAS[0]!["number"] as string;
+  const answer = await drafting.read!<{ draft: unknown }>(`/facturas/${id}?draft=true`);
+  assert.deepEqual(answer.draft, { version: 2, origin_version: 1 });
+  assert.deepEqual(asked, [`/facturas/${id}`]);
+});
+
 test("filters and orders with the server's semantics", async () => {
   const page = await transport.list(
     "/facturas",

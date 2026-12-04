@@ -8,7 +8,7 @@
  *              changed (`Change`, `ChangeFeed`), which records were chosen (`Selection`)
  *   adapters/  REST, memory, and Parquet (optional entry `./parquet`)
  *   services/  the API a description implements (`apiOf`), an entity's page and record over any
- *              wire (`readPage`, `readRecord`), discovery, retry keys, propagation
+ *              wire (`readPage`, `readRecord`, `readHistory`), discovery, retry keys, propagation
  *              (`traceparent`, `sincpro-context`), the
  *              process's change feed (`processChanges`), the keys of a selection (`keysOf`)
  */
@@ -138,6 +138,7 @@ export {
   headersOf,
 } from "@sincpro/client-framework/client/services/propagation";
 export {
+  readHistory,
   type ReadOptions,
   readPage,
   readRecord,
