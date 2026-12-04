@@ -514,3 +514,101 @@ test("another context is imported by its entrypoints where it is used — never 
     /never imports another's insides/,
   );
 });
+
+test("components/ is atomic design: each level is read by what it imports", () => {
+  const atom = placeOf("domains/common/components/atoms/marca/titulo.tsx");
+  const molecule = placeOf("domains/pagos/components/molecules/qr.tsx");
+  const organism = placeOf("domains/cursos/components/organisms/curso/tarjeta.tsx");
+  assert.equal(atom.kind === "context" ? atom.level : null, "atoms");
+
+  // An atom has no context, only props.
+  assert.match(
+    violationOf(
+      atom,
+      "@/domains/common/domain/mes",
+      placeOf("domains/common/domain/mes.ts"),
+    ) ?? "",
+    /an atom has no context/,
+  );
+  assert.match(
+    violationOf(
+      placeOf("domains/pagos/components/atoms/avance.tsx"),
+      "@/domains/pagos/services/pago/recibo.feature",
+      placeOf("domains/pagos/services/pago/recibo.feature.ts"),
+    ) ?? "",
+    /never imports a context's services\//,
+  );
+  assert.match(
+    violationOf(
+      atom,
+      "@/domains/common/components/hooks/portal/lista",
+      placeOf("domains/common/components/hooks/portal/lista.ts"),
+    ) ?? "",
+    /an atom never imports components\/hooks\//,
+  );
+  // What an atom may use: another atom, a constant, the app's technical infrastructure.
+  for (const [specifier, file] of [
+    [
+      "@/domains/common/components/atoms/layout/tarjeta",
+      "domains/common/components/atoms/layout/tarjeta.tsx",
+    ],
+    [
+      "@/domains/common/components/constants/formato/cifras",
+      "domains/common/components/constants/formato/cifras.ts",
+    ],
+    [
+      "@/domains/common/infrastructure/navegacion",
+      "domains/common/infrastructure/navegacion.tsx",
+    ],
+  ] as const)
+    assert.equal(violationOf(atom, specifier, placeOf(file)), undefined, specifier);
+
+  // A molecule is one piece: composing another makes it an organism.
+  assert.match(
+    violationOf(
+      molecule,
+      "@/domains/common/components/molecules/formato/persona",
+      placeOf("domains/common/components/molecules/formato/persona.tsx"),
+    ) ?? "",
+    /one that composes others is an organism/,
+  );
+  // It may execute its context's Commands, read its domain, use an atom.
+  for (const [specifier, file] of [
+    [
+      "@/domains/pagos/services/codigo_qr/cobro.feature",
+      "domains/pagos/services/codigo_qr/cobro.feature.ts",
+    ],
+    ["@/domains/pagos/domain/deuda", "domains/pagos/domain/deuda.ts"],
+    [
+      "@/domains/common/components/atoms/layout/tarjeta",
+      "domains/common/components/atoms/layout/tarjeta.tsx",
+    ],
+  ] as const)
+    assert.equal(violationOf(molecule, specifier, placeOf(file)), undefined, specifier);
+
+  // An organism orchestrates molecules; a template's Context API is read by any level but an atom.
+  assert.equal(
+    violationOf(
+      organism,
+      "@/domains/cursos/components/molecules/curso/precios",
+      placeOf("domains/cursos/components/molecules/curso/precios.tsx"),
+    ),
+    undefined,
+  );
+  assert.equal(
+    violationOf(
+      molecule,
+      "@/domains/common/components/templates/sesion/sesion",
+      placeOf("domains/common/components/templates/sesion/sesion.tsx"),
+    ),
+    undefined,
+  );
+  assert.match(
+    violationOf(
+      atom,
+      "@/domains/common/components/templates/sesion/sesion",
+      placeOf("domains/common/components/templates/sesion/sesion.tsx"),
+    ) ?? "",
+    /an atom never imports components\/templates\//,
+  );
+});
