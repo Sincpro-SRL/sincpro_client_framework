@@ -121,7 +121,22 @@ const NEVER_OWN: Readonly<Record<string, readonly string[]>> = {
   adapters: ["services", "components", "entrypoints"],
   services: ["components", "entrypoints"],
   infrastructure: ["components", "entrypoints"],
+  // A component is drawn by screens, never the other way: what a screen defines stays its own.
+  components: ["entrypoints"],
 };
+
+/**
+ * Why a file may not be where it is, whatever it imports — said once per file, or nothing.
+ * `common` orchestrates nothing and nothing comes in through it: no services, no screens.
+ */
+export function placeViolationOf(from: Place): string | undefined {
+  if (from.kind !== "context" || from.context !== "common") return undefined;
+  if (from.layer === "entrypoints")
+    return "common holds no entrypoints: a screen is a bounded context's, a face's frame is entrypoints/<face>/";
+  if (from.layer === "services")
+    return "common holds no services: a use case is a bounded context's";
+  return undefined;
+}
 
 /**
  * Why `from` may not import `specifier`, which resolves to `to` (`null`: a package), or nothing
@@ -280,6 +295,8 @@ export async function checkImports(
   for (const file of sources(root)) {
     const name = relative(root, file).split(sep).join("/");
     const from = placeOf(name);
+    const misplaced = placeViolationOf(from);
+    if (misplaced !== undefined) violations.push({ file: name, imports: "", why: misplaced });
     for (const { fileName: specifier } of ts.preProcessFile(
       readFileSync(file, "utf8"),
       true,

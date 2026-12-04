@@ -16,6 +16,7 @@ export {
   checkImports,
   type Place,
   placeOf,
+  placeViolationOf,
   type Violation,
   violationOf,
 } from "@sincpro/client-framework/codegen/services/check";

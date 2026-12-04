@@ -7,6 +7,7 @@ import {
   CheckError,
   checkImports,
   placeOf,
+  placeViolationOf,
   violationOf,
 } from "@sincpro/client-framework/codegen";
 import { test } from "vitest";
@@ -167,6 +168,31 @@ test("a context publishes components and hooks by react.ts — and no door leaks
     violationOf(placeOf("domains/pagos/admin.ts"), "./entrypoints/portal/mis_pagos", mine) ??
       "",
     /another face/,
+  );
+});
+
+test("a component never imports its context's screens, and common holds neither screens nor services", () => {
+  const row = placeOf("domains/pagos/components/pago/fila.organism.tsx");
+  assert.match(
+    violationOf(
+      row,
+      "@/domains/pagos/entrypoints/portal/mis_pagos",
+      placeOf("domains/pagos/entrypoints/portal/mis_pagos.view.tsx"),
+    ) ?? "",
+    /components\/ never imports its own entrypoints/,
+  );
+  // common orchestrates nothing and nothing comes in through it — said once per file.
+  assert.match(
+    placeViolationOf(placeOf("domains/common/entrypoints/admin/panel.tsx")) ?? "",
+    /common holds no entrypoints/,
+  );
+  assert.match(
+    placeViolationOf(placeOf("domains/common/services/x.ts")) ?? "",
+    /common holds no services/,
+  );
+  assert.equal(
+    placeViolationOf(placeOf("domains/common/components/money/money.molecule.tsx")),
+    undefined,
   );
 });
 
