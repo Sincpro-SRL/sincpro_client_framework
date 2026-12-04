@@ -2,201 +2,204 @@
 // Version 838639fa62510d86c537a0188dc109e1b81f2f3944ca18a8fd5915e647a56250.
 // Do not edit: regenerate it (`sincpro-client generate`).
 
-import { bindable, type OperationOptions, type OperationTransport } from "@sincpro/client-framework";
+import { type ApiOf, apiOf, operation, type OperationTransport, type Overrides } from "@sincpro/client-framework";
 
 import type * as dto from "../../domain/generated/index";
 
-/** Every operation of «sandbox», as data: what it is, and how each wire reaches it. */
+/** Every operation of «sandbox», as data: what it is, how each wire reaches it, what it takes and answers. */
 export const operations = {
-  CommandCreateSandbox: {
+  CommandCreateSandbox: operation<dto.CommandCreateSandbox, dto.ResponseCreateSandbox>({
     identity: "sincpro-forge-sandbox.CommandCreateSandbox",
     role: "command",
     query: false,
     entities: ["Sandbox"],
     targets: { Sandbox: "sandbox_id" },
     rest: { method: "POST", path: "/sandboxes" },
-  },
-  CommandDeliver: {
+  }),
+  CommandDeliver: operation<dto.CommandDeliver, dto.ResponseDeliver>({
     identity: "sincpro-forge-sandbox.CommandDeliver",
     role: "command",
     query: false,
     entities: ["Delivery"],
     targets: {},
     rest: { method: "POST", path: "/deliveries" },
-  },
-  CommandDeploySandbox: {
+  }),
+  CommandDeploySandbox: operation<dto.CommandDeploySandbox, dto.ResponseDeploySandbox>({
     identity: "sincpro-forge-sandbox.CommandDeploySandbox",
     role: "command",
     query: false,
     entities: ["Sandbox"],
     targets: { Sandbox: "sandbox_id" },
     rest: { method: "POST", path: "/sandboxes/{sandbox_id}/deploy" },
-  },
-  CommandDestroySandbox: {
+  }),
+  CommandDestroySandbox: operation<dto.CommandDestroySandbox, dto.ResponseDestroySandbox>({
     identity: "sincpro-forge-sandbox.CommandDestroySandbox",
     role: "command",
     query: false,
     entities: ["Sandbox"],
     targets: { Sandbox: "sandbox_id" },
     rest: { method: "POST", path: "/sandboxes/{sandbox_id}/destroy" },
-  },
-  CommandGetDeliveryStatus: {
+  }),
+  CommandGetDeliveryStatus: operation<dto.CommandGetDeliveryStatus, dto.ResponseGetDeliveryStatus>({
     identity: "sincpro-forge-sandbox.CommandGetDeliveryStatus",
     role: "command",
     query: true,
     entities: ["Delivery"],
     targets: {},
     rest: { method: "GET", path: "/deliveries" },
-  },
-  CommandGetSandbox: {
+  }),
+  CommandGetSandbox: operation<dto.CommandGetSandbox, dto.ResponseGetSandbox>({
     identity: "sincpro-forge-sandbox.CommandGetSandbox",
     role: "get",
     query: true,
     entities: ["Sandbox"],
     targets: { Sandbox: "id" },
     rest: { method: "GET", path: "/sandboxes/{id}" },
-  },
-  CommandListOccupiedSandboxes: {
+  }),
+  CommandListOccupiedSandboxes: operation<dto.CommandListOccupiedSandboxes | undefined, dto.ResponseListOccupiedSandboxes>({
     identity: "sincpro-forge-sandbox.CommandListOccupiedSandboxes",
     role: "command",
     query: true,
     entities: ["Sandbox","Reservation"],
     targets: {},
     rest: { method: "GET", path: "/occupied-sandboxes" },
-  },
-  CommandListReservations: {
+  }),
+  CommandListReservations: operation<dto.CommandListReservations | undefined, dto.ResponseListReservations>({
     identity: "sincpro-forge-sandbox.CommandListReservations",
     role: "search",
     query: true,
     entities: ["Reservation"],
     targets: {},
     rest: { method: "GET", path: "/reservations" },
-  },
-  CommandListSandboxEvents: {
+  }),
+  CommandListSandboxEvents: operation<dto.CommandListSandboxEvents | undefined, dto.ResponseListSandboxEvents>({
     identity: "sincpro-forge-sandbox.CommandListSandboxEvents",
     role: "search",
     query: true,
     entities: ["SandboxEvent"],
     targets: {},
     rest: { method: "GET", path: "/sandbox-events" },
-  },
-  CommandReconcileSandbox: {
+  }),
+  CommandReconcileSandbox: operation<dto.CommandReconcileSandbox, dto.ResponseReconcileSandbox>({
     identity: "sincpro-forge-sandbox.CommandReconcileSandbox",
     role: "command",
     query: false,
     entities: ["Sandbox"],
     targets: { Sandbox: "sandbox_id" },
     rest: { method: "POST", path: "/sandboxes/{sandbox_id}/reconcile" },
-  },
-  CommandRecordInstrumentation: {
+  }),
+  CommandRecordInstrumentation: operation<dto.CommandRecordInstrumentation, dto.ResponseRecordInstrumentation>({
     identity: "sincpro-forge-sandbox.CommandRecordInstrumentation",
     role: "command",
     query: false,
     entities: ["Sandbox"],
     targets: { Sandbox: "sandbox_id" },
     rest: { method: "POST", path: "/sandboxes/{sandbox_id}/instrumentation" },
-  },
-  CommandRefreshSandbox: {
+  }),
+  CommandRefreshSandbox: operation<dto.CommandRefreshSandbox, dto.ResponseRefreshSandbox>({
     identity: "sincpro-forge-sandbox.CommandRefreshSandbox",
     role: "command",
     query: false,
     entities: ["Sandbox"],
     targets: { Sandbox: "sandbox_id" },
     rest: { method: "POST", path: "/sandboxes/{sandbox_id}/refresh" },
-  },
+  }),
 } as const;
 
-/**
- * «sandbox» over any wire: a method per operation, called by who it is. The transport
- * decides how it travels — `restOperations(restTransport(…))`, `jsonRpcOperations(…)`, a
- * platform's —; used by a Feature, each call carries the run's trace, context and signal.
- */
-export function clientOf(transport: OperationTransport) {
-  return bindable(transport, (transport) => ({
-    /**
-     * Create a Sandbox on an existing Workspace nobody else holds.
-     *
-     * Published over REST.
-     */
-    createSandbox: (input: dto.CommandCreateSandbox, options?: OperationOptions) =>
-      transport.call<dto.ResponseCreateSandbox>(operations.CommandCreateSandbox, input, options),
+/** The API of «sandbox»: its operations by the entity they work on, and its own at the top. */
+export const api = {
+  delivery: {
     /**
      * Publish a workspace's verified change: one branch per repository and, with a review
      * host, one review request each. Only the revisions the verification passed go out.
      *
      * Published over REST.
      */
-    deliver: (input: dto.CommandDeliver, options?: OperationOptions) =>
-      transport.call<dto.ResponseDeliver>(operations.CommandDeliver, input, options),
-    /**
-     * Deploy a Sandbox with its provider, from a source and parameters.
-     *
-     * Published over REST.
-     */
-    deploySandbox: (input: dto.CommandDeploySandbox, options?: OperationOptions) =>
-      transport.call<dto.ResponseDeploySandbox>(operations.CommandDeploySandbox, input, options),
-    /**
-     * Destroy a Sandbox nobody holds; with ``dry_run``, say what would go.
-     *
-     * Published over REST.
-     */
-    destroySandbox: (input: dto.CommandDestroySandbox, options?: OperationOptions) =>
-      transport.call<dto.ResponseDestroySandbox>(operations.CommandDestroySandbox, input, options),
+    deliver: operations.CommandDeliver,
     /**
      * What a workspace's change branch delivered: its branches and their review requests.
      *
      * Published over REST.
      */
-    getDeliveryStatus: (input: dto.CommandGetDeliveryStatus, options?: OperationOptions) =>
-      transport.call<dto.ResponseGetDeliveryStatus>(operations.CommandGetDeliveryStatus, input, options),
-    /**
-     * One Sandbox: its lifecycle, its Workspace and its deployment.
-     *
-     * Published over REST.
-     */
-    getSandbox: (input: dto.CommandGetSandbox, options?: OperationOptions) =>
-      transport.call<dto.ResponseGetSandbox>(operations.CommandGetSandbox, input, options),
-    /**
-     * The Sandboxes no run may take now: reserved, or uncertain.
-     *
-     * Published over REST.
-     */
-    listOccupiedSandboxes: (input?: dto.CommandListOccupiedSandboxes, options?: OperationOptions) =>
-      transport.call<dto.ResponseListOccupiedSandboxes>(operations.CommandListOccupiedSandboxes, input ?? {}, options),
+    getStatus: operations.CommandGetDeliveryStatus,
+  },
+  reservation: {
     /**
      * Who holds each Sandbox, or held it last.
      *
      * Published over REST.
      */
-    listReservations: (input?: dto.CommandListReservations, options?: OperationOptions) =>
-      transport.call<dto.ResponseListReservations>(operations.CommandListReservations, input ?? {}, options),
+    list: operations.CommandListReservations,
+  },
+  sandbox: {
     /**
-     * The facts of the sandbox context — sandboxes, workspaces, deliveries — newest first.
+     * Create a Sandbox on an existing Workspace nobody else holds.
      *
      * Published over REST.
      */
-    listSandboxEvents: (input?: dto.CommandListSandboxEvents, options?: OperationOptions) =>
-      transport.call<dto.ResponseListSandboxEvents>(operations.CommandListSandboxEvents, input ?? {}, options),
+    create: operations.CommandCreateSandbox,
+    /**
+     * Deploy a Sandbox with its provider, from a source and parameters.
+     *
+     * Published over REST.
+     */
+    deploy: operations.CommandDeploySandbox,
+    /**
+     * Destroy a Sandbox nobody holds; with ``dry_run``, say what would go.
+     *
+     * Published over REST.
+     */
+    destroy: operations.CommandDestroySandbox,
+    /**
+     * One Sandbox: its lifecycle, its Workspace and its deployment.
+     *
+     * Published over REST.
+     */
+    get: operations.CommandGetSandbox,
     /**
      * Free a Sandbox left uncertain, once a person confirmed nothing is still writing in it.
      *
      * Published over REST.
      */
-    reconcileSandbox: (input: dto.CommandReconcileSandbox, options?: OperationOptions) =>
-      transport.call<dto.ResponseReconcileSandbox>(operations.CommandReconcileSandbox, input, options),
+    reconcile: operations.CommandReconcileSandbox,
     /**
      * Record the state of a Sandbox's instrumentation (logs, traces) as its provider reports it.
      *
      * Published over REST.
      */
-    recordInstrumentation: (input: dto.CommandRecordInstrumentation, options?: OperationOptions) =>
-      transport.call<dto.ResponseRecordInstrumentation>(operations.CommandRecordInstrumentation, input, options),
+    recordInstrumentation: operations.CommandRecordInstrumentation,
     /**
      * Ask the Sandbox's provider for its current state.
      *
      * Published over REST.
      */
-    refreshSandbox: (input: dto.CommandRefreshSandbox, options?: OperationOptions) =>
-      transport.call<dto.ResponseRefreshSandbox>(operations.CommandRefreshSandbox, input, options),
-  }));
+    refresh: operations.CommandRefreshSandbox,
+  },
+  sandboxEvent: {
+    /**
+     * The facts of the sandbox context — sandboxes, workspaces, deliveries — newest first.
+     *
+     * Published over REST.
+     */
+    list: operations.CommandListSandboxEvents,
+  },
+  /**
+   * The Sandboxes no run may take now: reserved, or uncertain.
+   *
+   * Published over REST.
+   */
+  listOccupiedSandboxes: operations.CommandListOccupiedSandboxes,
+} as const;
+
+/** What the API offers, method by method. */
+export type Api = ApiOf<typeof api>;
+
+/**
+ * «sandbox» over any wire: `api` implemented by `apiOf`. The transport decides how
+ * it travels — `restOperations(restTransport(…))`, `jsonRpcOperations(…)`, a platform's —; used
+ * by a Feature, each call carries the run's trace, context and signal. `overrides` replaces a
+ * method with one that receives the original.
+ */
+export function clientOf(transport: OperationTransport, overrides?: Overrides<Api>): Api {
+  return apiOf(api, transport, overrides);
 }

@@ -2,210 +2,249 @@
 // Version 5a9473783e7d83ade46ed4972746d65db20404a63a305d2f5308baa9fc22cf69.
 // Do not edit: regenerate it (`sincpro-client generate`).
 
-import { bindable, newEntityId, type OperationOptions, type OperationTransport } from "@sincpro/client-framework";
+import { type ApiOf, apiOf, operation, type OperationTransport, type Overrides } from "@sincpro/client-framework";
 
 import type * as dto from "../../domain/generated/index";
 
-/** Every operation of «project», as data: what it is, and how each wire reaches it. */
+/** Every operation of «project», as data: what it is, how each wire reaches it, what it takes and answers. */
 export const operations = {
-  CommandAssignIssueSandbox: {
+  CommandAssignIssueSandbox: operation<dto.CommandAssignIssueSandbox, dto.ResponseAssignIssueSandbox>({
     identity: "sincpro-forge-project.CommandAssignIssueSandbox",
     role: "command",
     query: false,
     entities: ["Issue"],
     targets: { Issue: "issue_id" },
     rest: { method: "PUT", path: "/issues/{issue_id}/sandbox" },
-  },
-  CommandCancelIssue: {
+  }),
+  CommandCancelIssue: operation<dto.CommandCancelIssue, dto.ResponseCancelIssue>({
     identity: "sincpro-forge-project.CommandCancelIssue",
     role: "command",
     query: false,
     entities: ["Issue"],
     targets: { Issue: "issue_id" },
     rest: { method: "POST", path: "/issues/{issue_id}/cancel" },
-  },
-  CommandDeliverIssue: {
+  }),
+  CommandDeliverIssue: operation<dto.CommandDeliverIssue, dto.ResponseRunStep>({
     identity: "sincpro-forge-project.CommandDeliverIssue",
     role: "command",
     query: false,
     entities: ["Issue"],
     targets: { Issue: "issue_id" },
     rest: { method: "POST", path: "/issues/{issue_id}/delivery" },
-  },
-  CommandEditProject: {
+  }),
+  CommandEditProject: operation<dto.CommandEditProject | undefined, dto.ResponseEditProject>({
     identity: "sincpro-forge-project.CommandEditProject",
     role: "edit",
     query: false,
     entities: ["Project"],
     targets: { Project: "id" },
+    mints: "id",
     rest: { method: "PUT", path: "/projects/{id}/edit" },
-  },
-  CommandGetIssue: {
+  }),
+  CommandGetIssue: operation<dto.CommandGetIssue, dto.ResponseGetIssue>({
     identity: "sincpro-forge-project.CommandGetIssue",
     role: "get",
     query: true,
     entities: ["Issue"],
     targets: { Issue: "id" },
     rest: { method: "GET", path: "/issues/{id}" },
-  },
-  CommandGetIssueSandboxReady: {
+  }),
+  CommandGetIssueSandboxReady: operation<dto.CommandGetIssueSandboxReady, dto.ResponseRunStep>({
     identity: "sincpro-forge-project.CommandGetIssueSandboxReady",
     role: "command",
     query: false,
     entities: ["Run"],
     targets: { Run: "run_id" },
     rest: { method: "POST", path: "/issues/{issue_id}/sandbox/prepare" },
-  },
-  CommandGetProject: {
+  }),
+  CommandGetProject: operation<dto.CommandGetProject, dto.ResponseGetProject>({
     identity: "sincpro-forge-project.CommandGetProject",
     role: "get",
     query: true,
     entities: ["Project"],
     targets: { Project: "id" },
     rest: { method: "GET", path: "/projects/{id}" },
-  },
-  CommandGetRun: {
+  }),
+  CommandGetRun: operation<dto.CommandGetRun, dto.ResponseGetRun>({
     identity: "sincpro-forge-project.CommandGetRun",
     role: "get",
     query: true,
     entities: ["Run"],
     targets: { Run: "id" },
     rest: { method: "GET", path: "/runs/{id}" },
-  },
-  CommandListIssueEvents: {
+  }),
+  CommandListIssueEvents: operation<dto.CommandListIssueEvents, dto.ResponseListIssueEvents>({
     identity: "sincpro-forge-project.CommandListIssueEvents",
     role: "events",
     query: true,
     entities: ["Issue"],
     targets: { Issue: "id" },
     rest: { method: "GET", path: "/issues/{id}/events" },
-  },
-  CommandListIssues: {
+  }),
+  CommandListIssues: operation<dto.CommandListIssues, dto.ResponseListIssues>({
     identity: "sincpro-forge-project.CommandListIssues",
     role: "search",
     query: true,
     entities: ["Issue"],
     targets: {},
     rest: { method: "GET", path: "/issues" },
-  },
-  CommandListProjectEvents: {
+  }),
+  CommandListProjectEvents: operation<dto.CommandListProjectEvents, dto.ResponseListProjectEvents>({
     identity: "sincpro-forge-project.CommandListProjectEvents",
     role: "events",
     query: true,
     entities: ["Project"],
     targets: { Project: "id" },
     rest: { method: "GET", path: "/projects/{id}/events" },
-  },
-  CommandListProjects: {
+  }),
+  CommandListProjects: operation<dto.CommandListProjects | undefined, dto.ResponseListProjects>({
     identity: "sincpro-forge-project.CommandListProjects",
     role: "search",
     query: true,
     entities: ["Project"],
     targets: {},
     rest: { method: "GET", path: "/projects" },
-  },
-  CommandOpenIssue: {
+  }),
+  CommandOpenIssue: operation<dto.CommandOpenIssue, dto.ResponseOpenIssue>({
     identity: "sincpro-forge-project.CommandOpenIssue",
     role: "command",
     query: false,
     entities: ["Issue","Project"],
     targets: { Project: "project_id" },
     rest: { method: "POST", path: "/issues" },
-  },
-  CommandQueueIssueRun: {
+  }),
+  CommandQueueIssueRun: operation<dto.CommandQueueIssueRun, dto.ResponseQueueIssueRun>({
     identity: "sincpro-forge-project.CommandQueueIssueRun",
     role: "command",
     query: false,
     entities: ["Issue","Run"],
     targets: { Issue: "issue_id" },
     rest: { method: "POST", path: "/issues/{issue_id}/runs" },
-  },
-  CommandRegisterProject: {
+  }),
+  CommandRegisterProject: operation<dto.CommandRegisterProject, dto.ResponseRegisterProject>({
     identity: "sincpro-forge-project.CommandRegisterProject",
     role: "command",
     query: false,
     entities: ["Project"],
     targets: { Project: "project_id" },
     rest: { method: "POST", path: "/projects" },
-  },
-  CommandResetIssueSandbox: {
+  }),
+  CommandResetIssueSandbox: operation<dto.CommandResetIssueSandbox, dto.ResponseResetIssueSandbox>({
     identity: "sincpro-forge-project.CommandResetIssueSandbox",
     role: "command",
     query: false,
     entities: ["Issue"],
     targets: { Issue: "issue_id" },
     rest: { method: "POST", path: "/issues/{issue_id}/sandbox/reset" },
-  },
-  CommandSendIssue: {
+  }),
+  CommandSendIssue: operation<dto.CommandSendIssue, dto.ResponseSendIssue>({
     identity: "sincpro-forge-project.CommandSendIssue",
     role: "command",
     query: false,
     entities: ["Issue"],
     targets: { Issue: "issue_id" },
     rest: { method: "POST", path: "/issues/{issue_id}/messages" },
-  },
-  CommandSetProjectTenant: {
+  }),
+  CommandSetProjectTenant: operation<dto.CommandSetProjectTenant, dto.ResponseSetProjectTenant>({
     identity: "sincpro-forge-project.CommandSetProjectTenant",
     role: "command",
     query: false,
     entities: ["Project"],
     targets: { Project: "project_id" },
     rest: { method: "PUT", path: "/projects/{project_id}/tenant" },
-  },
-  CommandShareProject: {
+  }),
+  CommandShareProject: operation<dto.CommandShareProject, dto.ResponseShareProject>({
     identity: "sincpro-forge-project.CommandShareProject",
     role: "command",
     query: false,
     entities: ["Project"],
     targets: { Project: "project_id" },
     rest: { method: "POST", path: "/projects/{project_id}/shares" },
-  },
-  CommandStopIssue: {
+  }),
+  CommandStopIssue: operation<dto.CommandStopIssue, dto.ResponseStopIssue>({
     identity: "sincpro-forge-project.CommandStopIssue",
     role: "command",
     query: false,
     entities: ["Issue"],
     targets: { Issue: "issue_id" },
     rest: { method: "POST", path: "/issues/{issue_id}/stop" },
-  },
-  CommandUnshareProject: {
+  }),
+  CommandUnshareProject: operation<dto.CommandUnshareProject, dto.ResponseUnshareProject>({
     identity: "sincpro-forge-project.CommandUnshareProject",
     role: "command",
     query: false,
     entities: ["Project"],
     targets: { Project: "project_id" },
     rest: { method: "POST", path: "/projects/{project_id}/shares/{tenant_id}/revoke" },
-  },
+  }),
 } as const;
 
-/**
- * «project» over any wire: a method per operation, called by who it is. The transport
- * decides how it travels — `restOperations(restTransport(…))`, `jsonRpcOperations(…)`, a
- * platform's —; used by a Feature, each call carries the run's trace, context and signal.
- */
-export function clientOf(transport: OperationTransport) {
-  return bindable(transport, (transport) => ({
+/** The API of «project»: its operations by the entity they work on, and its own at the top. */
+export const api = {
+  issue: {
     /**
      * Make an issue's next runs work on an existing Sandbox of its project.
      *
      * Published over REST.
      */
-    assignIssueSandbox: (input: dto.CommandAssignIssueSandbox, options?: OperationOptions) =>
-      transport.call<dto.ResponseAssignIssueSandbox>(operations.CommandAssignIssueSandbox, input, options),
+    assignSandbox: operations.CommandAssignIssueSandbox,
     /**
      * Close an issue as cancelled, with any queued run.
      *
      * Published over REST.
      */
-    cancelIssue: (input: dto.CommandCancelIssue, options?: OperationOptions) =>
-      transport.call<dto.ResponseCancelIssue>(operations.CommandCancelIssue, input, options),
+    cancel: operations.CommandCancelIssue,
     /**
      * Verify the issue's change and publish its branch. Nothing is published if the checks fail.
      *
      * Published over REST.
      */
-    deliverIssue: (input: dto.CommandDeliverIssue, options?: OperationOptions) =>
-      transport.call<dto.ResponseRunStep>(operations.CommandDeliverIssue, input, options),
+    deliver: operations.CommandDeliverIssue,
+    /**
+     * One issue, by its id.
+     *
+     * Published over REST.
+     */
+    get: operations.CommandGetIssue,
+    /**
+     * An issue's facts, oldest first; only the admin reads them.
+     *
+     * Published over REST.
+     */
+    listEvents: operations.CommandListIssueEvents,
+    /**
+     * The issues of a project, newest first, each with its status: idle, running, finished,
+     * cancelled. Filter by ``parent_id`` for the issues one belongs to.
+     *
+     * Published over REST.
+     */
+    list: operations.CommandListIssues,
+    /**
+     * Ask forge to run the harness on an issue in the background. Returns at once.
+     *
+     * Published over REST.
+     */
+    queueRun: operations.CommandQueueIssueRun,
+    /**
+     * Apply the project's current base again over the issue's Sandbox.
+     *
+     * Published over REST.
+     */
+    resetSandbox: operations.CommandResetIssueSandbox,
+    /**
+     * Save the message and queue one session. The subscriber starts the harness.
+     *
+     * Published over REST.
+     */
+    send: operations.CommandSendIssue,
+    /**
+     * Stop a running session. A later message resumes the same thread.
+     *
+     * Published over REST.
+     */
+    stop: operations.CommandStopIssue,
+  },
+  project: {
     /**
      * Change a project's definition: a draft, a save or a discard.
      *
@@ -213,59 +252,19 @@ export function clientOf(transport: OperationTransport) {
      *
      * Published over REST.
      */
-    editProject: (input?: dto.CommandEditProject, options?: OperationOptions) =>
-      transport.call<dto.ResponseEditProject>(operations.CommandEditProject, { ...input, id: input?.id || newEntityId() }, options),
-    /**
-     * One issue, by its id.
-     *
-     * Published over REST.
-     */
-    getIssue: (input: dto.CommandGetIssue, options?: OperationOptions) =>
-      transport.call<dto.ResponseGetIssue>(operations.CommandGetIssue, input, options),
-    /**
-     * Get an issue's Sandbox ready before an agent works on it — or say why it is not.
-     *
-     * Published over REST.
-     */
-    getIssueSandboxReady: (input: dto.CommandGetIssueSandboxReady, options?: OperationOptions) =>
-      transport.call<dto.ResponseRunStep>(operations.CommandGetIssueSandboxReady, input, options),
+    edit: operations.CommandEditProject,
     /**
      * One project, by its id.
      *
      * Published over REST.
      */
-    getProject: (input: dto.CommandGetProject, options?: OperationOptions) =>
-      transport.call<dto.ResponseGetProject>(operations.CommandGetProject, input, options),
-    /**
-     * One run of an issue (``<issue id>.<n>``): its status, its steps with their summaries and
-     * the result — what the agent did, what the checks said.
-     *
-     * Published over REST.
-     */
-    getRun: (input: dto.CommandGetRun, options?: OperationOptions) =>
-      transport.call<dto.ResponseGetRun>(operations.CommandGetRun, input, options),
-    /**
-     * An issue's facts, oldest first; only the admin reads them.
-     *
-     * Published over REST.
-     */
-    listIssueEvents: (input: dto.CommandListIssueEvents, options?: OperationOptions) =>
-      transport.call<dto.ResponseListIssueEvents>(operations.CommandListIssueEvents, input, options),
-    /**
-     * The issues of a project, newest first, each with its status: idle, running, finished,
-     * cancelled. Filter by ``parent_id`` for the issues one belongs to.
-     *
-     * Published over REST.
-     */
-    listIssues: (input: dto.CommandListIssues, options?: OperationOptions) =>
-      transport.call<dto.ResponseListIssues>(operations.CommandListIssues, input, options),
+    get: operations.CommandGetProject,
     /**
      * A project's facts, oldest first; only the admin reads them.
      *
      * Published over REST.
      */
-    listProjectEvents: (input: dto.CommandListProjectEvents, options?: OperationOptions) =>
-      transport.call<dto.ResponseListProjectEvents>(operations.CommandListProjectEvents, input, options),
+    listEvents: operations.CommandListProjectEvents,
     /**
      * The projects of a tenant: its own and those shared with it. Use a project's id to open or
      * list its issues. A person reads only what their tenant works on: asking for another tenant
@@ -273,71 +272,65 @@ export function clientOf(transport: OperationTransport) {
      *
      * Published over REST.
      */
-    listProjects: (input?: dto.CommandListProjects, options?: OperationOptions) =>
-      transport.call<dto.ResponseListProjects>(operations.CommandListProjects, input ?? {}, options),
+    list: operations.CommandListProjects,
     /**
      * Open an issue: ask for work on a system of the requester's tenant. Give the project and
      * the request in their words. It does not start the harness: send a message, or queue it.
      *
      * Published over REST.
      */
-    openIssue: (input: dto.CommandOpenIssue, options?: OperationOptions) =>
-      transport.call<dto.ResponseOpenIssue>(operations.CommandOpenIssue, input, options),
-    /**
-     * Ask forge to run the harness on an issue in the background. Returns at once.
-     *
-     * Published over REST.
-     */
-    queueIssueRun: (input: dto.CommandQueueIssueRun, options?: OperationOptions) =>
-      transport.call<dto.ResponseQueueIssueRun>(operations.CommandQueueIssueRun, input, options),
+    openIssue: operations.CommandOpenIssue,
     /**
      * Register a system forge works on: its repositories, where its sandboxes run, its agent and how a change is verified.
      *
      * Published over REST.
      */
-    registerProject: (input: dto.CommandRegisterProject, options?: OperationOptions) =>
-      transport.call<dto.ResponseRegisterProject>(operations.CommandRegisterProject, input, options),
-    /**
-     * Apply the project's current base again over the issue's Sandbox.
-     *
-     * Published over REST.
-     */
-    resetIssueSandbox: (input: dto.CommandResetIssueSandbox, options?: OperationOptions) =>
-      transport.call<dto.ResponseResetIssueSandbox>(operations.CommandResetIssueSandbox, input, options),
-    /**
-     * Save the message and queue one session. The subscriber starts the harness.
-     *
-     * Published over REST.
-     */
-    sendIssue: (input: dto.CommandSendIssue, options?: OperationOptions) =>
-      transport.call<dto.ResponseSendIssue>(operations.CommandSendIssue, input, options),
+    register: operations.CommandRegisterProject,
     /**
      * Group a project under a tenant, or under none.
      *
      * Published over REST.
      */
-    setProjectTenant: (input: dto.CommandSetProjectTenant, options?: OperationOptions) =>
-      transport.call<dto.ResponseSetProjectTenant>(operations.CommandSetProjectTenant, input, options),
+    setTenant: operations.CommandSetProjectTenant,
     /**
      * Share a project with another tenant: its users may open issues on it.
      *
      * Published over REST.
      */
-    shareProject: (input: dto.CommandShareProject, options?: OperationOptions) =>
-      transport.call<dto.ResponseShareProject>(operations.CommandShareProject, input, options),
-    /**
-     * Stop a running session. A later message resumes the same thread.
-     *
-     * Published over REST.
-     */
-    stopIssue: (input: dto.CommandStopIssue, options?: OperationOptions) =>
-      transport.call<dto.ResponseStopIssue>(operations.CommandStopIssue, input, options),
+    share: operations.CommandShareProject,
     /**
      * Stop sharing a project with a tenant. Its home tenant is unchanged.
      *
      * Published over REST.
      */
-    unshareProject: (input: dto.CommandUnshareProject, options?: OperationOptions) =>
-      transport.call<dto.ResponseUnshareProject>(operations.CommandUnshareProject, input, options),
-  }));
+    unshare: operations.CommandUnshareProject,
+  },
+  run: {
+    /**
+     * Get an issue's Sandbox ready before an agent works on it — or say why it is not.
+     *
+     * Published over REST.
+     */
+    getIssueSandboxReady: operations.CommandGetIssueSandboxReady,
+    /**
+     * One run of an issue (``<issue id>.<n>``): its status, its steps with their summaries and
+     * the result — what the agent did, what the checks said.
+     *
+     * Published over REST.
+     */
+    get: operations.CommandGetRun,
+  },
+} as const;
+
+/** What the API offers, method by method. */
+export type Api = ApiOf<typeof api>;
+
+/**
+ * «project» over any wire: `api` implemented by `apiOf`. The transport decides how
+ * it travels — `restOperations(restTransport(…))`, `jsonRpcOperations(…)`, a platform's —; used
+ * by a Feature, each call carries the run's trace, context and signal. `overrides` replaces a
+ * method with one that receives the original.
+ */
+export function clientOf(transport: OperationTransport, overrides?: Overrides<Api>): Api {
+  return apiOf(api, transport, overrides);
 }

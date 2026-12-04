@@ -30,11 +30,13 @@ import {
 function application() {
   const dependencies: ProjectDependencies = {
     client: {
-      async cancelIssue(dto) {
-        return { issue_id: dto.issue_id, resolution: "cancelled" };
-      },
-      async sendIssue(dto) {
-        return { issue_id: dto.issue_id, run_id: "r", status: dto.message };
+      issue: {
+        async cancel(dto) {
+          return { issue_id: dto.issue_id, resolution: "cancelled" };
+        },
+        async send(dto) {
+          return { issue_id: dto.issue_id, run_id: "r", status: dto.message };
+        },
       },
     },
     access: { requireCancellation() {} },
@@ -164,9 +166,11 @@ test("automatic records do not include DTOs, results or session context; an unex
   failing.addDependency(
     "client",
     {
-      ...dependencies.client,
-      async cancelIssue() {
-        throw new Error("do-not-log-error-body");
+      issue: {
+        ...dependencies.client.issue,
+        async cancel() {
+          throw new Error("do-not-log-error-body");
+        },
       },
     },
     { replaces: dependencies.client },
@@ -203,9 +207,11 @@ test("failure, refusal and abort levels follow the execution outcome, not consol
     context.addDependency(
       "client",
       {
-        ...dependencies.client,
-        async cancelIssue() {
-          throw expected.error;
+        issue: {
+          ...dependencies.client.issue,
+          async cancel() {
+            throw expected.error;
+          },
         },
       },
       { replaces: dependencies.client },
@@ -384,9 +390,11 @@ test("changing only the logger preserves tracing, reporting and process context"
   context.addDependency(
     "client",
     {
-      ...dependencies.client,
-      async cancelIssue() {
-        throw new Error("failed");
+      issue: {
+        ...dependencies.client.issue,
+        async cancel() {
+          throw new Error("failed");
+        },
       },
     },
     { replaces: dependencies.client },

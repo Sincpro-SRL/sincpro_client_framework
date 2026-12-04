@@ -10,7 +10,7 @@ import {
 import { criteria, plain } from "@sincpro/criteria";
 import { test } from "vitest";
 
-import { FACTURAS, facturas, VENTAS } from "../support/ventas";
+import { FACTURAS, VENTAS } from "../support/ventas";
 
 const transport = memoryTransport(VENTAS);
 
@@ -55,13 +55,13 @@ test("relations come back in the rows: a many2one expanded, a one2many as a page
 });
 
 test("one record by the route <list>/<id>, with its definition", async () => {
-  const one = await transport.one<{ number: string }>(facturas.one("F-2026-0003"));
+  const one = await transport.one<{ number: string }>("/facturas/F-2026-0003");
   assert.equal(one.record.number, "F-2026-0003");
   assert.equal(one.meta?.aggregate, "Factura");
 });
 
 test("a record that does not exist is a not_found refusal", async () => {
-  await assert.rejects(transport.one(facturas.one("F-0")), (error: unknown) => {
+  await assert.rejects(transport.one("/facturas/F-0"), (error: unknown) => {
     assert.ok(error instanceof TransportError);
     assert.equal(error.status, 404);
     assert.equal(error.problem?.kind, "not_found");

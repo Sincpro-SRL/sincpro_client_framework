@@ -1,4 +1,4 @@
-import type { SendOptions } from "@sincpro/client-framework/client/domain/transport";
+import type { SCREENS, SendOptions } from "@sincpro/client-framework/client/domain/transport";
 
 /**
  * One operation of a remote service, as its client contract names it: who it is, what it does
@@ -21,13 +21,36 @@ export type RemoteOperation = {
   readonly query: boolean;
   readonly entities: readonly string[];
   readonly targets: Readonly<Record<string, string>>;
+  /** The entities whose target field holds a list of keys (`order_ids`), not one. */
+  readonly many?: readonly string[];
   /** It answers bytes as they are produced (an export), not JSON. */
   readonly streamed?: boolean;
+  /** The field of its input the client mints when the caller names none — an `edit`'s `id`,
+   *  minted as the server would (`newEntityId`). */
+  readonly mints?: string;
   readonly rest?: { readonly method: string; readonly path: string };
   readonly rpc?: { readonly method: string };
   readonly grpc?: { readonly method: string };
   readonly mcp?: { readonly tool: string };
 };
+
+/**
+ * A remote operation with what it takes and what it answers: still data, typed.
+ *
+ * Context: the contract is the one source of the client — a generated `operations` entry carries
+ * its input and its answer as types (`operation<CommandSendIssue, ResponseSendIssue>({…})`), so
+ * the API built over it (`apiOf`) is typed without a second, hand-kept interface. `I` includes
+ * `undefined` when nothing of the input is required. The two fields are never set.
+ */
+export type Operation<I = unknown, O = unknown> = RemoteOperation & {
+  readonly _input?: I;
+  readonly _output?: O;
+};
+
+/** The operation as it is, typed with its input and its answer. */
+export function operation<I, O>(data: RemoteOperation): Operation<I, O> {
+  return data;
+}
 
 /**
  * What one call carries besides its input: its headers (the run's trace and context), what
@@ -51,6 +74,8 @@ export type OperationOptions = SendOptions & { signal?: AbortSignal };
  * `failureOf` reads (a `Problem`, or a declared `failureKind`).
  */
 export interface OperationTransport {
+  /** Set on the screens' operations and on what wraps them (`SCREENS`). */
+  [SCREENS]?: true;
   call<T>(operation: RemoteOperation, input: unknown, options?: OperationOptions): Promise<T>;
 }
 

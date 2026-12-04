@@ -4,6 +4,7 @@ import {
   entity,
   memoryTransport,
   NEW_PARAM,
+  operation,
   PICK_PARAM,
   restTransport,
   retryKeys,
@@ -14,21 +15,27 @@ import {
 import { test } from "vitest";
 
 import { servidorVentas } from "../support/servidor";
-import { facturas } from "../support/ventas";
-test("an entity declares where a new record goes, and the references of «new» and «pick»", () => {
-  const invoices = entity("billing:invoice", { list: "/invoices", create: "POST /invoices" });
-  assert.deepEqual(invoices.create, { method: "POST", path: "/invoices" });
+const invoices = entity("billing:invoice", {
+  model: "Invoice",
+  search: operation({
+    identity: "billing.QueryListInvoices",
+    role: "search",
+    query: true,
+    entities: ["Invoice"],
+    targets: {},
+  }),
+});
+
+test("an entity gives the references of «new» and «pick»", () => {
   assert.deepEqual(invoices.newRef(), {
     domain: "billing",
     kind: "invoice",
     params: { [NEW_PARAM]: "1" },
   });
   assert.deepEqual(invoices.chooserRef().params, { [PICK_PARAM]: "1" });
-  assert.equal(entity("a:b", { list: "/b" }).create, undefined);
 });
 
 test("a new record's reference carries what it starts with, each value keeping its type", () => {
-  const invoices = entity("billing:invoice", { list: "/invoices" });
   const ref = invoices.newRef({ customer_id: "C-004", discount: 5, urgent: true });
   assert.equal(ref.params?.[NEW_PARAM], "1");
   assert.deepEqual(startingValuesOf(ref), {
@@ -91,18 +98,17 @@ test("only an unanswered failure leaves it unknown whether the Command ran", () 
 test("the memory server answers a repeated key with the first answer, without running twice", async () => {
   const servidor = servidorVentas();
   const transport = memoryTransport(servidor.tables, { handle: servidor.handle });
-  const create = facturas.create!;
   const body = { customer_id: "C-004" };
-  const once = await transport.send(create.method, create.path, body, undefined, {
+  const once = await transport.send("POST", "/facturas", body, undefined, {
     idempotencyKey: "k-1",
   });
-  const again = await transport.send(create.method, create.path, body, undefined, {
+  const again = await transport.send("POST", "/facturas", body, undefined, {
     idempotencyKey: "k-1",
   });
   assert.deepEqual(again, once);
   const other = await transport.send<{ number: string }>(
-    create.method,
-    create.path,
+    "POST",
+    "/facturas",
     body,
     undefined,
     { idempotencyKey: "k-2" },

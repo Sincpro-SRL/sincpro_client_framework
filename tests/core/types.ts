@@ -34,7 +34,7 @@ export async function coreTypes(
   // @ts-expect-error Only the context's dependency names are allowed.
   context.addDependency("unknown", {});
   // @ts-expect-error Registered dependencies must satisfy the complete interface.
-  context.addDependency("client", { cancelIssue: async () => 42 });
+  context.addDependency("client", { issue: { cancel: async () => 42 } });
   // @ts-expect-error Explicit response types cannot change the inferred association.
   await context.execute(new CommandCancelIssue("x"), ResponseSendIssue);
   // @ts-expect-error Responses are not Commands.
@@ -51,8 +51,8 @@ export class TypedDependencies extends ProjectFeature<
     // @ts-expect-error Dependencies are declared once on the bounded context's base.
     void this.unknownAdapter;
     // @ts-expect-error The injected generated client checks its input.
-    await this.client.cancelIssue({ issue_id: 42 });
-    const result = await this.client.cancelIssue(command);
+    await this.client.issue.cancel({ issue_id: 42 });
+    const result = await this.client.issue.cancel(command);
     return new ResponseCancelIssue(result.issue_id, result.resolution);
   }
 }

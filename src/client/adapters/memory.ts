@@ -1,4 +1,3 @@
-import type { ChangeFeed } from "@sincpro/client-framework/client/domain/changes";
 import {
   type Draft,
   type Method,
@@ -9,10 +8,9 @@ import {
   type Uploaded,
   type UploadOptions,
 } from "@sincpro/client-framework/client/domain/transport";
-import { announced, processChanges } from "@sincpro/client-framework/client/services/changes";
 import { bindableTransport } from "@sincpro/client-framework/client/services/propagation";
 import { pack, readValues } from "@sincpro/client-framework/common/serialization";
-import type { AnyRecord, Criteria, Meta, Problem } from "@sincpro/criteria";
+import type { AnyRecord, Criteria, Meta, Page, Problem } from "@sincpro/criteria";
 import { answer, answerGroups } from "@sincpro/criteria/engine";
 
 /**
@@ -27,7 +25,9 @@ import { answer, answerGroups } from "@sincpro/criteria/engine";
  * real server answers, only the transport changes.
  *
  * A record is found at `<list route>/<id>`, by the field the model fetches by (`get_id`, else
- * the identity) — the convention sincpro_framework's REST routes follow.
+ * the identity) — the convention sincpro_framework's REST routes follow. A `GET` is answered as
+ * the server answers it (`read`): `<list route>?criteria=…` with its records and the envelope, as
+ * an entity's `search` asks over `restOperations`, and `<list route>/<id>` with its one record.
  *
  *     const transport = memoryTransport({
  *       "/invoices": { meta: invoiceMeta, rows: invoices },
@@ -50,8 +50,8 @@ export type MemoryOptions = {
    * URL.
    */
   handle?: (method: Method, route: string, body: unknown) => unknown;
-  /** Answer a read that is neither a page nor a record (`GET /me`), its route with its query.
-   *  Without it, the transport has no `read`. */
+  /** Answer a read that is neither a page nor a record (`GET /me`), its route with its query —
+   *  `undefined`: the tables answer it, as an entity's `search` and `get` read them. */
   read?: (route: string) => unknown;
   /**
    * Keep a file sent to an upload link (`PUT /files/uploads/{id}`), the way the service would:
@@ -66,9 +66,6 @@ export type MemoryOptions = {
   observe?: (route: string, criteria: Criteria) => void;
   /** Refuse a route the way a server would: return the problem it answers with. */
   refuse?: (route: string) => (Problem & { status?: number }) | undefined;
-  /** Where each write is announced (`Change`), as a real server's transport does: the
-   *  process's feed (`processChanges`) by default. */
-  changes?: ChangeFeed;
 };
 
 /**
@@ -97,7 +94,6 @@ export function memoryTransport(
   options: MemoryOptions = {},
 ): Transport {
   const answered = new Map<string, unknown>();
-  const changes = options.changes ?? processChanges;
 
   async function check(route: string, signal?: AbortSignal): Promise<void> {
     await wait(options.latency ?? 0, signal);
@@ -122,40 +118,70 @@ export function memoryTransport(
     return table;
   }
 
+  /** A page under `criteria` — grouped when it groups, counted over EVERY row that matches,
+   *  each group with the criteria that opens it —, the way the server's aggregation answers. */
+  function pageAt(route: string, criteria: Criteria): Page<AnyRecord> {
+    options.observe?.(route, criteria);
+    const table = tableAt(route);
+    const grouped = (criteria.grouping?.group_by?.length ?? 0) > 0;
+    const page = grouped
+      ? answerGroups(table.rows, criteria as never, table.meta)
+      : answer(table.rows, criteria as never, table.meta);
+    // A copy, as over a wire: a screen holding a row must not see the server change it.
+    return { ...page, rows: copyOf(page.rows) } as Page<AnyRecord>;
+  }
+
+  /** The record at `<list route>/<id>`, found by the field its model fetches by. */
+  function recordAt(route: string): { table: MemoryTable; record: AnyRecord } {
+    // A record's route may carry a question (`?draft=true`): the id is the path's last part.
+    const path = route.split("?")[0] ?? route;
+    const slash = path.lastIndexOf("/");
+    const table = tableAt(path.slice(0, slash));
+    const id = decodeURIComponent(path.slice(slash + 1));
+    const key = table.meta.get_id || table.meta.identity;
+    const record = table.rows.find((row) => String(row[key]) === id);
+    if (record === undefined)
+      throw new TransportError(route, 404, {
+        kind: "not_found",
+        reason: "AGGREGATE_NOT_FOUND",
+        next_step: "do_not_retry",
+        retryable: false,
+        errors: [],
+        extensions: {},
+        detail: `${table.meta.aggregate} ${id} does not exist.`,
+      });
+    return { table, record };
+  }
+
+  /**
+   * A `GET` as sincpro_framework answers it: a search (`?criteria=`, as `restOperations` writes
+   * it) with its records — the one field of its own — and its envelope; a record with its own.
+   */
+  function served(route: string): unknown {
+    const [path = route, query = ""] = route.split("?");
+    if (tables[path] !== undefined) {
+      const written = new URLSearchParams(query).get("criteria");
+      const page = pageAt(route, written === null ? {} : (JSON.parse(written) as Criteria));
+      return {
+        records: page.rows,
+        cursor: page.cursor,
+        count: page.count,
+        dropped: page.dropped,
+        ...(page.version === null ? {} : { model_version: page.version }),
+      };
+    }
+    return { record: recordAt(route).record, draft: options.draft?.(route) ?? null };
+  }
+
   return bindableTransport({
     async list(route, criteria, signal) {
-      options.observe?.(route, criteria as Criteria);
       await check(route, signal);
-      const table = tableAt(route);
-      // A grouped question is answered with the groups — counted over EVERY row that matches,
-      // each with the criteria that opens it — the way the server's aggregation answers it.
-      const grouped = ((criteria as Criteria).grouping?.group_by?.length ?? 0) > 0;
-      const page = grouped
-        ? answerGroups(table.rows, criteria as never, table.meta)
-        : answer(table.rows, criteria as never, table.meta);
-      // A copy, as over a wire: a screen holding a row must not see the server change it.
-      return { ...page, rows: copyOf(page.rows) } as never;
+      return pageAt(route, criteria as Criteria) as never;
     },
 
     async one<T>(route: string, signal?: AbortSignal): Promise<One<T>> {
       await check(route, signal);
-      // A record's route may carry a question (`?draft=true`): the id is the path's last part.
-      const path = route.split("?")[0] ?? route;
-      const slash = path.lastIndexOf("/");
-      const table = tableAt(path.slice(0, slash));
-      const id = decodeURIComponent(path.slice(slash + 1));
-      const key = table.meta.get_id || table.meta.identity;
-      const record = table.rows.find((row) => String(row[key]) === id);
-      if (record === undefined)
-        throw new TransportError(route, 404, {
-          kind: "not_found",
-          reason: "AGGREGATE_NOT_FOUND",
-          next_step: "do_not_retry",
-          retryable: false,
-          errors: [],
-          extensions: {},
-          detail: `${table.meta.aggregate} ${id} does not exist.`,
-        });
+      const { table, record } = recordAt(route);
       return {
         record: copyOf(record) as T,
         meta: table.meta,
@@ -171,39 +197,34 @@ export function memoryTransport(
       signal?: AbortSignal,
       sending?: SendOptions,
     ) {
-      return announced(changes, method, route, body, async () => {
-        await check(route, signal);
-        // A key already answered is answered again, without running the Command twice — what
-        // sincpro_framework's `@idempotency` does with a repeated `Idempotency-Key`.
-        const key = sending?.idempotencyKey;
-        if (key !== undefined && answered.has(key)) return copyOf(answered.get(key)) as T;
-        if (options.handle === undefined)
-          throw new TransportError(route, 404, {
-            kind: "not_found",
-            reason: "ROUTE_NOT_FOUND",
-            next_step: "fix_request",
-            retryable: false,
-            errors: [],
-            extensions: {},
-            detail: `Nothing answers ${method} ${route}.`,
-          });
-        // A deep copy: what the caller sent is not what the server keeps. A Command that
-        // answers nothing is `null`, as REST's 204 is — never `undefined`.
-        const answer = (await options.handle(method, route, copyOf(body))) ?? null;
-        if (key !== undefined) answered.set(key, copyOf(answer));
-        return answer as T;
-      });
+      await check(route, signal);
+      // A key already answered is answered again, without running the Command twice — what
+      // sincpro_framework's `@idempotency` does with a repeated `Idempotency-Key`.
+      const key = sending?.idempotencyKey;
+      if (key !== undefined && answered.has(key)) return copyOf(answered.get(key)) as T;
+      if (options.handle === undefined)
+        throw new TransportError(route, 404, {
+          kind: "not_found",
+          reason: "ROUTE_NOT_FOUND",
+          next_step: "fix_request",
+          retryable: false,
+          errors: [],
+          extensions: {},
+          detail: `Nothing answers ${method} ${route}.`,
+        });
+      // A deep copy: what the caller sent is not what the server keeps. A Command that
+      // answers nothing is `null`, as REST's 204 is — never `undefined`.
+      const answer = (await options.handle(method, route, copyOf(body))) ?? null;
+      if (key !== undefined) answered.set(key, copyOf(answer));
+      return answer as T;
     },
 
-    ...(options.read === undefined
-      ? {}
-      : {
-          async read<T>(route: string, signal?: AbortSignal): Promise<T> {
-            await check(route, signal);
-            // A copy, as every answer: over a wire nobody holds the server's object.
-            return copyOf(await options.read!(route)) as T;
-          },
-        }),
+    async read<T>(route: string, signal?: AbortSignal): Promise<T> {
+      await check(route, signal);
+      // A copy, as every answer: over a wire nobody holds the server's object.
+      const given = await options.read?.(route);
+      return copyOf(given === undefined ? served(route) : given) as T;
+    },
 
     ...(options.upload === undefined
       ? {}

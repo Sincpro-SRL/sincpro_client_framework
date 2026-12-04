@@ -143,8 +143,8 @@ export function bindOperations(
 
 /**
  * A REST `Transport` a run binds to itself when it is a dependency: its requests carry the run's
- * trace, context and signal. `restTransport`, `memoryTransport`, `guardedTransport` and
- * `screensTransport` answer one; a platform's own marks itself with it.
+ * trace, context and signal. `restTransport`, `memoryTransport` and `guardedTransport` answer
+ * one; a platform's own marks itself with it.
  *
  * Context: a run binds only what says it can be bound — never an object because it has `list`,
  * `one` and `send`: an application's own object with those names is the application's.
@@ -160,8 +160,8 @@ export function bindableTransport<T extends Transport>(transport: T): T {
 
 /**
  * An `OperationTransport` a run binds to itself when it is a dependency: its `call` carries the
- * run's trace, context and signal. `restOperations`, `jsonRpcOperations` and `guardedTransport`
- * answer one; a platform's own (gRPC) marks itself with it.
+ * run's trace, context and signal. `restOperations`, `jsonRpcOperations`, `guardedTransport` and
+ * `screensOperations` answer one; a platform's own (gRPC) marks itself with it.
  *
  *     boundedContext.addDependency("operations", bindableOperations(grpcOperations(channel)));
  *
@@ -192,14 +192,12 @@ export function bound<W extends Transport | OperationTransport>(
 
 /**
  * A client made over a transport, made again over the transport bound to each execution it is
- * used in. What a generated `clientOf(operations)` answers, so a Feature that calls
- * `this.client.sendIssue(…)` sends that request with its own trace, context and signal.
+ * used in. What `apiOf` — and so a generated `clientOf(operations)` — answers, so a Feature that
+ * calls `this.client.issue.send(…)` sends that request with its own trace, context and signal.
  *
- *     export function clientOf(operations: OperationTransport) {
- *       return bindable(operations, (operations) => ({
- *         sendIssue: (input) => operations.call(operations_.CommandSendIssue, input),
- *       }));
- *     }
+ *     bindable(operations, (operations) => ({
+ *       send: (input) => operations.call(sendIssue, input),
+ *     }));
  *
  * Context: it takes the function that makes the client, not the client — rebuilding through
  * `clientOf` itself would make TypeScript infer `clientOf` from its own return. A REST

@@ -199,15 +199,15 @@ test("an edit with no key creates under one minted before it leaves; a key the c
     ),
   );
   // A new record from a custom screen: no key named — the route still needs one in its path.
-  await client.editProject({ values: { display_name: "Acme" }, action: "save" });
+  await client.project.edit({ values: { display_name: "Acme" }, action: "save" });
   const minted = (sent[0]?.body as { id: string }).id;
   assert.match(minted, /^[0-9a-f]{12}7[0-9a-f]{19}$/);
   assert.equal(sent[0]?.method, "PUT");
   assert.equal(sent[0]?.url, `/projects/${minted}/edit`);
   // Each new record gets its own; a stored record, or a form's draft, keeps the key it names.
-  await client.editProject();
+  await client.project.edit();
   assert.notEqual((sent[1]?.body as { id: string }).id, minted);
-  await client.editProject({ id: "odoo-acme", values: { display_name: "Acme" } });
+  await client.project.edit({ id: "odoo-acme", values: { display_name: "Acme" } });
   assert.equal(sent[2]?.url, "/projects/odoo-acme/edit");
   assert.deepEqual(sent[2]?.body, { id: "odoo-acme", values: { display_name: "Acme" } });
 });
@@ -286,7 +286,7 @@ test("the generated client runs over any adapter: it only says which operation, 
     },
   };
   const client = clientOf(anyWire);
-  await client.sendIssue({ issue_id: "acme-3", message: "hola" });
+  await client.issue.send({ issue_id: "acme-3", message: "hola" });
   assert.deepEqual(called[0], {
     operation: operations.CommandSendIssue.identity,
     input: { issue_id: "acme-3", message: "hola" },
@@ -308,7 +308,7 @@ test("injected in a bounded context, the client carries the run's trace, context
   class Notify extends Feature<CommandNotify, unknown> {
     declare readonly client: ReturnType<typeof clientOf>;
     execute(): Promise<unknown> {
-      return this.client.sendIssue({ issue_id: "acme-3", message: "hola" });
+      return this.client.issue.send({ issue_id: "acme-3", message: "hola" });
     }
   }
   const project = new BoundedContext<{ client: ReturnType<typeof clientOf> }>("project");

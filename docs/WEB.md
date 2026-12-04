@@ -4,14 +4,14 @@ The application layer lives in `@sincpro/client-framework`; @sincpro/web-framewo
 browser's pieces: React, the screens, the browser's tracing and error reporting. This page is
 how a web application adopts it — a plan, not a claim that it is adopted.
 
-| Responsibility        | Here                                                                                         | Web                                                                                  |
-| --------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Application execution | `BoundedContext`, Commands, events, Features, AppServices                                    | Hooks that run a use case from a component — a reading, an action — with its state   |
-| Pipeline              | interceptors, `onStart` / `onCompletion` / `onFailure`                                       | What a screen shows of a run: busy, done, failed                                     |
-| Observability         | Tracer, ErrorReporter, Logger ports; console by default                                      | `browserTracer`, `sentryReporter` (web-framework), plugged in `main`                 |
-| Context               | levels, `ContextStore`, `memoryContexts()`                                                   | `useContextValues`; a store over `sessionStorage` if it must survive a reload        |
-| Events                | `Publisher`, `Subscriber`, `syncQueue`, the `MessageQueue` port                              | `syncQueue` by default; IndexedDB to work offline; `BroadcastChannel` for other tabs |
-| Server                | `OperationTransport` and its REST / JSON-RPC adapters, generated clients, `screensTransport` | Choosing the wire, wiring the session's headers                                      |
+| Responsibility        | Here                                                                                          | Web                                                                                  |
+| --------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Application execution | `BoundedContext`, Commands, events, Features, AppServices                                     | Hooks that run a use case from a component — a reading, an action — with its state   |
+| Pipeline              | interceptors, `onStart` / `onCompletion` / `onFailure`                                        | What a screen shows of a run: busy, done, failed                                     |
+| Observability         | Tracer, ErrorReporter, Logger ports; console by default                                       | `browserTracer`, `sentryReporter` (web-framework), plugged in `main`                 |
+| Context               | levels, `ContextStore`, `memoryContexts()`                                                    | `useContextValues`; a store over `sessionStorage` if it must survive a reload        |
+| Events                | `Publisher`, `Subscriber`, `syncQueue`, the `MessageQueue` port                               | `syncQueue` by default; IndexedDB to work offline; `BroadcastChannel` for other tabs |
+| Server                | `OperationTransport` and its REST / JSON-RPC adapters, generated clients, `screensOperations` | Choosing the wire, wiring the session's headers                                      |
 
 ## Startup
 
@@ -51,7 +51,8 @@ export const operations = restOperations(
 
 Every generated client of the application is made over it; changing to JSON-RPC is changing this
 line (`jsonRpcOperations({ endpoint: "/rpc", headers })`). Screens that list and edit entities
-keep the REST `Transport` underneath (`entity()`, `screensTransport`).
+stand on the same operations: a generated entity is an index over them (`entity()`), read with
+`readPage` and `readRecord` through `screensOperations`, so they change wire with that line too.
 
 ## Running a use case from a screen
 
@@ -100,28 +101,26 @@ habit — and start with the lightest that fits:
 | The call…                                                                                                                                     | The way                                                                                                                              | What it gives                                                                                                                      |
 | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
 | lists, opens, edits or runs a declared command of an entity — a back office, a form                                                           | web-framework's entity screens: `useListing`, `useRecord`, `useCommand(entity, "name")`                                              | the model, drafts, dry runs and one `Idempotency-Key` per gesture, with nothing to write                                           |
-| calls one operation and has no logic of its own — a read for a panel, a write that forwards what was typed                                    | the generated client over the screens transport: a read with `useServiceReading`, a write with `useService`                          | one line; each call a use case of `screens` (`screens/EntityRead`, `screens/EntitySend`), traced, reported, its route on the span  |
+| calls one operation and has no logic of its own — a read for a panel, a write that forwards what was typed                                    | the generated client over the screens' operations: a read with `useServiceReading`, a write with `useService`                        | one line; each call a use case of `screens` (`screens/OperationCalled`), traced, reported, its operation on the span               |
 | decides something, composes several calls, publishes or consumes an event, travels in a queue, or is reused by another screen or a subscriber | a Command and its `Feature` (or `ApplicationService`) in the bounded context, read with `useServiceReading` or run with `useService` | a span of its own name, its error handlers and expected errors, its events, the queue, a test in Node with the in-memory transport |
 
-The screens transport is made once, beside `operations`, and handed to web-framework's provider
-too — a screens transport given again is answered as it is, so there is one `screens` context:
+The screens' operations are made once, over `operations`, and handed to web-framework's provider
+too — given again they are answered as they are, so there is one `screens` context:
 
 ```ts
 // domains/common/infrastructure/screens.ts
-export const screens = screensTransport(
-  restTransport({ base: "/v1", headers: () => session() }),
-);
+export const screens = screensOperations(operations, "web");
 
 // domains/tienda/infrastructure/screens.ts
-export const tiendaScreens = clientOf(restOperations(screens));
+export const tiendaScreens = clientOf(screens);
 
 // a screen: what it shows is a reading; what a person presses, an action
-const vitrina = useServiceReading(() => tiendaScreens.vitrina(), []);
-const reservar = useService((sku: string) => tiendaScreens.reservar({ sku }));
+const vitrina = useServiceReading(() => tiendaScreens.vitrina(), []); // the context's own
+const reservar = useService((sku: string) => tiendaScreens.producto.reservar({ sku })); // its entity's
 ```
 
-A Feature keeps the client made over `operations` — its run already traces each call, and a
-screens transport under it would make every call a second use case. When a call gains logic, it
+A Feature keeps the client made over `operations` — its run already traces each call, and the
+screens' operations under it would make every call a second use case. When a call gains logic, it
 moves to a Feature and only the screen's line changes:
 `useServiceReading(() => tiendaBoundedContext.execute(new QueryLeerVitrina()), [])`.
 
@@ -182,7 +181,7 @@ own, a cron registry and a `Scheduler` port come to the client framework.
 2. Plug the tracer, the reporter and the logger once, in `main`.
 3. Write each bounded context's Commands and services; inject the generated client.
 4. Add the React hooks that run a use case — `useServiceReading` for what a screen shows,
-   `useService` for what a person presses (web-framework, after 2.5.0); keep `screensTransport`
+   `useService` for what a person presses (web-framework, after 2.5.0); keep `screensOperations`
    for what a screen reads directly — [which way](#which-way-a-screen-reaches-the-backend) each
    call takes.
 5. Start with `syncQueue`; add a durable or cross-tab queue when a screen needs it.

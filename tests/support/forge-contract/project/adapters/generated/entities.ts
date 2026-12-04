@@ -4,79 +4,44 @@
 
 import { entity } from "@sincpro/client-framework";
 
-import type * as dto from "../../domain/generated/index";
+import { operations } from "./client";
 
 /**
  * `Issue`: its list, its record and the Commands that run on it or create it.
  */
-export const issues = entity<
-  dto.Issue,
-  {
-    assignIssueSandbox: Omit<dto.CommandAssignIssueSandbox, "issue_id">;
-    cancelIssue: Omit<dto.CommandCancelIssue, "issue_id">;
-    deliverIssue: Omit<dto.CommandDeliverIssue, "issue_id">;
-    openIssue: dto.CommandOpenIssue;
-    queueIssueRun: Omit<dto.CommandQueueIssueRun, "issue_id">;
-    resetIssueSandbox: Omit<dto.CommandResetIssueSandbox, "issue_id">;
-    sendIssue: Omit<dto.CommandSendIssue, "issue_id">;
-    stopIssue: Omit<dto.CommandStopIssue, "issue_id">;
-  },
-  {
-    assignIssueSandbox: dto.ResponseAssignIssueSandbox;
-    cancelIssue: dto.ResponseCancelIssue;
-    deliverIssue: dto.ResponseRunStep;
-    openIssue: dto.ResponseOpenIssue;
-    queueIssueRun: dto.ResponseQueueIssueRun;
-    resetIssueSandbox: dto.ResponseResetIssueSandbox;
-    sendIssue: dto.ResponseSendIssue;
-    stopIssue: dto.ResponseStopIssue;
-  }
->("project:issue", {
-  list: "/issues",
-  one: "/issues/{id}",
-  history: "/issues/{id}/events",
+export const issues = entity("project:issue", {
+  model: "Issue",
+  search: operations.CommandListIssues,
+  get: operations.CommandGetIssue,
+  events: operations.CommandListIssueEvents,
   commands: {
-    assignIssueSandbox: { route: "PUT /issues/{issue_id}/sandbox", target: "issue_id" },
-    cancelIssue: { route: "POST /issues/{issue_id}/cancel", target: "issue_id" },
-    deliverIssue: { route: "POST /issues/{issue_id}/delivery", target: "issue_id" },
-    openIssue: "POST /issues",
-    queueIssueRun: { route: "POST /issues/{issue_id}/runs", target: "issue_id" },
-    resetIssueSandbox: { route: "POST /issues/{issue_id}/sandbox/reset", target: "issue_id" },
-    sendIssue: { route: "POST /issues/{issue_id}/messages", target: "issue_id" },
-    stopIssue: { route: "POST /issues/{issue_id}/stop", target: "issue_id" },
+    assignSandbox: operations.CommandAssignIssueSandbox,
+    cancel: operations.CommandCancelIssue,
+    deliver: operations.CommandDeliverIssue,
+    open: operations.CommandOpenIssue,
+    queueRun: operations.CommandQueueIssueRun,
+    resetSandbox: operations.CommandResetIssueSandbox,
+    send: operations.CommandSendIssue,
+    stop: operations.CommandStopIssue,
   },
 });
 
 /**
  * `Project`: its list, its record and the Commands that run on it or create it.
  */
-export const projects = entity<
-  dto.Project,
-  {
-    openIssue: Omit<dto.CommandOpenIssue, "project_id">;
-    registerProject: Omit<dto.CommandRegisterProject, "project_id">;
-    setProjectTenant: Omit<dto.CommandSetProjectTenant, "project_id">;
-    shareProject: Omit<dto.CommandShareProject, "project_id">;
-    unshareProject: Omit<dto.CommandUnshareProject, "project_id">;
-  },
-  {
-    openIssue: dto.ResponseOpenIssue;
-    registerProject: dto.ResponseRegisterProject;
-    setProjectTenant: dto.ResponseSetProjectTenant;
-    shareProject: dto.ResponseShareProject;
-    unshareProject: dto.ResponseUnshareProject;
-  }
->("project:project", {
-  list: "/projects",
-  one: "/projects/{id}?draft=true",
-  edit: "PUT /projects/{id}/edit",
-  history: "/projects/{id}/events",
+export const projects = entity("project:project", {
+  model: "Project",
+  search: operations.CommandListProjects,
+  get: operations.CommandGetProject,
+  edit: operations.CommandEditProject,
+  events: operations.CommandListProjectEvents,
+  drafts: true,
   commands: {
-    openIssue: { route: "POST /issues", target: "project_id" },
-    registerProject: { route: "POST /projects", target: "project_id" },
-    setProjectTenant: { route: "PUT /projects/{project_id}/tenant", target: "project_id" },
-    shareProject: { route: "POST /projects/{project_id}/shares", target: "project_id" },
-    unshareProject: { route: "POST /projects/{project_id}/shares/{tenant_id}/revoke", target: "project_id" },
+    openIssue: operations.CommandOpenIssue,
+    register: operations.CommandRegisterProject,
+    setTenant: operations.CommandSetProjectTenant,
+    share: operations.CommandShareProject,
+    unshare: operations.CommandUnshareProject,
   },
 });
 
@@ -84,9 +49,9 @@ export const projects = entity<
  * Every entity of «project», for `FrameworkProvider entities`.
  *
  * Without an entity here:
- * - `ProjectEvent`: no `search` a transport reads.
- * - `ProjectRepository`: no `search` a transport reads.
- * - `Run`: no `search` a transport reads.
- * - `RunStep`: no `search` a transport reads.
+ * - `ProjectEvent`: no `search`.
+ * - `ProjectRepository`: no `search`.
+ * - `Run`: no `search`.
+ * - `RunStep`: no `search`.
  */
 export const entities = [issues, projects] as const;

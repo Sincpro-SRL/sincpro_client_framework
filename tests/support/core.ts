@@ -61,8 +61,10 @@ export class CommandSendIssue
 
 export interface ProjectDependencies {
   client: {
-    cancelIssue(input: GeneratedCommandCancelIssue): Promise<GeneratedResponseCancelIssue>;
-    sendIssue(input: GeneratedCommandSendIssue): Promise<GeneratedResponseSendIssue>;
+    issue: {
+      cancel(input: GeneratedCommandCancelIssue): Promise<GeneratedResponseCancelIssue>;
+      send(input: GeneratedCommandSendIssue): Promise<GeneratedResponseSendIssue>;
+    };
   };
   access: { requireCancellation(): void };
 }
@@ -85,7 +87,7 @@ export abstract class ProjectApplicationService<
 
 export class CancelIssue extends ProjectFeature<CommandCancelIssue, ResponseCancelIssue> {
   async execute(command: CommandCancelIssue): Promise<ResponseCancelIssue> {
-    const result = await this.client.cancelIssue({ issue_id: command.issue_id });
+    const result = await this.client.issue.cancel({ issue_id: command.issue_id });
     return new ResponseCancelIssue(result.issue_id, result.resolution);
   }
 }
@@ -102,7 +104,7 @@ export class RequestCancellation extends ProjectApplicationService<
 
 export class SendIssue extends ProjectFeature<CommandSendIssue, ResponseSendIssue> {
   async execute(command: CommandSendIssue): Promise<ResponseSendIssue> {
-    const result = await this.client.sendIssue({
+    const result = await this.client.issue.send({
       issue_id: command.issue_id,
       message: command.message,
     });

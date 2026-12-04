@@ -156,11 +156,17 @@ test("index re-exports every file there is, and the adapters import the domain f
       'export type * from "./models";\nexport type * from "./commands";\nexport type * from "./events";\n',
     ),
   );
-  for (const adapter of ["adapters/generated/client.ts", "adapters/generated/entities.ts"])
-    assert.ok(
-      files[adapter]!.includes('import type * as dto from "../../domain/generated/index";'),
-      adapter,
-    );
+  assert.ok(
+    files["adapters/generated/client.ts"]!.includes(
+      'import type * as dto from "../../domain/generated/index";',
+    ),
+  );
+  // The entities name operations, not types: they import the client beside them.
+  assert.ok(
+    files["adapters/generated/entities.ts"]!.includes(
+      'import { operations } from "./client";',
+    ),
+  );
   const { events: _, ...quiet } = shop;
   assert.ok(!domainFilesOf(quiet)["index.ts"]!.includes("./events"));
 });

@@ -75,13 +75,16 @@ export function scaffoldFilesOf(
     `import type { OperationTransport } from "${FRAMEWORK}";`,
     `import type { BoundedContext } from "${at(FRAMEWORK, "core")}";`,
     ...(client
-      ? ["", `import { clientOf } from "${at("..", GENERATED_ADAPTERS, "client")}";`]
+      ? [
+          "",
+          `import { type Api, clientOf } from "${at("..", GENERATED_ADAPTERS, "client")}";`,
+        ]
       : []),
     "",
     `/** What every service of «${alias}» finds on \`this\`${client ? ": `this.client`, the service's operations" : ""}. */`,
     `export interface ${Dependencies} {`,
     ...(client
-      ? ["  client: ReturnType<typeof clientOf>;"]
+      ? ["  client: Api;"]
       : [
           "  /** What the services need: a repository, an adapter, another bounded context. */",
         ]),

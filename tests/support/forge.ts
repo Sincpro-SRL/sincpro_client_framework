@@ -1,4 +1,3 @@
-import { entity } from "@sincpro/client-framework";
 import type { Meta } from "@sincpro/criteria";
 
 /**
@@ -275,8 +274,6 @@ export type Tenant = {
     cursor: string | null;
   };
 };
-
-export const tenants = entity<Tenant>("auth:tenant", { list: "/tenants" });
 
 const NOMBRES = [
   "ACME Bolivia",

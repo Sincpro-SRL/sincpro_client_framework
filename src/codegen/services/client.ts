@@ -10,10 +10,13 @@ import {
   docOf,
   DOMAIN_MODULE,
   FRAMEWORK,
+  groupNameOf,
   headerOf,
   identifierOf,
   localOf,
+  memberOf,
   methodOf,
+  ownerOf,
   recordLiteral,
   sorted,
 } from "@sincpro/client-framework/codegen/domain/names";
@@ -24,16 +27,17 @@ import {
 } from "@sincpro/client-framework/codegen/services/rest";
 
 /**
- * The client of a bounded context as TypeScript: every operation as data, and a method for each
- * one, called by who it is through an `OperationTransport` — so a script, a test, a Feature or a
- * hook calls the service typed, over whatever wire the application injects.
+ * The client of a bounded context as TypeScript: every operation as typed data, and the API that
+ * groups them by the entity they work on (`issue.cancel`) — a description `apiOf` implements over
+ * an `OperationTransport`, so a script, a test, a Feature or a hook calls the service typed, over
+ * whatever wire the application injects.
  *
  * Context: the generated client names an operation and its input, never a route, a verb or an
  * RPC method: those are the contract's bindings, in `operations`, and the adapter reads the one of
  * its wire (`restOperations`, `jsonRpcOperations`, a platform's gRPC). So the same client, and the
  * Features that use it, run over REST today and JSON-RPC or gRPC tomorrow without regenerating.
- * Each method takes the operation's input and answers its answer, as the contract types them
- * (`domain.ts`).
+ * No method is written here: what a method does — its input, its answer, the key an edit mints —
+ * is the operation's data, and one function implements them all (`apiOf`).
  */
 
 const WIRES: readonly [keyof NonNullable<Metamodel["bindings"]>, string][] = [
@@ -79,14 +83,20 @@ function mintsKey(operation: Operation): boolean {
   );
 }
 
-/** The input a method hands the transport: as the caller gave it, an edit's key minted if absent. */
-function inputOf(operation: Operation, optional: boolean): string {
-  if (mintsKey(operation))
-    return `{ ...input, ${EDIT_KEY}: input?.${EDIT_KEY} || newEntityId() }`;
-  return optional ? "input ?? {}" : "input";
+/** The entities whose target field holds a list of keys (`list[EntityID[Order]]`), not one. */
+function manyOf(operation: Operation): string[] {
+  return Object.entries(operation.targets)
+    .filter(([, field]) => {
+      const schema = operation.input.properties?.[field];
+      const held = schema?.anyOf?.find((one) => one.type !== "null") ?? schema;
+      return held?.type === "array";
+    })
+    .map(([model]) => model)
+    .sort();
 }
 
-/** The data of one operation: what it is, and how each wire reaches it. */
+/** The data of one operation: what it is, how each wire reaches it, and — as types — what it
+ *  takes and answers. */
 function dataOf(
   metamodel: Metamodel,
   identity: string,
@@ -101,6 +111,9 @@ function dataOf(
     `    targets: ${recordLiteral(operation.targets)},`,
   ];
   if (isStreamed(operation)) lines.push("    streamed: true,");
+  const many = manyOf(operation);
+  if (many.length > 0) lines.push(`    many: ${JSON.stringify(many)},`);
+  if (mintsKey(operation)) lines.push(`    mints: ${JSON.stringify(EDIT_KEY)},`);
   if (rest !== undefined)
     lines.push(
       `    rest: { method: ${JSON.stringify(rest.method)}, path: ${JSON.stringify(rest.path)} },`,
@@ -111,54 +124,115 @@ function dataOf(
   if (grpc !== undefined) lines.push(`    grpc: { method: ${JSON.stringify(grpc.method)} },`);
   const mcp = metamodel.bindings?.mcp?.[identity];
   if (mcp !== undefined) lines.push(`    mcp: { tool: ${JSON.stringify(mcp.tool)} },`);
-  return `  ${localOf(metamodel, identity)}: {\n${lines.join("\n")}\n  },`;
+  const local = localOf(metamodel, identity);
+  const optional = (operation.input.required ?? []).length === 0;
+  const input = optional ? `dto.${local} | undefined` : `dto.${local}`;
+  const typed = `operation<${input}, dto.${answerOf(metamodel, identity)}>`;
+  return `  ${local}: ${typed}({\n${lines.join("\n")}\n  }),`;
+}
+
+/**
+ * The entity whose group an operation's method goes in: the one it works on — its only entity,
+ * or the one its answer carries (`ownerOf`), or the one record it targets —; none, and it is the
+ * context's own, at the top of the API.
+ */
+function groupOf(metamodel: Metamodel, operation: Operation): string | undefined {
+  const owner = ownerOf(metamodel, operation);
+  if (owner !== undefined) return owner;
+  const targeted = Object.keys(operation.targets);
+  return targeted.length === 1 ? targeted[0] : undefined;
+}
+
+type Member = {
+  identity: string;
+  operation: Operation;
+  group: string | undefined;
+  name: string;
+};
+
+/**
+ * Every operation's place in the API: its group and its method. Two operations a group would
+ * call the same are both called by their whole name, so adding one never renames another.
+ */
+function membersOf(metamodel: Metamodel): Member[] {
+  const members = sorted(metamodel.operations).map(([identity, operation]): Member => {
+    const local = localOf(metamodel, identity);
+    const group = groupOf(metamodel, operation);
+    const name = group === undefined ? methodOf(local) : memberOf(local, group);
+    return { identity, operation, group, name };
+  });
+  const placeOf = (one: Member) => `${one.group ?? ""}.${one.name}`;
+  const counted = new Map<string, number>();
+  for (const one of members) counted.set(placeOf(one), (counted.get(placeOf(one)) ?? 0) + 1);
+  return members.map((one) =>
+    (counted.get(placeOf(one)) ?? 0) > 1
+      ? { ...one, name: methodOf(localOf(metamodel, one.identity)) }
+      : one,
+  );
+}
+
+/** The API's entry of one operation: its doc, its method, the operation it calls. */
+function entryOf(metamodel: Metamodel, member: Member, pad: string): string {
+  const { identity, operation } = member;
+  const wires = wiresOf(metamodel, identity);
+  const doc = docOf(
+    [
+      operation.description,
+      deprecationOf(metamodel, operation),
+      mintsKey(operation)
+        ? `A new record's \`${EDIT_KEY}\` is minted here when the input names none (\`newEntityId\`).`
+        : undefined,
+      wires.length === 0 ? undefined : `Published over ${wires.join(", ")}.`,
+    ],
+    pad,
+  );
+  return `${doc}${pad}${member.name}: operations.${localOf(metamodel, identity)},`;
+}
+
+/**
+ * The API as a description: a group per entity, by its name, with its operations; the
+ * context's own operations at the top. Every name is claimed once at each level.
+ */
+function apiDescriptionOf(metamodel: Metamodel, members: readonly Member[]): string {
+  const top = claimed();
+  const groups = new Map<string, Member[]>();
+  const own: string[] = [];
+  for (const member of members) {
+    if (member.group === undefined) {
+      top(member.name, `operation ${member.identity}`);
+      own.push(entryOf(metamodel, member, "  "));
+    } else groups.set(member.group, [...(groups.get(member.group) ?? []), member]);
+  }
+  const grouped = [...groups.entries()]
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([model, inside]) => {
+      const name = groupNameOf(model);
+      top(name, `the operations of ${model}`);
+      const claim = claimed();
+      for (const member of inside) claim(member.name, `operation ${member.identity}`);
+      return `  ${name}: {\n${inside.map((member) => entryOf(metamodel, member, "    ")).join("\n")}\n  },`;
+    });
+  return [...grouped, ...own].join("\n");
 }
 
 /**
  * The TypeScript of the client of `metamodel`, as the text of one file next to its `domain.ts`.
  *
- * 1. Every operation, by its local name, as data: identity, role, `query`, entities, targets,
- *    whether it answers bytes, and the binding of each wire that publishes it.
- * 2. A method per operation, named by `methodOf`: its input — optional when nothing in it is
- *    required — and the call's options (headers, signal, idempotency key), answering its answer.
- *    An edit's method mints the record's key when the input names none (`mintsKey`).
+ * 1. Every operation, by its local name, as typed data: identity, role, `query`, entities,
+ *    targets, whether it answers bytes, the field an edit mints, the binding of each wire that
+ *    publishes it, and — as types — its input and its answer.
+ * 2. The API: a group per entity (`issue.cancel`), the context's own operations at the top
+ *    (`groupOf`, `membersOf`), each entry documented as the operation is.
  * 3. When the contract carries them, every domain event as data, by its type's name: its wire
  *    name, and whether the bounded context records it or handles it.
- * Final: `clientOf(transport)` over an `OperationTransport`, bound to each run that uses it; two
- *    methods with one name are refused, naming both.
+ * Final: `Api`, its type, and `clientOf(transport, overrides?)`, which `apiOf` implements over an
+ *    `OperationTransport`, bound to each run that uses it.
  */
 export function clientFileOf(metamodel: Metamodel, options: GenerateOptions = {}): string {
-  const claim = claimed();
-  const data: string[] = [];
-  const methods: string[] = [];
-  let minting = false;
-  for (const [identity, operation] of sorted(metamodel.operations)) {
-    const local = localOf(metamodel, identity);
-    data.push(dataOf(metamodel, identity, operation, restOf(metamodel, identity, options)));
-    const method = methodOf(local);
-    claim(method, `operation ${identity}`);
-    const wires = wiresOf(metamodel, identity);
-    const mints = mintsKey(operation);
-    minting ||= mints;
-    const doc = docOf(
-      [
-        operation.description,
-        deprecationOf(metamodel, operation),
-        mints
-          ? `A new record's \`${EDIT_KEY}\` is minted here when the input names none (\`newEntityId\`).`
-          : undefined,
-        wires.length === 0 ? undefined : `Published over ${wires.join(", ")}.`,
-      ],
-      "    ",
-    );
-    const optional = (operation.input.required ?? []).length === 0;
-    methods.push(
-      [
-        `${doc}    ${method}: (input${optional ? "?" : ""}: dto.${local}, options?: OperationOptions) =>`,
-        `      transport.call<dto.${answerOf(metamodel, identity)}>(operations.${local}, ${inputOf(operation, optional)}, options),`,
-      ].join("\n"),
-    );
-  }
+  const data = sorted(metamodel.operations).map(([identity, operation]) =>
+    dataOf(metamodel, identity, operation, restOf(metamodel, identity, options)),
+  );
+  const description = apiDescriptionOf(metamodel, membersOf(metamodel));
 
   const events = sorted(metamodel.events ?? {}).map(
     ([name, event]) =>
@@ -166,27 +240,30 @@ export function clientFileOf(metamodel: Metamodel, options: GenerateOptions = {}
   );
 
   const imports = [
-    `import { bindable,${minting ? " newEntityId," : ""} type OperationOptions, type OperationTransport } from "${FRAMEWORK}";`,
+    `import { type ApiOf, apiOf, operation, type OperationTransport, type Overrides } from "${FRAMEWORK}";`,
     "",
     `import type * as dto from "${DOMAIN_MODULE}";`,
   ].join("\n");
   const client = [
     "/**",
-    ` * «${aliasOf(metamodel)}» over any wire: a method per operation, called by who it is. The transport`,
-    " * decides how it travels — `restOperations(restTransport(…))`, `jsonRpcOperations(…)`, a",
-    " * platform's —; used by a Feature, each call carries the run's trace, context and signal.",
+    ` * «${aliasOf(metamodel)}» over any wire: \`api\` implemented by \`apiOf\`. The transport decides how`,
+    " * it travels — `restOperations(restTransport(…))`, `jsonRpcOperations(…)`, a platform's —; used",
+    " * by a Feature, each call carries the run's trace, context and signal. `overrides` replaces a",
+    " * method with one that receives the original.",
     " */",
   ].join("\n");
 
   return `${[
     headerOf("The client", metamodel),
     imports,
-    `/** Every operation of «${aliasOf(metamodel)}», as data: what it is, and how each wire reaches it. */\nexport const operations = {\n${data.join("\n")}\n} as const;`,
+    `/** Every operation of «${aliasOf(metamodel)}», as data: what it is, how each wire reaches it, what it takes and answers. */\nexport const operations = {\n${data.join("\n")}\n} as const;`,
+    `/** The API of «${aliasOf(metamodel)}»: its operations by the entity they work on, and its own at the top. */\nexport const api = {\n${description}\n} as const;`,
+    `/** What the API offers, method by method. */\nexport type Api = ApiOf<typeof api>;`,
     ...(events.length === 0
       ? []
       : [
           `/** Every domain event of «${aliasOf(metamodel)}» in the contract, as data: its wire name, and whether it records or handles it. */\nexport const events = {\n${events.join("\n")}\n} as const;`,
         ]),
-    `${client}\nexport function clientOf(transport: OperationTransport) {\n  return bindable(transport, (transport) => ({\n${methods.join("\n")}\n  }));\n}`,
+    `${client}\nexport function clientOf(transport: OperationTransport, overrides?: Overrides<Api>): Api {\n  return apiOf(api, transport, overrides);\n}`,
   ].join("\n\n")}\n`;
 }

@@ -3,12 +3,10 @@ import assert from "node:assert/strict";
 import {
   collectionOf,
   downloadRoute,
-  exportRoute,
   isCollection,
   isPartial,
   relatedCriteria,
   restTransport,
-  screensTransport,
   totalOf,
   TransportError,
 } from "@sincpro/client-framework";
@@ -141,13 +139,12 @@ test("an export is downloaded: its bytes, what they are and the name to save the
       });
     }) as typeof fetch,
   });
-  const route = exportRoute(
-    "/entries/export",
-    { selection: { field: "paid", operator: "=", value: false } },
-    "jsonl",
-  );
+  const route = `/entries/export?${new URLSearchParams({
+    criteria: JSON.stringify({ selection: { field: "paid", operator: "=", value: false } }),
+    format: "jsonl",
+  })}`;
 
-  const file = await downloadRoute(screensTransport(transport), route);
+  const file = await downloadRoute(transport, route);
 
   assert.equal(file.mediaType, "application/jsonl");
   assert.equal(file.filename, "entry.jsonl");

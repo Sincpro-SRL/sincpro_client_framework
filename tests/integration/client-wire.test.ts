@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
 
-import { pathFor, restTransport, TransportError } from "@sincpro/client-framework";
+import { restTransport, TransportError } from "@sincpro/client-framework";
 import { criteria, plain } from "@sincpro/criteria";
 import { test } from "vitest";
 
 import { restServer } from "../support/rest";
 import { servidorVentas } from "../support/servidor";
-import { facturas } from "../support/ventas";
 
 function wire() {
   const servidor = servidorVentas();
@@ -30,16 +29,15 @@ test("a list travels as sincpro_framework's envelope, criteria as JSON in the qu
 test("a record comes under its own name, with the draft this caller kept", async () => {
   const { servidor, transport } = wire();
   servidor.keepDraft("F-2026-0007", { notes: "Llamar" });
-  const one = await transport.one<{ number: string }>(facturas.one("F-2026-0007"));
+  const one = await transport.one<{ number: string }>("/facturas/F-2026-0007");
   assert.equal(one.record.number, "F-2026-0007");
   assert.deepEqual(one.draft?.values, { notes: "Llamar" });
 });
 
 test("a refusal comes as problem+json and is read back as the same problem", async () => {
   const { transport } = wire();
-  const save = facturas.save!;
   await assert.rejects(
-    transport.send(save.method, pathFor(save, "F-2026-0007"), { discount: "80", version: 1 }),
+    transport.send("PUT", "/facturas/F-2026-0007", { discount: "80", version: 1 }),
     (error: unknown) => {
       assert.ok(error instanceof TransportError);
       assert.equal(error.status, 422);
@@ -53,10 +51,9 @@ test("a refusal comes as problem+json and is read back as the same problem", asy
 
 test("a Command goes as a POST with its JSON body, dry run included", async () => {
   const { server, transport } = wire();
-  const cancel = facturas.commands["anular"]!;
   const answer = await transport.send<{ text: string }>(
-    cancel.method,
-    pathFor(cancel, "F-2026-0002"),
+    "POST",
+    "/facturas/F-2026-0002/cancel",
     {
       dry_run: true,
     },
@@ -71,9 +68,8 @@ test("a Command goes as a POST with its JSON body, dry run included", async () =
 
 test("a DELETE is read from its URL: a dry run is only a rehearsal, a stale one is refused, a real one answers 204", async () => {
   const { server, servidor, transport } = wire();
-  const remove = facturas.delete!;
-  const route = pathFor(remove, "F-2026-0002");
-  const preview = await transport.send<{ text: string }>(remove.method, route, {
+  const route = "/facturas/F-2026-0002";
+  const preview = await transport.send<{ text: string }>("DELETE", route, {
     dry_run: true,
   });
   assert.match(preview.text, /Would delete Factura F-2026-0002/);
@@ -81,14 +77,14 @@ test("a DELETE is read from its URL: a dry run is only a rehearsal, a stale one 
   assert.equal(server.calls.at(-1)?.body, undefined);
   // The version it was read at travels too: one that moved on is refused.
   await assert.rejects(
-    transport.send(remove.method, route, { origin_version: 0 }),
+    transport.send("DELETE", route, { origin_version: 0 }),
     (error: unknown) => error instanceof TransportError && error.status === 409,
   );
-  const { record } = await transport.one<{ version: number }>(facturas.one("F-2026-0002"));
+  const { record } = await transport.one<{ version: number }>("/facturas/F-2026-0002");
   const rows = () => servidor.tables["/facturas"].rows.length;
   const before = rows();
   assert.equal(
-    await transport.send(remove.method, route, { origin_version: record.version }),
+    await transport.send("DELETE", route, { origin_version: record.version }),
     null,
   );
   assert.equal(

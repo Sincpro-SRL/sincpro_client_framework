@@ -1,4 +1,4 @@
-import { defineMeta, entity, field } from "@sincpro/client-framework";
+import { defineMeta, entity, field, operation } from "@sincpro/client-framework";
 
 /**
  * A sales domain DECLARED BY HAND — no sincpro_framework behind it. The same thing an app does
@@ -143,21 +143,6 @@ export const facturaMeta = defineMeta({
   },
 });
 
-export const clientes = entity<Cliente>("ventas:cliente", { list: "/clientes" });
-export const facturas = entity<Factura>("ventas:factura", {
-  list: "/facturas",
-  create: "POST /facturas",
-  save: "PUT /facturas/{id}",
-  preview: "POST /facturas/preview",
-  draft: "PUT /facturas/{id}/draft",
-  delete: "DELETE /facturas/{id}",
-  commands: {
-    confirmar: "POST /facturas/{id}/confirm",
-    anular: "POST /facturas/{id}/cancel",
-  },
-  history: "/facturas/{id}/events",
-});
-
 const CIUDADES = ["Santa Cruz", "La Paz", "Cochabamba", "Sucre", "Tarija"];
 const NOMBRES = [
   "Importadora del Oriente",
@@ -253,3 +238,34 @@ export const VENTAS = {
   "/clientes": { meta: clienteMeta, rows: CLIENTES },
   "/facturas": { meta: facturaMeta, rows: FACTURAS },
 };
+
+/** Facturas as a contract would publish them: searched, opened and confirmed by operation. */
+export const facturas = entity("ventas:factura", {
+  model: "Factura",
+  search: operation<{ criteria?: unknown }, { facturas: Factura[] }>({
+    identity: "ventas.QueryListFacturas",
+    role: "search",
+    query: true,
+    entities: ["Factura"],
+    targets: {},
+    rest: { method: "GET", path: "/facturas" },
+  }),
+  get: operation<{ number: string; draft?: boolean }, { factura: Factura }>({
+    identity: "ventas.QueryGetFactura",
+    role: "get",
+    query: true,
+    entities: ["Factura"],
+    targets: { Factura: "number" },
+    rest: { method: "GET", path: "/facturas/{number}" },
+  }),
+  commands: {
+    confirm: operation<{ number: string }, { ok: boolean }>({
+      identity: "ventas.CommandConfirmFactura",
+      role: "command",
+      query: false,
+      entities: ["Factura"],
+      targets: { Factura: "number" },
+      rest: { method: "POST", path: "/facturas/{number}/confirm" },
+    }),
+  },
+});

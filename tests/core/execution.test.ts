@@ -132,7 +132,7 @@ test("an injected generated client carries its execution's trace; direct calls d
   const span = tracer.spans[0];
   assert.equal(sent[0]?.get("traceparent"), `00-${span?.traceId}-${span?.spanId}-01`);
   assert.equal(sent[0]?.get("sincpro-context"), '{"tenant_id":"acme"}');
-  await client.sendIssue({ issue_id: "acme-3", message: "direct" });
+  await client.issue.send({ issue_id: "acme-3", message: "direct" });
   assert.equal(sent[1]?.get("traceparent"), null);
 });
 

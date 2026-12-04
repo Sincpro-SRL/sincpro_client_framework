@@ -1,4 +1,8 @@
-import type { Metamodel, Schema } from "@sincpro/client-framework/codegen/domain/metamodel";
+import type {
+  Metamodel,
+  Operation,
+  Schema,
+} from "@sincpro/client-framework/codegen/domain/metamodel";
 
 /**
  * How the generator names what the server names: a TypeScript identifier for a class, a method
@@ -29,6 +33,9 @@ export const GENERATED_ADAPTERS = ["adapters", "generated"].join("/");
 
 /** What a generated adapter imports the domain's types from: `../../domain/generated/index`. */
 export const DOMAIN_MODULE = ["..", "..", GENERATED_DOMAIN, "index"].join("/");
+
+/** What the generated entities import their operations from: the client beside them. */
+export const CLIENT_MODULE = [".", "client"].join("/");
 
 /** A file of `domain/generated/` as its sibling imports it: `models` → `./models`. */
 export function siblingOf(file: string): string {
@@ -202,4 +209,48 @@ export function claimed(): (name: string, by: string) => void {
       throw new Error(`${by} and ${before} are both "${name}" in TypeScript: rename one`);
     named.set(name, by);
   };
+}
+
+/**
+ * The one entity a read belongs to: its only entity, or — when it concerns several — the one
+ * whose model its answer carries. `undefined` when that still leaves more than one.
+ */
+export function ownerOf(metamodel: Metamodel, operation: Operation): string | undefined {
+  if (operation.entities.length === 1) return operation.entities[0];
+  const answer = JSON.stringify(operation.output ?? {});
+  const carried = operation.entities.filter(
+    (one) => one in metamodel.models && answer.includes(`"#/models/${one}"`),
+  );
+  return carried.length === 1 ? carried[0] : undefined;
+}
+
+/** `Issue` → `issue`: how the API names an entity's group. */
+export function groupNameOf(model: string): string {
+  const name = identifierOf(model);
+  return `${name.charAt(0).toLowerCase()}${name.slice(1)}`;
+}
+
+/**
+ * The method an operation is called by in its entity's group: its name without the entity's —
+ * `CommandCancelIssue` → `cancel`, `CommandListIssues` → `list`, `CommandAprobarInscripcion` →
+ * `aprobar` —, the whole name when the entity's is not a word of it.
+ */
+export function memberOf(local: string, model: string): string {
+  const bare = local.replace(/^(Command|Query)(?=[A-Z])/, "");
+  const name = identifierOf(model);
+  const plural = pluralOf(name);
+  const words = [
+    ...new Set([
+      `${name}es`,
+      `${name}s`,
+      `${plural.charAt(0).toUpperCase()}${plural.slice(1)}`,
+    ]),
+  ]
+    .sort((a, b) => b.length - a.length)
+    .concat(name);
+  for (const word of words) {
+    const stripped = bare.replace(new RegExp(`${word}(?=[A-Z0-9_]|$)`), "");
+    if (stripped !== bare && stripped !== "") return methodOf(stripped);
+  }
+  return methodOf(bare);
 }

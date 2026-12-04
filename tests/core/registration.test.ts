@@ -18,12 +18,14 @@ import { registerClass, type RegistrationStyle } from "../support/core-registrat
 function contextOf() {
   const calls: string[] = [];
   const client: ProjectDependencies["client"] = {
-    async cancelIssue(dto) {
-      calls.push(dto.issue_id);
-      return { issue_id: dto.issue_id, resolution: "cancelled" };
-    },
-    async sendIssue(dto) {
-      return { issue_id: dto.issue_id, run_id: "r-1", status: dto.message };
+    issue: {
+      async cancel(dto) {
+        calls.push(dto.issue_id);
+        return { issue_id: dto.issue_id, resolution: "cancelled" };
+      },
+      async send(dto) {
+        return { issue_id: dto.issue_id, run_id: "r-1", status: dto.message };
+      },
     },
   };
   const context = new BoundedContext<ProjectDependencies>("project");
@@ -106,9 +108,11 @@ for (const style of [
       context.addDependency(
         "client",
         {
-          ...client,
-          async cancelIssue() {
-            throw failure;
+          issue: {
+            ...client.issue,
+            async cancel() {
+              throw failure;
+            },
           },
         },
         { replaces: client },
@@ -139,9 +143,11 @@ for (const style of [
       context.addDependency(
         "client",
         {
-          ...client,
-          async cancelIssue(dto) {
-            return { issue_id: dto.issue_id, resolution: "new" };
+          issue: {
+            ...client.issue,
+            async cancel(dto) {
+              return { issue_id: dto.issue_id, resolution: "new" };
+            },
           },
         },
         { replaces: client },

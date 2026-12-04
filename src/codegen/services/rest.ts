@@ -1,7 +1,4 @@
-import type {
-  Metamodel,
-  Operation,
-} from "@sincpro/client-framework/codegen/domain/metamodel";
+import type { Metamodel } from "@sincpro/client-framework/codegen/domain/metamodel";
 
 /**
  * How REST reaches each operation of a contract, as the generated client and entities write it.
@@ -45,17 +42,4 @@ export function restOf(
     path: binding.path.slice(base.length) || "/",
     fields: binding.path_fields,
   };
-}
-
-/**
- * The one entity a read belongs to: its only entity, or — when it concerns several — the one
- * whose model its answer carries. `undefined` when that still leaves more than one.
- */
-export function ownerOf(metamodel: Metamodel, operation: Operation): string | undefined {
-  if (operation.entities.length === 1) return operation.entities[0];
-  const answer = JSON.stringify(operation.output ?? {});
-  const carried = operation.entities.filter(
-    (one) => one in metamodel.models && answer.includes(`"#/models/${one}"`),
-  );
-  return carried.length === 1 ? carried[0] : undefined;
 }
