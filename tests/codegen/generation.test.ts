@@ -30,13 +30,17 @@ const forge = (context: string) =>
   JSON.parse(read(`../support/forge-contract/${context}.contract.json`)) as Metamodel;
 
 /** The same JSON with every object's keys in reverse order. */
-function reversed(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(reversed);
+/** Every map of `value` in reverse — but a model's properties, whose order is the model's own
+ *  (how its record is drawn), not an accident of the file. */
+function reversed(value: unknown, keepOrder = false): unknown {
+  if (Array.isArray(value)) return value.map((one) => reversed(one));
   if (value === null || typeof value !== "object") return value;
+  const entries = Object.entries(value);
   return Object.fromEntries(
-    Object.entries(value)
-      .reverse()
-      .map(([key, one]) => [key, reversed(one)]),
+    (keepOrder ? entries : entries.reverse()).map(([key, one]) => [
+      key,
+      reversed(one, key === "properties"),
+    ]),
   );
 }
 
@@ -612,7 +616,7 @@ test("two searches for one model and none `own`: no entity, and the file says wh
   };
   assert.ok(
     entitiesFileOf(owned, options).includes(
-      'export const lines = entity("shop:line", {\n  model: "Line",\n  search: operations.QueryListLines,\n});',
+      'export const lines = entity("shop:line", {\n  model: "Line",\n  search: operations.QueryListLines,\n  meta: {',
     ),
   );
 });

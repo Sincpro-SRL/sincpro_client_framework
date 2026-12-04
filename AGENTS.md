@@ -197,6 +197,9 @@ module has only the layers it needs, and says what it offers in its own `index.t
   which operation is its `search`, `get`, `edit`… — by `role`, never by path — and its Commands;
   `readPage` / `readRecord` read any wire's answer (`pageFrom`, `recordOf`); the screens'
   calls are one Feature (`screensOperations`, span `sincpro.operation`), never one per verb.
+  A generated entity carries its model (`meta`, what `metasOf` reads from the contract): a face
+  that imports an entity has its model, and no answer ever carries one. Its fields keep the
+  model's order — how a record is drawn —; every other map is written sorted.
 - **A change is the contract's, announced by the operation adapters.** `restOperations` and
   `jsonRpcOperations` announce each Command — operation, entities, the keys its `targets` name
   — on `processChanges`, answered or refused; a Query, a `preview` and a `dry_run` never. A

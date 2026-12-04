@@ -1,6 +1,11 @@
 import type { EnvelopeKey } from "@sincpro/client-framework/client/domain/answer";
 import type { Operation } from "@sincpro/client-framework/client/domain/operation";
-import { type AnyRecord, type Expression, readExpression } from "@sincpro/criteria";
+import {
+  type AnyRecord,
+  type Expression,
+  type Meta,
+  readExpression,
+} from "@sincpro/criteria";
 
 /**
  * The parts any record may have beside its name: what a link, a card or a record's header says
@@ -84,6 +89,9 @@ export type EntityOptions = {
   summary?: SummaryFields;
   /** `"Cliente"`: what a many2one of another model calls it, so a form resolves it alone. */
   aggregate?: string;
+  /** Its model's definition — fields, labels, hints —, the contract's: what a screen draws it
+   *  with. A generated entity carries it, so a face that imports the entity has its model. */
+  meta?: Meta;
 };
 
 /**
@@ -137,6 +145,8 @@ export type Entity<
   summary: SummaryFields;
   /** The aggregate it is, as a relation of another model names it. */
   aggregate?: string;
+  /** Its model's definition, when it was declared with it (a generated entity always is). */
+  meta?: Meta;
   /** Only carries the record type; never read. */
   readonly _record?: T;
 };
@@ -256,7 +266,7 @@ export function entity<O extends EntityOperations>(
   if (!/^[^:\s]+:[^:\s]+$/.test(key))
     throw new Error(`entity key "${key}" is not domain:kind`);
   const [domain = "", kind = ""] = key.split(":");
-  const { model, drafts, summary, aggregate, ...operations } = declared;
+  const { model, drafts, summary, aggregate, meta, ...operations } = declared;
   return {
     key,
     domain,
@@ -296,5 +306,6 @@ export function entity<O extends EntityOperations>(
     drafts: drafts ?? false,
     summary: summary ?? {},
     ...(aggregate === undefined ? {} : { aggregate }),
+    ...(meta === undefined ? {} : { meta }),
   };
 }
