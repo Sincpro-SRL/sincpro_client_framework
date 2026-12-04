@@ -1,4 +1,8 @@
-import { entityKeyOf } from "@sincpro/client-framework/client/domain/contract";
+import {
+  type ClientContract,
+  entityKeyOf,
+  metasOf,
+} from "@sincpro/client-framework/client/domain/contract";
 import type {
   Metamodel,
   Operation,
@@ -19,6 +23,7 @@ import {
   sorted,
 } from "@sincpro/client-framework/codegen/domain/names";
 import type { GenerateOptions } from "@sincpro/client-framework/codegen/services/rest";
+import type { Meta } from "@sincpro/criteria";
 
 /**
  * The entities of a bounded context as TypeScript: one `entity()` per model a client can list —
@@ -31,7 +36,9 @@ import type { GenerateOptions } from "@sincpro/client-framework/codegen/services
  * from what the operation IS for its entity (`role`), never from its path. A role with more than
  * one operation for an entity takes the one the server marks `own`; with none marked, the
  * generator chooses nothing and says so — a guess here would send a screen to the wrong list. A
- * Command's record is the field its `targets` name for the model (`targeted`).
+ * Command's record is the field its `targets` name for the model (`targeted`). Its model's
+ * definition goes with it (`meta`, as `metasOf` reads it): a face that imports an entity draws it
+ * with no contract to import and nothing to declare — only the models it uses travel.
  */
 
 type Chosen<T> = { found: T } | { missing: string };
@@ -83,11 +90,46 @@ function commandsOf(candidates: readonly Candidate[], model: string): [string, s
 
 type Declared = { name: string; source: string; missing: string[] };
 
+/** The maps whose order is the model's own — how its record is drawn —, never sorted. */
+const IN_ITS_ORDER = new Set(["fields"]);
+
+/** `value` with every map's keys sorted, but a model's fields in their order: the same contract
+ *  in another key order writes the same file. */
+function stable(value: unknown, keepOrder = false): unknown {
+  if (Array.isArray(value)) return value.map((one) => stable(one));
+  if (value === null || typeof value !== "object") return value;
+  const entries = Object.entries(value);
+  if (!keepOrder) entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return Object.fromEntries(
+    entries.map(([key, one]) => [key, stable(one, IN_ITS_ORDER.has(key))]),
+  );
+}
+
+/**
+ * A model's definition as TypeScript inside its `entity()`: JSON, each part of it on its line and
+ * each field on one — what a regenerated contract changes reads as a line in the diff.
+ */
+function metaSourceOf(meta: Meta): string {
+  const parts = Object.entries(stable(meta) as Record<string, unknown>).map(
+    ([name, value]) => {
+      if (name !== "fields" || value === null || typeof value !== "object")
+        return `    ${JSON.stringify(name)}: ${JSON.stringify(value)},`;
+      const fields = Object.entries(value as Record<string, unknown>).map(
+        ([field, definition]) =>
+          `      ${JSON.stringify(field)}: ${JSON.stringify(definition)},`,
+      );
+      return `    "fields": {\n${fields.join("\n")}\n    },`;
+    },
+  );
+  return `  meta: {\n${parts.join("\n")}\n  },`;
+}
+
 function entitySourceOf(
   metamodel: Metamodel,
   model: string,
   domain: string,
   claim: (name: string, by: string) => void,
+  meta: Meta | undefined,
 ): Declared | { missing: string } {
   const all = sorted(metamodel.operations).map(([identity, operation]): Candidate => ({
     local: localOf(metamodel, identity),
@@ -140,6 +182,8 @@ function entitySourceOf(
     );
   }
 
+  if (meta !== undefined) lines.push(metaSourceOf(meta));
+
   const name = pluralOf(identifierOf(model));
   claim(name, `the entity of ${model}`);
   const doc = [
@@ -166,6 +210,7 @@ function entitySourceOf(
  * 2. Each other role the same way — `get` and `events` only when they name the record —, and
  *    `drafts` when its record is edited through `Edit` and read with the caller's draft.
  * 3. Every operation of role `command` that concerns it, by its name without the entity's.
+ * 4. Its model's definition (`meta`), as `metasOf` reads it from the contract.
  * Final: an `entity()` per model listed, keyed `<domain>:<kind>`, over the client's
  *    `operations`, and `entities`, all of them, for `FrameworkProvider entities`.
  */
@@ -176,11 +221,18 @@ export function entitiesFileOf(metamodel: Metamodel, options: GenerateOptions = 
   claim("operations", "the client's operations");
   const declared: Declared[] = [];
   const left: string[] = [];
+  const metas = metasOf(metamodel as unknown as ClientContract, domain);
   // A value a record holds (no identity) is no entity: it is never listed nor opened alone.
   for (const [model] of sorted(metamodel.models).filter(([name]) =>
     isEntity(metamodel, name),
   )) {
-    const one = entitySourceOf(metamodel, model, domain, claim);
+    const one = entitySourceOf(
+      metamodel,
+      model,
+      domain,
+      claim,
+      metas[entityKeyOf(domain, model)],
+    );
     if ("source" in one) declared.push(one);
     else left.push(`\`${model}\`: ${one.missing}`);
   }

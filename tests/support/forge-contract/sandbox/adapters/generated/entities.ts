@@ -15,6 +15,23 @@ export const reservations = entity("sandbox:reservation", {
   commands: {
     listOccupiedSandboxes: operations.CommandListOccupiedSandboxes,
   },
+  meta: {
+    "aggregate": "Reservation",
+    "default_order": "-id",
+    "fields": {
+      "created_at": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Created at","es":"Creado el"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between"],"readonly":true,"sortable":true,"type":"datetime","widget":"datetime"},
+      "holder": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},
+      "id": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"ID","es":"ID"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"readonly":true,"sortable":true,"type":"text","widget":"text"},
+      "occupancy": {"aggregates":["min","max","count","count_distinct"],"choice_labels":{"available":{"default":"Available","es":"Disponible"},"reserved":{"default":"Reserved","es":"Reservado"},"uncertain":{"default":"Uncertain","es":"Incierto"}},"choices":["available","reserved","uncertain"],"default":"available","groupable":true,"kind":"scalar","label":{"default":"Occupancy","es":"Ocupación"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"select"},
+      "renewed_at": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":true,"ops":["=","!=",">",">=","<","<=","between","is null"],"sortable":false,"type":"datetime","widget":"datetime"},
+      "sandbox_id": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},
+      "updated_at": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Updated at","es":"Actualizado el"},"nullable":true,"ops":["=","!=",">",">=","<","<=","between","is null"],"readonly":true,"sortable":false,"type":"datetime","widget":"datetime"},
+      "version": {"aggregates":["sum","avg","min","max","count","count_distinct","percentile","median"],"groupable":true,"kind":"scalar","label":{"default":"Version","es":"Versión"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between","in","not in"],"readonly":true,"sortable":true,"type":"integer","widget":"number"},
+    },
+    "get_id": "id",
+    "identity": "id",
+    "name": {"default":"Reservation"},
+  },
 });
 
 /**
@@ -23,6 +40,27 @@ export const reservations = entity("sandbox:reservation", {
 export const sandboxEvents = entity("sandbox:sandbox_event", {
   model: "SandboxEvent",
   search: operations.CommandListSandboxEvents,
+  meta: {
+    "aggregate": "SandboxEvent",
+    "default_order": "-id",
+    "fields": {
+      "causation_id": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":true,"ops":["=","!=","like","starts with","in","not in","is null"],"readonly":true,"sortable":false,"type":"text","widget":"text"},
+      "correlation_id": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":true,"ops":["=","!=","like","starts with","in","not in","is null"],"readonly":true,"sortable":false,"type":"text","widget":"text"},
+      "created_at": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=",">",">=","<","<=","between"],"readonly":true,"sortable":true,"type":"datetime","widget":"datetime"},
+      "entity_id": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"readonly":true,"sortable":true,"type":"text","widget":"text"},
+      "entity_type": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"readonly":true,"sortable":true,"type":"text","widget":"text"},
+      "entity_version": {"aggregates":["sum","avg","min","max","count","count_distinct","percentile","median"],"groupable":true,"kind":"scalar","nullable":true,"ops":["=","!=",">",">=","<","<=","between","in","not in","is null"],"readonly":true,"sortable":false,"type":"integer","widget":"number"},
+      "id": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"readonly":true,"sortable":true,"type":"text","widget":"text"},
+      "label": {"kind":"scalar","nullable":false,"ops":["like"],"readonly":true,"sortable":false,"type":"translated","widget":"translated"},
+      "name": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},
+      "sandbox_id": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},
+      "updated_at": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Updated at","es":"Actualizado el"},"nullable":true,"ops":["=","!=",">",">=","<","<=","between","is null"],"readonly":true,"sortable":false,"type":"datetime","widget":"datetime"},
+      "version": {"aggregates":["sum","avg","min","max","count","count_distinct","percentile","median"],"groupable":true,"kind":"scalar","label":{"default":"Version","es":"Versión"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between","in","not in"],"readonly":true,"sortable":true,"type":"integer","widget":"number"},
+    },
+    "get_id": "id",
+    "identity": "id",
+    "name": {"default":"SandboxEvent"},
+  },
 });
 
 /**

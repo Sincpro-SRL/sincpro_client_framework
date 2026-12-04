@@ -21,6 +21,26 @@ export const groups = entity("auth:group", {
     create: operations.CommandCreateGroup,
     removeMember: operations.CommandRemoveMember,
   },
+  meta: {
+    "aggregate": "Group",
+    "default_order": "-created_at",
+    "detail": {"specification":{"created_at":{},"display_name":{},"id":{},"member_ids":{},"members":{},"tenant_id":{},"updated_at":{},"version":{}}},
+    "display": "display_name",
+    "fields": {
+      "created_at": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Created at","es":"Creado el"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between"],"readonly":true,"sortable":true,"type":"datetime","widget":"datetime"},
+      "display_name": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Name","es":"Nombre"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"required":true,"sortable":true,"type":"text","widget":"text"},
+      "id": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"ID","es":"ID"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"readonly":true,"sortable":true,"type":"text","widget":"text"},
+      "member_ids": {"kind":"scalar","label":{"default":"Member emails","es":"Emails de los miembros"},"nullable":false,"ops":["contains","not contains","=","!="],"sortable":false,"type":"text[]","widget":"tags"},
+      "members": {"definition":{"aggregate":"User","default_order":"-created_at","detail":{"specification":{"created_at":{},"display_name":{},"id":{},"memberships":{},"updated_at":{},"version":{}}},"display":"display_name","fields":{"created_at":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Created at","es":"Creado el"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between"],"readonly":true,"sortable":true,"type":"datetime","widget":"datetime"},"display_name":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Name","es":"Nombre"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},"id":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"ID","es":"ID"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"readonly":true,"sortable":true,"type":"text","widget":"text"},"memberships":{"identified_by":"user_ref","kind":"relation","label":{"default":"Tenants","es":"Tenants"},"many":true,"navigable":true,"nullable":false,"ops":[],"parent_field":"id","related_field":"user_ref","relation":"Membership","sortable":false,"type":"one2many","widget":"lines"},"updated_at":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Updated at","es":"Actualizado el"},"nullable":true,"ops":["=","!=",">",">=","<","<=","between","is null"],"readonly":true,"sortable":false,"type":"datetime","widget":"datetime"},"version":{"aggregates":["sum","avg","min","max","count","count_distinct","percentile","median"],"groupable":true,"kind":"scalar","label":{"default":"Version","es":"Versión"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between","in","not in"],"readonly":true,"sortable":true,"type":"integer","widget":"number"}},"get_id":"id","identity":"id","name":{"default":"User"},"search":{"selection":{"field":"display_name","operator":"like","value":{"$":"param","name":"text"}}}},"identified_by":"member_ids","kind":"relation","label":{"default":"Members","es":"Miembros"},"many":true,"nullable":false,"ops":[],"parent_field":"id","related_field":"member_ids","relation":"User","sortable":false,"type":"one2many","widget":"lines"},
+      "tenant_id": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Tenant","es":"Tenant"},"nullable":true,"ops":["=","!=","like","starts with","in","not in","is null"],"readonly":true,"sortable":false,"type":"text","widget":"text"},
+      "updated_at": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Updated at","es":"Actualizado el"},"nullable":true,"ops":["=","!=",">",">=","<","<=","between","is null"],"readonly":true,"sortable":false,"type":"datetime","widget":"datetime"},
+      "version": {"aggregates":["sum","avg","min","max","count","count_distinct","percentile","median"],"groupable":true,"kind":"scalar","label":{"default":"Version","es":"Versión"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between","in","not in"],"readonly":true,"sortable":true,"type":"integer","widget":"number"},
+    },
+    "get_id": "id",
+    "identity": "id",
+    "name": {"default":"Group"},
+    "search": {"selection":{"field":"display_name","operator":"like","value":{"$":"param","name":"text"}}},
+  },
 });
 
 /**
@@ -29,6 +49,22 @@ export const groups = entity("auth:group", {
 export const memberships = entity("auth:membership", {
   model: "Membership",
   search: operations.CommandListTenantMembers,
+  meta: {
+    "aggregate": "Membership",
+    "default_order": "created_at",
+    "fields": {
+      "created_at": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Created at","es":"Creado el"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between"],"readonly":true,"sortable":true,"type":"datetime","widget":"datetime"},
+      "id": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"ID","es":"ID"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"readonly":true,"sortable":true,"type":"text","widget":"text"},
+      "role": {"aggregates":["min","max","count","count_distinct"],"choice_labels":{"admin":{"default":"Administrator","es":"Administrador"},"member":{"default":"Member","es":"Miembro"}},"choices":["admin","member"],"default":"member","groupable":true,"kind":"scalar","label":{"default":"Role","es":"Rol"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"select"},
+      "tenant_id": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Tenant","es":"Tenant"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},
+      "updated_at": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Updated at","es":"Actualizado el"},"nullable":true,"ops":["=","!=",">",">=","<","<=","between","is null"],"readonly":true,"sortable":false,"type":"datetime","widget":"datetime"},
+      "user_ref": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"User","es":"Usuario"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},
+      "version": {"aggregates":["sum","avg","min","max","count","count_distinct","percentile","median"],"groupable":true,"kind":"scalar","label":{"default":"Version","es":"Versión"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between","in","not in"],"readonly":true,"sortable":true,"type":"integer","widget":"number"},
+    },
+    "get_id": "id",
+    "identity": "id",
+    "name": {"default":"Membership"},
+  },
 });
 
 /**
@@ -45,6 +81,26 @@ export const tenants = entity("auth:tenant", {
     create: operations.CommandCreateTenant,
     join: operations.CommandJoinTenant,
     leave: operations.CommandLeaveTenant,
+  },
+  meta: {
+    "aggregate": "Tenant",
+    "default_order": "-created_at",
+    "detail": {"specification":{"active":{},"created_at":{},"display_name":{},"groups":{"specification":{"created_at":{},"display_name":{},"id":{},"member_ids":{},"members":{},"tenant_id":{},"updated_at":{},"version":{}}},"id":{},"members":{},"updated_at":{},"version":{}}},
+    "display": "display_name",
+    "fields": {
+      "active": {"aggregates":["bool_and","bool_or","count"],"default":true,"groupable":true,"kind":"scalar","label":{"default":"Active","es":"Activo"},"nullable":false,"ops":["="],"sortable":true,"type":"boolean","widget":"checkbox"},
+      "created_at": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Created at","es":"Creado el"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between"],"readonly":true,"sortable":true,"type":"datetime","widget":"datetime"},
+      "display_name": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Name","es":"Nombre"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"required":true,"sortable":true,"type":"text","widget":"text"},
+      "groups": {"definition":{"aggregate":"Group","default_order":"-created_at","detail":{"specification":{"created_at":{},"display_name":{},"id":{},"member_ids":{},"members":{},"tenant_id":{},"updated_at":{},"version":{}}},"display":"display_name","fields":{"created_at":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Created at","es":"Creado el"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between"],"readonly":true,"sortable":true,"type":"datetime","widget":"datetime"},"display_name":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Name","es":"Nombre"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"required":true,"sortable":true,"type":"text","widget":"text"},"id":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"ID","es":"ID"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"readonly":true,"sortable":true,"type":"text","widget":"text"},"member_ids":{"kind":"scalar","label":{"default":"Member emails","es":"Emails de los miembros"},"nullable":false,"ops":["contains","not contains","=","!="],"sortable":false,"type":"text[]","widget":"tags"},"members":{"identified_by":"member_ids","kind":"relation","label":{"default":"Members","es":"Miembros"},"many":true,"nullable":false,"ops":[],"parent_field":"id","related_field":"member_ids","relation":"User","sortable":false,"type":"one2many","widget":"lines"},"tenant_id":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Tenant","es":"Tenant"},"nullable":true,"ops":["=","!=","like","starts with","in","not in","is null"],"readonly":true,"sortable":false,"type":"text","widget":"text"},"updated_at":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Updated at","es":"Actualizado el"},"nullable":true,"ops":["=","!=",">",">=","<","<=","between","is null"],"readonly":true,"sortable":false,"type":"datetime","widget":"datetime"},"version":{"aggregates":["sum","avg","min","max","count","count_distinct","percentile","median"],"groupable":true,"kind":"scalar","label":{"default":"Version","es":"Versión"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between","in","not in"],"readonly":true,"sortable":true,"type":"integer","widget":"number"}},"get_id":"id","identity":"id","name":{"default":"Group"},"search":{"selection":{"field":"display_name","operator":"like","value":{"$":"param","name":"text"}}}},"identified_by":"tenant_id","kind":"relation","label":{"default":"Groups","es":"Grupos"},"many":true,"navigable":true,"nullable":false,"ops":[],"parent_field":"id","reference":true,"related_field":"tenant_id","relation":"Group","sortable":false,"type":"one2many","widget":"lines"},
+      "id": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"ID","es":"ID"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"readonly":true,"sortable":true,"type":"text","widget":"text"},
+      "members": {"definition":{"aggregate":"Membership","default_order":"created_at","fields":{"created_at":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Created at","es":"Creado el"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between"],"readonly":true,"sortable":true,"type":"datetime","widget":"datetime"},"id":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"ID","es":"ID"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"readonly":true,"sortable":true,"type":"text","widget":"text"},"role":{"aggregates":["min","max","count","count_distinct"],"choice_labels":{"admin":{"default":"Administrator","es":"Administrador"},"member":{"default":"Member","es":"Miembro"}},"choices":["admin","member"],"default":"member","groupable":true,"kind":"scalar","label":{"default":"Role","es":"Rol"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"select"},"tenant_id":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Tenant","es":"Tenant"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},"updated_at":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Updated at","es":"Actualizado el"},"nullable":true,"ops":["=","!=",">",">=","<","<=","between","is null"],"readonly":true,"sortable":false,"type":"datetime","widget":"datetime"},"user_ref":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"User","es":"Usuario"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},"version":{"aggregates":["sum","avg","min","max","count","count_distinct","percentile","median"],"groupable":true,"kind":"scalar","label":{"default":"Version","es":"Versión"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between","in","not in"],"readonly":true,"sortable":true,"type":"integer","widget":"number"}},"get_id":"id","identity":"id","name":{"default":"Membership"}},"identified_by":"tenant_id","kind":"relation","label":{"default":"Members","es":"Miembros"},"many":true,"navigable":true,"nullable":false,"ops":[],"parent_field":"id","reference":true,"related_field":"tenant_id","relation":"Membership","sortable":false,"type":"one2many","widget":"lines"},
+      "updated_at": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Updated at","es":"Actualizado el"},"nullable":true,"ops":["=","!=",">",">=","<","<=","between","is null"],"readonly":true,"sortable":false,"type":"datetime","widget":"datetime"},
+      "version": {"aggregates":["sum","avg","min","max","count","count_distinct","percentile","median"],"groupable":true,"kind":"scalar","label":{"default":"Version","es":"Versión"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between","in","not in"],"readonly":true,"sortable":true,"type":"integer","widget":"number"},
+    },
+    "get_id": "id",
+    "identity": "id",
+    "name": {"default":"Tenant"},
+    "search": {"selection":{"field":"display_name","operator":"like","value":{"$":"param","name":"text"}}},
   },
 });
 
@@ -66,6 +122,24 @@ export const users = entity("auth:user", {
     joinTenant: operations.CommandJoinTenant,
     leaveTenant: operations.CommandLeaveTenant,
     removeMember: operations.CommandRemoveMember,
+  },
+  meta: {
+    "aggregate": "User",
+    "default_order": "-created_at",
+    "detail": {"specification":{"created_at":{},"display_name":{},"id":{},"memberships":{},"updated_at":{},"version":{}}},
+    "display": "display_name",
+    "fields": {
+      "created_at": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Created at","es":"Creado el"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between"],"readonly":true,"sortable":true,"type":"datetime","widget":"datetime"},
+      "display_name": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Name","es":"Nombre"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},
+      "id": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"ID","es":"ID"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"readonly":true,"sortable":true,"type":"text","widget":"text"},
+      "memberships": {"definition":{"aggregate":"Membership","default_order":"created_at","fields":{"created_at":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Created at","es":"Creado el"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between"],"readonly":true,"sortable":true,"type":"datetime","widget":"datetime"},"id":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"ID","es":"ID"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"readonly":true,"sortable":true,"type":"text","widget":"text"},"role":{"aggregates":["min","max","count","count_distinct"],"choice_labels":{"admin":{"default":"Administrator","es":"Administrador"},"member":{"default":"Member","es":"Miembro"}},"choices":["admin","member"],"default":"member","groupable":true,"kind":"scalar","label":{"default":"Role","es":"Rol"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"select"},"tenant_id":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Tenant","es":"Tenant"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},"updated_at":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Updated at","es":"Actualizado el"},"nullable":true,"ops":["=","!=",">",">=","<","<=","between","is null"],"readonly":true,"sortable":false,"type":"datetime","widget":"datetime"},"user_ref":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"User","es":"Usuario"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},"version":{"aggregates":["sum","avg","min","max","count","count_distinct","percentile","median"],"groupable":true,"kind":"scalar","label":{"default":"Version","es":"Versión"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between","in","not in"],"readonly":true,"sortable":true,"type":"integer","widget":"number"}},"get_id":"id","identity":"id","name":{"default":"Membership"}},"identified_by":"user_ref","kind":"relation","label":{"default":"Tenants","es":"Tenants"},"many":true,"navigable":true,"nullable":false,"ops":[],"parent_field":"id","related_field":"user_ref","relation":"Membership","sortable":false,"type":"one2many","widget":"lines"},
+      "updated_at": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Updated at","es":"Actualizado el"},"nullable":true,"ops":["=","!=",">",">=","<","<=","between","is null"],"readonly":true,"sortable":false,"type":"datetime","widget":"datetime"},
+      "version": {"aggregates":["sum","avg","min","max","count","count_distinct","percentile","median"],"groupable":true,"kind":"scalar","label":{"default":"Version","es":"Versión"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between","in","not in"],"readonly":true,"sortable":true,"type":"integer","widget":"number"},
+    },
+    "get_id": "id",
+    "identity": "id",
+    "name": {"default":"User"},
+    "search": {"selection":{"field":"display_name","operator":"like","value":{"$":"param","name":"text"}}},
   },
 });
 

@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 
 import {
+  type ClientContract,
   type Entity,
   entity,
+  metasOf,
   operation,
   PICK_PARAM,
   type RecordOf,
@@ -16,6 +18,7 @@ import {
 import type { Expression } from "@sincpro/criteria";
 import { test } from "vitest";
 
+import contract from "../support/forge-contract/project.contract.json";
 import {
   issues,
   projects,
@@ -123,6 +126,15 @@ test("its record is its search's records, the groups a search answers beside the
   const amount: string = record.amount;
   assert.equal(amount, "1");
   assert.equal(grouped.model, "Payment");
+});
+
+test("a generated entity carries its model, the contract's: a face that imports it draws it", () => {
+  const models = metasOf(contract as unknown as ClientContract, "project");
+  assert.deepEqual(issues.meta, models[issues.key]);
+  assert.deepEqual(projects.meta, models[projects.key]);
+  assert.equal(issues.meta?.aggregate, "Issue");
+  // Declared by hand without one, an entity has none: a screen's store says what it knows.
+  assert.equal(payments.meta, undefined);
 });
 
 test("an entity key is domain:kind, said when it is declared", () => {
