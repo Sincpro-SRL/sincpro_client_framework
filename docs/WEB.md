@@ -58,32 +58,29 @@ stand on the same operations: a generated entity is an index over them (`entity(
 
 A screen executes a bounded context's Command; the pipeline traces it, reports it and answers
 through its handlers. What web-framework adds is the React side, one hook for each kind of call
-(web-framework, after 2.5.0):
+(web-framework 5):
 
-- **An action** — what runs when a person presses — is `useService`: it never runs on mount,
-  and gives the pending state, the answer, the error, and drops the answer of a screen that
-  closed.
-- **A read** — what a screen shows — is `useServiceReading(useCase, args, { follows })`: it runs
-  on mount, again whenever its arguments change (keyed by them, so the answer of other
-  arguments is never shown), when the process's context changes, and when a write touches an
-  entity it follows.
+- **A command** — what runs when a person presses — is `useServiceCommand(boundedContext,
+CommandX)`: it never runs on mount; `execute(new CommandX(…))` gives the pending state, the
+  Response (typed by the class), the error, and drops the Response of a screen that closed.
+- **A query** — what a screen shows — is `useServiceQuery(boundedContext, new CommandX(…), {
+follows })`: the Command is the query, keyed by its bounded context, its identity and its
+  values; it runs on mount, again when its values change (the Response of other values is never
+  shown), when the process's context changes and when a write touches an entity it follows. Its
+  Response is cached and shared by every screen that runs the same query.
 
 ```ts
-const quote = useService((quantity: number) =>
-  salesBoundedContext.execute(new CommandQuote(quantity)),
-);
-await quote.run(3); // ResponseTotal; the failure, if any, in `quote.error`
+const quote = useServiceCommand(salesBoundedContext, CommandQuote);
+await quote.execute(new CommandQuote(3)); // ResponseTotal; the failure, if any, in `quote.error`
 
-const balance = useServiceReading(
-  (memberId: string) => membersBoundedContext.execute(new QueryBalance(memberId)),
-  [memberId],
-  { follows: [payments] },
-);
-balance.status === "ready" ? balance.answer : null; // another member starts as "loading"
+const balance = useServiceQuery(membersBoundedContext, new QueryBalance(memberId), {
+  follows: [payments],
+});
+balance.status === "ready" ? balance.response : null; // another member starts as "loading"
 ```
 
-A read run with `useService` ran only when called: a screen re-ran it by hand when a route param
-changed, easy to miss, and kept showing the answer of the tab it had left.
+A page rendered on a server prefetches the same Commands (`prefetchQueries`) and hydrates them
+(`<HydrationBoundary state>`): the screen queries as it would in the browser, with no props.
 
 `processListeners.onStart`, `onCompletion` and `onFailure` are where an application-wide
 indicator (a toast, a progress bar) hears every run of every bounded context. A run takes an
@@ -98,11 +95,11 @@ transport (`guardedTransport`) stops a screen from hammering a backend that is d
 There are three ways, and each answers a different need. Choose by what the call does, not by
 habit — and start with the lightest that fits:
 
-| The call…                                                                                                                                     | The way                                                                                                                              | What it gives                                                                                                                      |
-| --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| lists, opens, edits or runs a declared command of an entity — a back office, a form                                                           | web-framework's entity screens: `useListing`, `useRecord`, `useCommand(entity, "name")`                                              | the model, drafts, dry runs and one `Idempotency-Key` per gesture, with nothing to write                                           |
-| calls one operation and has no logic of its own — a read for a panel, a write that forwards what was typed                                    | the generated client over the screens' operations: a read with `useServiceReading`, a write with `useService`                        | one line; each call a use case of `screens` (`screens/OperationCalled`), traced, reported, its operation on the span               |
-| decides something, composes several calls, publishes or consumes an event, travels in a queue, or is reused by another screen or a subscriber | a Command and its `Feature` (or `ApplicationService`) in the bounded context, read with `useServiceReading` or run with `useService` | a span of its own name, its error handlers and expected errors, its events, the queue, a test in Node with the in-memory transport |
+| The call…                                                                                                                                     | The way                                                                                                                                   | What it gives                                                                                                                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| lists, opens, edits or runs a declared command of an entity — a back office, a form                                                           | web-framework's entity screens: `useListing`, `useRecord`, `useCommand(entity, "name")`                                                   | the model, drafts, dry runs and one `Idempotency-Key` per gesture, with nothing to write                                           |
+| calls one operation and has no logic of its own — a read for a panel, a write that forwards what was typed                                    | the generated client over the screens' operations, called from a Command's Feature: `useServiceQuery` / `useServiceCommand`               | one line; each call a use case of `screens` (`screens/OperationCalled`), traced, reported, its operation on the span               |
+| decides something, composes several calls, publishes or consumes an event, travels in a queue, or is reused by another screen or a subscriber | a Command and its `Feature` (or `ApplicationService`) in the bounded context, read with `useServiceQuery` or run with `useServiceCommand` | a span of its own name, its error handlers and expected errors, its events, the queue, a test in Node with the in-memory transport |
 
 The screens' operations are made once, over `operations`, and handed to web-framework's provider
 too — given again they are answered as they are, so there is one `screens` context:
@@ -114,15 +111,13 @@ export const screens = screensOperations(operations, "web");
 // domains/tienda/infrastructure/screens.ts
 export const tiendaScreens = clientOf(screens);
 
-// a screen: what it shows is a reading; what a person presses, an action
-const vitrina = useServiceReading(() => tiendaScreens.vitrina(), []); // the context's own
-const reservar = useService((sku: string) => tiendaScreens.producto.reservar({ sku })); // its entity's
+// a Feature that only forwards: the screen queries its Command
+const vitrina = useServiceQuery(tiendaBoundedContext, new QueryLeerVitrina());
 ```
 
 A Feature keeps the client made over `operations` — its run already traces each call, and the
 screens' operations under it would make every call a second use case. When a call gains logic, it
-moves to a Feature and only the screen's line changes:
-`useServiceReading(() => tiendaBoundedContext.execute(new QueryLeerVitrina()), [])`.
+grows inside that Feature and the screen's line does not change.
 
 ## What a ref points at
 
@@ -133,11 +128,11 @@ it (`GET /platform/refs?refs=[…]`) —, and each record comes back through its
 `Get`'s guards:
 
 ```ts
-const subjects = useServiceReading(
-  (refs: EntityRef[]) => platformScreens.resolve({ refs }),
-  [payments.map((one) => one.subject)],
+const subjects = useServiceQuery(
+  platformBoundedContext,
+  new QueryResolve(payments.map((one) => one.subject)),
 );
-// subjects.answer?.records: [{ ref, display: "F-0042", record }], in the order asked
+// subjects.response?.records: [{ ref, display: "F-0042", record }], in the order asked
 ```
 
 `display` is what a link shows; `record` is `null` when the record is gone. Where a ref opens is
@@ -180,8 +175,8 @@ own, a cron registry and a `Scheduler` port come to the client framework.
 1. Depend on a published release; never a local link or a version written by hand.
 2. Plug the tracer, the reporter and the logger once, in `main`.
 3. Write each bounded context's Commands and services; inject the generated client.
-4. Add the React hooks that run a use case — `useServiceReading` for what a screen shows,
-   `useService` for what a person presses (web-framework, after 2.5.0); keep `screensOperations`
+4. Add the React hooks that run a use case — `useServiceQuery` for what a screen shows,
+   `useServiceCommand` for what a person presses (web-framework 5); keep `screensOperations`
    for what a screen reads directly — [which way](#which-way-a-screen-reaches-the-backend) each
    call takes.
 5. Start with `syncQueue`; add a durable or cross-tab queue when a screen needs it.
