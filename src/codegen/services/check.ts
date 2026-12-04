@@ -20,7 +20,13 @@ import type * as TS from "typescript";
  * | components        | composer, a router                                                     |
  * | common            | any bounded context                                                    |
  * | any layer         | another bounded context — but its `index.ts`, from `infrastructure/`   |
- * | entrypoints/ root | a bounded context's insides — only its `index.ts` (and `common`)       |
+ * | entrypoints/ root | a bounded context's insides — only its doors (and `common`)            |
+ * | entrypoints/<face>| another face's door: `index.ts` or its own (`sales/admin.ts`)          |
+ *
+ * A context's doors are the files in its root: `index.ts` — the bounded context itself — and one
+ * per face of the application (`admin.ts`, `sitio.ts`, `portal.ts`) that exports what that face
+ * draws of it. A face enters by its own door, so another face's screens never reach its bundle:
+ * the public site does not load the back office's.
  *
  * Context: the architecture says these rules are enforced, not recommended; a rule only read in a
  * page is the first to go under a deadline. Each import is resolved the way the application's
@@ -49,8 +55,16 @@ const LAYERS = new Set([
 
 /** Where a file is in the application's tree. */
 export type Place =
-  | { kind: "context"; context: string; layer: string | null; index: boolean }
-  | { kind: "entrypoint" }
+  | {
+      kind: "context";
+      context: string;
+      layer: string | null;
+      index: boolean;
+      /** A file in the context's root is one of its doors: `index`, or a face's (`admin`). */
+      door: string | null;
+    }
+  /** An entrypoint, and the face of the application it belongs to (`entrypoints/admin/…`). */
+  | { kind: "entrypoint"; face: string | null }
   | { kind: "other" };
 
 /**
@@ -60,7 +74,11 @@ export type Place =
 export function placeOf(path: string): Place {
   const parts = path.split(/[\\/]/).filter((one) => one !== "");
   const start = parts[0] === "src" ? 1 : 0;
-  if (parts[start] === "entrypoints") return { kind: "entrypoint" };
+  if (parts[start] === "entrypoints")
+    return {
+      kind: "entrypoint",
+      face: parts.length > start + 2 ? (parts[start + 1] ?? null) : null,
+    };
   const at = parts.indexOf("domains");
   const context = at === -1 ? undefined : parts[at + 1];
   if (context === undefined || parts.length < at + 3) return { kind: "other" };
@@ -69,7 +87,8 @@ export function placeOf(path: string): Place {
   const inside = rest[0] === "src" && rest.length > 1 ? rest.slice(1) : rest;
   const first = inside[0] ?? "";
   const index = inside.length === 1 && /^index\.(ts|tsx|js|jsx|mts)$/.test(first);
-  return { kind: "context", context, layer: LAYERS.has(first) ? first : null, index };
+  const door = inside.length === 1 ? first.replace(/\.(ts|tsx|js|jsx|mts)$/, "") : null;
+  return { kind: "context", context, layer: LAYERS.has(first) ? first : null, index, door };
 }
 
 const REACT = /^(react|react-dom|react-native)(\/|$)/;
@@ -117,11 +136,18 @@ export function violationOf(
       ? undefined
       : "nothing imports the application's entrypoints";
   if (to.kind !== "context") return undefined;
-  // Outside the bounded contexts (the entrypoints, `main.tsx`, a `lib/`): only their index.ts.
-  if (from.kind !== "context")
-    return to.context === "common" || to.index
-      ? undefined
-      : `outside a bounded context, it is used through its index.ts, never its insides («${to.context}»)`;
+  // Outside the bounded contexts (the entrypoints, `main.tsx`, a `lib/`): only their doors — its
+  // index.ts, or the door of the face it belongs to (`sales/admin.ts` for `entrypoints/admin/`).
+  // Another face's door would bring that face's screens into this face's bundle.
+  if (from.kind !== "context") {
+    if (to.context === "common" || to.index) return undefined;
+    const face = from.kind === "entrypoint" ? from.face : null;
+    if (to.door !== null)
+      return face === null || to.door === face
+        ? undefined
+        : `the «${face}» face enters «${to.context}» by another face's door (${to.door}): by its index.ts or its ${face}.ts`;
+    return `outside a bounded context, it is used through its doors — its index.ts, or its face's (${face ?? "admin"}.ts) — never its insides («${to.context}»)`;
+  }
   if (from.context === "common")
     return to.context === "common" ? undefined : "common never imports a bounded context";
   if (to.context === "common") return undefined;
