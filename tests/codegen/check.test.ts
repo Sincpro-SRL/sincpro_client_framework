@@ -48,15 +48,70 @@ test("a file's place is its bounded context and its layer", () => {
     context: "sales",
     layer: "services",
     index: false,
+    door: null,
   });
   assert.deepEqual(placeOf("domains/sales/index.ts"), {
     kind: "context",
     context: "sales",
     layer: null,
     index: true,
+    door: "index",
   });
-  assert.deepEqual(placeOf("entrypoints/app.tsx"), { kind: "entrypoint" });
+  // A file in a context's root is one of its doors: the one a face of the application enters by.
+  assert.deepEqual(placeOf("domains/sales/admin.ts"), {
+    kind: "context",
+    context: "sales",
+    layer: null,
+    index: false,
+    door: "admin",
+  });
+  assert.deepEqual(placeOf("entrypoints/app.tsx"), { kind: "entrypoint", face: null });
+  assert.deepEqual(placeOf("src/entrypoints/admin/menu.ts"), {
+    kind: "entrypoint",
+    face: "admin",
+  });
   assert.deepEqual(placeOf("main.tsx"), { kind: "other" });
+});
+
+test("a face enters a bounded context by its index or by its own door — never another face's", () => {
+  const admin = placeOf("entrypoints/admin/menu.ts");
+  const site = placeOf("entrypoints/sitio/inicio.tsx");
+  // Its own door: what the face needs of the context, and nothing of the other faces.
+  assert.equal(
+    violationOf(admin, "@/domains/sales/admin", placeOf("domains/sales/admin.ts")),
+    undefined,
+  );
+  assert.equal(
+    violationOf(site, "@/domains/sales/sitio", placeOf("domains/sales/sitio.ts")),
+    undefined,
+  );
+  assert.equal(
+    violationOf(site, "@/domains/sales", placeOf("domains/sales/index.ts")),
+    undefined,
+  );
+  // Another face's door would bring that face's screens into this face's bundle.
+  assert.match(
+    violationOf(site, "@/domains/sales/admin", placeOf("domains/sales/admin.ts")) ?? "",
+    /another face's door/,
+  );
+  // An entrypoint of no face (`entrypoints/app.tsx`) composes the faces: every door.
+  assert.equal(
+    violationOf(
+      placeOf("entrypoints/app.tsx"),
+      "@/domains/sales/admin",
+      placeOf("domains/sales/admin.ts"),
+    ),
+    undefined,
+  );
+  // Never the insides — a face's screens are reached through its door.
+  assert.match(
+    violationOf(
+      admin,
+      "@/domains/sales/entrypoints/admin",
+      placeOf("domains/sales/entrypoints/admin/index.ts"),
+    ) ?? "",
+    /its doors/,
+  );
 });
 
 test("what each layer never imports — and what it may", () => {
@@ -197,12 +252,14 @@ test("a bounded context that is a package of its own (a monorepo): its src/ is i
     context: "ventas",
     layer: "services",
     index: false,
+    door: null,
   });
   assert.deepEqual(placeOf("src/domains/ventas/index.ts"), {
     kind: "context",
     context: "ventas",
     layer: null,
     index: true,
+    door: "index",
   });
-  assert.deepEqual(placeOf("src/entrypoints/app.tsx"), { kind: "entrypoint" });
+  assert.deepEqual(placeOf("src/entrypoints/app.tsx"), { kind: "entrypoint", face: null });
 });
