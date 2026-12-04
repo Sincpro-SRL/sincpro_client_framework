@@ -10,6 +10,7 @@ import {
   memoryTransport,
   type OperationOptions,
   type OperationTransport,
+  readHistory,
   readPage,
   readRecord,
   RecordNotAnswered,
@@ -59,6 +60,19 @@ test("a grouped question is answered with its groups, by the same operation", as
   );
   assert.ok(page.rows.length > 0);
   assert.ok(page.rows.every((row) => "count" in (row as object)));
+});
+
+test("a grouped search answers its groups beside the records, as sincpro_framework does", async () => {
+  const asked = `/facturas?criteria=${encodeURIComponent(
+    JSON.stringify({
+      grouping: { group_by: [{ field: "state" }] },
+      pagination: { limit: 2 },
+    }),
+  )}`;
+  const answer = await memoryTransport(VENTAS).read!<Record<string, unknown[]>>(asked);
+  assert.ok(answer["groups"]!.every((group) => "count" in (group as object)));
+  assert.ok(answer["records"]!.every((record) => "number" in (record as object)));
+  assert.ok("groups_count" in answer);
 });
 
 test("a record is the entity's get, the id where the operation names it", async () => {
@@ -136,4 +150,45 @@ test("an entity without a get opens no record", async () => {
   const { get: _none, ...rest } = facturas.operations;
   const listed = { ...facturas, operations: rest };
   await assert.rejects(readRecord(overRest(), listed, "F-1"), /ventas:factura has no get/);
+});
+
+test("a list under a record takes the record's key beside its criteria; a record too", async () => {
+  const called: { identity: string; input: unknown }[] = [];
+  const wire: OperationTransport = {
+    async call<T>(operation: RemoteOperation, input: unknown) {
+      called.push({ identity: operation.identity, input });
+      return (operation.role === "get" ? { project: { id: "acme" } } : { rows: [] }) as T;
+    },
+  };
+  await readPage(wire, projects, criteria().limit(2), { input: { tenant_id: "t1" } });
+  await readRecord(wire, projects, "acme", { input: { tenant_id: "t1" } });
+  assert.deepEqual(
+    called.map(({ input }) => input),
+    [
+      { tenant_id: "t1", criteria: { pagination: { limit: 2 } } },
+      { tenant_id: "t1", id: "acme", draft: true },
+    ],
+  );
+});
+
+test("a record's history is its entity's events, the record named where they name it", async () => {
+  const called: { identity: string; input: unknown }[] = [];
+  const wire: OperationTransport = {
+    async call<T>(operation: RemoteOperation, input: unknown) {
+      called.push({ identity: operation.identity, input });
+      return { events: [{ name: "project.v1.renamed" }], cursor: null } as T;
+    },
+  };
+  const page = await readHistory(wire, projects, "acme", criteria().limit(5));
+  assert.equal(page.rows.length, 1);
+  assert.deepEqual(called, [
+    {
+      identity: "sincpro-forge-project.CommandListProjectEvents",
+      input: { id: "acme", criteria: { pagination: { limit: 5 } } },
+    },
+  ]);
+  await assert.rejects(
+    readHistory(wire, facturas, "F-1", {}),
+    /ventas:factura has no events/,
+  );
 });

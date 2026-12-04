@@ -12,6 +12,7 @@ const PUBLIC = [
   "ENVELOPE_KEYS",
   "RecordNotAnswered",
   "ownFieldsOf",
+  "readHistory",
   "readPage",
   "readRecord",
   "recordOf",

@@ -160,8 +160,31 @@ export function memoryTransport(
   function served(route: string): unknown {
     const [path = route, query = ""] = route.split("?");
     if (tables[path] !== undefined) {
-      const written = new URLSearchParams(query).get("criteria");
-      const page = pageAt(route, written === null ? {} : (JSON.parse(written) as Criteria));
+      const params = new URLSearchParams(query);
+      const written = params.get("criteria");
+      params.delete("criteria");
+      // Observed as `list` is: the route a search names, its criteria apart.
+      const rest = params.toString();
+      const asked = rest === "" ? path : `${path}?${rest}`;
+      const question = written === null ? {} : (JSON.parse(written) as Criteria);
+      // A Search whose criteria groups answers its groups, written first, beside the records the
+      // store answers for the same criteria — never the groups in the records' place
+      // (sincpro_framework 3.37.1), with how many the first level makes (`groups_count`).
+      if ((question.grouping?.group_by?.length ?? 0) > 0) {
+        const groups = pageAt(asked, question) as Page<AnyRecord> & { groupsCount?: number };
+        const { grouping: _, ...plain } = question;
+        const records = answer(tableAt(path).rows, plain as never, tableAt(path).meta);
+        return {
+          groups: groups.rows,
+          groups_count: groups.groupsCount ?? null,
+          records: copyOf(records.rows),
+          cursor: records.cursor,
+          count: groups.count,
+          dropped: groups.dropped,
+          ...(groups.version === null ? {} : { model_version: groups.version }),
+        };
+      }
+      const page = pageAt(asked, question);
       return {
         records: page.rows,
         cursor: page.cursor,
@@ -170,7 +193,9 @@ export function memoryTransport(
         ...(page.version === null ? {} : { model_version: page.version }),
       };
     }
-    return { record: recordAt(route).record, draft: options.draft?.(route) ?? null };
+    // The caller's draft by the record's route, as `one` asks it: `?draft=true` only says to
+    // bring it.
+    return { record: recordAt(route).record, draft: options.draft?.(path) ?? null };
   }
 
   return bindableTransport({
