@@ -131,6 +131,45 @@ test("a face enters a bounded context by its index or by its own door — never 
   );
 });
 
+test("a context publishes components and hooks by react.ts — and no door leaks a face", () => {
+  const react = placeOf("domains/pagos/react.ts");
+  // react.ts is a door every context may use from its infrastructure, and every face from outside.
+  assert.equal(
+    violationOf(
+      placeOf("domains/tienda/infrastructure/pagos.ts"),
+      "@/domains/pagos/react",
+      react,
+    ),
+    undefined,
+  );
+  assert.equal(
+    violationOf(placeOf("entrypoints/sitio/inicio.tsx"), "@/domains/pagos/react", react),
+    undefined,
+  );
+  // The bounded context's doors never re-export a face: what a portal screen defines would
+  // reach the site through them.
+  const mine = placeOf("domains/pagos/entrypoints/portal/mis_pagos.tsx");
+  assert.match(
+    violationOf(placeOf("domains/pagos/index.ts"), "./entrypoints/portal/mis_pagos", mine) ??
+      "",
+    /never re-exports a face/,
+  );
+  assert.match(
+    violationOf(react, "./entrypoints/portal/mis_pagos", mine) ?? "",
+    /never re-exports a face/,
+  );
+  // A face's door re-exports its own face only.
+  assert.equal(
+    violationOf(placeOf("domains/pagos/portal.ts"), "./entrypoints/portal/mis_pagos", mine),
+    undefined,
+  );
+  assert.match(
+    violationOf(placeOf("domains/pagos/admin.ts"), "./entrypoints/portal/mis_pagos", mine) ??
+      "",
+    /another face/,
+  );
+});
+
 test("what each layer never imports — and what it may", () => {
   const services = placeOf("domains/sales/services/close.ts");
   assert.match(violationOf(services, "react", null) ?? "", /plain logic/);
