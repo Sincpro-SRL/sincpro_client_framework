@@ -60,8 +60,10 @@ export type Place =
       context: string;
       layer: string | null;
       index: boolean;
-      /** A file in the context's root is one of its doors: `index`, or a face's (`admin`). */
+      /** A file in the context's root is one of its doors: `index`, `react`, or a face's (`admin`). */
       door: string | null;
+      /** Inside its `entrypoints/<face>/`: that face. */
+      face?: string;
     }
   /** An entrypoint, and the face of the application it belongs to (`entrypoints/admin/…`). */
   | { kind: "entrypoint"; face: string | null }
@@ -91,7 +93,15 @@ export function placeOf(path: string): Place {
   const first = inside[0] ?? "";
   const door = inside.length === 1 ? first.replace(SOURCE, "") : null;
   const index = door === "index";
-  return { kind: "context", context, layer: LAYERS.has(first) ? first : null, index, door };
+  const face = first === "entrypoints" && inside.length > 2 ? inside[1] : undefined;
+  return {
+    kind: "context",
+    context,
+    layer: LAYERS.has(first) ? first : null,
+    index,
+    door,
+    ...(face === undefined ? {} : { face }),
+  };
 }
 
 const REACT = /^(react|react-dom|react-native)(\/|$)/;
@@ -111,7 +121,22 @@ const NEVER_OWN: Readonly<Record<string, readonly string[]>> = {
   adapters: ["services", "components", "entrypoints"],
   services: ["components", "entrypoints"],
   infrastructure: ["components", "entrypoints"],
+  // A component is drawn by screens, never the other way: what a screen defines stays its own.
+  components: ["entrypoints"],
 };
+
+/**
+ * Why a file may not be where it is, whatever it imports — said once per file, or nothing.
+ * `common` orchestrates nothing and nothing comes in through it: no services, no screens.
+ */
+export function placeViolationOf(from: Place): string | undefined {
+  if (from.kind !== "context" || from.context !== "common") return undefined;
+  if (from.layer === "entrypoints")
+    return "common holds no entrypoints: a screen is a bounded context's, a face's frame is entrypoints/<face>/";
+  if (from.layer === "services")
+    return "common holds no services: a use case is a bounded context's";
+  return undefined;
+}
 
 /**
  * Why `from` may not import `specifier`, which resolves to `to` (`null`: a package), or nothing
@@ -121,6 +146,8 @@ export function violationOf(
   from: Place,
   specifier: string,
   to: Place | null,
+  /** Only types are imported (`import type`): they decide nothing at run time. */
+  how: { typeOnly?: boolean } = {},
 ): string | undefined {
   if (to === null) {
     if (from.kind !== "context" || from.layer === null) return undefined;
@@ -129,7 +156,11 @@ export function violationOf(
       (REACT.test(specifier) || DRAWING.test(specifier) || SCREENS.test(specifier))
     )
       return `${from.layer}/ is plain logic: it never imports a screen's library (React, web-ui, composer, web-framework but its core)`;
-    if (from.layer === "components" && (COMPOSER.test(specifier) || ROUTER.test(specifier)))
+    if (
+      from.layer === "components" &&
+      how.typeOnly !== true &&
+      (COMPOSER.test(specifier) || ROUTER.test(specifier))
+    )
       return "a component never decides where things open: no composer, no router";
     return undefined;
   }
@@ -143,7 +174,7 @@ export function violationOf(
   // index.ts, or the door of the face it belongs to (`sales/admin.ts` for `entrypoints/admin/`).
   // Another face's door would bring that face's screens into this face's bundle.
   if (from.kind !== "context") {
-    if (to.context === "common" || to.index) return undefined;
+    if (to.context === "common" || to.index || to.door === "react") return undefined;
     if (to.door !== null) {
       // A module that is neither a face nor a context (a helper, `main.tsx`) opens no face's door:
       // a face that imported it would reach another face's screens through it.
@@ -159,13 +190,22 @@ export function violationOf(
   if (from.context === "common")
     return to.context === "common" ? undefined : "common never imports a bounded context";
   if (to.context === "common") return undefined;
+  // A door of the context: `index.ts` and `react.ts` never re-export a face — what a portal screen
+  // defines would reach the site through them —; a face's door re-exports its own face only.
+  if (to.context === from.context && from.door !== null && to.layer === "entrypoints") {
+    if (from.door === "index" || from.door === "react")
+      return `${from.door}.ts never re-exports a face: what it publishes lives in components/ (a face's screens go through its own door, <face>.ts)`;
+    if (to.face !== undefined && to.face !== from.door)
+      return `${from.door}.ts re-exports another face (${to.face}): a face's door holds its own face only`;
+    return undefined;
+  }
   if (to.context === from.context) {
     const never = from.layer === null ? undefined : NEVER_OWN[from.layer];
     return to.layer !== null && never?.includes(to.layer) === true
       ? `${from.layer}/ never imports its own ${to.layer}/`
       : undefined;
   }
-  if (to.index && from.layer === "infrastructure") return undefined;
+  if ((to.index || to.door === "react") && from.layer === "infrastructure") return undefined;
   return to.index
     ? `another bounded context («${to.context}») is a dependency: added in infrastructure/, never imported here`
     : `a bounded context never imports another's insides («${to.context}»): only its index.ts, from infrastructure/`;
@@ -261,11 +301,22 @@ export async function checkImports(
   for (const file of sources(root)) {
     const name = relative(root, file).split(sep).join("/");
     const from = placeOf(name);
-    for (const { fileName: specifier } of ts.preProcessFile(
-      readFileSync(file, "utf8"),
-      true,
-      true,
-    ).importedFiles) {
+    const source = readFileSync(file, "utf8");
+    // What a file imports only as types (`import type { … } from "x"`): a type opens nothing.
+    const asValues = new Set(
+      [
+        ...source.matchAll(/^(?:import|export)\s+(?!type\b)[^;]*?from\s+["']([^"']+)["']/gms),
+      ].map((m) => m[1]!),
+    );
+    const typeOnly = new Set(
+      [...source.matchAll(/^import type [^;]*?from\s+["']([^"']+)["']/gms)]
+        .map((m) => m[1]!)
+        .filter((specifier) => !asValues.has(specifier)),
+    );
+    const misplaced = placeViolationOf(from);
+    if (misplaced !== undefined) violations.push({ file: name, imports: "", why: misplaced });
+    for (const { fileName: specifier } of ts.preProcessFile(source, true, true)
+      .importedFiles) {
       if (ASSET.test(specifier)) continue;
       // The first config that finds it inside the application, else any that finds it.
       let resolved: TS.ResolvedModuleFull | undefined;
@@ -294,7 +345,7 @@ export async function checkImports(
           : null;
       // A bounded context that is a package, named whole (`@acme/ventas`): its index.
       if (to?.kind === "context" && BARE.test(specifier)) to = { ...to, index: true };
-      const why = violationOf(from, specifier, to);
+      const why = violationOf(from, specifier, to, { typeOnly: typeOnly.has(specifier) });
       if (why !== undefined) violations.push({ file: name, imports: specifier, why });
     }
   }

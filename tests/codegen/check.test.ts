@@ -7,6 +7,7 @@ import {
   CheckError,
   checkImports,
   placeOf,
+  placeViolationOf,
   violationOf,
 } from "@sincpro/client-framework/codegen";
 import { test } from "vitest";
@@ -128,6 +129,94 @@ test("a face enters a bounded context by its index or by its own door — never 
       placeOf("domains/sales/entrypoints/admin/index.ts"),
     ) ?? "",
     /its doors/,
+  );
+});
+
+test("a context publishes components and hooks by react.ts — and no door leaks a face", () => {
+  const react = placeOf("domains/pagos/react.ts");
+  // react.ts is a door every context may use from its infrastructure, and every face from outside.
+  assert.equal(
+    violationOf(
+      placeOf("domains/tienda/infrastructure/pagos.ts"),
+      "@/domains/pagos/react",
+      react,
+    ),
+    undefined,
+  );
+  assert.equal(
+    violationOf(placeOf("entrypoints/sitio/inicio.tsx"), "@/domains/pagos/react", react),
+    undefined,
+  );
+  // The bounded context's doors never re-export a face: what a portal screen defines would
+  // reach the site through them.
+  const mine = placeOf("domains/pagos/entrypoints/portal/mis_pagos.tsx");
+  assert.match(
+    violationOf(placeOf("domains/pagos/index.ts"), "./entrypoints/portal/mis_pagos", mine) ??
+      "",
+    /never re-exports a face/,
+  );
+  assert.match(
+    violationOf(react, "./entrypoints/portal/mis_pagos", mine) ?? "",
+    /never re-exports a face/,
+  );
+  // A face's door re-exports its own face only.
+  assert.equal(
+    violationOf(placeOf("domains/pagos/portal.ts"), "./entrypoints/portal/mis_pagos", mine),
+    undefined,
+  );
+  assert.match(
+    violationOf(placeOf("domains/pagos/admin.ts"), "./entrypoints/portal/mis_pagos", mine) ??
+      "",
+    /another face/,
+  );
+});
+
+test("a component never imports its context's screens, and common holds neither screens nor services", () => {
+  const row = placeOf("domains/pagos/components/pago/fila.organism.tsx");
+  assert.match(
+    violationOf(
+      row,
+      "@/domains/pagos/entrypoints/portal/mis_pagos",
+      placeOf("domains/pagos/entrypoints/portal/mis_pagos.view.tsx"),
+    ) ?? "",
+    /components\/ never imports its own entrypoints/,
+  );
+  // common orchestrates nothing and nothing comes in through it — said once per file.
+  assert.match(
+    placeViolationOf(placeOf("domains/common/entrypoints/admin/panel.tsx")) ?? "",
+    /common holds no entrypoints/,
+  );
+  assert.match(
+    placeViolationOf(placeOf("domains/common/services/x.ts")) ?? "",
+    /common holds no services/,
+  );
+  assert.equal(
+    placeViolationOf(placeOf("domains/common/components/money/money.molecule.tsx")),
+    undefined,
+  );
+});
+
+test("a component may name the workspace's types — never import the workspace", () => {
+  const row = placeOf("domains/common/components/hosts/menu.ts");
+  // A type decides nothing about where things open: a host's contract names `ViewSpec`.
+  assert.equal(
+    violationOf(row, "@sincpro/web-composer", null, { typeOnly: true }),
+    undefined,
+  );
+  assert.match(violationOf(row, "@sincpro/web-composer", null) ?? "", /where things open/);
+});
+
+test("a file that imports the workspace's types and a value of it imports the workspace", async () => {
+  const root = application({
+    "domains/common/components/hosts/menu.ts":
+      'import type { ViewSpec } from "@sincpro/web-composer";\nexport type Entry = { view: ViewSpec };\n',
+    "domains/common/components/hosts/phone.ts":
+      'import type { ViewProps } from "@sincpro/web-composer";\nimport { usePhone } from "@sincpro/web-composer";\nexport const phone = (api: ViewProps["api"]) => usePhone(api);\n',
+  });
+  const found = await checkImports(join(root, "src"));
+  assert.deepEqual(
+    [...new Set(found.map((one) => one.file))],
+    ["domains/common/components/hosts/phone.ts"],
   );
 });
 
