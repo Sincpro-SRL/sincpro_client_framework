@@ -25,6 +25,7 @@ import type * as TS from "typescript";
  * | entrypoints/<face>| another face's screens: a context's `entrypoints/<face>/` is its own   |
  * | a context's root  | any file: what it opens to the outside is in its `entrypoints/`        |
  * | any `index.*`     | logic: only `export … from` — it names, it never declares or runs      |
+ * | components/lib/   | anything: a rule is domain/, a constant constants/, composition templates/ |
  *
  * A context is entered by its `entrypoints/`, as sincpro_framework's are: `entrypoints/index.ts`
  * — the bounded context itself: its entities, its Commands, its types —, `entrypoints/react.ts` —
@@ -71,6 +72,8 @@ export type Place =
       face?: string;
       /** A file in the context's root, where nothing is written. */
       root?: true;
+      /** Inside a `lib/` folder of its layer — a drawer that says nothing of what it holds. */
+      lib?: true;
     }
   /** An entrypoint, and the face of the application it belongs to (`entrypoints/admin/…`). */
   | { kind: "entrypoint"; face: string | null }
@@ -110,6 +113,7 @@ export function placeOf(path: string): Place {
     door,
     ...(face === undefined ? {} : { face }),
     ...(inside.length === 1 ? { root: true as const } : {}),
+    ...(inside[1] === "lib" && inside.length > 2 ? { lib: true as const } : {}),
   };
 }
 
@@ -142,6 +146,8 @@ export function placeViolationOf(from: Place): string | undefined {
   if (from.kind !== "context") return undefined;
   if (from.root === true && from.context !== "common")
     return "a bounded context's root holds no file: it is entered by its entrypoints/ — index.ts, react.ts, <face>/";
+  if (from.layer === "components" && from.lib === true)
+    return "components/ holds no lib/: a rule goes to domain/, a constant to components/constants/, composition to components/templates/, the browser's IO to infrastructure/";
   if (from.context !== "common") return undefined;
   if (from.layer === "entrypoints")
     return "common holds no entrypoints: a screen is a bounded context's, a face's frame is entrypoints/<face>/";

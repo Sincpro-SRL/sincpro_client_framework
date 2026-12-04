@@ -222,6 +222,19 @@ test("a context publishes components and hooks by entrypoints/react.ts — and n
   );
 });
 
+test("components/ holds no lib/: each piece goes where it is — domain/, constants/, templates/", () => {
+  for (const file of [
+    "domains/pagos/components/lib/meses.ts",
+    "domains/common/components/lib/formato/mes.ts",
+  ])
+    assert.match(placeViolationOf(placeOf(file)) ?? "", /components\/ holds no lib\//, file);
+  assert.equal(
+    placeViolationOf(placeOf("domains/pagos/components/constants/meses.ts")),
+    undefined,
+  );
+  assert.equal(placeViolationOf(placeOf("domains/pagos/domain/quien_paga.ts")), undefined);
+});
+
 test("a component never imports its context's screens, and common holds neither screens nor services", () => {
   const row = placeOf("domains/pagos/components/pago/fila.organism.tsx");
   assert.match(
