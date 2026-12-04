@@ -103,6 +103,28 @@ test("the generated entities index the client's own operations, by role and by n
   assert.equal(issues.drafts, false);
 });
 
+test("its record is its search's records, the groups a search answers beside them apart", () => {
+  type Answer = {
+    payments: Payment[];
+    groups?: { key: unknown; count: number }[] | null;
+    groups_count?: number | null;
+    count?: unknown;
+  };
+  const grouped = entity("members:payment", {
+    model: "Payment",
+    search: of<undefined, Answer>("members.QueryListPayments", "search", ["Payment"]),
+  });
+  const record: RecordOf<typeof grouped.operations> = {
+    id: "p1",
+    member_id: "m",
+    amount: "1",
+  };
+  // Typed as a payment, not AnyRecord: its amount is text, with no cast.
+  const amount: string = record.amount;
+  assert.equal(amount, "1");
+  assert.equal(grouped.model, "Payment");
+});
+
 test("an entity key is domain:kind, said when it is declared", () => {
   assert.throws(
     () => entity("payment", { model: "Payment", search: payments.operations.search }),
