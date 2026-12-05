@@ -203,6 +203,24 @@ function uploadTarget(base: string, link: string): { url: string; own: boolean }
   };
 }
 
+/**
+ * A request that got no answer — the network down, the server unreachable — fails as a
+ * `TransportError` with no status: `unknown_outcome` (it may have run), what a circuit counts and
+ * a stored queue waits on, as JSON-RPC's adapter says it. A cancellation stays itself.
+ *
+ * Context: `fetch` rejects with a bare `TypeError` («fetch failed», «Failed to fetch»), which
+ * `failureOf` can only read as `internal` — a bug of ours, reported, and a queued message set
+ * aside offline instead of waiting for the network.
+ */
+async function answered(route: string, sent: () => Promise<Response>): Promise<Response> {
+  try {
+    return await sent();
+  } catch (error) {
+    if ((error as { name?: unknown } | null)?.name === "AbortError") throw error;
+    throw new TransportError(route, null, null, `${route} got no answer`);
+  }
+}
+
 /** What a cancelled upload fails with — what `fetch` fails with: the signal's reason. */
 function abortedWith(signal: AbortSignal | undefined): unknown {
   const reason: unknown = signal?.reason;
@@ -311,13 +329,15 @@ export function restTransport(options: RestOptions = {}): Transport {
           ...(write.key === undefined ? {} : { "Idempotency-Key": write.key }),
         }
       : { ...own(), ...call?.headers };
-    const response = await doFetch(url, {
-      headers,
-      ...(write
-        ? { method: write.method, ...(json ? { body: JSON.stringify(write.body) } : {}) }
-        : {}),
-      ...(signal ? { signal } : {}),
-    });
+    const response = await answered(route, () =>
+      doFetch(url, {
+        headers,
+        ...(write
+          ? { method: write.method, ...(json ? { body: JSON.stringify(write.body) } : {}) }
+          : {}),
+        ...(signal ? { signal } : {}),
+      }),
+    );
     const text = await response.text();
     if (!response.ok)
       throw new TransportError(route, response.status, readProblem(text), undefined);
@@ -340,12 +360,14 @@ export function restTransport(options: RestOptions = {}): Transport {
     signal: AbortSignal | undefined,
     onProgress: UploadOptions["onProgress"],
   ): Promise<Uploaded | null> {
-    const response = await doFetch(url, {
-      method: "PUT",
-      headers,
-      body: file,
-      ...(signal ? { signal } : {}),
-    });
+    const response = await answered(link, () =>
+      doFetch(url, {
+        method: "PUT",
+        headers,
+        body: file,
+        ...(signal ? { signal } : {}),
+      }),
+    );
     const text = await response.text();
     const answer = uploaded(link, response.status, text);
     onProgress?.({ loaded: file.size, total: file.size });
@@ -449,10 +471,12 @@ export function restTransport(options: RestOptions = {}): Transport {
       signal?: AbortSignal,
       call?: CallOptions,
     ): Promise<Download> {
-      const response = await doFetch(urlOf(base, route), {
-        headers: { ...own(), ...call?.headers },
-        ...(signal ? { signal } : {}),
-      });
+      const response = await answered(route, () =>
+        doFetch(urlOf(base, route), {
+          headers: { ...own(), ...call?.headers },
+          ...(signal ? { signal } : {}),
+        }),
+      );
       if (!response.ok)
         throw new TransportError(
           route,
