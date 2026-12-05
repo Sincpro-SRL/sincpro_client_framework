@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 
 import {
   Decimal,
+  failureOf,
   memoryTransport,
   Money,
   readRoute,
@@ -418,4 +419,26 @@ test("a delete's dry run asks in the URL and reads the Preview", async () => {
   assert.deepEqual(answer, preview);
   assert.equal(sent[0]?.url, "/orders/o%201?dry_run=true");
   assert.equal(sent[0]?.body, undefined);
+});
+
+test("a request that got no answer is a TransportError with no status — never a bare TypeError", async () => {
+  const unreachable = (async () => {
+    throw new TypeError("fetch failed");
+  }) as typeof fetch;
+  const transport = restTransport({ base: "/api", fetch: unreachable });
+
+  await assert.rejects(transport.one("/projects/1"), (error: unknown) => {
+    assert.ok(error instanceof TransportError);
+    assert.equal(error.status, null);
+    assert.equal(failureOf(error).kind, "unknown_outcome");
+    return true;
+  });
+  // A cancellation stays itself: nobody waits for it.
+  const aborted = (async () => {
+    throw new DOMException("stopped", "AbortError");
+  }) as typeof fetch;
+  await assert.rejects(
+    restTransport({ base: "/api", fetch: aborted }).one("/projects/1"),
+    (error: unknown) => (error as Error).name === "AbortError",
+  );
 });
