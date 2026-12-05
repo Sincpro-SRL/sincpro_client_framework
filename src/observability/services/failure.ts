@@ -55,11 +55,20 @@ export function describeFailure(
   };
 }
 
-/** The class's name, as every signal spells it (`error.type`). */
+/**
+ * The error's type, as every signal spells it (`error.type`): the name it gives itself, else its
+ * class's.
+ *
+ * Context: a production build minifies class names — `CircuitOpen` became `l` in a Next.js
+ * bundle —, while the name an error sets (`this.name = "CircuitOpen"`, as every error of this
+ * package does, and a platform's `TypeError`) survives it. A subclass that sets none still says
+ * its class.
+ */
 function typeOf(error: unknown): string {
   if (error instanceof Error) {
+    if (error.name && error.name !== "Error") return error.name;
     const named = error.constructor?.name;
-    return named && named !== "Object" ? named : error.name || "Error";
+    return named && named !== "Object" ? named : "Error";
   }
   return error === null ? "null" : typeof error;
 }

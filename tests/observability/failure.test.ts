@@ -239,3 +239,18 @@ test("observability that fails — Loki or OTLP down, offline — never fails a 
   await assert.rejects(saving().execute(new CommandSave()), /server is undefined/);
   await assert.rejects(saving().execute(new CommandRefuse()), TransportError);
 });
+
+test("a failure's type is the name the error gives itself — what survives a minified build", async () => {
+  const { describeFailure, outcomeOf, CircuitOpen } =
+    await import("@sincpro/client-framework");
+  // As a production bundle leaves it: the class renamed, the name it sets kept.
+  class l extends CircuitOpen {}
+  const open = new l("customer_cauor", 30);
+  assert.equal(open.constructor.name, "l");
+  assert.equal(describeFailure(open, outcomeOf(open)).type, "CircuitOpen");
+
+  // A subclass that names itself nothing still says its class; a platform's error, its own name.
+  class ShippingRefused extends Error {}
+  assert.equal(describeFailure(new ShippingRefused("no"), "failed").type, "ShippingRefused");
+  assert.equal(describeFailure(new TypeError("x"), "failed").type, "TypeError");
+});
