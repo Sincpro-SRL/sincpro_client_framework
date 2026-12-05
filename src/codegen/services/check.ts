@@ -26,6 +26,8 @@ import type * as TS from "typescript";
  * | a context's root  | any file: what it opens to the outside is in its `entrypoints/`        |
  * | any `index.*`     | logic: only `export … from` — it names, it never declares or runs      |
  * | components/lib/   | anything: a rule is domain/, a constant constants/, composition templates/ |
+ * | components/atoms/ | a context: its domain, services, adapters, hooks, or a higher level    |
+ * | components/molecules/ | another molecule or an organism: one that composes is an organism   |
  *
  * A context is entered by its `entrypoints/`, as sincpro_framework's are: `entrypoints/index.ts`
  * — the bounded context itself: its entities, its Commands, its types —, `entrypoints/react.ts` —
@@ -33,6 +35,12 @@ import type * as TS from "typescript";
  * application (`admin`, `sitio`, `portal`) draws of it, entered by that face only, so another
  * face's screens never reach its bundle: the public site does not load the back office's. Its root
  * holds no file: a door there only re-exported what `entrypoints/` already is.
+ *
+ * `components/` is atomic design: an atom has no context, only props — the application's own on
+ * top of web-ui's —; a molecule is one piece coupled to its context (its domain, its Commands,
+ * the bus), even when it executes something; an organism orchestrates molecules; a template is a
+ * root and its layout. What a level imports says which it is, so a piece in the wrong one is
+ * caught by its imports alone.
  *
  * Context: the architecture says these rules are enforced, not recommended; a rule only read in a
  * page is the first to go under a deadline. Each import is resolved the way the application's
@@ -59,6 +67,11 @@ const LAYERS = new Set([
   "entrypoints",
 ]);
 
+/** A level of `components/`, by atomic design. */
+export type Level = "atoms" | "molecules" | "organisms" | "templates";
+
+const LEVELS: ReadonlySet<string> = new Set(["atoms", "molecules", "organisms", "templates"]);
+
 /** Where a file is in the application's tree. */
 export type Place =
   | {
@@ -74,6 +87,10 @@ export type Place =
       root?: true;
       /** Inside a `lib/` folder of its layer — a drawer that says nothing of what it holds. */
       lib?: true;
+      /** Its level in `components/` — atomic design: `atoms`, `molecules`, `organisms`, `templates`. */
+      level?: Level;
+      /** Inside `components/hooks/`. */
+      hooks?: true;
     }
   /** An entrypoint, and the face of the application it belongs to (`entrypoints/admin/…`). */
   | { kind: "entrypoint"; face: string | null }
@@ -114,6 +131,12 @@ export function placeOf(path: string): Place {
     ...(face === undefined ? {} : { face }),
     ...(inside.length === 1 ? { root: true as const } : {}),
     ...(inside[1] === "lib" && inside.length > 2 ? { lib: true as const } : {}),
+    ...(first === "components" && inside.length > 2 && LEVELS.has(inside[1]!)
+      ? { level: inside[1] as Level }
+      : {}),
+    ...(first === "components" && inside[1] === "hooks" && inside.length > 2
+      ? { hooks: true as const }
+      : {}),
   };
 }
 
@@ -205,6 +228,13 @@ export function violationOf(
     }
     return `outside a bounded context, it is entered by its entrypoints — index.ts, react.ts, or the face's own — never its insides («${to.context}»)`;
   }
+  // The level of a component is read by what it imports, in its own context and in common.
+  if (from.level === "atoms" && to.context !== from.context && to.context !== "common")
+    return `an atom has no context, only props: it never imports a bounded context («${to.context}») — coupled to one, it is a molecule`;
+  if (from.level !== undefined && (to.context === from.context || to.context === "common")) {
+    const said = levelViolationOf(from.level, to);
+    if (said !== undefined) return said;
+  }
   if (from.context === "common")
     return to.context === "common" ? undefined : "common never imports a bounded context";
   if (to.context === "common") return undefined;
@@ -231,6 +261,36 @@ export function violationOf(
   if (from.layer !== null && INJECTED.includes(from.layer))
     return `${from.layer}/ never names another bounded context («${to.context}»): it is injected (infrastructure/dependencies.ts)`;
   return undefined;
+}
+
+/** What a context's layer an atom never imports: an atom has no context, only props. */
+const CONTEXT_LAYERS: ReadonlySet<string> = new Set([
+  "generated",
+  "domain",
+  "adapters",
+  "services",
+  "entrypoints",
+]);
+
+/** What each level of `components/` never imports of the others (its own context's or common's). */
+const NEVER_LEVEL: Readonly<Record<Level, readonly string[]>> = {
+  atoms: ["molecules", "organisms", "templates", "hooks"],
+  // A template's Context API is read below it (`useSession`): importing one says nothing of a level.
+  molecules: ["molecules", "organisms"],
+  organisms: [],
+  templates: [],
+};
+
+/** Why a piece of `components/` is in the wrong level, by what it imports — or nothing. */
+function levelViolationOf(level: Level, to: Place & { kind: "context" }): string | undefined {
+  if (level === "atoms" && to.layer !== null && CONTEXT_LAYERS.has(to.layer))
+    return `an atom has no context, only props: it never imports a context's ${to.layer}/ — coupled to one, it is a molecule`;
+  if (to.layer !== "components") return undefined;
+  const into = to.level ?? (to.hooks === true ? "hooks" : undefined);
+  if (into === undefined || !NEVER_LEVEL[level].includes(into)) return undefined;
+  if (level === "atoms")
+    return `an atom never imports components/${into}/: it has no context — what composes or reads is a molecule or an organism`;
+  return `a molecule never imports components/${into}/: one that composes others is an organism`;
 }
 
 /** An index file, in any of the languages a source is written in. */
