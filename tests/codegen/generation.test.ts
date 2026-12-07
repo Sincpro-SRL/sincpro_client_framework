@@ -1110,3 +1110,9 @@ test("two archives of one entity and none `own`: no archive, and the file says w
     entities,
   );
 });
+
+test("the contract comes typed: metasOf reads it as generated, without a cast", async () => {
+  const { contract } =
+    await import("../support/forge-contract/project/adapters/generated/contract");
+  assert.ok(Object.keys(metasOf(contract, "project")).length > 0);
+});
