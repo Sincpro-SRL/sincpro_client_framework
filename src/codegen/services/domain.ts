@@ -62,6 +62,7 @@ const MODELS = "#/models/";
 const DEFINITIONS = "#/$defs/";
 /** A shared definition a package of the stack already types: imported, never written again. */
 const IMPORTED: Readonly<Record<string, { name: string; from: string }>> = {
+  Bucket: { name: "Bucket", from: "@sincpro/criteria" },
   Criteria: { name: "Criteria", from: "@sincpro/criteria" },
   Download: { name: "Download", from: "@sincpro/client-framework" },
   EntityCollection: { name: "EntityCollection", from: "@sincpro/client-framework" },

@@ -739,11 +739,12 @@ const zone = timeZoneOf(this.execution); // or timeZoneOf(context)
 dayOf(instant, zone); // «today» for that company
 ```
 
-The context travels to the server in `sincpro-context`, so under `timezone` the backend cuts days
-the same way. An application that keeps the zone under another key names it —
+The context travels to the server in `sincpro-context`. When the context names no `timezone`, the
+header carries the zone the screen reads in (`timeZoneNow()`: the one `installTimeZone` set, else
+the platform's), so the server cuts months, weeks, days and hours on that clock. A context that
+names one keeps it. An application that keeps the zone under another key names it —
 `configureProcess({ timeZone: { keys: ["company_zone", "timezone"] } })`, the first found wins —,
-but the backend reads only `timezone`: a zone under another key is the client's alone, and the
-server cuts in UTC.
+but the backend reads only `timezone`: a zone under another key is the client's alone.
 
 ## Talking to a server
 

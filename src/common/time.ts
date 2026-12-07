@@ -79,8 +79,10 @@ function isRun(source: ZoneSource): source is ZoneRun {
  * Context: the process's zone is the device's, or the one a platform installed for the company in
  * use; a run whose context says another belongs to another company (a user in La Paz looking at
  * Madrid). Read on every call, never kept, so a run's zone is its own. The context travels in
- * `sincpro-context`, and the backend reads only `timezone`: a zone kept under another key is this
- * client's alone, and the server cuts its days in UTC.
+ * `sincpro-context`. When it names no `timezone`, the header carries `timeZoneNow()` — the zone
+ * the screen reads in — so the server cuts months, weeks, days and hours on that clock. A zone
+ * the context names is kept. A zone kept under another key is still this client's alone: the
+ * server reads `timezone`.
  */
 export function timeZoneOf(source: ZoneSource): string {
   const context = isRun(source) ? source.context : source;

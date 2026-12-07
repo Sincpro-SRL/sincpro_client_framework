@@ -327,6 +327,43 @@ test("a record's events (DomainEvents) are its entity's `events`, read by its ke
   );
 });
 
+test("a bucket is the criteria package's Bucket, never a shape this package writes", () => {
+  const grouped: Metamodel = {
+    ...shop,
+    operations: {
+      ...shop.operations,
+      "shop.QueryListOrders": {
+        ...shop.operations["shop.QueryListOrders"]!,
+        output: {
+          type: "object",
+          properties: {
+            orders: { type: "array", items: order },
+            groups: { type: "array", items: { $ref: "#/$defs/Bucket" } },
+          },
+        },
+      },
+    },
+    $defs: {
+      ...shop.$defs,
+      Bucket: {
+        type: "object",
+        required: ["field", "value", "count", "criteria"],
+        properties: {
+          field: { type: "string" },
+          value: {},
+          display: { type: ["string", "null"] },
+          count: { type: "integer" },
+          criteria: { $ref: "#/$defs/Criteria" },
+        },
+      },
+    },
+  };
+  const source = domainOf(grouped);
+  assert.match(source, /import type \{ Bucket, Criteria \} from "@sincpro\/criteria";/);
+  assert.equal(source.includes("export type Bucket"), false);
+  assert.equal(source.includes("display?:"), false);
+});
+
 test("criteria is imported from its package, and only the definitions something reaches are written", () => {
   const source = domainOf(shop);
   assert.ok(source.includes('import type { Criteria } from "@sincpro/criteria";'));

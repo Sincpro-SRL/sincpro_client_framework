@@ -74,9 +74,10 @@ export type ProcessOptions = {
   identity?: { release: string; tenant?: string; keys?: IdentityKeys };
   /**
    * The context key a run's time zone is read from (`timezone` by default — the backend's, see
-   * `timeZoneOf`). Another key is read only here: the backend reads `timezone` alone.
-   * An application that keeps its company's zone under another name says `keys: "company_zone"`
-   * — or a list, the first found wins.
+   * `timeZoneOf`). Another key is read only here: the backend reads `timezone` alone. A run
+   * whose context names no `timezone` still sends one, the zone the screen reads in
+   * (`timeZoneNow`). An application that keeps its company's zone under another name says
+   * `keys: "company_zone"` — or a list, the first found wins — and that name stays on the client.
    */
   timeZone?: { keys?: string | readonly string[] };
   /** The platform's (OpenTelemetry in a browser, a queue on a phone, memory in a test). */

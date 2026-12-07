@@ -64,7 +64,12 @@ test("what a screen reads and writes is a use case of `screens`: traced, its ope
   assert.equal(span?.attributes["sincpro.operation"], "ventas.CommandConfirmFactura");
   assert.equal(sent[0]?.url, "/facturas/F-1/confirm");
   assert.equal(sent[0]?.headers["traceparent"], `00-${span?.traceId}-${span?.spanId}-01`);
-  assert.equal(sent[0]?.headers["sincpro-context"], '{"company_id":2}');
+  const carried = JSON.parse(sent[0]?.headers["sincpro-context"] ?? "") as {
+    company_id: number;
+    timezone: string;
+  };
+  assert.equal(carried.company_id, 2);
+  assert.notEqual(carried.timezone.trim(), "");
 });
 
 test("a page read through the screens is one use case, over any wire: one Feature, never one per route", async () => {

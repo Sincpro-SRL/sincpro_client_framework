@@ -2,12 +2,26 @@ import assert from "node:assert/strict";
 
 import {
   assignableValues,
+  BoundedContext,
+  Command,
+  configureProcess,
   defineMeta,
+  Feature,
   field,
+  installTimeZone,
   memoryTransport,
+  processContext,
   TransportError,
 } from "@sincpro/client-framework";
-import { criteria, plain } from "@sincpro/criteria";
+import { memoryTracer } from "@sincpro/client-framework/testing";
+import {
+  type Criteria,
+  criteria,
+  InvalidCriteria,
+  measure,
+  plain,
+  ProgrammingError,
+} from "@sincpro/criteria";
 import { test } from "vitest";
 
 import { FACTURAS, VENTAS } from "../support/ventas";
@@ -300,4 +314,185 @@ test("a memory server's Edit refuses what the real one refuses, and saves what i
   assert.equal(rows[0]?.title, "Liquidación");
   assert.equal(rows[0]?.version, 1);
   await assert.rejects(edit({ ...read, id: "b2" }), refusedAt("#/values/id"));
+});
+
+const orders = [
+  {
+    id: "o1",
+    placed_at: "2026-12-01T02:00:00.000Z",
+    due_on: "2026-12-01",
+    state: null,
+    price: 10,
+    total: 10,
+  },
+  {
+    id: "o2",
+    placed_at: "2026-12-15T00:00:00.000Z",
+    due_on: "2026-12-31",
+    state: "open",
+    price: 20,
+    total: 20,
+  },
+  {
+    id: "o3",
+    placed_at: "2026-11-10T00:00:00.000Z",
+    due_on: null,
+    state: "open",
+    price: 30,
+    total: 30,
+  },
+];
+
+const orderMeta = defineMeta({
+  aggregate: "Order",
+  identity: "id",
+  fields: {
+    id: field.text({ readonly: true }),
+    placed_at: field.datetime({ nullable: true }),
+    due_on: field.date({ nullable: true }),
+    state: field.text({ nullable: true }),
+    customer: field.many2one("Customer", { identifiedBy: "customer_id" }),
+    price: { ...field.number(), aggregates: [] },
+    total: { ...field.number(), aggregates: ["sum"] },
+  },
+});
+
+const ordersAt = () => memoryTransport({ "/orders": { meta: orderMeta, rows: orders } });
+
+type Group = {
+  value: unknown;
+  count: number;
+  criteria: Criteria & { selection?: { all?: { value: string }[] } };
+};
+
+test("a date-time is cut on the run's zone, and a date stays on its day", async () => {
+  installTimeZone("America/La_Paz");
+  try {
+    const transport = ordersAt();
+    const byMonth = (
+      await transport.list("/orders", plain(criteria().groupBy(["placed_at", "month"])))
+    ).rows as Group[];
+    assert.deepEqual(
+      byMonth.map((one) => [one.value, one.count]),
+      [
+        ["2026-11", 2],
+        ["2026-12", 1],
+      ],
+    );
+    const opened = await transport.list("/orders", byMonth[0]!.criteria);
+    assert.deepEqual(
+      (opened.rows as { id: string }[]).map((row) => row.id),
+      ["o1", "o3"],
+    );
+
+    const hours = (
+      await transport.list(
+        "/orders",
+        plain(criteria().groupBy({ field: "placed_at", part: "hour" })),
+      )
+    ).rows as Group[];
+    assert.equal(hours.find((one) => one.value === 22)?.count, 1);
+
+    const days = (
+      await transport.list("/orders", plain(criteria().groupBy(["due_on", "month"])))
+    ).rows as Group[];
+    assert.deepEqual(
+      days.map((one) => [one.value, one.count]),
+      [
+        ["2026-12", 2],
+        [null, 1],
+      ],
+    );
+    assert.deepEqual(
+      days[0]?.criteria.selection?.all?.map((one) => one.value),
+      ["2026-12-01", "2027-01-01"],
+    );
+
+    // The run named Madrid. La Paz is installed, and the cut follows the header.
+    configureProcess({ tracer: memoryTracer() });
+    processContext.set({ timezone: "Europe/Madrid" });
+    class CommandListOrders extends Command<[unknown, number][]> {}
+    class ListOrders extends Feature<CommandListOrders, [unknown, number][]> {
+      declare readonly transport: ReturnType<typeof memoryTransport>;
+      async execute(): Promise<[unknown, number][]> {
+        const grouped = await this.transport.list(
+          "/orders",
+          plain(criteria().groupBy(["placed_at", "month"])),
+        );
+        return (grouped.rows as Group[]).map((one): [unknown, number] => [
+          one.value,
+          one.count,
+        ]);
+      }
+    }
+    const bus = new BoundedContext<{ transport: ReturnType<typeof memoryTransport> }>(
+      "orders",
+    );
+    bus.addDependency("transport", transport).feature(CommandListOrders)(ListOrders);
+    assert.deepEqual(await bus.execute(new CommandListOrders()), [
+      ["2026-11", 1],
+      ["2026-12", 2],
+    ]);
+  } finally {
+    installTimeZone(undefined);
+    configureProcess();
+  }
+});
+
+test("the empty group is last ascending and first when the field is descending", async () => {
+  const transport = ordersAt();
+  const values = async (asking: Parameters<typeof plain>[0]) =>
+    ((await transport.list("/orders", plain(asking))).rows as { value: unknown }[]).map(
+      (one) => one.value,
+    );
+  assert.deepEqual(await values(criteria().groupBy("state")), ["open", null]);
+  assert.deepEqual(await values(criteria().groupBy("state").orderGroups("-state")), [
+    null,
+    "open",
+  ]);
+});
+
+test("a path, a relation and a fold outside the field's aggregates are refused by name", async () => {
+  const transport = ordersAt();
+  const refused = async (asking: Parameters<typeof plain>[0], error: RegExp) => {
+    await assert.rejects(transport.list("/orders", plain(asking)), (caught: unknown) =>
+      error.test((caught as Error).message),
+    );
+  };
+  await refused(criteria().groupBy("customer"), /'customer'/);
+  await assert.rejects(
+    transport.list("/orders", plain(criteria().groupBy("customer"))),
+    ProgrammingError,
+  );
+  await refused(criteria().groupBy("customer.country"), /'customer\.country'/);
+  await assert.rejects(
+    transport.list("/orders", { grouping: { group_by: [{ field: "customer." }] } }),
+    (caught: unknown) =>
+      caught instanceof InvalidCriteria && /'customer\.'/.test(caught.message),
+  );
+  await assert.rejects(
+    transport.list(
+      "/orders",
+      plain(
+        criteria()
+          .groupBy("state")
+          .measures({ bill: measure.sum("price") }),
+      ),
+    ),
+    (caught: unknown) =>
+      caught instanceof InvalidCriteria &&
+      caught.message === "'sum' does not fold 'price': its type folds nothing",
+  );
+  await assert.rejects(
+    transport.list(
+      "/orders",
+      plain(
+        criteria()
+          .groupBy("state")
+          .measures({ bill: measure.avg("total") }),
+      ),
+    ),
+    (caught: unknown) =>
+      caught instanceof InvalidCriteria && /'avg' does not fold 'total'/.test(caught.message),
+  );
 });

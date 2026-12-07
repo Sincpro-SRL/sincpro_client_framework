@@ -115,6 +115,8 @@ function relational(
     sortable: false,
     ops: [],
     many: type !== "many2one",
+    // A foreign key is a level: the group's value is the other record's key. A to-many is not.
+    ...(type === "many2one" ? { groupable: options.groupable !== false } : {}),
     relation,
     identified_by: keys.identifiedBy,
     ...(keys.definition === undefined ? {} : { definition: keys.definition }),
