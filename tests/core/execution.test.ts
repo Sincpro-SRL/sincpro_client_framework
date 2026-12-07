@@ -4,6 +4,7 @@ import { runInNewContext } from "node:vm";
 import {
   bindable,
   configureProcess,
+  installTimeZone,
   memoryTransport,
   processContext,
   restOperations,
@@ -18,6 +19,7 @@ import {
   Feature,
 } from "@sincpro/client-framework/core";
 import { memoryReporter, memoryTracer } from "@sincpro/client-framework/testing";
+import { criteria, plain } from "@sincpro/criteria";
 import { beforeEach, test } from "vitest";
 
 import { clientOf } from "../support/forge-contract/project/adapters/generated/client";
@@ -131,9 +133,70 @@ test("an injected generated client carries its execution's trace; direct calls d
   await context.execute(new SendIssue("acme-3", "message"));
   const span = tracer.spans[0];
   assert.equal(sent[0]?.get("traceparent"), `00-${span?.traceId}-${span?.spanId}-01`);
-  assert.equal(sent[0]?.get("sincpro-context"), '{"tenant_id":"acme"}');
+  const carried = JSON.parse(sent[0]?.get("sincpro-context") ?? "") as {
+    tenant_id: string;
+    timezone: string;
+  };
+  assert.equal(carried.tenant_id, "acme");
+  assert.notEqual(carried.timezone.trim(), "");
   await client.issue.send({ issue_id: "acme-3", message: "direct" });
   assert.equal(sent[1]?.get("traceparent"), null);
+});
+
+test("a grouped read by month carries the zone the screen reads in", async () => {
+  installTimeZone("America/La_Paz");
+  try {
+    const sent: Headers[] = [];
+    configureProcess({ tracer: memoryTracer() });
+    const transport = restTransport({
+      document: null,
+      fetch: async (_url, init) => {
+        sent.push(new Headers(init?.headers));
+        return Response.json({ groups: [], count: null, dropped: [], groups_count: 0 });
+      },
+    });
+    class CommandListOrders extends Command<unknown> {}
+    class ListOrders extends Feature<CommandListOrders, unknown> {
+      declare readonly transport: ReturnType<typeof restTransport>;
+      execute() {
+        return this.transport.list(
+          "/orders",
+          plain(criteria().groupBy(["placed_at", "month"])),
+        );
+      }
+    }
+    const orders = new BoundedContext<{ transport: ReturnType<typeof restTransport> }>(
+      "orders",
+    );
+    orders.addDependency("transport", transport).feature(CommandListOrders)(ListOrders);
+    await orders.execute(new CommandListOrders());
+    assert.equal(sent[0]?.get("sincpro-context"), '{"timezone":"America/La_Paz"}');
+
+    processContext.set({ timezone: "Europe/Madrid", company_id: 2 });
+    await orders.execute(new CommandListOrders());
+    assert.equal(
+      sent[1]?.get("sincpro-context"),
+      '{"timezone":"Europe/Madrid","company_id":2}',
+    );
+
+    processContext.set({ timezone: "  ", company_id: 2 });
+    await orders.execute(new CommandListOrders());
+    assert.equal(
+      sent[2]?.get("sincpro-context"),
+      '{"timezone":"America/La_Paz","company_id":2}',
+    );
+
+    // A zone under another key stays the client's. The header's `timezone` is the screen's.
+    configureProcess({ tracer: memoryTracer() });
+    processContext.set({ company_zone: "Europe/Madrid" });
+    await orders.execute(new CommandListOrders());
+    assert.equal(
+      sent[3]?.get("sincpro-context"),
+      '{"company_zone":"Europe/Madrid","timezone":"America/La_Paz"}',
+    );
+  } finally {
+    installTimeZone(undefined);
+  }
 });
 
 test("context precedence is process, bounded context, then execution scope", async () => {

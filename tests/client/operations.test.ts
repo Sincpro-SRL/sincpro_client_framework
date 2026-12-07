@@ -317,6 +317,11 @@ test("injected in a bounded context, the client carries the run's trace, context
   await project.execute(new CommandNotify(), { signal: screen.signal });
   const span = tracer.spans[0];
   assert.equal(seen[0]?.headers?.["traceparent"], `00-${span?.traceId}-${span?.spanId}-01`);
-  assert.equal(seen[0]?.headers?.["sincpro-context"], '{"tenant_id":"acme"}');
+  const carried = JSON.parse(seen[0]?.headers?.["sincpro-context"] ?? "") as {
+    tenant_id: string;
+    timezone: string;
+  };
+  assert.equal(carried.tenant_id, "acme");
+  assert.notEqual(carried.timezone.trim(), "");
   assert.equal(seen[0]?.signal, screen.signal);
 });

@@ -47,8 +47,12 @@ test("the generated client is an injected adapter, not the local application ser
     requests[0]?.headers.get("traceparent"),
     `00-${feature?.traceId}-${feature?.spanId}-01`,
   );
-  assert.equal(
-    requests[0]?.headers.get("sincpro-context"),
-    '{"tenant_id":"acme","company_id":2}',
-  );
+  const carried = JSON.parse(requests[0]?.headers.get("sincpro-context") ?? "") as {
+    tenant_id: string;
+    company_id: number;
+    timezone: string;
+  };
+  assert.equal(carried.tenant_id, "acme");
+  assert.equal(carried.company_id, 2);
+  assert.notEqual(carried.timezone.trim(), "");
 });

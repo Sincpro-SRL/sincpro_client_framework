@@ -90,4 +90,13 @@ test("a field a grouping never splits by says so, as the framework publishes it"
   assert.equal(field.integer({ groupable: true }).groupable, true);
   // It only turns grouping off: a list of tags is never grouped.
   assert.equal(field.tags({ groupable: true }).groupable, false);
+  // A foreign key is a level. A to-many is not: a record would fall in as many groups as it has.
+  assert.equal(field.many2one("Cliente", { identifiedBy: "customer_id" }).groupable, true);
+  assert.equal(
+    field.many2one("Cliente", { identifiedBy: "customer_id" }, { groupable: false })
+      .groupable,
+    false,
+  );
+  assert.notEqual(field.one2many("Factura", { identifiedBy: "customer_id" }).groupable, true);
+  assert.notEqual(field.many2many("Etiqueta", { identifiedBy: "id" }).groupable, true);
 });

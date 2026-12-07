@@ -9,6 +9,7 @@ import type {
   Transport,
   UploadOptions,
 } from "@sincpro/client-framework/client/domain/transport";
+import { timeZoneNow } from "@sincpro/client-framework/common/time";
 import { plainCodec } from "@sincpro/client-framework/context/adapters/plain-codec";
 import { CONTEXT_HEADER, travels } from "@sincpro/client-framework/context/domain/codec";
 import { BIND, type Execution } from "@sincpro/client-framework/context/domain/execution";
@@ -30,6 +31,12 @@ export function isTransport(value: unknown): value is Transport {
  * What every request of an execution carries: its trace (`traceparent`, W3C) and its context
  * (`sincpro-context`, the header sincpro_framework's entrances read, written with `plainCodec`).
  * Nothing when there is no trace and no context that travels.
+ *
+ * The server cuts months, weeks, days, hours and `today` on `timezone`. A run whose context
+ * names one keeps it (a user in La Paz looking at Madrid). A run that names none still sends
+ * the zone the screen reads in — `timeZoneNow()`, the zone installed for the process, else the
+ * platform's — so the server does not cut in UTC while the screen reads another clock. The
+ * stored context is not changed: only the header's copy gains the key.
  */
 export function headersOf(execution: Execution): Record<string, string> {
   const headers: Record<string, string> = {};
@@ -39,10 +46,17 @@ export function headersOf(execution: Execution): Record<string, string> {
     headers["traceparent"] = traceparent;
     if (span.state) headers["tracestate"] = span.state;
   }
+  const sent = contextSent(context);
   // Only what travels: an object or a function held in the context stays in this process.
-  if (Object.values(context).some(travels))
-    headers[CONTEXT_HEADER] = plainCodec.dumps(context);
+  if (Object.values(sent).some(travels)) headers[CONTEXT_HEADER] = plainCodec.dumps(sent);
   return headers;
+}
+
+/** The context the header carries. A named `timezone` is kept; any other run gets the screen's. */
+function contextSent(context: Execution["context"]): Execution["context"] {
+  const named = context["timezone"];
+  if (typeof named === "string" && named.trim() !== "") return context;
+  return { ...context, timezone: timeZoneNow() };
 }
 
 /**

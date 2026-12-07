@@ -45,5 +45,8 @@ test("what is held in the context but does not travel stays in this process: nev
   ).addDependency("transport", restTransport({ document: null, fetch }));
   asking.feature(Ask)(Asks);
   await asking.execute(new Ask());
-  assert.equal(sent[0]?.["sincpro-context"], '{"tenant_id":"acme"}');
+  const carried = JSON.parse(sent[0]?.["sincpro-context"] ?? "") as Record<string, unknown>;
+  assert.equal(carried["tenant_id"], "acme");
+  assert.equal(carried["printer"], undefined);
+  assert.notEqual(String(carried["timezone"]).trim(), "");
 });

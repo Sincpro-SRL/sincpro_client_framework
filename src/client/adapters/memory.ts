@@ -1,4 +1,5 @@
 import {
+  type CallOptions,
   type Draft,
   type Method,
   type One,
@@ -10,6 +11,9 @@ import {
 } from "@sincpro/client-framework/client/domain/transport";
 import { bindableTransport } from "@sincpro/client-framework/client/services/propagation";
 import { pack, readValues } from "@sincpro/client-framework/common/serialization";
+import { timeZoneNow } from "@sincpro/client-framework/common/time";
+import { plainCodec } from "@sincpro/client-framework/context/adapters/plain-codec";
+import { CONTEXT_HEADER } from "@sincpro/client-framework/context/domain/codec";
 import type { AnyRecord, Criteria, Meta, Page, Problem } from "@sincpro/criteria";
 import { answer, answerGroups } from "@sincpro/criteria/engine";
 
@@ -118,14 +122,27 @@ export function memoryTransport(
     return table;
   }
 
+  /** The zone a grouped read cuts on: the header's `timezone` when the run named one, else the
+   *  screen's. A blank or a non-string does not count as named. */
+  function zoneOf(call?: CallOptions): string {
+    const header = call?.headers?.[CONTEXT_HEADER];
+    if (typeof header === "string") {
+      const named = plainCodec.loads(header)["timezone"];
+      if (typeof named === "string" && named.trim() !== "") return named.trim();
+    }
+    return timeZoneNow();
+  }
+
   /** A page under `criteria` — grouped when it groups, counted over EVERY row that matches,
-   *  each group with the criteria that opens it —, the way the server's aggregation answers. */
-  function pageAt(route: string, criteria: Criteria): Page<AnyRecord> {
+   *  each group with the criteria that opens it —, the way the server's aggregation answers.
+   *  A date-time is cut on the run's zone: the `timezone` the call's context header names, else
+   *  the zone the screen reads in. */
+  function pageAt(route: string, criteria: Criteria, call?: CallOptions): Page<AnyRecord> {
     options.observe?.(route, criteria);
     const table = tableAt(route);
     const grouped = (criteria.grouping?.group_by?.length ?? 0) > 0;
     const page = grouped
-      ? answerGroups(table.rows, criteria as never, table.meta)
+      ? answerGroups(table.rows, criteria as never, table.meta, zoneOf(call))
       : answer(table.rows, criteria as never, table.meta);
     // A copy, as over a wire: a screen holding a row must not see the server change it.
     return { ...page, rows: copyOf(page.rows) } as Page<AnyRecord>;
@@ -157,7 +174,7 @@ export function memoryTransport(
    * A `GET` as sincpro_framework answers it: a search (`?criteria=`, as `restOperations` writes
    * it) with its records — the one field of its own — and its envelope; a record with its own.
    */
-  function served(route: string): unknown {
+  function served(route: string, call?: CallOptions): unknown {
     const [path = route, query = ""] = route.split("?");
     if (tables[path] !== undefined) {
       const params = new URLSearchParams(query);
@@ -171,7 +188,9 @@ export function memoryTransport(
       // store answers for the same criteria — never the groups in the records' place
       // (sincpro_framework 3.37.1), with how many the first level makes (`groups_count`).
       if ((question.grouping?.group_by?.length ?? 0) > 0) {
-        const groups = pageAt(asked, question) as Page<AnyRecord> & { groupsCount?: number };
+        const groups = pageAt(asked, question, call) as Page<AnyRecord> & {
+          groupsCount?: number;
+        };
         const { grouping: _, ...plain } = question;
         const records = answer(tableAt(path).rows, plain as never, tableAt(path).meta);
         return {
@@ -184,7 +203,7 @@ export function memoryTransport(
           ...(groups.version === null ? {} : { model_version: groups.version }),
         };
       }
-      const page = pageAt(asked, question);
+      const page = pageAt(asked, question, call);
       return {
         records: page.rows,
         cursor: page.cursor,
@@ -199,9 +218,9 @@ export function memoryTransport(
   }
 
   return bindableTransport({
-    async list(route, criteria, signal) {
+    async list(route, criteria, signal, call) {
       await check(route, signal);
-      return pageAt(route, criteria as Criteria) as never;
+      return pageAt(route, criteria as Criteria, call) as never;
     },
 
     async one<T>(route: string, signal?: AbortSignal): Promise<One<T>> {
@@ -244,11 +263,11 @@ export function memoryTransport(
       return answer as T;
     },
 
-    async read<T>(route: string, signal?: AbortSignal): Promise<T> {
+    async read<T>(route: string, signal?: AbortSignal, call?: CallOptions): Promise<T> {
       await check(route, signal);
       // A copy, as every answer: over a wire nobody holds the server's object.
       const given = await options.read?.(route);
-      return copyOf(given === undefined ? served(route) : given) as T;
+      return copyOf(given === undefined ? served(route, call) : given) as T;
     },
 
     ...(options.upload === undefined
