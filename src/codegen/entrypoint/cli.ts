@@ -28,7 +28,8 @@ import { scaffoldFilesOf } from "@sincpro/client-framework/codegen/services/scaf
  *   `eventMetasOf`;
  * - `adapters/generated/client.ts`: every operation (and event) as data, and
  *   `clientOf(operations)` over any wire;
- * - `adapters/generated/entities.ts`: an `entity<T, C>()` per model a screen can list.
+ * - `adapters/generated/entities.ts`: an `entity<T, C>()` per model a screen can list;
+ * - `adapters/generated/contract.ts`: the snapshot as a `ClientContract`, typed for those two.
  *
  * A bare metamodel (`export_metamodel`, no bindings) writes only `domain/generated/`.
  *

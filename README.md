@@ -1025,7 +1025,8 @@ function subjectOf(event: remote.DomainEvent): string {
 (its aggregates' own) or handles it (a Feature subscribes).
 
 The words of each event's fields are in the contract too (sincpro_framework 3.37.1 or later):
-`eventMetasOf(contract)` reads the snapshot (`domain/generated/contract.json`) into one
+`eventMetasOf(contract)` reads the snapshot — `contract` from `adapters/generated/contract.ts`,
+the `domain/generated/contract.json` already typed — into one
 definition per event, by its wire name, as `metasOf` does for the entities. What one occurrence
 says — what happened, the record, who — travels in the event itself (`label`, `entity_display`,
 `actor`).

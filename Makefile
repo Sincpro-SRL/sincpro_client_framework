@@ -117,8 +117,7 @@ FORGE_CONTRACT := tests/support/forge-contract
 codegen-fixtures: build
 	@for one in project auth sandbox; do \
 		node dist/codegen/entrypoint/cli.js generate $(FORGE_CONTRACT)/$$one.contract.json \
-			--out $(FORGE_CONTRACT)/$$one --domain $$one --base /v1 >/dev/null && \
-		rm $(FORGE_CONTRACT)/$$one/domain/generated/contract.json; \
+			--out $(FORGE_CONTRACT)/$$one --domain $$one --base /v1 >/dev/null; \
 	done
 	@echo "✓ $(FORGE_CONTRACT)/ written from the contracts"
 

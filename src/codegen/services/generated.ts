@@ -1,7 +1,9 @@
 import type { Metamodel } from "@sincpro/client-framework/codegen/domain/metamodel";
 import {
+  FRAMEWORK,
   GENERATED_ADAPTERS,
   GENERATED_DOMAIN,
+  headerOf,
 } from "@sincpro/client-framework/codegen/domain/names";
 import { clientFileOf } from "@sincpro/client-framework/codegen/services/client";
 import { domainFilesOf } from "@sincpro/client-framework/codegen/services/domain";
@@ -19,6 +21,7 @@ import type { GenerateOptions } from "@sincpro/client-framework/codegen/services
  *     domain/generated/index.ts        the three, re-exported
  *     adapters/generated/client.ts     every operation, over any wire
  *     adapters/generated/entities.ts   what screens list, read and edit
+ *     adapters/generated/contract.ts   the snapshot, typed — for `metasOf` and `eventMetasOf`
  *
  * Context: the backend keeps these apart — the domain's words, the application layer's DTOs, the
  * facts, the adapters to another system —, and so does an application laid out like it. Written
@@ -38,6 +41,29 @@ export function generatedFilesOf(
   if (metamodel.bindings !== undefined) {
     files[`${GENERATED_ADAPTERS}/client.ts`] = clientFileOf(metamodel, options);
     files[`${GENERATED_ADAPTERS}/entities.ts`] = entitiesFileOf(metamodel, options);
+    files[`${GENERATED_ADAPTERS}/contract.ts`] = contractFileOf(metamodel);
   }
   return files;
+}
+
+/**
+ * The snapshot (`domain/generated/contract.json`) as a `ClientContract`, ready for `metasOf` and
+ * `eventMetasOf`.
+ *
+ * Context: a JSON module is typed by what TypeScript reads in it, so `"type": "object"` arrives
+ * as `string` and is no `Contract`: every application cast it on the way in. Cast once here,
+ * in generated code, it is written nowhere else.
+ */
+/** Where the snapshot is, seen from the adapters' folder. */
+const SNAPSHOT = ["..", "..", GENERATED_DOMAIN, "contract.json"].join("/");
+
+function contractFileOf(metamodel: Metamodel): string {
+  return `${[
+    headerOf("The contract", metamodel),
+    `import type { ClientContract } from "${FRAMEWORK}";\n\nimport snapshot from "${SNAPSHOT}";`,
+    [
+      "/** The contract these files were written from — what `metasOf` and `eventMetasOf` read. */",
+      "export const contract = snapshot as unknown as ClientContract;",
+    ].join("\n"),
+  ].join("\n\n")}\n`;
 }

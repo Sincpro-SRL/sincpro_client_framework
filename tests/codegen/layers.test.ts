@@ -100,6 +100,7 @@ test("each layer gets its own folder: the domain's types, then the adapters", ()
     "domain/generated/index.ts",
     "adapters/generated/client.ts",
     "adapters/generated/entities.ts",
+    "adapters/generated/contract.ts",
   ]);
   // A bare metamodel is only a domain: nothing to call, no adapter.
   const { bindings: _, events: __, ...bare } = shop;
