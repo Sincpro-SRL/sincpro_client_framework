@@ -152,6 +152,11 @@ class CommandLeerCursos extends Command<ResponseCursos> {
   that must keep it under a minifier — two renamed alike collide as
   `Command identity already registered` — declares `static commandName`. An event's wire name is
   always declared (`eventName`).
+- **A hot reload re-declares, it does not collide.** A bundler that evaluates a module again
+  (Next, Vite) declares its classes again: the same Command identity, the same service name and
+  class name, the same layer. That re-declaration takes the place of the one before — the next
+  call answers with the new code —, and so does an event handler of the same name for the same
+  events. Anything else under a name or an identity already taken is still refused.
 
 The tests lower legacy decorators with TypeScript and minify with Vite's own minifier, and read
 the names back from the spans.
