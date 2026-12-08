@@ -1162,6 +1162,48 @@ test("a trash's Archive, Restore and Purge are the entity's own operations, neve
   assert.ok(domain.includes("  older_than: string;\n"));
 });
 
+const discussed: Metamodel = {
+  ...shop,
+  operations: {
+    ...shop.operations,
+    "shop.QueryOrderTimeline": operation({
+      role: "timeline",
+      query: true,
+      entities: ["Order"],
+      targets: { Order: "id" },
+      input: byKey,
+    }),
+    "shop.CommandCommentOrder": operation({
+      role: "post_comment",
+      entities: ["Order"],
+      targets: { Order: "id" },
+      input: byKey,
+    }),
+    "shop.CommandAmendOrderComment": operation({
+      role: "amend_comment",
+      entities: ["Order"],
+      targets: { Order: "id" },
+      input: byKey,
+    }),
+  },
+};
+
+test("a record's discussion is its entity's timeline, post_comment and amend_comment, never its Commands", () => {
+  const entities = entitiesFileOf(discussed, options);
+  assert.ok(
+    entities.includes(
+      [
+        "  timeline: operations.QueryOrderTimeline,",
+        "  post_comment: operations.CommandCommentOrder,",
+        "  amend_comment: operations.CommandAmendOrderComment,",
+      ].join("\n"),
+    ),
+    entities,
+  );
+  for (const name of ["CommandCommentOrder", "CommandAmendOrderComment"])
+    assert.ok(!new RegExp(`commands: \\{[^}]*${name}`).test(entities), name);
+});
+
 test("two archives of one entity and none `own`: no archive, and the file says which", () => {
   const twice: Metamodel = {
     ...trashed,

@@ -27,8 +27,8 @@ import type { Meta } from "@sincpro/criteria";
 
 /**
  * The entities of a bounded context as TypeScript: one `entity()` per model a client can list —
- * which operation is its list, its record, its edit, its trash, its history, its export, and its
- * Commands —, read off the contract: what a screen used to declare by hand, and what drifted from
+ * which operation is its list, its record, its edit, its trash, its history, its export, its
+ * discussion and its Commands —, read off the contract: what a screen used to declare by hand, and what drifted from
  * the server when it did.
  *
  * Context: an entity is an index over the client's `operations`, never a second description of
@@ -56,10 +56,19 @@ const ROLES = [
   "purge",
   "events",
   "export",
+  "timeline",
+  "post_comment",
+  "amend_comment",
 ] as const;
 
-/** Roles that read ONE record: they need the field naming it (`targets`). */
-const OF_ONE = new Set<string>(["get", "events"]);
+/** Roles that work on ONE record: they need the field naming it (`targets`). */
+const OF_ONE = new Set<string>([
+  "get",
+  "events",
+  "timeline",
+  "post_comment",
+  "amend_comment",
+]);
 
 /** The one operation of `role` for an entity, by `own` when there are many. */
 function oneOf(
