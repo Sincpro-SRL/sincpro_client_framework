@@ -695,6 +695,48 @@ test("two things with one TypeScript name are refused, naming both", () => {
   );
 });
 
+test("an interaction is its own group, and its methods keep the class's names", () => {
+  const session: Metamodel = {
+    ...shop,
+    operations: {
+      ...shop.operations,
+      "shop.ValidatePurchase": operation({
+        entities: ["Order"],
+        targets: { Order: "id" },
+        interaction: "BuyTicket",
+        member: "validate",
+      }),
+      "shop.StartBuyTicket": operation({
+        interaction: "BuyTicket",
+        member: "start",
+      }),
+    },
+  };
+  const source = clientFileOf(session, options);
+  assert.match(
+    source,
+    /buyTicketInteraction: \{\n(?:.*\n)*? {4}validate: operations\.ValidatePurchase,/,
+  );
+  assert.match(source, /\n {4}start: operations\.StartBuyTicket,/);
+  assert.match(source, /\n {4}pay: operations\.CommandPayOrder,/);
+  assert.equal(source.includes("validatePurchase"), false);
+  assert.equal(source.includes("startBuyTicket"), false);
+  assert.throws(
+    () =>
+      clientFileOf(
+        {
+          ...shop,
+          operations: {
+            ...shop.operations,
+            "shop.ValidatePurchase": operation({ interaction: "BuyTicket" }),
+          },
+        },
+        options,
+      ),
+    /operation shop\.ValidatePurchase of interaction "BuyTicket" names no member/,
+  );
+});
+
 test("two operations a group would call alike keep their whole names: a new one renames none", () => {
   const alike: Metamodel = {
     ...shop,

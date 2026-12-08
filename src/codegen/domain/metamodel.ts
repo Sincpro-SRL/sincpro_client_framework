@@ -53,6 +53,14 @@ export type Operation = {
   sunset?: string | null;
   /** The operation that replaces it, by identity. */
   replacement?: string | null;
+  /**
+   * The Interaction this operation belongs to, by its class name (`BuyTicket`).
+   * Set, the method is `client.buyTicketInteraction.validate`, not a method of an entity
+   * and not `client.validatePurchase`. Absent on every operation that is not one.
+   */
+  interaction?: string;
+  /** The method inside that group: the class's own name for the step (`validate`). */
+  member?: string;
 };
 
 /**

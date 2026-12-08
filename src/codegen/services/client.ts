@@ -28,7 +28,8 @@ import {
 
 /**
  * The client of a bounded context as TypeScript: every operation as typed data, and the API that
- * groups them by the entity they work on (`issue.cancel`) — a description `apiOf` implements over
+ * groups them by the entity they work on (`issue.cancel`), and an Interaction's operations by
+ * that class (`buyTicketInteraction.validate`) — a description `apiOf` implements over
  * an `OperationTransport`, so a script, a test, a Feature or a hook calls the service typed, over
  * whatever wire the application injects.
  *
@@ -135,12 +136,39 @@ function dataOf(
  * The entity whose group an operation's method goes in: the one it works on — its only entity,
  * or the one its answer carries (`ownerOf`), or the one record it targets —; none, and it is the
  * context's own, at the top of the API.
+ *
+ * An Interaction is not an entity (`interactionOf`). This function does not see it.
  */
 function groupOf(metamodel: Metamodel, operation: Operation): string | undefined {
   const owner = ownerOf(metamodel, operation);
   if (owner !== undefined) return owner;
   const targeted = Object.keys(operation.targets);
   return targeted.length === 1 ? targeted[0] : undefined;
+}
+
+const MEMBER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
+
+/**
+ * The group of an Interaction's operation, `BuyTicket` → `BuyTicketInteraction`, or none.
+ *
+ * Context: the client has a method of the context and a method of one entity. A session is
+ * neither, and its steps share a short name (`validate`) that only means something inside the
+ * session. The suffix keeps the group from being read as an aggregate called `BuyTicket`.
+ * `member` is that short name. Without it the generator would invent one from the DTO, and
+ * `start` would come out `startBuyTicket`.
+ */
+function interactionOf(
+  identity: string,
+  operation: Operation,
+): { group: string; member: string } | undefined {
+  const interaction = operation.interaction;
+  if (interaction === undefined || interaction === "") return undefined;
+  const member = operation.member;
+  if (member === undefined || !MEMBER.test(member))
+    throw new Error(
+      `operation ${identity} of interaction ${JSON.stringify(interaction)} names no member the client can call`,
+    );
+  return { group: `${interaction}Interaction`, member };
 }
 
 type Member = {
@@ -157,8 +185,10 @@ type Member = {
 function membersOf(metamodel: Metamodel): Member[] {
   const members = sorted(metamodel.operations).map(([identity, operation]): Member => {
     const local = localOf(metamodel, identity);
-    const group = groupOf(metamodel, operation);
-    const name = group === undefined ? methodOf(local) : memberOf(local, group);
+    const interaction = interactionOf(identity, operation);
+    const group = interaction?.group ?? groupOf(metamodel, operation);
+    const name =
+      interaction?.member ?? (group === undefined ? methodOf(local) : memberOf(local, group));
     return { identity, operation, group, name };
   });
   const placeOf = (one: Member) => `${one.group ?? ""}.${one.name}`;
@@ -190,8 +220,9 @@ function entryOf(metamodel: Metamodel, member: Member, pad: string): string {
 }
 
 /**
- * The API as a description: a group per entity, by its name, with its operations; the
- * context's own operations at the top. Every name is claimed once at each level.
+ * The API as a description: a group per entity, by its name, with its operations; a group per
+ * Interaction, `{Class}Interaction`, with the class's own method names; the context's own
+ * operations at the top. Every name is claimed once at each level.
  */
 function apiDescriptionOf(metamodel: Metamodel, members: readonly Member[]): string {
   const top = claimed();
@@ -221,8 +252,9 @@ function apiDescriptionOf(metamodel: Metamodel, members: readonly Member[]): str
  * 1. Every operation, by its local name, as typed data: identity, role, `query`, entities,
  *    targets, whether it answers bytes, the field an edit mints, the binding of each wire that
  *    publishes it, and — as types — its input and its answer.
- * 2. The API: a group per entity (`issue.cancel`), the context's own operations at the top
- *    (`groupOf`, `membersOf`), each entry documented as the operation is.
+ * 2. The API: a group per entity (`issue.cancel`), a group per Interaction
+ *    (`buyTicketInteraction.validate`), the context's own operations at the top
+ *    (`groupOf`, `interactionOf`, `membersOf`), each entry documented as the operation is.
  * 3. When the contract carries them, every domain event as data, by its type's name: its wire
  *    name, and whether the bounded context records it or handles it.
  * Final: `Api`, its type, and `clientOf(transport, overrides?)`, which `apiOf` implements over an
