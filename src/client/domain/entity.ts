@@ -33,7 +33,9 @@ export type SummaryFields = Partial<Record<SummaryPart, string>> & { person?: bo
 
 /**
  * What an operation is for the entity it works on, as the contract says (`role`): its list, one
- * record, its edit, the preview of an edit, its deletion, its trash, its history, its export.
+ * record, its edit, the preview of an edit, its deletion, its trash, its history, its export, and
+ * its discussion — the timeline of its facts and comments, a comment posted, a comment amended
+ * (sincpro_framework's `EntityDiscussion`).
  */
 export const ENTITY_ROLES = [
   "search",
@@ -46,6 +48,9 @@ export const ENTITY_ROLES = [
   "purge",
   "events",
   "export",
+  "timeline",
+  "post_comment",
+  "amend_comment",
 ] as const;
 
 export type EntityRole = (typeof ENTITY_ROLES)[number];
