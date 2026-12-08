@@ -654,6 +654,10 @@ export class BoundedContext<
    *    service here has it; the same service may take N DTOs.
    * 4. An event's wire name is given, and no other event here has it; a Command's identity, when
    *    it declares one, likewise: a name or an identity means one DTO.
+   * 5. The same declaration evaluated again — a module the bundler re-runs on a hot reload: a DTO
+   *    of the same identity, a service of the same name, class name and layer — takes the place
+   *    of the one it re-declares (`redeclared`) instead of colliding with it. Anything else that
+   *    shares a name or an identity is still refused.
    * Final: registered, said on its spans when it replaced another; the next call answers with it.
    */
   private registerService(
@@ -714,6 +718,8 @@ export class BoundedContext<
         "A service is a named class: its name is its use case in spans and logs",
       );
     }
+    const before = this.redeclared(dto, known, Service, layer, name);
+    if (before !== undefined) this.registrations.delete(before);
     if (this.eventHandlers.some((one) => one.name === name)) {
       throw new Error(`Service name already registered: ${name}`);
     }
@@ -745,6 +751,42 @@ export class BoundedContext<
   }
 
   /**
+   * The DTO this one re-declares, when it is the same declaration evaluated again — what a bundler
+   * does to a module on a hot reload: another class object for the DTO, of the same identity, and
+   * another for its service, of the same name, class name and layer. `undefined` for anything
+   * else, which the checks after it refuse or accept as they always did.
+   *
+   *     (CommandSend₂, Send₂)  after  (CommandSend₁, Send₁)       ->  CommandSend₁, replaced
+   *     (CommandSend₂, Other)  after  (CommandSend₁, Send₁)       ->  undefined: still refused
+   */
+  private redeclared(
+    dto: DtoKey,
+    known: ReturnType<typeof keyIdentity>,
+    Service: ServiceClass<Executable, unknown>,
+    layer: Layer,
+    name: string,
+  ): DtoKey | undefined {
+    if (known.wire === undefined || known.type === undefined) return undefined;
+    for (const [other, registration] of this.registrations) {
+      if (other === dto) continue;
+      const theirs = keyIdentity(other);
+      if (
+        theirs.kind === known.kind &&
+        theirs.wire === known.wire &&
+        theirs.type !== undefined &&
+        theirs.type.name === known.type.name &&
+        registration.name === name &&
+        registration.layer === layer &&
+        registration.Service !== Service &&
+        registration.Service.name === Service.name
+      ) {
+        return other;
+      }
+    }
+    return undefined;
+  }
+
+  /**
    * 1. A class registered once, for the events listed: register it for N in one call.
    * 2. Its name is no other handler's or service's here: both are said `<context>/<Name>`.
    * Final: registered; the next delivery reaches it.
@@ -757,6 +799,19 @@ export class BoundedContext<
     if (this.eventHandlers.some((one) => one.Handler === Handler)) {
       throw new Error(`Event handler already registered: ${name} — list all its events once`);
     }
+    // The same handler evaluated again (a hot reload): another class of the same name and class
+    // name, for the same events — it takes the place of the one it re-declares.
+    const again = this.eventHandlers.findIndex(
+      (one) =>
+        one.name === name &&
+        one.Handler !== Handler &&
+        one.Handler.name === Handler.name &&
+        one.events.length === events.length &&
+        one.events.every(
+          (event, i) => keyIdentity(event).wire === keyIdentity(events[i]!).wire,
+        ),
+    );
+    if (again >= 0) this.eventHandlers.splice(again, 1);
     const taken =
       this.eventHandlers.some((one) => one.name === name) ||
       [...this.registrations.values()].some((one) => one.name === name);
