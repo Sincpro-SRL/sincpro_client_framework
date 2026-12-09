@@ -10,7 +10,8 @@
  *   services/  the API a description implements (`apiOf`), an entity's page and record over any
  *              wire (`readPage`, `readRecord`, `readHistory`), discovery, retry keys, propagation
  *              (`traceparent`, `sincpro-context`), the
- *              process's change feed (`processChanges`), the keys of a selection (`keysOf`)
+ *              process's change feed (`processChanges`), every topic of a screen on one line
+ *              (`noticeHub`), the keys of a selection (`keysOf`)
  */
 export {
   JsonRpcError,
@@ -32,6 +33,12 @@ export {
   type XhrConstructor,
 } from "@sincpro/client-framework/client/adapters/rest";
 export { restOperations } from "@sincpro/client-framework/client/adapters/rest-operations";
+export {
+  type EventSourceConstructor,
+  type EventSourceLike,
+  serverSentNotices,
+  type ServerSentOptions,
+} from "@sincpro/client-framework/client/adapters/server-sent-notices";
 export {
   ENVELOPE_KEYS,
   type EnvelopeKey,
@@ -75,6 +82,10 @@ export {
   TRAIL_PARAM,
   WITH_PARAM,
 } from "@sincpro/client-framework/client/domain/entity";
+export {
+  type ChangeNotice,
+  type NoticeStream,
+} from "@sincpro/client-framework/client/domain/notices";
 export {
   type Operation,
   operation,
@@ -129,6 +140,7 @@ export {
   processChanges,
 } from "@sincpro/client-framework/client/services/changes";
 export { guardedTransport } from "@sincpro/client-framework/client/services/guarded";
+export { type NoticeHub, noticeHub } from "@sincpro/client-framework/client/services/notices";
 export {
   bindable,
   bindableOperations,

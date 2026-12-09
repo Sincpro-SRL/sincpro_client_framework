@@ -61,6 +61,12 @@ export type Operation = {
   interaction?: string;
   /** The method inside that group: the class's own name for the step (`validate`). */
   member?: string;
+  /**
+   * The topic its changes are told on, `{key}` its last part (`conversation:shop.Order:{key}`):
+   * a read whose answer names its `topic` — an interaction's `read`, a record's `timeline`, the
+   * caller's inbox. A screen listens on it (`noticeHub`) and reads again. Absent on the others.
+   */
+  notice_topic?: string;
 };
 
 /**
