@@ -835,6 +835,11 @@ them (plain values as text, anything else as JSON): `DELETE /projects/acme?dry_r
 the `Preview` of what would go, and `origin_version` refuses a delete of a record that moved on.
 Sent in a body they are dropped, and a rehearsal would run the real delete.
 
+A record's conversation — the backend's `EntityConversation` — is eight more roles of its entity,
+each on one record: `timeline` (its messages, and its events when asked, newest first; `after=`
+what is newer), `post_message`, `edit_message`, `change_message` (delete, restore, redact, pin,
+unpin), `react_to_message`, `message_revisions`, `follow` (or mute, or stop) and `mark_read`.
+
 A trash — the backend's `Archive`, `Restore` and `Purge`, roles `archive`, `restore` and `purge` —
 is three more operations of an entity: `archive` and `restore` by the record's key, `purge` over the
 whole collection (`older_than`, a duration as the contract writes it: `"P30D"`). Each answers
@@ -873,6 +878,32 @@ What a change touches is each reader's to decide: the records it named, or every
 entity when it named none (a Command that creates). An adapter given `changes` announces there
 instead (a test, one that must not be heard), and a platform's own adapter (gRPC) wraps its call
 in `announced(feed, operation, input, call)`.
+
+### What changed on the server
+
+What another person, another device or the server itself wrote reaches a screen as a notice —
+sincpro_framework's `ChangeNotice`: a topic and where it stands now, never the data. The read
+answers its topic (an interaction's envelope, a timeline's `topic` and `position`, the inbox's);
+the screen holds the position it read and, when a notice tells another, reads again through the
+same operation. Every topic of a screen travels on one line (`noticeHub`) over the platform's
+`EventSource` (`serverSentNotices`, `GET /changes`):
+
+```ts
+import { noticeHub, serverSentNotices } from "@sincpro/client-framework";
+
+const hub = noticeHub(
+  serverSentNotices({ url: "/api/changes", EventSource: globalThis.EventSource }),
+);
+// { topic: "conversation:shop.Order:0192…", position: "0193…" }
+const stop = hub.watch(page.topic, page.position, () => readTheTimelineAgain());
+stop();
+```
+
+A notice at the position held says nothing; another is told once. The line is opened again when
+the topics change — settled for a moment, so a screen that mounts five panels opens one —, ends
+every five minutes and reconnects (each topic is authorized again), and stays closed when the
+server refused it. Not the change feed: that is this process's writes, heard by its own readers;
+a notice is anyone's write, told by the server. A phone gives its `EventSource` polyfill.
 
 ### Sending a file
 
@@ -988,14 +1019,14 @@ sincpro-client check --root src
 `generate` writes, from the contract the backend exports — never edited, written again whole —,
 each file in the layer it belongs to, under the bounded context's folder (`--out`):
 
-| File                             | What                                                                                             |
-| -------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `domain/generated/models.ts`     | the entities and value objects: a type per model, and the definitions they hold                  |
-| `domain/generated/commands.ts`   | every operation's Command and Response, and the `<Name>Input` a caller sends                     |
-| `domain/generated/events.ts`     | the domain events and `DomainEvent`, their union — when the contract carries them                |
-| `domain/generated/index.ts`      | the three, re-exported: `import type * as remote from "../domain/generated"`                     |
-| `adapters/generated/client.ts`   | `operations` (typed data), `api` (by entity), `Api`, `clientOf(transport, overrides?)`, `events` |
-| `adapters/generated/entities.ts` | each entity's operations by role — search, get, edit, trash, export, history — and its Commands  |
+| File                             | What                                                                                                          |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `domain/generated/models.ts`     | the entities and value objects: a type per model, and the definitions they hold                               |
+| `domain/generated/commands.ts`   | every operation's Command and Response, and the `<Name>Input` a caller sends                                  |
+| `domain/generated/events.ts`     | the domain events and `DomainEvent`, their union — when the contract carries them                             |
+| `domain/generated/index.ts`      | the three, re-exported: `import type * as remote from "../domain/generated"`                                  |
+| `adapters/generated/client.ts`   | `operations` (typed data), `api` (by entity), `Api`, `clientOf(transport, overrides?)`, `events`              |
+| `adapters/generated/entities.ts` | each entity's operations by role — search, get, edit, trash, export, history, conversation — and its Commands |
 
 The backend keeps them apart — the domain's words, the application layer's DTOs, the facts, the
 adapters to another system —, and so does the application: each beside its own code of that layer.

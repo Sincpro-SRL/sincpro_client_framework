@@ -1173,14 +1173,45 @@ const discussed: Metamodel = {
       targets: { Order: "id" },
       input: byKey,
     }),
-    "shop.CommandCommentOrder": operation({
-      role: "post_comment",
+    "shop.CommandPostOrderMessage": operation({
+      role: "post_message",
       entities: ["Order"],
       targets: { Order: "id" },
       input: byKey,
     }),
-    "shop.CommandAmendOrderComment": operation({
-      role: "amend_comment",
+    "shop.CommandEditOrderMessage": operation({
+      role: "edit_message",
+      entities: ["Order"],
+      targets: { Order: "id" },
+      input: byKey,
+    }),
+    "shop.CommandChangeOrderMessage": operation({
+      role: "change_message",
+      entities: ["Order"],
+      targets: { Order: "id" },
+      input: byKey,
+    }),
+    "shop.CommandReactToOrderMessage": operation({
+      role: "react_to_message",
+      entities: ["Order"],
+      targets: { Order: "id" },
+      input: byKey,
+    }),
+    "shop.QueryOrderMessageRevisions": operation({
+      role: "message_revisions",
+      query: true,
+      entities: ["Order"],
+      targets: { Order: "id" },
+      input: byKey,
+    }),
+    "shop.CommandFollowOrder": operation({
+      role: "follow",
+      entities: ["Order"],
+      targets: { Order: "id" },
+      input: byKey,
+    }),
+    "shop.CommandReadOrder": operation({
+      role: "mark_read",
       entities: ["Order"],
       targets: { Order: "id" },
       input: byKey,
@@ -1188,19 +1219,31 @@ const discussed: Metamodel = {
   },
 };
 
-test("a record's discussion is its entity's timeline, post_comment and amend_comment, never its Commands", () => {
+test("a record's conversation is its entity's roles, never its Commands", () => {
   const entities = entitiesFileOf(discussed, options);
   assert.ok(
     entities.includes(
       [
         "  timeline: operations.QueryOrderTimeline,",
-        "  post_comment: operations.CommandCommentOrder,",
-        "  amend_comment: operations.CommandAmendOrderComment,",
+        "  post_message: operations.CommandPostOrderMessage,",
+        "  edit_message: operations.CommandEditOrderMessage,",
+        "  change_message: operations.CommandChangeOrderMessage,",
+        "  react_to_message: operations.CommandReactToOrderMessage,",
+        "  message_revisions: operations.QueryOrderMessageRevisions,",
+        "  follow: operations.CommandFollowOrder,",
+        "  mark_read: operations.CommandReadOrder,",
       ].join("\n"),
     ),
     entities,
   );
-  for (const name of ["CommandCommentOrder", "CommandAmendOrderComment"])
+  for (const name of [
+    "CommandPostOrderMessage",
+    "CommandEditOrderMessage",
+    "CommandChangeOrderMessage",
+    "CommandReactToOrderMessage",
+    "CommandFollowOrder",
+    "CommandReadOrder",
+  ])
     assert.ok(!new RegExp(`commands: \\{[^}]*${name}`).test(entities), name);
 });
 
