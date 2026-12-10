@@ -1247,6 +1247,78 @@ test("a record's conversation is its entity's roles, never its Commands", () => 
     assert.ok(!new RegExp(`commands: \\{[^}]*${name}`).test(entities), name);
 });
 
+const chatted: Metamodel = {
+  ...discussed,
+  models: {
+    ...discussed.models,
+    Chat: {
+      type: "object",
+      required: [],
+      "x-sincpro": { identity: "id" },
+      properties: {
+        id: { type: "string", "x-sincpro": { type: "text" } },
+        kind: {
+          type: "string",
+          enum: ["direct", "group", "channel"],
+          "x-sincpro": { type: "text" },
+        },
+        name: { type: "string", "x-sincpro": { type: "text" } },
+      },
+    },
+  },
+  operations: {
+    ...discussed.operations,
+    "shop.CommandReceiveOrderMessage": operation({
+      role: "receive_message",
+      entities: ["Order"],
+      targets: { Order: "id" },
+      input: byKey,
+    }),
+    "shop.QuerySearchChats": operation({ role: "search", query: true, entities: ["Chat"] }),
+    "shop.CommandOpenChat": operation({ role: "open_chat", entities: ["Chat"] }),
+    "shop.CommandOpenDirectChat": operation({ role: "open_direct_chat", entities: ["Chat"] }),
+    "shop.CommandChangeChatMembers": operation({
+      role: "change_chat_members",
+      entities: ["Chat"],
+      targets: { Chat: "id" },
+      input: byKey,
+    }),
+    "shop.CommandEditChat": operation({
+      role: "edit_chat",
+      entities: ["Chat"],
+      targets: { Chat: "id" },
+      input: byKey,
+    }),
+    "shop.QueryMyChats": operation({ role: "chat_list", query: true, entities: ["Chat"] }),
+  },
+};
+
+test("a chat is its entity's roles, and a message a channel brought one of its record's", () => {
+  const entities = entitiesFileOf(chatted, options);
+  assert.ok(
+    entities.includes("  receive_message: operations.CommandReceiveOrderMessage,"),
+    entities,
+  );
+  assert.ok(
+    entities.includes(
+      [
+        "  open_chat: operations.CommandOpenChat,",
+        "  open_direct_chat: operations.CommandOpenDirectChat,",
+        "  change_chat_members: operations.CommandChangeChatMembers,",
+        "  edit_chat: operations.CommandEditChat,",
+        "  chat_list: operations.QueryMyChats,",
+      ].join("\n"),
+    ),
+    entities,
+  );
+  for (const name of [
+    "CommandOpenChat",
+    "CommandChangeChatMembers",
+    "CommandReceiveOrderMessage",
+  ])
+    assert.ok(!new RegExp(`commands: \\{[^}]*${name}`).test(entities), name);
+});
+
 test("two archives of one entity and none `own`: no archive, and the file says which", () => {
   const twice: Metamodel = {
     ...trashed,

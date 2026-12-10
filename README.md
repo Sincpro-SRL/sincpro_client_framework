@@ -838,7 +838,15 @@ Sent in a body they are dropped, and a rehearsal would run the real delete.
 A record's conversation — the backend's `EntityConversation` — is eight more roles of its entity,
 each on one record: `timeline` (its messages, and its events when asked, newest first; `after=`
 what is newer), `post_message`, `edit_message`, `change_message` (delete, restore, redact, pin,
-unpin), `react_to_message`, `message_revisions`, `follow` (or mute, or stop) and `mark_read`.
+unpin), `react_to_message`, `message_revisions`, `follow` (at a `level` — `all`, `mentions`,
+`nothing` —, or stop) and `mark_read` (which clears the caller's badge of it); `receive_message` is
+what a provider's webhook calls, never a screen. A `timeline` with `thread_id` reads one thread and
+answers its `root`; each message of the main timeline says its `replies`.
+
+A chat — sincpro_framework's `Chat`, a direct message, a group or a channel — is an entity like any:
+its conversation is the same roles, and its own are `open_chat`, `open_direct_chat` (the one chat
+with a person), `change_chat_members`, `edit_chat` and `chat_list` (the caller's chats, newest
+activity first, each with `unread`, `notified` — the badge — and `level`).
 
 A trash — the backend's `Archive`, `Restore` and `Purge`, roles `archive`, `restore` and `purge` —
 is three more operations of an entity: `archive` and `restore` by the record's key, `purge` over the

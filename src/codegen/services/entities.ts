@@ -64,6 +64,12 @@ const ROLES = [
   "message_revisions",
   "follow",
   "mark_read",
+  "receive_message",
+  "open_chat",
+  "open_direct_chat",
+  "change_chat_members",
+  "edit_chat",
+  "chat_list",
 ] as const;
 
 /** Roles that work on ONE record: they need the field naming it (`targets`). */
@@ -78,6 +84,9 @@ const OF_ONE = new Set<string>([
   "message_revisions",
   "follow",
   "mark_read",
+  "receive_message",
+  "change_chat_members",
+  "edit_chat",
 ]);
 
 /** The one operation of `role` for an entity, by `own` when there are many. */

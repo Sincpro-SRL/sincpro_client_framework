@@ -35,8 +35,11 @@ export type SummaryFields = Partial<Record<SummaryPart, string>> & { person?: bo
  * What an operation is for the entity it works on, as the contract says (`role`): its list, one
  * record, its edit, the preview of an edit, its deletion, its trash, its history, its export, and
  * its conversation (sincpro_framework's `EntityConversation`) — the timeline of its messages and
- * events, a message posted, edited, changed (deleted, restored, redacted, pinned), reacted to,
- * its revisions, the caller following it, and how far they read it.
+ * events (a thread's with `thread_id`), a message posted, edited, changed (deleted, restored,
+ * redacted, pinned), reacted to, its revisions, the caller following it at a level, how far they
+ * read it, and a message a channel brought (`receive_message`, what a webhook calls). A chat
+ * entity (sincpro_framework's `ChatDirectory`) adds its own: opened, a direct one with a person,
+ * its members changed, edited, and the caller's chats.
  */
 export const ENTITY_ROLES = [
   "search",
@@ -57,6 +60,12 @@ export const ENTITY_ROLES = [
   "message_revisions",
   "follow",
   "mark_read",
+  "receive_message",
+  "open_chat",
+  "open_direct_chat",
+  "change_chat_members",
+  "edit_chat",
+  "chat_list",
 ] as const;
 
 export type EntityRole = (typeof ENTITY_ROLES)[number];
