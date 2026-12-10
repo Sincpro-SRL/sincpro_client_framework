@@ -13,6 +13,9 @@ export type NoticeHub = {
    * Answers what stops it. Watch again with the new position after reading again.
    */
   watch(topic: string, position: string, moved: (notice: ChangeNotice) => void): () => void;
+  /** Open the line again now — after the session was renewed, so a line the server refused
+   *  is heard again without waiting. */
+  reconnect(): void;
 };
 
 /**
@@ -26,21 +29,27 @@ export type NoticeHub = {
  *    the one told when the line opens — says nothing; another position is told once, and held.
  * 2. The set of topics is settled for `settle` ms before the line is opened again, so a screen
  *    that mounts five panels opens one line, not five.
- * 3. A line the server refused stays closed until the set changes: its readers keep their
- *    snapshot, as a read that failed keeps what was shown.
+ * 3. A line the server refused (a session that ended, a topic no longer the caller's) is opened
+ *    again after `retry` ms, doubled each time it is refused again up to a minute, and at once
+ *    on `reconnect()` — what an application calls once it renewed its session. Meanwhile its
+ *    readers keep their snapshot, as a read that failed keeps what was shown.
  * Final: with no watcher, no line.
  */
 export function noticeHub(
   stream: NoticeStream,
-  options: { settle?: number } = {},
+  options: { settle?: number; retry?: number } = {},
 ): NoticeHub {
   const settle = options.settle ?? 50;
+  const first = options.retry ?? 5000;
+  let wait = first;
+  let retrying: ReturnType<typeof setTimeout> | undefined;
   const watchers = new Map<string, Set<Watcher>>();
   let close: (() => void) | undefined;
   let open = "";
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const told = (notice: ChangeNotice) => {
+    wait = first;
     for (const watcher of [...(watchers.get(notice.topic) ?? [])]) {
       if (watcher.held === notice.position) continue;
       watcher.held = notice.position;
@@ -52,16 +61,27 @@ export function noticeHub(
     }
   };
 
-  const reopen = () => {
+  const reopen = (again = false) => {
     timer = undefined;
     const topics = [...watchers.keys()].sort();
     const wanted = topics.join("\n");
-    if (wanted === open) return;
+    if (wanted === open && !again) return;
     close?.();
     close = undefined;
     open = wanted;
-    if (topics.length > 0) close = stream.open(topics, told);
+    if (retrying !== undefined) clearTimeout(retrying);
+    retrying = undefined;
+    if (topics.length > 0) close = stream.open(topics, told, refused);
   };
+
+  function refused() {
+    if (retrying !== undefined) return;
+    retrying = setTimeout(() => {
+      retrying = undefined;
+      reopen(true);
+    }, wait);
+    wait = Math.min(wait * 2, 60_000);
+  }
 
   const settled = () => {
     if (timer !== undefined) clearTimeout(timer);
@@ -69,6 +89,10 @@ export function noticeHub(
   };
 
   return {
+    reconnect() {
+      wait = first;
+      reopen(true);
+    },
     watch(topic, position, moved) {
       const watcher: Watcher = { held: position, moved };
       const listening = watchers.get(topic) ?? new Set<Watcher>();

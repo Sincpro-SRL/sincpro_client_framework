@@ -11,7 +11,8 @@
  *              wire (`readPage`, `readRecord`, `readHistory`), discovery, retry keys, propagation
  *              (`traceparent`, `sincpro-context`), the
  *              process's change feed (`processChanges`), every topic of a screen on one line
- *              (`noticeHub`), the keys of a selection (`keysOf`)
+ *              (`noticeHub`), an interaction driven member by member (`interactionSession`),
+ *              the keys of a selection (`keysOf`)
  */
 export {
   JsonRpcError,
@@ -83,6 +84,18 @@ export {
   WITH_PARAM,
 } from "@sincpro/client-framework/client/domain/entity";
 export {
+  type ClientPresent,
+  type InteractionAnswer,
+  type InteractionControls,
+  type InteractionGroup,
+  type InteractionMembers,
+  type InteractionSession,
+  type InteractionSnapshot,
+  type MemberAnswer,
+  type MemberInput,
+  type OpenInteraction,
+} from "@sincpro/client-framework/client/domain/interaction";
+export {
   type ChangeNotice,
   type NoticeStream,
 } from "@sincpro/client-framework/client/domain/notices";
@@ -140,6 +153,7 @@ export {
   processChanges,
 } from "@sincpro/client-framework/client/services/changes";
 export { guardedTransport } from "@sincpro/client-framework/client/services/guarded";
+export { interactionSession } from "@sincpro/client-framework/client/services/interactions";
 export { type NoticeHub, noticeHub } from "@sincpro/client-framework/client/services/notices";
 export {
   bindable,

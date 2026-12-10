@@ -101,3 +101,31 @@ test("server-sent notices: the topics in the query string, each notice event par
   assert.equal(refused, 1); // a dropped line reconnects by itself; only a refusal is told
   assert.equal(source.closed, true);
 });
+
+test("a line the server refused is opened again after a while, and at once on reconnect", () => {
+  vi.useFakeTimers();
+  const lines: { refused?: () => void }[] = [];
+  const stream: NoticeStream = {
+    open(_topics, _heard, refused) {
+      lines.push({ refused });
+      return () => undefined;
+    },
+  };
+  const hub = noticeHub(stream, { retry: 1000 });
+  hub.watch("inbox:shop:ana", "", () => undefined);
+  vi.advanceTimersByTime(50);
+  assert.equal(lines.length, 1);
+
+  lines[0]!.refused?.(); // the session ended: 401
+  vi.advanceTimersByTime(999);
+  assert.equal(lines.length, 1);
+  vi.advanceTimersByTime(1);
+  assert.equal(lines.length, 2, "opened again after the wait");
+
+  lines[1]!.refused?.();
+  hub.reconnect(); // the application renewed its session
+  assert.equal(lines.length, 3, "opened at once");
+  vi.advanceTimersByTime(5000);
+  assert.equal(lines.length, 3, "the pending retry was dropped");
+  vi.useRealTimers();
+});

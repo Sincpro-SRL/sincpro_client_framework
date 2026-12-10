@@ -103,6 +103,7 @@ const PUBLIC = [
   "identityOf",
   "installTimeZone",
   "instantOf",
+  "interactionSession",
   "isChosen",
   "isCollection",
   "isDay",
