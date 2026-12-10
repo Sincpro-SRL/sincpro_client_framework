@@ -879,6 +879,41 @@ entity when it named none (a Command that creates). An adapter given `changes` a
 instead (a test, one that must not be heard), and a platform's own adapter (gRPC) wraps its call
 in `announced(feed, operation, input, call)`.
 
+### How an operation reaches the server
+
+A screen calls an operation; it never writes a route. The contract says, per operation, how each
+wire reaches it (`bindings`), and the REST adapter reads it:
+
+| The binding says              | What is sent                                                                                 |
+| ----------------------------- | -------------------------------------------------------------------------------------------- |
+| `GET /pedidos/{id}`           | `{id}` taken from the input, every other field in the query string (a non-plain one as JSON) |
+| `POST /pedidos/{id}/mensajes` | `{id}` from the input, the rest as the JSON body                                             |
+| `DELETE /pedidos/{id}`        | `{id}` from the input, the rest in the query string                                          |
+
+A field the path names is required: a missing one fails before anything travels. When the server
+moves a route, the client is generated again from the new contract and no screen changes.
+
+### An interaction, member by member
+
+An interaction (sincpro_framework's `Interaction`) is one process several calls build — a
+wizard, a cart two devices share. Its generated group holds every operation: the ones its class
+wrote and the ones the framework adds (`start`, `read`, `list`, `heartbeat`, `presence`,
+`history`, `release`). `interactionSession` makes each one a function of what it takes:
+
+```ts
+import { interactionSession } from "@sincpro/client-framework";
+
+const asistente = interactionSession(operations, api.asistenteDeCuotasInteraction, redraw);
+await asistente.start({ id: "generar-cuotas" }); // opens it, or joins it when it is open
+await asistente.responder({ respuestas }); // the id and the version go by themselves
+asistente.snapshot(); // { id, version, topic, state, allowed, present }
+await asistente.beat("tab-1", "cuotas"); // who is here, and what each is doing
+```
+
+A wrong member or a wrong input does not compile. A write another client won first (409) reads
+the interaction again before the refusal is thrown, so the screen shows what won. The envelope's
+`topic` is what a screen listens to (`noticeHub`) to read again when someone else writes.
+
 ### What changed on the server
 
 What another person, another device or the server itself wrote reaches a screen as a notice —
@@ -901,8 +936,9 @@ stop();
 
 A notice at the position held says nothing; another is told once. The line is opened again when
 the topics change — settled for a moment, so a screen that mounts five panels opens one —, ends
-every five minutes and reconnects (each topic is authorized again), and stays closed when the
-server refused it. Not the change feed: that is this process's writes, heard by its own readers;
+every five minutes and reconnects (each topic is authorized again). One the server refused — a
+session that ended — is opened again after a few seconds, longer each time, and at once on
+`hub.reconnect()`, which an application calls once it renewed its session. Not the change feed: that is this process's writes, heard by its own readers;
 a notice is anyone's write, told by the server. A phone gives its `EventSource` polyfill.
 
 ### Sending a file
