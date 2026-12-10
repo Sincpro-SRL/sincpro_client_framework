@@ -853,7 +853,9 @@ is three more operations of an entity: `archive` and `restore` by the record's k
 whole collection (`older_than`, a duration as the contract writes it: `"P30D"`). Each answers
 nothing — `null` — or, with `dry_run: true`, the `Preview` of what it would do; a purge's says how
 many would go (`data: { count }`). The trash itself is the entity's list asked for what is
-archived (`archived_at` not null), which every other reading leaves out.
+archived (`archived: "only"`, @sincpro/criteria 2.8): every other search leaves an archived record
+out (`excluded` by default; `included` brings both), and a read by the record's key finds it.
+`memoryTransport` reads an archivable table — one with `archived_at` — by the same rule.
 
 Which of the ways a screen reaches the backend fits a call — an entity's screens, the generated
 client over the screens' operations, or a Command and its Feature — is in

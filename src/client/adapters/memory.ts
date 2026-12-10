@@ -93,6 +93,26 @@ function wait(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
+/**
+ * The rows a search reaches on a table, as sincpro_framework's repository reads an archivable one
+ * (`ArchivableMixin`: a table with `archived_at`): `archived` decides — `excluded` by default,
+ * `only` (the trash), `included` —; left unset, a selection that names `archived_at` decides
+ * instead. The repository applies it, not the criteria: it holds whatever the caller may filter.
+ * A table that cannot be archived is read whole, and a record read by its key (`recordAt`) is
+ * found whatever this says.
+ *
+ *     rowsReached(banners, {})                       ->  the live ones
+ *     rowsReached(banners, { archived: "only" })     ->  the archived ones
+ */
+function rowsReached(table: MemoryTable, criteria: Criteria): readonly AnyRecord[] {
+  if (table.meta.fields["archived_at"] === undefined) return table.rows;
+  const namesIt = JSON.stringify(criteria.selection ?? null).includes('"archived_at"');
+  const archived = criteria.archived ?? (namesIt ? "included" : "excluded");
+  if (archived === "included") return table.rows;
+  const archivedOne = (row: AnyRecord) => row["archived_at"] != null;
+  return table.rows.filter((row) => archivedOne(row) === (archived === "only"));
+}
+
 export function memoryTransport(
   tables: Readonly<Record<string, MemoryTable>>,
   options: MemoryOptions = {},
@@ -140,10 +160,11 @@ export function memoryTransport(
   function pageAt(route: string, criteria: Criteria, call?: CallOptions): Page<AnyRecord> {
     options.observe?.(route, criteria);
     const table = tableAt(route);
+    const rows = rowsReached(table, criteria);
     const grouped = (criteria.grouping?.group_by?.length ?? 0) > 0;
     const page = grouped
-      ? answerGroups(table.rows, criteria as never, table.meta, zoneOf(call))
-      : answer(table.rows, criteria as never, table.meta);
+      ? answerGroups(rows, criteria as never, table.meta, zoneOf(call))
+      : answer(rows, criteria as never, table.meta);
     // A copy, as over a wire: a screen holding a row must not see the server change it.
     return { ...page, rows: copyOf(page.rows) } as Page<AnyRecord>;
   }
@@ -192,7 +213,11 @@ export function memoryTransport(
           groupsCount?: number;
         };
         const { grouping: _, ...plain } = question;
-        const records = answer(tableAt(path).rows, plain as never, tableAt(path).meta);
+        const records = answer(
+          rowsReached(tableAt(path), plain),
+          plain as never,
+          tableAt(path).meta,
+        );
         return {
           groups: groups.rows,
           groups_count: groups.groupsCount ?? null,
