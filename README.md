@@ -855,7 +855,11 @@ nothing — `null` — or, with `dry_run: true`, the `Preview` of what it would 
 many would go (`data: { count }`). The trash itself is the entity's list asked for what is
 archived (`archived: "only"`, @sincpro/criteria 2.8): every other search leaves an archived record
 out (`excluded` by default; `included` brings both), and a read by the record's key finds it.
-`memoryTransport` reads an archivable table — one with `archived_at` — by the same rule.
+`memoryTransport` reads an archivable table — one with `archived_at` — by the same rule: only a
+condition on the record's own `archived_at` turns the default off, never one inside a `through`.
+A chooser over such a list carries its `archived` apart from its cut —
+`chooserRef(query, scope, archived)`, read back by `archivedOfRef` —, as a criteria keeps it apart
+from its selection.
 
 Which of the ways a screen reaches the backend fits a call — an entity's screens, the generated
 client over the screens' operations, or a Command and its Feature — is in

@@ -15,6 +15,7 @@ import { timeZoneNow } from "@sincpro/client-framework/common/time";
 import { plainCodec } from "@sincpro/client-framework/context/adapters/plain-codec";
 import { CONTEXT_HEADER } from "@sincpro/client-framework/context/domain/codec";
 import type { AnyRecord, Criteria, Meta, Page, Problem } from "@sincpro/criteria";
+import { conditionsOf } from "@sincpro/criteria";
 import { answer, answerGroups } from "@sincpro/criteria/engine";
 
 /**
@@ -97,7 +98,10 @@ function wait(ms: number, signal?: AbortSignal): Promise<void> {
  * The rows a search reaches on a table, as sincpro_framework's repository reads an archivable one
  * (`ArchivableMixin`: a table with `archived_at`): `archived` decides — `excluded` by default,
  * `only` (the trash), `included` —; left unset, a selection that names `archived_at` decides
- * instead. The repository applies it, not the criteria: it holds whatever the caller may filter.
+ * instead. «Names» is a condition on the record's own `archived_at` (`conditionsOf`, the
+ * framework's `Node.conditions()`): one inside a `through` names the related record's, and a value
+ * that happens to read "archived_at" names nothing. The repository applies it, not the criteria:
+ * it holds whatever the caller may filter.
  * A table that cannot be archived is read whole, and a record read by its key (`recordAt`) is
  * found whatever this says.
  *
@@ -106,7 +110,7 @@ function wait(ms: number, signal?: AbortSignal): Promise<void> {
  */
 function rowsReached(table: MemoryTable, criteria: Criteria): readonly AnyRecord[] {
   if (table.meta.fields["archived_at"] === undefined) return table.rows;
-  const namesIt = JSON.stringify(criteria.selection ?? null).includes('"archived_at"');
+  const namesIt = conditionsOf(criteria.selection).some((one) => one.field === "archived_at");
   const archived = criteria.archived ?? (namesIt ? "included" : "excluded");
   if (archived === "included") return table.rows;
   const archivedOne = (row: AnyRecord) => row["archived_at"] != null;

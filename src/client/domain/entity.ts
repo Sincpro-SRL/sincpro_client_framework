@@ -2,6 +2,8 @@ import type { EnvelopeKey } from "@sincpro/client-framework/client/domain/answer
 import type { Operation } from "@sincpro/client-framework/client/domain/operation";
 import {
   type AnyRecord,
+  ARCHIVED,
+  type Archived,
   type Expression,
   type Meta,
   readExpression,
@@ -152,8 +154,9 @@ export type Entity<
   newRef: (values?: AnyRecord) => ResourceRef;
   /** Its list opened to CHOOSE one: a row answers whoever asked (composer's `api.pick`). With
    *  `query`, the list opens on that literal search; with `scope`, it offers only what the
-   *  picker may choose (`scopeOfRef`). */
-  chooserRef: (query?: string, scope?: Expression) => ResourceRef;
+   *  picker may choose (`scopeOfRef`); with `archived`, which records of an archivable entity
+   *  it offers (`archivedOfRef`) — a picker over a named list whose scope asks for them. */
+  chooserRef: (query?: string, scope?: Expression, archived?: Archived) => ResourceRef;
   /** Its list opened under a cut — «this member's payments». With `name`, the list says whose it
    *  is («Payments · María»). A method, so an `Entity<Invoice>` is still an `Entity`. */
   listRef(cut: Expression<T>, name?: string): ResourceRef;
@@ -225,6 +228,10 @@ export const WITH_PARAM = "with";
 export const SCOPE_PARAM = "scope";
 /** Whose a list opened under a cut is (`listRef(cut, name)`): «María» of «Payments · María». */
 export const SCOPE_NAME_PARAM = "of";
+/** Which records of an archivable entity a chooser offers (`chooserRef(query, scope, archived)`):
+ *  the criteria's `archived` — `excluded`, `only`, `included` —, apart from the cut because in a
+ *  criteria it is a part of its own, never a condition of the selection. */
+export const ARCHIVED_PARAM = "archived";
 
 /**
  * What a new record's reference says it starts with (`newRef(values)`), or nothing.
@@ -266,6 +273,22 @@ export function scopeOfRef(ref: Pick<ResourceRef, "params">): Expression | undef
 }
 
 /**
+ * Which records of an archivable entity a chooser's reference asks for
+ * (`chooserRef(query, scope, archived)`), or nothing — the list's own default then.
+ *
+ * Context: a picker over a named list whose scope asks `archived` — a trash, «every customer» —
+ * opened the entity's chooser with the scope's selection alone, and offered the live records
+ * only. Read from an address bar it is untyped: a value the engine does not know is none, never
+ * an error.
+ */
+export function archivedOfRef(ref: Pick<ResourceRef, "params">): Archived | undefined {
+  const written = ref.params?.[ARCHIVED_PARAM];
+  return (ARCHIVED as readonly string[]).includes(written ?? "")
+    ? (written as Archived)
+    : undefined;
+}
+
+/**
  * Whose a list opened under a cut is (`listRef(cut, name)`), or nothing: what its heading, its
  * tab and its breadcrumb say beside the list's name.
  *
@@ -303,7 +326,7 @@ export function entity<O extends EntityOperations>(
           : { [WITH_PARAM]: JSON.stringify(values) }),
       },
     }),
-    chooserRef: (query, scope) => ({
+    chooserRef: (query, scope, archived) => ({
       domain,
       kind,
       params: {
@@ -312,6 +335,7 @@ export function entity<O extends EntityOperations>(
           ? {}
           : { [QUERY_PARAM]: query.trim() }),
         ...(scope === undefined ? {} : { [SCOPE_PARAM]: JSON.stringify(scope) }),
+        ...(archived === undefined ? {} : { [ARCHIVED_PARAM]: archived }),
       },
     }),
     listRef: (cut, name) => ({

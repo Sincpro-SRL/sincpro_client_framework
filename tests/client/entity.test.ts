@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 
 import {
+  ARCHIVED_PARAM,
+  archivedOfRef,
   type ClientContract,
   type Entity,
   entity,
@@ -150,6 +152,16 @@ test("a chooser carries the picker's cut, and reads it back as the expression it
   assert.equal(ref.params?.[SCOPE_PARAM], JSON.stringify(cut));
   assert.deepEqual(scopeOfRef(ref), cut);
   assert.equal(scopeOfRef(payments.chooserRef("Glo")), undefined);
+});
+
+test("a chooser carries which archived records it offers apart from the cut, as a criteria does", () => {
+  const ref = payments.chooserRef(undefined, undefined, "only");
+  assert.equal(ref.params?.[ARCHIVED_PARAM], "only");
+  assert.equal(archivedOfRef(ref), "only");
+  assert.equal(scopeOfRef(ref), undefined);
+  assert.equal(archivedOfRef(payments.chooserRef("Glo")), undefined);
+  // Typed in an address bar: a value the engine does not know is none, never an error.
+  assert.equal(archivedOfRef({ params: { [ARCHIVED_PARAM]: "deleted" } }), undefined);
 });
 
 test("a cut typed in an address bar that does not read is no cut, never an error", () => {

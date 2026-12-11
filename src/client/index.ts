@@ -61,6 +61,8 @@ export {
   versionsOf,
 } from "@sincpro/client-framework/client/domain/contract";
 export {
+  ARCHIVED_PARAM,
+  archivedOfRef,
   type Entity,
   entity,
   ENTITY_ROLES,
