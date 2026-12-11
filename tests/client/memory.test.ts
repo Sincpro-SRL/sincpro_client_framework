@@ -496,3 +496,38 @@ test("a path, a relation and a fold outside the field's aggregates are refused b
       caught instanceof InvalidCriteria && /'avg' does not fold 'total'/.test(caught.message),
   );
 });
+
+const papelera = memoryTransport({
+  "/banners": {
+    meta: defineMeta({
+      aggregate: "Banner",
+      identity: "id",
+      fields: {
+        id: field.text({ readonly: true }),
+        title: field.text(),
+        archived_at: field.datetime({ readonly: true, nullable: true }),
+      },
+    }),
+    rows: [
+      { id: "b1", title: "Vigente", archived_at: null },
+      { id: "b2", title: "Archivado", archived_at: "2026-11-01T00:00:00Z" },
+    ],
+  },
+});
+
+test("an archivable table is read as the backend reads it: archived decides, a read by key finds it", async () => {
+  const titles = async (asked: Criteria) =>
+    (await papelera.list("/banners", asked)).rows.map((row) => row["title"]);
+  assert.deepEqual(await titles({}), ["Vigente"]);
+  assert.deepEqual(await titles({ archived: "only" }), ["Archivado"]);
+  assert.deepEqual(await titles({ archived: "included" }), ["Vigente", "Archivado"]);
+  // Unset, a selection that names archived_at decides — the trash as it used to be asked.
+  assert.deepEqual(
+    await titles({ selection: { field: "archived_at", operator: "is null", value: false } }),
+    ["Archivado"],
+  );
+  assert.equal(
+    (await papelera.one<{ title: string }>("/banners/b2")).record.title,
+    "Archivado",
+  );
+});
