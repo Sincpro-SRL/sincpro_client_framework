@@ -497,6 +497,15 @@ test("a path, a relation and a fold outside the field's aggregates are refused b
   );
 });
 
+const bannerSlideMeta = defineMeta({
+  aggregate: "BannerSlide",
+  identity: "id",
+  fields: {
+    id: field.text({ readonly: true }),
+    archived_at: field.datetime({ readonly: true, nullable: true }),
+  },
+});
+
 const papelera = memoryTransport({
   "/banners": {
     meta: defineMeta({
@@ -506,11 +515,25 @@ const papelera = memoryTransport({
         id: field.text({ readonly: true }),
         title: field.text(),
         archived_at: field.datetime({ readonly: true, nullable: true }),
+        slides: field.one2many("BannerSlide", {
+          identifiedBy: "banner_id",
+          definition: bannerSlideMeta,
+        }),
       },
     }),
     rows: [
-      { id: "b1", title: "Vigente", archived_at: null },
-      { id: "b2", title: "Archivado", archived_at: "2026-11-01T00:00:00Z" },
+      {
+        id: "b1",
+        title: "Vigente",
+        archived_at: null,
+        slides: [{ id: "s1", archived_at: "2026-11-02T00:00:00Z" }],
+      },
+      {
+        id: "b2",
+        title: "Archivado",
+        archived_at: "2026-11-01T00:00:00Z",
+        slides: [{ id: "s2", archived_at: "2026-11-01T00:00:00Z" }],
+      },
     ],
   },
 });
@@ -530,4 +553,22 @@ test("an archivable table is read as the backend reads it: archived decides, a r
     (await papelera.one<{ title: string }>("/banners/b2")).record.title,
     "Archivado",
   );
+});
+
+test("only a condition on the record's own archived_at turns the default off, as Node.conditions() reads it", async () => {
+  const titles = async (asked: Criteria) =>
+    (await papelera.list("/banners", asked)).rows.map((row) => row["title"]);
+  // A through names the slide's archived_at, not the banner's: the banners stay the live ones.
+  const withAnArchivedSlide: Criteria = {
+    selection: {
+      through: "slides",
+      selection: { field: "archived_at", operator: "is null", value: false },
+    },
+  };
+  assert.deepEqual(await titles(withAnArchivedSlide), ["Vigente"]);
+  // A value that reads "archived_at" names no field.
+  const notThatTitle: Criteria = {
+    selection: { negate: { field: "title", operator: "=", value: "archived_at" } },
+  };
+  assert.deepEqual(await titles(notThatTitle), ["Vigente"]);
 });
