@@ -59,8 +59,15 @@ export type Operation = {
    * and not `client.validatePurchase`. Absent on every operation that is not one.
    */
   interaction?: string;
-  /** The method inside that group: the class's own name for the step (`validate`). */
+  /** The method inside its `interaction` or its `group`: the server's own name (`validate`). */
   member?: string;
+  /**
+   * Where the contract itself puts the operation in a client, with `member` its method there:
+   * `seeds` and `a_payment_waiting` are `client.seeds.aPaymentWaiting`. An empty group is the
+   * context's own (`client.reset`). A service's testing contract says it for each of its
+   * operations, which work on no entity; absent, the generator derives the place.
+   */
+  group?: string;
   /**
    * The topic its changes are told on, `{key}` its last part (`conversation:shop.Order:{key}`):
    * a read whose answer names its `topic` — an interaction's `read`, a record's `timeline`, the

@@ -737,6 +737,41 @@ test("an interaction is its own group, and its methods keep the class's names", 
   );
 });
 
+test("an operation goes where the contract says it does, whatever entity it answers", () => {
+  const testing: Metamodel = {
+    ...shop,
+    operations: {
+      ...shop.operations,
+      "shop.SeedsAnOrderWaiting": operation({ group: "seeds", member: "an_order_waiting" }),
+      "shop.RecordsOrder": operation({
+        entities: ["Order"],
+        group: "records",
+        member: "order",
+      }),
+      "shop.Reset": operation({ group: "", member: "reset" }),
+    },
+  };
+  const source = clientFileOf(testing, options);
+  assert.match(
+    source,
+    /\n {2}seeds: \{\n(?:.*\n)*? {4}anOrderWaiting: operations\.SeedsAnOrderWaiting,/,
+  );
+  assert.match(source, /\n {2}records: \{\n(?:.*\n)*? {4}order: operations\.RecordsOrder,/);
+  assert.match(source, /\n {2}reset: operations\.Reset,/);
+  assert.match(source, /\n {4}pay: operations\.CommandPayOrder,/);
+  assert.throws(
+    () =>
+      clientFileOf(
+        {
+          ...shop,
+          operations: { ...shop.operations, "shop.Seeded": operation({ group: "seeds" }) },
+        },
+        options,
+      ),
+    /operation shop\.Seeded of group "seeds" names no member/,
+  );
+});
+
 test("two operations a group would call alike keep their whole names: a new one renames none", () => {
   const alike: Metamodel = {
     ...shop,
