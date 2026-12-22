@@ -118,6 +118,27 @@ over the `operations` the application exports — `--operations <module>` —), 
 bounded-context boundaries (a context is entered by its `entrypoints/` only; its root holds no
 file) and that an index only exports.
 
+**An operation the contract places.** An operation may carry its `group` and its `member`: it goes
+there whatever entity it works on, its name in camel case, and one with an empty group goes at the
+top. A service's testing contract (sincpro_framework's `TestingProxy`) places every operation, so an
+end-to-end test in TypeScript prepares and checks a service with names the editor completes:
+
+```ts
+import { restOperations, restTransport } from "@sincpro/client-framework";
+import { clientOf } from "./payments_testing/adapters/generated/client";
+
+const payments = clientOf(restOperations(restTransport({ base: "http://127.0.0.1:9900" })));
+
+await payments.reset();
+const created = await payments.seeds.aPaymentWaiting({ member_name: "Juan" });
+await payments.simulate.paymentGatewayCharge({ failure: "GatewayClosed", times: 1 });
+// … the test acts on the application, in the browser …
+const payment = await payments.records.payment({ id: created.payment });
+```
+
+On an environment others reach, the transport sends its token:
+`restTransport({ base, headers: { "x-sincpro-test-token": token } })`.
+
 **Domain events, on demand.** A backend leaves its events out of the contract unless it is
 exported with `--events`. Then each event is a type as it is received — every field present,
 `name` its wire name as a literal — and `DomainEvent`, their union, narrows by `name`:

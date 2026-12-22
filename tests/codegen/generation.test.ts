@@ -737,6 +737,62 @@ test("an interaction is its own group, and its methods keep the class's names", 
   );
 });
 
+test("an operation goes where the contract says it does, whatever entity it answers", () => {
+  const testing: Metamodel = {
+    ...shop,
+    operations: {
+      ...shop.operations,
+      "shop.SeedsAnOrderWaiting": operation({ group: "seeds", member: "an_order_waiting" }),
+      "shop.RecordsOrder": operation({
+        entities: ["Order"],
+        group: "records",
+        member: "order",
+      }),
+      "shop.Reset": operation({ group: "", member: "reset" }),
+    },
+  };
+  const source = clientFileOf(testing, options);
+  assert.match(
+    source,
+    /\n {2}seeds: \{\n(?:.*\n)*? {4}anOrderWaiting: operations\.SeedsAnOrderWaiting,/,
+  );
+  assert.match(source, /\n {2}records: \{\n(?:.*\n)*? {4}order: operations\.RecordsOrder,/);
+  assert.match(source, /\n {2}reset: operations\.Reset,/);
+  assert.match(source, /\n {4}pay: operations\.CommandPayOrder,/);
+  assert.throws(
+    () =>
+      clientFileOf(
+        {
+          ...shop,
+          operations: { ...shop.operations, "shop.Seeded": operation({ group: "seeds" }) },
+        },
+        options,
+      ),
+    /operation shop\.Seeded of group "seeds" names no member/,
+  );
+});
+
+test("what the contract places keeps its name: two of one name, or one no client can call, are refused", () => {
+  const placing = (operations: Metamodel["operations"]) => () =>
+    clientFileOf({ ...shop, operations: { ...shop.operations, ...operations } }, options);
+
+  assert.match(
+    placing({ "shop.Slow": operation({ group: "slow_seeds", member: "one" }) })(),
+    /\n {2}slowSeeds: \{\n(?:.*\n)*? {4}one: operations\.Slow,/,
+  );
+  assert.throws(
+    placing({
+      "shop.SeedsMakeOne": operation({ group: "seeds", member: "make_one" }),
+      "shop.SeedsMakeone": operation({ group: "seeds", member: "makeOne" }),
+    }),
+    /shop\.SeedsMakeone and .*shop\.SeedsMakeOne are both "makeOne"/,
+  );
+  assert.throws(
+    placing({ "shop.Odd": operation({ group: "slow-seeds", member: "one" }) }),
+    /operation shop\.Odd of group "slow-seeds" names no member/,
+  );
+});
+
 test("two operations a group would call alike keep their whole names: a new one renames none", () => {
   const alike: Metamodel = {
     ...shop,
