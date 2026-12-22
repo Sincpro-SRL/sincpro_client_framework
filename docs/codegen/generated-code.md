@@ -131,7 +131,7 @@ const payments = clientOf(restOperations(restTransport({ base: "http://127.0.0.1
 
 await payments.reset();
 const created = await payments.seeds.aPaymentWaiting({ member_name: "Juan" });
-await payments.simulate.paymentGatewayCharge({ failure: "gateway_closed", times: 1 });
+await payments.simulate.paymentGatewayCharge({ failure: "GatewayClosed", times: 1 });
 // … the test acts on the application, in the browser …
 const payment = await payments.records.payment({ id: created.payment });
 ```
