@@ -772,6 +772,27 @@ test("an operation goes where the contract says it does, whatever entity it answ
   );
 });
 
+test("what the contract places keeps its name: two of one name, or one no client can call, are refused", () => {
+  const placing = (operations: Metamodel["operations"]) => () =>
+    clientFileOf({ ...shop, operations: { ...shop.operations, ...operations } }, options);
+
+  assert.match(
+    placing({ "shop.Slow": operation({ group: "slow_seeds", member: "one" }) })(),
+    /\n {2}slowSeeds: \{\n(?:.*\n)*? {4}one: operations\.Slow,/,
+  );
+  assert.throws(
+    placing({
+      "shop.SeedsMakeOne": operation({ group: "seeds", member: "make_one" }),
+      "shop.SeedsMakeone": operation({ group: "seeds", member: "makeOne" }),
+    }),
+    /shop\.SeedsMakeone and .*shop\.SeedsMakeOne are both "makeOne"/,
+  );
+  assert.throws(
+    placing({ "shop.Odd": operation({ group: "slow-seeds", member: "one" }) }),
+    /operation shop\.Odd of group "slow-seeds" names no member/,
+  );
+});
+
 test("two operations a group would call alike keep their whole names: a new one renames none", () => {
   const alike: Metamodel = {
     ...shop,

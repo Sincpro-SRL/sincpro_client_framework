@@ -171,23 +171,28 @@ function interactionOf(
   return { group: `${interaction}Interaction`, member };
 }
 
+/** A name of the server's as a client calls it: `a_payment_waiting` → `aPaymentWaiting`. */
+function calledAs(name: string): string {
+  return name.replace(/_+([A-Za-z0-9])/g, (_, one: string) => one.toUpperCase());
+}
+
 /**
  * The place the contract gives an operation, `seeds` + `a_payment_waiting` → `seeds.aPaymentWaiting`,
- * or none when it gives none. `member` without a group is the context's own.
+ * or none when it gives none. An empty group is the context's own. A group or a member the client
+ * cannot call is refused.
  */
 function placeIn(
   identity: string,
   operation: Operation,
 ): { group: string | undefined; member: string } | undefined {
   if (operation.group === undefined || operation.interaction) return undefined;
-  const member = operation.member?.replace(/_+([A-Za-z0-9])/g, (_, one: string) =>
-    one.toUpperCase(),
-  );
-  if (member === undefined || !MEMBER.test(member))
+  const group = calledAs(operation.group);
+  const member = calledAs(operation.member ?? "");
+  if (!MEMBER.test(member) || (group !== "" && !MEMBER.test(group)))
     throw new Error(
       `operation ${identity} of group ${JSON.stringify(operation.group)} names no member the client can call`,
     );
-  return { group: operation.group === "" ? undefined : operation.group, member };
+  return { group: group === "" ? undefined : group, member };
 }
 
 type Member = {
@@ -195,30 +200,33 @@ type Member = {
   operation: Operation;
   group: string | undefined;
   name: string;
+  /** Its place is the contract's (`placeIn`): it keeps its name. */
+  placed: boolean;
 };
 
 /**
  * Every operation's place in the API: its group and its method — the contract's, when it says
  * one (`placeIn`). Two operations a group would call the same are both called by their whole name,
- * so adding one never renames another.
+ * so adding one never renames another; one the contract places keeps the name it says, and a second
+ * of that name is refused when it is written.
  */
 function membersOf(metamodel: Metamodel): Member[] {
   const members = sorted(metamodel.operations).map(([identity, operation]): Member => {
     const local = localOf(metamodel, identity);
     const placed = placeIn(identity, operation);
     if (placed !== undefined)
-      return { identity, operation, group: placed.group, name: placed.member };
+      return { identity, operation, group: placed.group, name: placed.member, placed: true };
     const interaction = interactionOf(identity, operation);
     const group = interaction?.group ?? groupOf(metamodel, operation);
     const name =
       interaction?.member ?? (group === undefined ? methodOf(local) : memberOf(local, group));
-    return { identity, operation, group, name };
+    return { identity, operation, group, name, placed: false };
   });
   const placeOf = (one: Member) => `${one.group ?? ""}.${one.name}`;
   const counted = new Map<string, number>();
   for (const one of members) counted.set(placeOf(one), (counted.get(placeOf(one)) ?? 0) + 1);
   return members.map((one) =>
-    (counted.get(placeOf(one)) ?? 0) > 1
+    !one.placed && (counted.get(placeOf(one)) ?? 0) > 1
       ? { ...one, name: methodOf(localOf(metamodel, one.identity)) }
       : one,
   );
