@@ -49,17 +49,22 @@ export type FieldOptions = {
   groupable?: boolean;
 };
 
-/** What a scalar and a relation both say of themselves: their words and their widget. */
-function common(options: FieldOptions): Partial<FieldMeta> {
+/**
+ * What a field says of itself whatever it holds — a scalar, a relation, a value of its own —: its
+ * words, its widget, and what a form asks of it. A key is there only when it was said.
+ *
+ * Context: each kind picked its own from the options and the rest was dropped in silence: lines
+ * declared `readonlyWhen` their invoice is posted, or an address declared `readonly`, were
+ * written to.
+ */
+function said(options: FieldOptions): Partial<FieldMeta> {
   return {
     ...(options.label === undefined ? {} : { label: words(options.label) }),
     ...(options.help === undefined ? {} : { help: words(options.help) }),
     ...(options.widget === undefined ? {} : { widget: options.widget }),
-  };
-}
-
-function hints(options: FieldOptions): Partial<FieldMeta> {
-  return {
+    ...(options.required === undefined ? {} : { required: options.required }),
+    ...(options.readonly === undefined ? {} : { readonly: options.readonly }),
+    ...(options.default === undefined ? {} : { default: options.default }),
     ...(options.readonlyWhen ? { readonly_when: options.readonlyWhen } : {}),
     ...(options.requiredWhen ? { required_when: options.requiredWhen } : {}),
     ...(options.visibleWhen ? { visible_when: options.visibleWhen } : {}),
@@ -94,11 +99,7 @@ function scalar(type: FieldType, options: FieldOptions = {}): FieldMeta {
     sortable: !listed,
     groupable: !listed && options.groupable !== false,
     ops,
-    ...common(options),
-    ...(options.required === undefined ? {} : { required: options.required }),
-    ...(options.readonly === undefined ? {} : { readonly: options.readonly }),
-    ...(options.default === undefined ? {} : { default: options.default }),
-    ...hints(options),
+    ...said(options),
   };
 }
 
@@ -120,8 +121,7 @@ function relational(
     relation,
     identified_by: keys.identifiedBy,
     ...(keys.definition === undefined ? {} : { definition: keys.definition }),
-    ...common(options),
-    ...(options.readonly === undefined ? {} : { readonly: options.readonly }),
+    ...said(options),
   };
 }
 
@@ -150,7 +150,7 @@ export const field = {
       ? {}
       : {
           choice_labels: Object.fromEntries(
-            Object.entries(options.labels).map(([value, said]) => [value, words(said) ?? {}]),
+            Object.entries(options.labels).map(([value, word]) => [value, words(word) ?? {}]),
           ),
         }),
   }),
@@ -183,8 +183,7 @@ export const field = {
     ops: [],
     definition,
     ...(options.many ? { many: true } : {}),
-    ...(options.label === undefined ? {} : { label: words(options.label) }),
-    ...(options.widget === undefined ? {} : { widget: options.widget }),
+    ...said(options),
   }),
 };
 

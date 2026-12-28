@@ -84,6 +84,54 @@ test("a field says how a form shows it, as the framework publishes it — and on
   assert.equal(meta.fields["notes"]?.widget, "textarea");
 });
 
+test("what a field says of itself reaches it, whatever it holds", () => {
+  const posted = { field: "state", operator: "=", value: "posted" } as const;
+  const options = {
+    label: "Campo",
+    help: { es: "Lo que se escribe acá" },
+    widget: "own",
+    required: true,
+    readonly: true,
+    default: "one",
+    readonlyWhen: posted,
+    requiredWhen: posted,
+    visibleWhen: posted,
+  };
+  const published = {
+    label: { default: "Campo" },
+    help: { es: "Lo que se escribe acá" },
+    widget: "own",
+    required: true,
+    readonly: true,
+    default: "one",
+    readonly_when: posted,
+    required_when: posted,
+    visible_when: posted,
+  };
+  const kinds = {
+    text: field.text(options),
+    integer: field.integer(options),
+    number: field.number(options),
+    boolean: field.boolean(options),
+    date: field.date(options),
+    datetime: field.datetime(options),
+    tags: field.tags(options),
+    choice: field.choice(["one", "two"], options),
+    many2one: field.many2one("Customer", { identifiedBy: "customer_id" }, options),
+    one2many: field.one2many("Line", { identifiedBy: "invoice_id" }, options),
+    many2many: field.many2many("Tag", { identifiedBy: "id" }, options),
+    embedded: field.embedded(tenantMeta, options),
+  };
+  for (const [kind, one] of Object.entries(kinds))
+    assert.deepEqual(
+      Object.fromEntries(
+        Object.keys(published).map((key) => [key, one[key as keyof typeof one]]),
+      ),
+      published,
+      kind,
+    );
+});
+
 test("a field a grouping never splits by says so, as the framework publishes it", () => {
   assert.equal(field.text({ groupable: false }).groupable, false);
   assert.equal(field.text().groupable, true);
