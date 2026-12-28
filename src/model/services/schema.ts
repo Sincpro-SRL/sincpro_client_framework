@@ -74,11 +74,14 @@ function fieldFrom(
     unwrapped.$ref !== undefined
       ? { ...components[nameOfRef(unwrapped.$ref)], ...pick(unwrapped) }
       : unwrapped;
-  const options: FieldOptions = {
+  const said: FieldOptions = {
     ...(target.title === undefined ? {} : { label: target.title }),
     ...(target.description === undefined ? {} : { help: target.description }),
     ...(target.default === undefined ? {} : { default: target.default }),
     ...(nullable ? { nullable } : {}),
+  };
+  const options: FieldOptions = {
+    ...said,
     required: required && target.default === undefined && !nullable,
   };
 
@@ -87,10 +90,8 @@ function fieldFrom(
     if (components[name] === undefined || seen.has(name)) return UNKNOWN;
     if (target.properties === undefined)
       return target.enum ? field.choice(target.enum.map(String), options) : UNKNOWN;
-    return field.embedded(
-      metaOf(name, target, components, new Set([...seen, name])),
-      options,
-    );
+    // What is required of a value is what its own fields require: a form says it there.
+    return field.embedded(metaOf(name, target, components, new Set([...seen, name])), said);
   }
   if (target.enum) return field.choice(target.enum.map(String), options);
 
@@ -113,7 +114,7 @@ function fieldFrom(
       if (item?.$ref !== undefined) {
         const inner = fieldFrom(item, false, components, seen);
         return inner.kind === "embedded" && inner.definition
-          ? field.embedded(inner.definition, { ...options, many: true })
+          ? field.embedded(inner.definition, { ...said, many: true })
           : field.tags(options);
       }
       return item?.type === "string" || item?.enum ? field.tags(options) : UNKNOWN;

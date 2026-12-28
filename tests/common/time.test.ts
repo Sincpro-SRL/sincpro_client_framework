@@ -12,7 +12,7 @@ import {
   timeZoneOf,
   wallTimeOf,
 } from "@sincpro/client-framework";
-import { afterEach, test } from "vitest";
+import { afterEach, test, vi } from "vitest";
 
 afterEach(() => {
   installTimeZone(undefined);
@@ -46,6 +46,34 @@ test("the zone in use is the one installed, else the platform's", () => {
   assert.equal(timeZoneNow(), "America/La_Paz");
   installTimeZone(undefined);
   assert.equal(timeZoneNow(), Intl.DateTimeFormat().resolvedOptions().timeZone);
+});
+
+test("the platform is asked for its zone once a second, however many dates are written", () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  const asked = vi.spyOn(Intl, "DateTimeFormat");
+  try {
+    installTimeZone(undefined);
+    for (let date = 0; date < 500; date += 1) timeZoneNow();
+    assert.equal(asked.mock.calls.length, 1);
+
+    // A device that crosses into another zone is followed.
+    vi.setSystemTime(Date.now() + 1000);
+    asked.mockImplementationOnce(function () {
+      return { resolvedOptions: () => ({ timeZone: "America/Lima" }) } as never;
+    });
+    assert.equal(timeZoneNow(), "America/Lima");
+
+    // And one installed is never asked of it.
+    installTimeZone("America/La_Paz");
+    assert.equal(timeZoneNow(), "America/La_Paz");
+    assert.equal(asked.mock.calls.length, 2);
+    installTimeZone(undefined);
+    assert.notEqual(timeZoneNow(), "America/Lima");
+  } finally {
+    asked.mockRestore();
+    vi.useRealTimers();
+    installTimeZone(undefined);
+  }
 });
 
 test("a day is a day of the calendar: «today» depends on the company's zone, never the UTC date", () => {

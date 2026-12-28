@@ -20,15 +20,36 @@
 
 let installed: string | undefined;
 
+/** The platform's own zone, and when it was last asked for. */
+let platform: { timeZone: string; askedAt: number } | undefined;
+
+/** How long the platform's answer is kept. */
+const PLATFORM_KEPT_MS = 1000;
+
 /** Install the time zone dates and times are read and written in (IANA: `"America/La_Paz"`);
  *  `undefined` goes back to the platform's. */
 export function installTimeZone(timeZone: string | undefined): void {
   installed = timeZone;
+  platform = undefined;
 }
 
-/** The time zone in use. */
+/**
+ * The time zone in use: the one installed, else the platform's.
+ *
+ * Context: a platform answers by building a formatter — 17 µs in Chrome, far more on a phone —,
+ * and a list asks once per date it writes. The answer is kept for a second: long enough to draw a
+ * screen, short enough to follow a device that crosses into another zone.
+ */
 export function timeZoneNow(): string {
-  return installed ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  if (installed !== undefined) return installed;
+  const now = Date.now();
+  // Either way: a clock put back is no reason to keep an answer longer.
+  if (platform === undefined || Math.abs(now - platform.askedAt) >= PLATFORM_KEPT_MS)
+    platform = {
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      askedAt: now,
+    };
+  return platform.timeZone;
 }
 
 /**
