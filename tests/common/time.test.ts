@@ -51,6 +51,11 @@ test("the zone in use is the one installed, else the platform's", () => {
 test("the platform is asked for its zone once a second, however many dates are written", () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   const asked = vi.spyOn(Intl, "DateTimeFormat");
+  /** What the platform answers next: never the zone of the machine this runs on. */
+  const theDeviceIsIn = (timeZone: string) =>
+    asked.mockImplementationOnce(function () {
+      return { resolvedOptions: () => ({ timeZone }) } as never;
+    });
   try {
     installTimeZone(undefined);
     for (let date = 0; date < 500; date += 1) timeZoneNow();
@@ -58,17 +63,18 @@ test("the platform is asked for its zone once a second, however many dates are w
 
     // A device that crosses into another zone is followed.
     vi.setSystemTime(Date.now() + 1000);
-    asked.mockImplementationOnce(function () {
-      return { resolvedOptions: () => ({ timeZone: "America/Lima" }) } as never;
-    });
+    theDeviceIsIn("America/Lima");
     assert.equal(timeZoneNow(), "America/Lima");
 
     // And one installed is never asked of it.
     installTimeZone("America/La_Paz");
     assert.equal(timeZoneNow(), "America/La_Paz");
     assert.equal(asked.mock.calls.length, 2);
+
+    // Taken away, the platform says where it is now, not where it was.
+    theDeviceIsIn("Asia/Tokyo");
     installTimeZone(undefined);
-    assert.notEqual(timeZoneNow(), "America/Lima");
+    assert.equal(timeZoneNow(), "Asia/Tokyo");
   } finally {
     asked.mockRestore();
     vi.useRealTimers();

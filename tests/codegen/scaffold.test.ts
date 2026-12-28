@@ -71,6 +71,7 @@ test("the constant says it is a bounded context, whatever the alias: never a bar
   assert.ok(!/\b(bc|ctx)\b/.test(files));
 });
 
+// It runs the compiler: on a loaded machine, more than the five seconds a test is given.
 test("the skeleton compiles as it is written, beside what the generator writes", () => {
   const root = mkdtempSync(join(tmpdir(), "scaffold-"));
   // The application's own packages: what the generated files import (`@sincpro/criteria`).
@@ -129,4 +130,4 @@ test("the skeleton compiles as it is written, beside what the generator writes",
     .filter((one) => one.file?.fileName.startsWith(root))
     .map((one) => ts.flattenDiagnosticMessageText(one.messageText, "\n"));
   assert.deepEqual(problems, []);
-});
+}, 60_000);

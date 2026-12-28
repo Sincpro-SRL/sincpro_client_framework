@@ -199,6 +199,7 @@ test("two events of one class name are refused, naming both", () => {
   );
 });
 
+// It runs the compiler: on a loaded machine, more than the five seconds a test is given.
 test("what is generated compiles, and a switch on name narrows the union", () => {
   const root = mkdtempSync(join(tmpdir(), "events-"));
   symlinkSync(resolve("node_modules"), join(root, "node_modules"));
@@ -247,4 +248,4 @@ test("what is generated compiles, and a switch on name narrows the union", () =>
     .filter((one) => one.file?.fileName.startsWith(root))
     .map((one) => ts.flattenDiagnosticMessageText(one.messageText, "\n"));
   assert.deepEqual(problems, []);
-});
+}, 60_000);
