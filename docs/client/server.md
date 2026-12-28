@@ -205,6 +205,8 @@ archived (`archived: "only"`, @sincpro/criteria 2.8): every other search leaves 
 out (`excluded` by default; `included` brings both), and a read by the record's key finds it.
 `memoryTransport` reads an archivable table — one with `archived_at` — by the same rule: only a
 condition on the record's own `archived_at` turns the default off, never one inside a `through`.
+A day, «today» and a month are the call's: of the `timezone` its context header names, else of the
+zone the screen reads in.
 A chooser over such a list carries its `archived` apart from its cut —
 `chooserRef(query, scope, archived)`, read back by `archivedOfRef` —, as a criteria keeps it apart
 from its selection.

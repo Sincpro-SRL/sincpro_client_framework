@@ -146,8 +146,8 @@ export function memoryTransport(
     return table;
   }
 
-  /** The zone a grouped read cuts on: the header's `timezone` when the run named one, else the
-   *  screen's. A blank or a non-string does not count as named. */
+  /** The zone a day begins and a month is cut on: the header's `timezone` when the run named one,
+   *  else the screen's. A blank or a non-string does not count as named. */
   function zoneOf(call?: CallOptions): string {
     const header = call?.headers?.[CONTEXT_HEADER];
     if (typeof header === "string") {
@@ -159,16 +159,15 @@ export function memoryTransport(
 
   /** A page under `criteria` — grouped when it groups, counted over EVERY row that matches,
    *  each group with the criteria that opens it —, the way the server's aggregation answers.
-   *  A date-time is cut on the run's zone: the `timezone` the call's context header names, else
-   *  the zone the screen reads in. */
+   *  «Today», a day asked of a date-time and the cut of one are the run's: of the `timezone` the
+   *  call's context header names, else of the zone the screen reads in. */
   function pageAt(route: string, criteria: Criteria, call?: CallOptions): Page<AnyRecord> {
     options.observe?.(route, criteria);
     const table = tableAt(route);
     const rows = rowsReached(table, criteria);
     const grouped = (criteria.grouping?.group_by?.length ?? 0) > 0;
-    const page = grouped
-      ? answerGroups(rows, criteria as never, table.meta, zoneOf(call))
-      : answer(rows, criteria as never, table.meta);
+    const read = grouped ? answerGroups : answer;
+    const page = read(rows, criteria as never, table.meta, zoneOf(call));
     // A copy, as over a wire: a screen holding a row must not see the server change it.
     return { ...page, rows: copyOf(page.rows) } as Page<AnyRecord>;
   }
@@ -211,17 +210,15 @@ export function memoryTransport(
       const question = written === null ? {} : (JSON.parse(written) as Criteria);
       // A Search whose criteria groups answers its groups, written first, beside the records the
       // store answers for the same criteria — never the groups in the records' place
-      // (sincpro_framework 3.37.1), with how many the first level makes (`groups_count`).
+      // (sincpro_framework 3.37.1), with how many the first level makes (`groups_count`). A page
+      // of records is then the first ones of each group.
       if ((question.grouping?.group_by?.length ?? 0) > 0) {
         const groups = pageAt(asked, question, call) as Page<AnyRecord> & {
           groupsCount?: number;
         };
-        const { grouping: _, ...plain } = question;
-        const records = answer(
-          rowsReached(tableAt(path), plain),
-          plain as never,
-          tableAt(path).meta,
-        );
+        const table = tableAt(path);
+        const rows = rowsReached(table, question);
+        const records = answer(rows, question as never, table.meta, zoneOf(call));
         return {
           groups: groups.rows,
           groups_count: groups.groupsCount ?? null,
