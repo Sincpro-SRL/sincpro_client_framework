@@ -5,11 +5,13 @@ import {
   BoundedContext,
   Command,
   configureProcess,
+  CONTEXT_HEADER,
   defineMeta,
   Feature,
   field,
   installTimeZone,
   memoryTransport,
+  plainCodec,
   processContext,
   TransportError,
 } from "@sincpro/client-framework";
@@ -437,6 +439,44 @@ test("a date-time is cut on the run's zone, and a date stays on its day", async 
     installTimeZone(undefined);
     configureProcess();
   }
+});
+
+test("a day asked of a date-time is the one of the run's zone", async () => {
+  const transport = ordersAt();
+  const since = plain(criteria().selection(["placed_at", ">=", "2026-12-01"]).order("id"));
+  const placed = async (timezone?: string): Promise<unknown[]> => {
+    const headers = { [CONTEXT_HEADER]: plainCodec.dumps({ timezone }) };
+    const page = await transport.list("/orders", since, undefined, { headers });
+    return page.rows.map((row) => row["id"]);
+  };
+  installTimeZone("America/La_Paz");
+  try {
+    assert.deepEqual(await placed(), ["o2"], "02:00Z is still the 30th in La Paz");
+    assert.deepEqual(await placed("Europe/Madrid"), ["o1", "o2"]);
+  } finally {
+    installTimeZone(undefined);
+  }
+});
+
+test("a search that groups brings beside its groups the first records of each one", async () => {
+  const transport = ordersAt();
+  const question = plain(criteria().groupBy("state").order("-placed_at").limit(1));
+  const answered = (await transport.read!(
+    `/orders?criteria=${encodeURIComponent(JSON.stringify(question))}`,
+  )) as { records: { id: string }[]; groups: Group[]; count: unknown; cursor: unknown };
+  assert.deepEqual(
+    answered.groups.map((one) => [one.value, one.count]),
+    [
+      ["open", 2],
+      [null, 1],
+    ],
+  );
+  assert.deepEqual(
+    answered.records.map((one) => one.id),
+    ["o1", "o2"],
+  );
+  assert.deepEqual(answered.count, { value: 2, exact: true });
+  assert.equal(answered.cursor, null);
 });
 
 test("the empty group is last ascending and first when the field is descending", async () => {

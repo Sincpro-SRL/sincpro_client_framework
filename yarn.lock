@@ -280,10 +280,10 @@
   resolved "https://registry.yarnpkg.com/@rolldown/pluginutils/-/pluginutils-1.0.1.tgz#e3fcee093fbb5ce765e1ad088ff4de2889f6f9be"
   integrity sha512-2j9bGt5Jh8hj+vPtgzPtl72j0yRxHAyumoo6TNfAjsLB04UtpSvPbPcDcBMxz7n+9CYB0c1GxQFxYRg2jimqGw==
 
-"@sincpro/criteria@^2.8.0":
-  version "2.8.0"
-  resolved "https://registry.yarnpkg.com/@sincpro/criteria/-/criteria-2.8.0.tgz#b2ce32667f3d274ba2ea8719b25ce71d1fb67908"
-  integrity sha512-8JM9Y/A2TB4t2w9bpL3YJEjq8uek7Urfzw425xmUMNdz4xjl2Cd+0l++flGWx0MIu9ckQ2/zplnedR20fgnxlQ==
+"@sincpro/criteria@^2.8.3":
+  version "2.8.3"
+  resolved "https://registry.yarnpkg.com/@sincpro/criteria/-/criteria-2.8.3.tgz#8bf55793b046bb88c635cd733e40519ca0244926"
+  integrity sha512-otEYb3j83J1fJsPv8Hv20eQtQhGwwdA9sbQ4RArfLqzR9LNWK1j3c8EtJcmRBKMuTpgB/pbczT9s+YWOFwASkw==
 
 "@types/chai@^5.2.2":
   version "5.2.3"
