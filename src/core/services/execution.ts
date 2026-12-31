@@ -1,6 +1,6 @@
 import type { RemoteOperation } from "@sincpro/client-framework/client/domain/operation";
+import { digestOf } from "@sincpro/client-framework/common/digest";
 import { newEntityId } from "@sincpro/client-framework/common/ids";
-import { digestOf } from "@sincpro/client-framework/common/serialization";
 import type { Execution } from "@sincpro/client-framework/context/domain/execution";
 import type { ContextValues } from "@sincpro/client-framework/context/domain/store";
 import type { Executable } from "@sincpro/client-framework/core/domain/dto";
@@ -13,6 +13,7 @@ import type {
   PipelineLayer,
 } from "@sincpro/client-framework/core/domain/pipeline";
 import { bindDependency } from "@sincpro/client-framework/core/services/binding";
+import { identityOf } from "@sincpro/client-framework/core/services/dto-keys";
 import { handled } from "@sincpro/client-framework/core/services/error-handlers";
 import { runAround } from "@sincpro/client-framework/core/services/interceptors";
 import { tenantOf, userOf } from "@sincpro/client-framework/observability/domain/identity";
@@ -102,30 +103,36 @@ const REPORTED_BY_EXECUTION = new WeakMap<Execution, Set<unknown>>();
 /** What each run has asked of others, and how many times. */
 const STEPS = new WeakMap<Execution, Map<string, number>>();
 
-/** What a step is asked, in short; nothing of what lives only here (a function, a cycle). */
-function askedOf(command: Executable): string {
-  try {
-    return `/${digestOf(command)}`;
-  } catch {
-    return "";
-  }
+/**
+ * The idempotency key of a run a delivered message began. A Command has one consumer, and the
+ * message's id is its key; each consumer of an event adds which one it is.
+ *
+ *     deliveredKey("message-1", "payments.ChargeDue", <a Command>)  ->  "message-1"
+ *     deliveredKey("message-1", "payments.OnSalePaid", <an event>)  ->  "message-1/payments.OnSalePaid"
+ */
+function deliveredKey(message: string, useCase: string, executable: Executable): string {
+  return identityOf(executable)?.kind === "event"
+    ? `${message}/${encodeURIComponent(useCase)}`
+    : message;
 }
 
 /**
- * The idempotency key of a run that another one began: that run's, the use case it is, and what
- * it is asked.
+ * The idempotency key of a run that another one began: that run's, the operation it executes — or
+ * its use case —, and what it is asked.
  *
- *     stepKey(above, "payments.ChargeDue", command)  ->  "gesture-1/payments.ChargeDue/1zq0c2k8m4f"
- *     the same, asked once more by that run          ->  "gesture-1/payments.ChargeDue/1zq0c2k8m4f#2"
+ *     stepKey(above, "payments.CommandChargeDue", command)
+ *       ->  "gesture-1/payments.CommandChargeDue/2cgj4vaffah"
+ *     the same, asked once more by that run
+ *       ->  "gesture-1/payments.CommandChargeDue/2cgj4vaffah#2"
  *
  * Context: a use case of several writes is repeated whole — a person tries again, a message is
  * delivered again —, and part of it may be done. A step that asks the same has the key it had, so
  * the server answers what it already did; one that asks for something else never takes that key,
  * even when the steps before it are not there anymore.
  */
-function stepKey(above: Execution, useCase: string, command: Executable): string {
+function stepKey(above: Execution, name: string, executable: Executable): string {
   // A header is ASCII, and a class may be called in any language.
-  const step = `${encodeURIComponent(useCase)}${askedOf(command)}`;
+  const step = `${encodeURIComponent(name)}/${digestOf(executable)}`;
   const steps = STEPS.get(above) ?? new Map<string, number>();
   const time = (steps.get(step) ?? 0) + 1;
   STEPS.set(above, steps.set(step, time));
@@ -309,8 +316,11 @@ export async function executeService(
     get idempotencyKey() {
       return (idempotencyKey ??=
         options.idempotencyKey ??
-        options.cause?.id ??
-        (above ? stepKey(above, useCase, command) : id));
+        (options.cause
+          ? deliveredKey(options.cause.id, useCase, command)
+          : above
+            ? stepKey(above, options.operation?.identity ?? useCase, command)
+            : id));
     },
     headers: options.headers ?? options.parent?.headers,
     span,

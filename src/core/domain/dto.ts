@@ -1,4 +1,7 @@
-import type { Operation } from "@sincpro/client-framework/client/domain/operation";
+import {
+  mintedInput,
+  type Operation,
+} from "@sincpro/client-framework/client/domain/operation";
 
 /**
  * The DTOs of the application layer, as sincpro_framework's `DataTransferObject`: a Command asks
@@ -98,7 +101,12 @@ export type RemoteCommand<I = unknown, R = unknown> = Readonly<I> & {
 export type EventDescriptor = { readonly name: string; readonly prototype?: never };
 
 /** A generated Command a service is registered for: its entry in the contract's `operations`. */
-export type CommandDescriptor = { readonly identity: string; readonly prototype?: never };
+export type CommandDescriptor = {
+  readonly identity: string;
+  /** The field of its input that names the record it creates. */
+  readonly mints?: string;
+  readonly prototype?: never;
+};
 
 /**
  * What `commandOf` takes after a typed operation: its input as the contract types it, optional
@@ -116,6 +124,9 @@ type InputGiven<I> = unknown extends I
  *
  *     await projectBoundedContext.execute(commandOf(operations.CommandSendIssue, input));
  *       ->  ResponseSendIssue
+ *
+ * One that creates a record is made with its id, when the input names none (`mints`): executed
+ * again, or stored in a queue and delivered twice, it is the same record.
  */
 export function commandOf<I extends object, R = unknown>(
   operation: CommandDescriptor & { readonly _input?: undefined },
@@ -126,7 +137,7 @@ export function commandOf<I, R = unknown>(
   ...given: InputGiven<I>
 ): RemoteCommand<Exclude<I, undefined>, R>;
 export function commandOf(operation: CommandDescriptor, input: object = {}): RemoteCommand {
-  const command = { ...input };
+  const command = { ...mintedInput(operation, input) };
   Object.defineProperty(command, COMMAND_IDENTITY, { value: operation.identity });
   return command as RemoteCommand;
 }

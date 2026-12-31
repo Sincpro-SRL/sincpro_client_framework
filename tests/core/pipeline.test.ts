@@ -103,6 +103,35 @@ test("interceptors run outermost first, adjust what they pass on, or answer by t
   assert.equal(await context.execute(new CommandPay(5)), "cached");
 });
 
+test("an interceptor's copy of a Command is read as its class reads itself", async () => {
+  class CommandTip extends Command<string> {
+    readonly #note: string;
+    constructor(
+      readonly amount: number,
+      note: string,
+    ) {
+      super();
+      this.#note = note;
+    }
+    get note() {
+      return this.#note;
+    }
+    static fromJSON(values: unknown) {
+      return new CommandTip((values as CommandTip).amount, "read");
+    }
+  }
+  class Tip extends Feature<CommandTip, string> {
+    execute(command: CommandTip) {
+      return `${command.amount} ${command.note}`;
+    }
+  }
+  const context = new BoundedContext("shop").feature(CommandTip, Tip);
+  context.interceptor(CommandTip, (command, next) =>
+    next({ ...command, amount: 2 } as CommandTip),
+  );
+  assert.equal(await context.execute(new CommandTip(1, "typed")), "2 read");
+});
+
 test("an interceptor that passes on another class is refused: the bus routes by class", async () => {
   const context = shop();
   // The two have one shape, so TypeScript cannot tell them apart: the runtime guard does.

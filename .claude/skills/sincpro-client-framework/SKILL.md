@@ -196,7 +196,7 @@ application's own Command and Feature are for what is not one operation: several
 between them, an event.
 
 A use case of several writes is repeated whole, and each step asks with the key it had
-(`this.execution.idempotencyKey`: its use case's, which step it is, what it is asked), so a retry
+(`this.execution.idempotencyKey`: its use case's, its operation, what it is asked), so a retry
 writes only what was missing. Make once, in the Command, what would be new each time: the id of a
 new record (`newEntityId()`), the moment.
 

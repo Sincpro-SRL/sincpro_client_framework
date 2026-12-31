@@ -115,6 +115,6 @@ await paymentsBoundedContext.execute(new CommandChargeDues(["c-7", "c-8"]), gest
 await paymentsBoundedContext.execute(new CommandChargeDues(["c-8"]), gesture);
 
 const [first, second, again] = keys;
-assert.ok(first?.startsWith("gesture-1/payments.ChargeDue/"));
+assert.ok(first?.startsWith("gesture-1/payments.CommandChargeDue/"));
 assert.notEqual(second, first);
 assert.equal(again, second); // the same charge: the server answers the one it already made

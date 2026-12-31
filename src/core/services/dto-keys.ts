@@ -136,6 +136,16 @@ function sameDto(left: unknown, right: unknown): boolean {
   return one.kind === other.kind && one.wire === other.wire;
 }
 
+/** `values` as an instance of `type`: its `static fromJSON` when it has one, else set on one. */
+export function instanceOf<T>(
+  type: abstract new (...args: never[]) => T,
+  values: unknown,
+): T {
+  if (typeof (type as { fromJSON?: unknown }).fromJSON === "function")
+    return rebuilt(values, type as unknown as (values: unknown) => T);
+  return Object.assign(Object.create(type.prototype) as object, values) as T;
+}
+
 /**
  * What an interceptor passed on, as the DTO it received — or `undefined` when it is another:
  *
@@ -157,8 +167,7 @@ export function passedOn(given: Executable, received: Executable): Executable | 
     Object.getPrototypeOf(given) === Object.prototype &&
     !(COMMAND_IDENTITY in given);
   if (!isData || kind !== "command") return undefined;
-  if (type !== undefined)
-    return Object.assign(Object.create(type.prototype) as AnyCommand, given);
+  if (type !== undefined) return instanceOf(type, given) as AnyCommand;
   return wire === undefined ? undefined : commandOf({ identity: wire }, given);
 }
 
@@ -166,16 +175,6 @@ export function passedOn(given: Executable, received: Executable): Executable | 
 export function describeDto(executable: unknown): string {
   const known = identityOf(executable);
   return known?.wire ?? known?.type?.name ?? typeof executable;
-}
-
-/** `values` as an instance of `type`: its `static fromJSON` when it has one, else set on one. */
-export function instanceOf<T>(
-  type: abstract new (...args: never[]) => T,
-  values: unknown,
-): T {
-  if (typeof (type as { fromJSON?: unknown }).fromJSON === "function")
-    return rebuilt(values, type as unknown as (values: unknown) => T);
-  return Object.assign(Object.create(type.prototype) as object, values) as T;
 }
 
 /**

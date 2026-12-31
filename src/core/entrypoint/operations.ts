@@ -76,6 +76,7 @@ export function boundedContextOperations(
     value: (execution: Execution) =>
       boundedContextOperations(...boundedContexts.map((one) => one[BIND](execution))),
     enumerable: false,
+    configurable: true,
   });
   return through;
 }
