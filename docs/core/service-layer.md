@@ -138,7 +138,7 @@ const paymentsBoundedContext = new BoundedContext<PaymentsDependencies>("payment
   .addDependency("server", jsonRpcOperations({ endpoint: "/rpc", fetch: backend }))
   .addDependency("cash", cash);
 
-// services/ — every operation is a use case: the server answers it…
+// services/client.ts — every operation is a use case: the server answers it…
 paymentsBoundedContext.extend(AnsweredByServer.of(operations));
 
 // …until the application has something to say
@@ -153,7 +153,7 @@ class ChargeDue extends AnsweredByServer<CommandChargeDue, ResponseCharge> {
 }
 paymentsBoundedContext.feature(operations.CommandChargeDue, ChargeDue);
 
-// entrypoints/ — the typed door
+// services/client.ts — the typed client, over all of them
 const payments = apiOf(api, boundedContextOperations(paymentsBoundedContext));
 
 assert.equal((await payments.due.read({ due_id: "c-7" })).pending, 60);
@@ -178,6 +178,14 @@ assert.equal((await payments.due.charge({ due_id: "c-7", amount: 60 })).receipt,
 | `feature(dto, Service, { byDefault: true })`    | a service that stands only while nobody else is registered for the DTO: what a component brings                                                     |
 | `handlerOf(operations.X)`                       | who answers an operation now                                                                                                                        |
 | `payments.due.charge.operation`                 | which operation a method of the client calls, and `answeredBy` its bounded context: what a screen's hook, handed the method, keeps its answer under |
+
+### Loading what was added
+
+A service of one's own registers itself when its module is loaded. The client's file loads them all
+(`services/client.ts` imports `services/index.ts`, which names each), so whoever asks finds them.
+One that nobody loads would leave the server answering in its place, without its rule:
+`sincpro-client check` says which, and one that arrives after its operation was already answered
+leaves a warning on the bounded context's log.
 
 ### Adding code
 

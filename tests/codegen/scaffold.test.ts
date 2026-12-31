@@ -15,11 +15,10 @@ const project = contract as unknown as Metamodel;
 test("a bounded context's skeleton is the backend's layout, named after the contract", () => {
   const files = scaffoldFilesOf(project);
   assert.deepEqual(Object.keys(files).sort(), [
-    "entrypoints/client.ts",
     "entrypoints/index.ts",
     "infrastructure/dependencies.ts",
     "infrastructure/framework.ts",
-    "services/answered_by_server.ts",
+    "services/client.ts",
     "services/index.ts",
   ]);
   assert.ok(
@@ -54,13 +53,13 @@ test("a bounded context's skeleton is the backend's layout, named after the cont
     ]?.includes('import { operations } from "@/app/operations";'),
   );
   // Its operations are use cases from the first day, and its client asks through them.
+  const client = files["services/client.ts"] ?? "";
   assert.ok(
-    files["services/answered_by_server.ts"]?.includes(
-      "projectBoundedContext.extend(AnsweredByServer.of(operations));",
-    ),
+    client.includes("projectBoundedContext.extend(AnsweredByServer.of(operations));"),
   );
+  assert.ok(client.includes('import "./index";'), "its own services are loaded with it");
   assert.ok(
-    files["entrypoints/client.ts"]?.includes(
+    client.includes(
       "export const projectClient = clientOf(boundedContextOperations(projectBoundedContext));",
     ),
   );
@@ -73,7 +72,7 @@ test("a bounded context's skeleton is the backend's layout, named after the cont
     [
       'export { projectBoundedContext } from "../infrastructure/framework";',
       'export * from "../services";',
-      'export { projectClient } from "./client";',
+      'export { projectClient } from "../services/client";',
     ].join("\n"),
   );
 });
@@ -119,7 +118,7 @@ test("the skeleton compiles as it is written, beside what the generator writes",
   );
   writeFileSync(
     join(own, "services", "index.ts"),
-    'export { CommandCount } from "./project/count.feature";\nexport { operations } from "./answered_by_server";\n',
+    'export { CommandCount } from "./project/count.feature";\n',
   );
   mkdirSync(join(root, "domains", "common", "infrastructure"), { recursive: true });
   writeFileSync(

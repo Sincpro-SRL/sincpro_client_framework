@@ -114,9 +114,8 @@ search answers its `Response…` with its records and cursor, as the backend's c
 every wire. `scaffold` writes, once, the application's own files: its dependencies (the client
 over the `operations` the application exports — `--operations <module>` — and the server that
 answers), its `framework.ts` (the service bases with every dependency typed, and the instance),
-`services/answered_by_server.ts` (every operation, a use case the server answers until one of its
-own takes its place: [the service layer](../core/service-layer.md)), `entrypoints/client.ts` (the
-typed client over the bounded context) and the two indexes — `services/index.ts` and
+`services/client.ts` (the typed client over the bounded context: its own services, and the
+server for every other operation — [the service layer](../core/service-layer.md)) and the two indexes — `services/index.ts` and
 `entrypoints/index.ts`, the context's door. `check` enforces the application's layers, the
 bounded-context boundaries (a context is entered by its `entrypoints/` only; its root holds no
 file) and that an index only exports.

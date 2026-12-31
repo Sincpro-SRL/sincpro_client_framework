@@ -285,6 +285,49 @@ test("an index never holds logic: only exports, never a declaration nor an impor
   assert.match(found[0]?.why ?? "", /an index never holds logic/);
 });
 
+test("a service of one's own for an operation is loaded by its services/index, or the check says it", async () => {
+  const service = (operation: string) =>
+    `import { operations } from "../../adapters/generated/client";\nimport { bc } from "../../infrastructure/framework";\n@bc.feature(operations.${operation})\nexport class ${operation} {}\n`;
+  const own = {
+    "domains/sales/adapters/generated/client.ts": "export const operations = {};",
+    "domains/sales/infrastructure/framework.ts": "export const bc = {};",
+    "domains/sales/services/sale/pay.feature.ts": service("Pay"),
+    "domains/sales/services/sale/refund.feature.ts": `${service("Refund")}export type Refunded = string;\n`,
+    "domains/sales/services/sale/both.feature.ts": service("Both").replace(
+      "feature(operations.Both",
+      "feature([operations.Both, operations.Other]",
+    ),
+    // Its Command is named by whoever uses it: that loads it.
+    "domains/sales/services/sale/quote.feature.ts":
+      "export class CommandQuote {}\nexport const registered = { feature: (dto: unknown) => dto }.feature(CommandQuote);",
+  };
+  const said = async (index: string) =>
+    (
+      await checkImports(
+        join(application({ ...own, "domains/sales/services/index.ts": index }), "src"),
+      )
+    ).map(({ file, why }) => `${file}: ${why.split(":")[0]}`);
+
+  assert.deepEqual(
+    await said(
+      'export { Pay } from "./sale/pay.feature";\nexport { Refund } from "@/domains/sales/services/sale/refund.feature";\nexport * from "./sale/both.feature";\n',
+    ),
+    [],
+  );
+  // One left out, and one named for its type alone: neither is there when the screen asks.
+  assert.deepEqual(
+    (
+      await said(
+        'export type { Refunded } from "./sale/refund.feature";\nexport { Both } from "./sale/both.feature";\n',
+      )
+    ).toSorted(),
+    ["pay", "refund"].map(
+      (one) =>
+        `domains/sales/services/sale/${one}.feature.ts: it registers a service for an operation and services/index does not load it`,
+    ),
+  );
+});
+
 test("a component may name the workspace's types — never import the workspace", () => {
   const row = placeOf("domains/common/components/hosts/menu.ts");
   // A type decides nothing about where things open: a host's contract names `ViewSpec`.

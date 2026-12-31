@@ -169,9 +169,11 @@ their own to say, in the place they already have
 ([docs/core/service-layer.md](../../../docs/core/service-layer.md)):
 
 ```ts
-// services/answered_by_server.ts — needs the dependency `server`: the wire (`domains/common`)
-import { operations } from "../adapters/generated/client"; // the contract's, never the wire
+// services/client.ts — needs the dependency `server`: the wire (`domains/common`)
+import { clientOf, operations } from "../adapters/generated/client"; // the contract's, never the wire
+import "./index"; // its own services, each named there: loaded with the client, or `check` says it
 projectBoundedContext.extend(AnsweredByServer.of(operations));
+export const projectClient = clientOf(boundedContextOperations(projectBoundedContext));
 
 // services/issue/cancel.feature.ts — one's own code, around the server's answer
 @projectBoundedContext.feature(operations.CommandCancelIssue)
@@ -182,8 +184,7 @@ export class CancelIssue extends AnsweredByServer<CommandCancelIssue, ResponseCa
   }
 }
 
-// entrypoints/client.ts — typed, and always through the bounded context
-export const projectClient = clientOf(boundedContextOperations(projectBoundedContext));
+// anywhere: typed, and always through the bounded context
 await projectClient.issue.cancel({ issue_id });
 ```
 
@@ -422,6 +423,8 @@ server does; an `upload` that keeps a file or throws the problem it refuses with
   (`AnsweredByServer`); write one when there is something to add.
 - **A Feature that calls the client of its own bounded context** (`projectClient` inside
   «project»): it would run itself again. Inside, the server is `this.client` or `super.execute`.
+- **A service of an operation that nobody loads.** The server answers in its place and its rule is not
+  there: export it from `services/index.ts`, which `services/client.ts` loads.
 - **Two copies of the package.** A platform framework declares `@sincpro/client-framework` as a
   `peerDependency`; with two copies the process ports split silently.
 - **A file inside a Command** (a `File` field, base64, a form). Ask for an upload id, `uploadTo`

@@ -60,7 +60,7 @@ const paymentsBoundedContext = new BoundedContext<PaymentsDependencies>("payment
   .addDependency("server", jsonRpcOperations({ endpoint: "/rpc", fetch: backend }))
   .addDependency("cash", cash);
 
-// services/ — every operation is a use case: the server answers it…
+// services/client.ts — every operation is a use case: the server answers it…
 paymentsBoundedContext.extend(AnsweredByServer.of(operations));
 
 // …until the application has something to say
@@ -75,7 +75,7 @@ class ChargeDue extends AnsweredByServer<CommandChargeDue, ResponseCharge> {
 }
 paymentsBoundedContext.feature(operations.CommandChargeDue, ChargeDue);
 
-// entrypoints/ — the typed door
+// services/client.ts — the typed client, over all of them
 const payments = apiOf(api, boundedContextOperations(paymentsBoundedContext));
 
 assert.equal((await payments.due.read({ due_id: "c-7" })).pending, 60);

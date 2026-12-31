@@ -16,10 +16,9 @@ import {
  *       infrastructure/dependencies.ts     what its services count on, and who supplies it
  *       infrastructure/framework.ts        its service bases — every dependency typed on `this`
  *                                          — and `projectBoundedContext`
- *       services/answered_by_server.ts     every operation of the contract, a use case the server
- *                                          answers until one of its own takes its place
  *       services/index.ts                  exports each use case's Command and Response
- *       entrypoints/client.ts              `projectClient`: its use cases, typed by the contract
+ *       services/client.ts                 `projectClient`: its use cases, typed by the contract —
+ *                                          its own services, and the server for the rest
  *       entrypoints/index.ts               the door: the bounded context, its client, its Commands
  *
  * Context: `dependencies.py`, `framework.py`, `services/` and `__init__.py` — a bounded context
@@ -137,18 +136,24 @@ export function scaffoldFilesOf(
     "",
   ].join("\n");
 
-  const answeredByServer = [
-    HEADER(`What the server answers for «${alias}»`),
+  const typedClient = [
+    HEADER(`«${alias}» as a client`),
     "",
-    `import { operations } from "${at("..", GENERATED_ADAPTERS, "client")}";`,
+    `import { boundedContextOperations } from "${at(FRAMEWORK, "core")}";`,
+    "",
+    `import { clientOf, operations } from "${at("..", GENERATED_ADAPTERS, "client")}";`,
     `import { AnsweredByServer, ${name} } from "${at("..", "infrastructure", "framework")}";`,
+    "// Its own services, each registered when it is loaded: `services/index.ts` names them all, so",
+    "// none is missing whoever asks (`sincpro-client check`).",
+    `import "${at(".", "index")}";`,
     "",
     "// Every operation of the contract is a use case, and the server answers it until a service of",
     `// its own takes its place: \`@${name}.feature(operations.X)\` on a class`,
     "// that extends `AnsweredByServer` — its code around `super.execute(command)` — or `Feature`.",
     `${name}.extend(AnsweredByServer.of(operations));`,
     "",
-    "export { operations };",
+    `/** The use cases of «${alias}», typed by its contract: \`${clientName}.<entity>.<operation>({ … })\`. */`,
+    `export const ${clientName} = clientOf(boundedContextOperations(${name}));`,
     "",
   ].join("\n");
 
@@ -161,20 +166,7 @@ export function scaffoldFilesOf(
     "// its Command and Response are exported here, from the file that registers them:",
     "// whoever uses the Command loads the module, which registers it. A generated DTO is a remote",
     `// contract (a type): \`import type * as remote from "${at("..", GENERATED_DOMAIN)}"\`.`,
-    client ? `export { operations } from "${at(".", "answered_by_server")}";` : "export {};",
-    "",
-  ].join("\n");
-
-  const typedClient = [
-    HEADER(`«${alias}» as a client`),
-    "",
-    `import { boundedContextOperations } from "${at(FRAMEWORK, "core")}";`,
-    "",
-    `import { clientOf } from "${at("..", GENERATED_ADAPTERS, "client")}";`,
-    `import { ${name} } from "${at("..", "infrastructure", "framework")}";`,
-    "",
-    `/** The use cases of «${alias}», typed by its contract: its own service answers each, or the server's. */`,
-    `export const ${clientName} = clientOf(boundedContextOperations(${name}));`,
+    "export {};",
     "",
   ].join("\n");
 
@@ -183,16 +175,15 @@ export function scaffoldFilesOf(
     "",
     `export { ${name} } from "${at("..", "infrastructure", "framework")}";`,
     `export * from "${at("..", "services")}";`,
-    ...(client ? [`export { ${clientName} } from "${at(".", "client")}";`] : []),
+    ...(client ? [`export { ${clientName} } from "${at("..", "services", "client")}";`] : []),
     "",
   ].join("\n");
 
   return {
     "infrastructure/dependencies.ts": dependencies,
     "infrastructure/framework.ts": framework,
-    ...(client ? { "services/answered_by_server.ts": answeredByServer } : {}),
     "services/index.ts": services,
-    ...(client ? { "entrypoints/client.ts": typedClient } : {}),
+    ...(client ? { "services/client.ts": typedClient } : {}),
     "entrypoints/index.ts": index,
   };
 }
