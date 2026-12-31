@@ -1,4 +1,4 @@
-import type { OperationTransport } from "@sincpro/client-framework";
+import type { Operation, OperationTransport } from "@sincpro/client-framework";
 import {
   AnsweredByServer,
   BoundedContext,
@@ -134,6 +134,9 @@ export async function operationTypes(context: BoundedContext<ProjectDependencies
   commandOf(cancel);
   // Nothing of an edit's input is required.
   commandOf(operations.CommandEditProject);
+  // An operation nobody typed, as a generic piece holds it, takes any object.
+  const untyped: Operation = cancel;
+  commandOf(untyped, { issue_id: "acme-3" });
 
   class CancelsIt extends AnsweredByServer<GeneratedCancelIssue, GeneratedCancelled> {}
   class SendsIt extends AnsweredByServer<GeneratedSendIssue, GeneratedSent> {}

@@ -98,7 +98,7 @@ about — a rule, a cache, a second call, an answer with no server —, in the p
 ([the service layer](core/service-layer.md)):
 
 ```ts
-// domains/shop/services/answered_by_server.ts
+// domains/shop/services/answered_by_server.ts — `operations` of its generated client
 shopBoundedContext.extend(AnsweredByServer.of(operations));
 
 // domains/shop/entrypoints/client.ts — typed: shopClient.product.publish({ … })
@@ -116,8 +116,10 @@ export const shopClient = clientOf(boundedContextOperations(shopBoundedContext))
 
 A Feature that asks the server uses `this.client`, or extends `AnsweredByServer` and calls
 `super.execute(command)`; never the client made over its own bounded context, which would run it
-again. What no bounded context was told of still works over the provider's `operations`: each call
-a use case of `screens` (`screensOperations`), traced under that name.
+again. Every operation the screens ask
+needs a bounded context that answers it among those given: `AnsweredByServer.of(operations)` for
+each contract is enough, and one missing is an error that names it. A provider given a wire instead
+(`restOperations(…)`) runs each call as a use case of `screens` (`screensOperations`).
 
 ## What a ref points at
 

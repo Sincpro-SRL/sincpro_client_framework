@@ -143,22 +143,23 @@ function sameDto(left: unknown, right: unknown): boolean {
  *     passedOn({ ...command, amount: 90 }, command)    ->  that Command, with its new amount
  *     passedOn(new CommandCancel(id), command)         ->  undefined
  *
- * Context: a generated Command is data tagged with its identity, which no copy of its data
- * takes along (it would travel to the server). A copy with other values is what an interceptor
- * writes to change one, so it is that Command.
+ * Context: a Command says which one it is by its class or, generated, by the identity its data is
+ * tagged with, and no copy of its data takes either along. A copy with other values is what an
+ * interceptor writes to change one, so it is that Command. A generated event is its data, its
+ * name in it: a copy says by itself which one it is.
  */
 export function passedOn(given: Executable, received: Executable): Executable | undefined {
   if (given === received || sameDto(given, received)) return given;
   const { kind, type, wire } = identityOf(received) ?? {};
-  const isCopy =
-    kind === "command" &&
-    type === undefined &&
-    wire !== undefined &&
+  const isData =
     given !== null &&
     typeof given === "object" &&
     Object.getPrototypeOf(given) === Object.prototype &&
     !(COMMAND_IDENTITY in given);
-  return isCopy ? commandOf({ identity: wire }, given) : undefined;
+  if (!isData || kind !== "command") return undefined;
+  if (type !== undefined)
+    return Object.assign(Object.create(type.prototype) as AnyCommand, given);
+  return wire === undefined ? undefined : commandOf({ identity: wire }, given);
 }
 
 /** A DTO's name for a message: its wire identity, or its class's name. */

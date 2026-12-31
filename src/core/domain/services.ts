@@ -142,7 +142,6 @@ export class AnsweredByServer<
         `${this.execution.useCase} asks the server for an operation: register it for one of the contract's (operations.X)`,
       );
     }
-    this.span.set({ "sincpro.operation": operation.identity });
     return this.server.call<R>(
       operation,
       mintedInput(operation, command),

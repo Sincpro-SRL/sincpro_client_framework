@@ -802,28 +802,32 @@ export class BoundedContext<
         "A service is a named class: its name is its use case in spans and logs",
       );
     }
+    // Who answers it now, under this declaration of the DTO or another of the same identity.
     const declared = this.declared(known) ?? dto;
-    const before = this.registrations.get(declared);
-    // What answers by default is there only while nobody else is.
-    if (byDefault && before !== undefined && before.byDefault === undefined) return;
-    const leaves =
-      before !== undefined &&
-      replaces === undefined &&
-      (before.byDefault === true ||
-        (known.type?.name === keyIdentity(declared).type?.name &&
-          this.redeclares(before, Service, layer, name)));
-    if (leaves) this.registrations.delete(declared);
-    const current = this.registrations.get(dto);
+    const current = this.registrations.get(declared);
     if (replaces !== undefined && current?.Service !== replaces) {
       throw new Error(`Replacement does not match the registration: ${nameOf(replaces)}`);
     }
-    if (replaces === undefined && current) {
-      throw new Error("Command already registered: one executor across both layers");
+    if (current !== undefined && replaces === undefined) {
+      // What answers by default is there only while nobody else is.
+      if (byDefault && current.byDefault === undefined) return;
+      const isRedeclared =
+        known.type?.name === keyIdentity(declared).type?.name &&
+        this.redeclares(current, Service, layer, name);
+      if (current.byDefault === undefined && !isRedeclared) {
+        throw new Error(
+          declared === dto
+            ? "Command already registered: one executor across both layers"
+            : known.kind === "event"
+              ? `Event name already registered: ${known.wire}`
+              : `Command identity already registered: ${known.wire}`,
+        );
+      }
     }
     if (this.eventHandlers.some((one) => one.name === name)) {
       throw new Error(`Service name already registered: ${name}`);
     }
-    for (const [other, registration] of this.registrations) {
+    for (const registration of this.registrations.values()) {
       if (
         registration !== current &&
         registration.Service !== Service &&
@@ -831,21 +835,13 @@ export class BoundedContext<
       ) {
         throw new Error(`Service name already registered: ${name}`);
       }
-      if (other === dto || known.wire === undefined) continue;
-      const theirs = keyIdentity(other);
-      if (theirs.kind === known.kind && theirs.wire === known.wire) {
-        throw new Error(
-          known.kind === "event"
-            ? `Event name already registered: ${known.wire}`
-            : `Command identity already registered: ${known.wire}`,
-        );
-      }
     }
+    if (declared !== dto) this.registrations.delete(declared);
     this.registrations.set(dto, {
       name,
       layer,
       Service,
-      ...(current ? { replaces: current.name } : {}),
+      ...(current && replaces ? { replaces: current.name } : {}),
       ...(byDefault ? { byDefault } : {}),
       ...(isOperation(dto) ? { operation: dto } : {}),
     });
@@ -1007,6 +1003,7 @@ export class BoundedContext<
       const attributes: Attributes = {
         ...(known?.kind === "event" && known.wire ? { "sincpro.event": known.wire } : {}),
         ...(known?.kind === "command" && known.wire ? { "sincpro.command": known.wire } : {}),
+        ...(target.operation ? { "sincpro.operation": target.operation.identity } : {}),
         ...(target.replaces ? { "sincpro.replaces": target.replaces } : {}),
       };
       return executeService(service, executable, {

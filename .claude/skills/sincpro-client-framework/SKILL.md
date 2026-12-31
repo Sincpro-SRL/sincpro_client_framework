@@ -169,7 +169,8 @@ their own to say, in the place they already have
 ([docs/core/service-layer.md](../../../docs/core/service-layer.md)):
 
 ```ts
-// services/answered_by_server.ts — needs the dependency `server`: the application's `operations`
+// services/answered_by_server.ts — needs the dependency `server`: the wire (`domains/common`)
+import { operations } from "../adapters/generated/client"; // the contract's, never the wire
 projectBoundedContext.extend(AnsweredByServer.of(operations));
 
 // services/issue/cancel.feature.ts — one's own code, around the server's answer

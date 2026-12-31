@@ -295,6 +295,51 @@ test("its module evaluated again on a hot reload registers again: the new code a
   assert.equal(requests[0]?.url, "/v2/issues/acme-3/messages");
 });
 
+test("a tracer that fails never keeps the server from being asked", async () => {
+  const requests: Request[] = [];
+  configureProcess({
+    tracer: {
+      start: () => ({
+        traceId: "",
+        spanId: "",
+        sampled: false,
+        set: () => {
+          throw new Error("the tracer is broken");
+        },
+        end: () => undefined,
+      }),
+    },
+    logger: { engine: false },
+  });
+  const projectBoundedContext = projectOver(serverWriting(requests));
+  projectBoundedContext.extend(AnsweredByServer.of(operations));
+  await projectBoundedContext.execute(
+    commandOf(operations.CommandCancelIssue, { issue_id: "acme-3" }),
+  );
+  assert.equal(requests.length, 1);
+});
+
+test("`replaces` names who answers the operation now, whichever declaration registered it", () => {
+  class CancelledHere extends Feature<
+    RemoteCommand<CommandCancelIssue>,
+    ResponseCancelIssue
+  > {
+    execute() {
+      return { issue_id: "x", resolution: "here" };
+    }
+  }
+  const projectBoundedContext = projectOver(serverWriting([]));
+  projectBoundedContext.extend(AnsweredByServer.of(operations));
+  // The contract generated again, or a Command class of the same identity: another object, one DTO.
+  const again = { ...operations.CommandCancelIssue };
+  projectBoundedContext.feature(again, CancelledHere, { replaces: AnsweredByServer });
+  assert.equal(projectBoundedContext.handlerOf(operations.CommandCancelIssue), CancelledHere);
+  assert.throws(
+    () => projectBoundedContext.feature(again, CancelIssue, { replaces: AnsweredByServer }),
+    /Replacement does not match the registration: AnsweredByServer/,
+  );
+});
+
 test("two services of one's own for the same operation are still refused", () => {
   class Another extends Feature<RemoteCommand<CommandCancelIssue>, ResponseCancelIssue> {
     execute() {

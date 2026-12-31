@@ -102,10 +102,10 @@ export type CommandDescriptor = { readonly identity: string; readonly prototype?
 
 /**
  * What `commandOf` takes after a typed operation: its input as the contract types it, optional
- * when nothing of it is required. An operation that says nothing of its input is the other form's.
+ * when nothing of it is required; any object, for an operation whose input nobody typed.
  */
 type InputGiven<I> = unknown extends I
-  ? [input: never]
+  ? [input?: object]
   : undefined extends I
     ? [input?: Exclude<I, undefined>]
     : [input: I];
@@ -117,14 +117,14 @@ type InputGiven<I> = unknown extends I
  *     await projectBoundedContext.execute(commandOf(operations.CommandSendIssue, input));
  *       ->  ResponseSendIssue
  */
-export function commandOf<I, R = unknown>(
-  operation: Operation<I, R>,
-  ...given: InputGiven<I>
-): RemoteCommand<Exclude<I, undefined>, R>;
 export function commandOf<I extends object, R = unknown>(
   operation: CommandDescriptor & { readonly _input?: undefined },
   input: I,
 ): RemoteCommand<I, R>;
+export function commandOf<I, R = unknown>(
+  operation: Operation<I, R>,
+  ...given: InputGiven<I>
+): RemoteCommand<Exclude<I, undefined>, R>;
 export function commandOf(operation: CommandDescriptor, input: object = {}): RemoteCommand {
   const command = { ...input };
   Object.defineProperty(command, COMMAND_IDENTITY, { value: operation.identity });

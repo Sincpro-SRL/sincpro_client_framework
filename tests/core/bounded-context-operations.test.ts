@@ -218,11 +218,18 @@ test("the gesture's key and the call's headers reach the server", async () => {
   await operations.call(
     confirm,
     { number: "F-1" },
-    { idempotencyKey: "gesture-1", headers: { "accept-language": "es" } },
+    {
+      idempotencyKey: "gesture-1",
+      // A header's name is one whatever its case: the run's context is not sent twice.
+      headers: { "accept-language": "es", "Sincpro-Context": "{}" },
+    },
   );
   const [options] = received as [{ idempotencyKey: string; headers: object }];
   assert.equal(options.idempotencyKey, "gesture-1");
-  assert.equal((options.headers as Record<string, string>)["accept-language"], "es");
+  const headers = options.headers as Record<string, string>;
+  assert.equal(headers["accept-language"], "es");
+  assert.equal(headers["Sincpro-Context"], undefined);
+  assert.match(headers["sincpro-context"] ?? "", /timezone/);
 });
 
 test("a write is announced once, by the wire that sent it", async () => {
@@ -256,37 +263,45 @@ test("an operation answered here, with no server: the same list, form and client
   assert.equal(heard.length, 1, "whoever stores it announces it");
 });
 
-test("injected in a run of another bounded context, it continues that run", async () => {
-  const tracer = memoryTracer();
-  configureProcess({ tracer, logger: { engine: false } });
-  const projectBoundedContext = new BoundedContext<SalesDependencies>("project");
-  projectBoundedContext
-    .addDependency("server", answering())
-    .extend(AnsweredByServer.of(projectOperations));
+test("injected in a run of another bounded context, it continues that run — guarded too", async () => {
+  for (const guarded of [false, true]) {
+    const tracer = memoryTracer();
+    configureProcess({ tracer, logger: { engine: false } });
+    const projectBoundedContext = new BoundedContext<SalesDependencies>("project");
+    projectBoundedContext
+      .addDependency("server", answering())
+      .extend(AnsweredByServer.of(projectOperations));
 
-  class CommandCloseMonth extends Command<string> {}
-  type ClosingDependencies = { project: ReturnType<typeof clientOf> };
-  class CloseMonth extends Feature<CommandCloseMonth, string> {
-    declare readonly project: ClosingDependencies["project"];
-    async execute() {
-      await this.project.issue.cancel({ issue_id: "acme-3" });
-      return "closed";
+    class CommandCloseMonth extends Command<string> {}
+    type ClosingDependencies = { project: ReturnType<typeof clientOf> };
+    class CloseMonth extends Feature<CommandCloseMonth, string> {
+      declare readonly project: ClosingDependencies["project"];
+      async execute() {
+        await this.project.issue.cancel({ issue_id: "acme-3" });
+        return "closed";
+      }
     }
-  }
-  const closingBoundedContext = new BoundedContext<ClosingDependencies>("closing");
-  closingBoundedContext
-    .addDependency("project", clientOf(boundedContextOperations(projectBoundedContext)))
-    .feature(CommandCloseMonth, CloseMonth);
+    const project = boundedContextOperations(projectBoundedContext);
+    const closingBoundedContext = new BoundedContext<ClosingDependencies>("closing");
+    closingBoundedContext
+      .addDependency(
+        "project",
+        clientOf(
+          guarded ? guardedTransport(project, new CircuitBreaker("project")) : project,
+        ),
+      )
+      .feature(CommandCloseMonth, CloseMonth);
 
-  await closingBoundedContext.execute(new CommandCloseMonth());
-  const [closing, cancelling] = tracer.spans;
-  assert.equal(closing?.name, "closing/CloseMonth");
-  assert.equal(cancelling?.name, "project/CommandCancelIssue");
-  assert.equal(cancelling?.traceId, closing?.traceId);
-  assert.equal(
-    cancelling?.attributes["sincpro.causation_id"],
-    closing?.attributes["sincpro.execution_id"],
-  );
+    await closingBoundedContext.execute(new CommandCloseMonth());
+    const [closing, cancelling] = tracer.spans;
+    assert.equal(closing?.name, "closing/CloseMonth");
+    assert.equal(cancelling?.name, "project/CommandCancelIssue");
+    assert.equal(cancelling?.traceId, closing?.traceId);
+    assert.equal(
+      cancelling?.attributes["sincpro.causation_id"],
+      closing?.attributes["sincpro.execution_id"],
+    );
+  }
 });
 
 test("one identity is one Command: the application's own class answers its operation", async () => {
@@ -314,12 +329,12 @@ test("one identity is one Command: the application's own class answers its opera
     .extend(AnsweredByServer.of(projectOperations))
     .interceptor(projectOperations.CommandCancelIssue, (command, next) => {
       intercepted.push(command.issue_id);
-      return next(command);
+      return next({ ...command, issue_id: `${command.issue_id}!` });
     });
 
   const project = clientOf(boundedContextOperations(projectBoundedContext));
   const answer = await project.issue.cancel({ issue_id: "acme-3" });
-  assert.equal(answer.resolution, "cancelled here");
+  assert.deepEqual(answer, { issue_id: "acme-3!", resolution: "cancelled here" });
   assert.ok(received[0] instanceof CancelIssueCommand);
   // An interceptor of the operation runs for the class too: it is the same Command.
   await projectBoundedContext.execute(new CancelIssueCommand("acme-4"));

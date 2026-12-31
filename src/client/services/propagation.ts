@@ -32,6 +32,23 @@ export function isTransport(value: unknown): value is Transport {
 }
 
 /**
+ * `over` on top of `base`, a header's name being one whatever its case.
+ *
+ *     withHeaders({ Traceparent: "a", accept: "b" }, { traceparent: "c" })
+ *       ->  { accept: "b", traceparent: "c" }
+ */
+function withHeaders(
+  base: Readonly<Record<string, string>> | undefined,
+  over: Readonly<Record<string, string>> | undefined,
+): Record<string, string> {
+  const written = new Set(Object.keys(over ?? {}).map((name) => name.toLowerCase()));
+  const kept = Object.entries(base ?? {}).filter(
+    ([name]) => !written.has(name.toLowerCase()),
+  );
+  return { ...Object.fromEntries(kept), ...over };
+}
+
+/**
  * What every request of an execution carries: its trace (`traceparent`, W3C), its context
  * (`sincpro-context`, the header sincpro_framework's entrances read, written with `plainCodec`)
  * and the headers it was executed with. Nothing when it has none of them.
@@ -53,7 +70,7 @@ export function headersOf(execution: Execution): Record<string, string> {
   const sent = contextSent(context);
   // Only what travels: an object or a function held in the context stays in this process.
   if (Object.values(sent).some(travels)) headers[CONTEXT_HEADER] = plainCodec.dumps(sent);
-  return { ...execution.headers, ...headers };
+  return withHeaders(execution.headers, headers);
 }
 
 /** The context the header carries. A named `timezone` is kept; any other run gets the screen's. */
@@ -100,7 +117,7 @@ export function bindTransport(transport: Transport, execution: Execution): Trans
   const cancels = execution.signal;
   if (Object.keys(own).length === 0 && cancels === undefined) return transport;
   const call = <O extends CallOptions>(options?: O): O =>
-    ({ ...options, headers: { ...own, ...options?.headers } }) as O;
+    ({ ...options, headers: withHeaders(own, options?.headers) }) as O;
   const bound: Partial<Transport> = {
     list: <T>(
       route: string,
@@ -153,7 +170,7 @@ export function bindOperations(
     call: <T>(operation: RemoteOperation, input: unknown, options?: OperationOptions) =>
       transport.call<T>(operation, input, {
         ...options,
-        headers: { ...own, ...options?.headers },
+        headers: withHeaders(own, options?.headers),
         ...((options?.signal ?? cancels) ? { signal: options?.signal ?? cancels } : {}),
       }),
   });
