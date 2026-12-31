@@ -203,7 +203,7 @@ leaves a warning on the bounded context's log.
 ```ts
 // around every write of the area, whoever asks
 paymentsBoundedContext.interceptor((command, next, run) => {
-  if (run.execution.operation?.query === false) period.requireOpen();
+  if (!run.execution.onlyReads) period.requireOpen();
   return next(command);
 });
 

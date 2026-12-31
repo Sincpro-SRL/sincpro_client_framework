@@ -1,4 +1,7 @@
-import type { RemoteOperation } from "@sincpro/client-framework/client/domain/operation";
+import {
+  type RemoteOperation,
+  writes,
+} from "@sincpro/client-framework/client/domain/operation";
 
 /**
  * A write that may have changed what was read: the operation that ran, the entities it concerns
@@ -57,9 +60,8 @@ function keysIn(value: unknown): string[] {
  *     changeOf(payOrder, { order_id: "O-7", dry_run: true })   ->  undefined
  */
 export function changeOf(operation: RemoteOperation, input: unknown): Change | undefined {
-  if (operation.query || operation.role === "preview") return undefined;
+  if (!writes(operation, input)) return undefined;
   const fields = (input ?? {}) as Readonly<Record<string, unknown>>;
-  if (fields["dry_run"] === true) return undefined;
   const keys = Object.fromEntries(
     Object.entries(operation.targets)
       .map(([entity, field]) => [entity, keysIn(fields[field])] as const)

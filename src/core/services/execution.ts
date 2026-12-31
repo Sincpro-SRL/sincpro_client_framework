@@ -1,9 +1,15 @@
-import type { RemoteOperation } from "@sincpro/client-framework/client/domain/operation";
+import {
+  type RemoteOperation,
+  writes,
+} from "@sincpro/client-framework/client/domain/operation";
 import { digestOf } from "@sincpro/client-framework/common/digest";
 import { newEntityId } from "@sincpro/client-framework/common/ids";
-import type { Execution } from "@sincpro/client-framework/context/domain/execution";
+import {
+  type Execution,
+  writeInside,
+} from "@sincpro/client-framework/context/domain/execution";
 import type { ContextValues } from "@sincpro/client-framework/context/domain/store";
-import type { Executable } from "@sincpro/client-framework/core/domain/dto";
+import { type Executable, isQuery } from "@sincpro/client-framework/core/domain/dto";
 import type { ErrorHandler } from "@sincpro/client-framework/core/domain/errors";
 import type {
   Cause,
@@ -247,7 +253,8 @@ function entryOf(layer: Layer): "handle" | "execute" {
  *    child Feature are bound to. Its chain: the run above's correlation (or the cause's, or its
  *    own id for a root), caused by the run above or the delivered event.
  * 2. Its start is announced; the interceptors run around the service, which sees the
- *    execution through its own view of the instance.
+ *    execution through its own view of the instance. A write inside a run that only reads is
+ *    refused before any of them.
  * 3. A failure is observed where it happened: its outcome (expected by the bounded context →
  *    `refused`; else the outcome it already had where it first failed — another bounded
  *    context's rules —; else the process's `outcomeOf`), the span closed with it, its log line,
@@ -312,6 +319,10 @@ export async function executeService(
     causationId,
     signal: options.signal ?? above?.signal,
     operation: options.operation,
+    onlyReads:
+      above?.onlyReads === true ||
+      isQuery(command) ||
+      (options.operation !== undefined && !writes(options.operation, command)),
     // Told when it is asked for: a run that writes nothing never needs one.
     get idempotencyKey() {
       return (idempotencyKey ??=
@@ -424,6 +435,9 @@ export async function executeService(
   try {
     const signal = execution.signal;
     if (signal?.aborted) throw abortedBy(signal);
+    const refused =
+      above && options.operation && writeInside(above, options.operation, command);
+    if (refused) throw refused;
     const running = runAround(options.interceptors, service, command, {
       boundedContext: options.boundedContext,
       useCase,

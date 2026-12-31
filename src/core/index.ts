@@ -31,6 +31,8 @@ export {
   type EventDescriptor,
   type Executable,
   type ExecutableOf,
+  isQuery,
+  Query,
   type RemoteCommand,
   type RemoteEvent,
   Response,

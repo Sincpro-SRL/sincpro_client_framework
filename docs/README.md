@@ -15,6 +15,7 @@ Examples marked `ts runnable` run as tests (`tests/docs/examples.test.ts`).
 
 | If you came to…                                                   | Read                                                                                         |
 | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| See how a frontend is built, and at which level to start          | [The levels](levels.md)                                                                      |
 | Write your first use case on the client                           | [Bounded context](core/bounded-context.md)                                                   |
 | Call a backend operation from a screen, or add code to one        | [The service layer](core/service-layer.md), then [generated code](codegen/generated-code.md) |
 | Choose or write the wire to a server                              | [Talking to a server](client/server.md)                                                      |
@@ -32,6 +33,7 @@ Examples marked `ts runnable` run as tests (`tests/docs/examples.test.ts`).
 
 | Page                                               | The question it answers                                                          |
 | -------------------------------------------------- | -------------------------------------------------------------------------------- |
+| [The levels](levels.md)                            | What does each level add, which architecture does it follow, and who knows whom? |
 | [Bounded context](core/bounded-context.md)         | Where does a use case live, and how does it get its dependencies?                |
 | [The service layer](core/service-layer.md)         | How does everything a client asks go through one place, and where is code added? |
 | [Commands and events](core/messages.md)            | How does a message keep the same identity across builds, wires and languages?    |

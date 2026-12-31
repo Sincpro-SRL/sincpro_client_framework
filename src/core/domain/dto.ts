@@ -36,6 +36,32 @@ export abstract class Command<R> extends DataTransferObject {
   declare readonly [responseType]: R;
 }
 
+const ONLY_READS: unique symbol = Symbol.for("sincpro.client-framework.query");
+
+/**
+ * A Command that only reads, as sincpro_framework's `ReadOnly`: what a screen asks by itself — when
+ * it opens, and again after any write to what it shows.
+ *
+ *     class QueryCashPanel extends Query<CashPanel> {
+ *       constructor(readonly month: string) { super(); }
+ *     }
+ *
+ * Context: a screen repeats a question as often as it needs, so a question that writes writes that
+ * many times. A plain Command does not say which one it is; this one does, to the compiler and to
+ * its run (`execution.onlyReads`): a write asked inside it, however deep, is refused.
+ */
+export abstract class Query<R> extends Command<R> {
+  /** What its run and its type know it by; never serialized with its data. */
+  get [ONLY_READS](): true {
+    return true;
+  }
+}
+
+/** Whether what a run executes is a Command that only reads. */
+export function isQuery(executable: object): boolean {
+  return (executable as { readonly [ONLY_READS]?: true })[ONLY_READS] === true;
+}
+
 /**
  * A fact that already happened, as sincpro_framework's `DomainEvent`: executed like a Command, by
  * the Feature or ApplicationService registered for its class — its subscriber in this bounded
