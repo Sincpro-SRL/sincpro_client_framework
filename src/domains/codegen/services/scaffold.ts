@@ -49,7 +49,7 @@ function pascalOf(alias: string): string {
   return joined === "" ? "Context" : /^[0-9]/.test(joined) ? `_${joined}` : joined;
 }
 
-/** A module the skeleton imports, built in parts — see `FRAMEWORK` (`codegen/names.ts`). */
+/** A module the skeleton imports, built in parts — see `FRAMEWORK` (`codegen/domain/names.ts`). */
 const at = (...parts: string[]) => parts.join("/");
 
 /** A path given from the bounded context's folder, as `infrastructure/` reaches it. */

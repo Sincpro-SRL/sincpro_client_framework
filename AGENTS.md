@@ -20,39 +20,42 @@ it says what this package is responsible for and what it is not. This file is ho
 
 ## Where things go
 
-Each module is laid out as sincpro_framework's are: `domain/` (ports, types and rules),
-`adapters/` (implementations of the ports), `services/` (what uses them), `infrastructure/`
-(the process's state and technical support) and `entrypoint/` (the doors a caller uses). A
-module has only the layers it needs, and says what it offers in its own `index.ts` — exports only,
-never logic (what `sincpro-client check` also enforces on an application).
+Each domain is laid out as an application's bounded context is: `domain/` (ports, types and rules),
+`adapters/` (implementations of the ports), `services/` (what uses them), `infrastructure/` (what
+lives in the process) and `entrypoints/` (its door). A domain has only the layers it needs. What it offers
+to an application is in `entrypoints/index.ts`, and what only the other domains take, in
+`entrypoints/internal.ts` — exports only, never logic. [Architecture](docs/architecture.md) says what each
+one is for, its level, and which ports a platform implements.
 
-| Folder               | What                                                                                            |
-| -------------------- | ----------------------------------------------------------------------------------------------- |
-| `src/common/`        | The values of the wire: ids, a day and an instant, `Decimal`, `Money`, `valuesOf` / `rebuilt`   |
-| `src/context/`       | `ContextStore`, codec, `Execution` (domain); memory and plain codec; `Context`; the process's   |
-| `src/observability/` | Tracer/ErrorReporter/Logger ports; console, memory, OpenTelemetry, Sentry; loggers, reporting   |
-| `src/client/`        | `Transport`, `entity()`, the contract (domain); REST, memory, Parquet; discovery, propagation   |
-| `src/model/`         | Model definitions: `defineMeta`, from a JSON Schema, the store of known ones                    |
-| `src/core/`          | DTOs and events, bus, services, handlers, extension points; pipeline; `BoundedContext`; process |
-| `src/event_driven/`  | `Envelope`, messages, `MessageQueue`/`Subscribes` ports; queues; `Publisher`, `Subscriber`      |
-| `src/codegen/`       | The generator and its CLI (`sincpro-client generate`) — the only place Node is allowed          |
-| `src/testing/`       | The public entry of the in-memory observability adapters                                        |
-| `tests/`             | vitest in Node, one folder per module; `tests/support/` holds fakes and forge's contracts       |
+| Folder                       | What                                                                                             |
+| ---------------------------- | ------------------------------------------------------------------------------------------------ |
+| `src/domains/common/`        | The values of the wire: ids, a day and an instant, `Decimal`, `Money`, `valuesOf` / `rebuilt`    |
+| `src/domains/entities/`      | `entity()`, `operation()`, `OperationTransport`, the contract, a selection, `defineMeta`         |
+| `src/domains/context/`       | `ContextStore`, codec, `Run` (domain); memory and plain codec; `Context`; the process's          |
+| `src/domains/observability/` | `Tracer`, `ErrorReporter`, `Logger`; console, memory, OpenTelemetry, Sentry; loggers, reporting  |
+| `src/domains/use_cases/`     | DTOs and events, `Execution`, services, handlers, the pipeline; `BoundedContext`; the process    |
+| `src/domains/event_driven/`  | `Envelope`, messages, `MessageQueue`/`MessageStore`; queues; `Publisher`, `Subscriber`           |
+| `src/domains/server/`        | `Transport`; REST, JSON-RPC, memory, Parquet; `apiOf`, reads, changes, notices, `CircuitBreaker` |
+| `src/domains/codegen/`       | The generator and its CLI (`sincpro-client generate`) — the only place Node is allowed           |
+| `src/entrypoints/`           | The package's entries: the main one, `core`, `codegen`, `testing`                                |
+| `tests/domains/`             | vitest in Node, each test beside what it tests: `<domain>/<layer>/`                              |
+| `tests/support/`             | Fakes and forge's contracts; `tests/integration/` crosses domains; `tests/docs/`, the guides     |
 
 ## Hard rules (the build enforces them — `make doctor`)
 
 - **Platform-neutral.** No React, no `react-native`, no web-ui, no composer, no @sincpro/mobile;
   no `document`, `window`, `localStorage`, `navigator`. What a platform must give, it gives
   through a port.
-- **Node only in the generator.** `node:` imports, `process` and `Buffer` live in `src/codegen/`
-  and nowhere else; nothing an application runs imports `codegen/`.
+- **Node only in the generator.** `node:` imports, `process` and `Buffer` live in
+  `src/domains/codegen/` and nowhere else; nothing an application runs imports it.
 - **Self-imports, no extensions.** Inside `src/`, import `@sincpro/client-framework/<path>` —
   never a relative path, never `.ts`.
-- **Domain inward.** A `domain/` folder imports only other `domain/` folders: no adapter,
-  service, infrastructure or entrypoint.
+- **One direction** (`tests/architecture.test.ts`). A domain knows only the ones below it, by their
+  `entrypoints/`; inside one, no layer knows one that stands on it, and `domain/` knows nothing but
+  itself. Two that need each other share something below both: find it, and put it there.
 - **Vendors in their entry.** A vendor's SDK is imported only in its optional entry
   (`observability/adapters/opentelemetry.ts`, `observability/adapters/sentry.ts`,
-  `client/adapters/parquet.ts`), and nothing in `src/` imports one.
+  `server/adapters/parquet.ts`), and nothing in `src/` imports one.
 
 ## Conventions
 
@@ -154,7 +157,7 @@ never logic (what `sincpro-client check` also enforces on an application).
 - **A run can be cancelled.** `execute(…, { signal })`: it ends `aborted` at once, its Features
   inherit the signal, `this.signal` reads it, and a bound transport sends it with every request.
   `signal` is reserved, like `context` and `logger`.
-- **No variable named `process`.** `make doctor` reads `process.` as Node outside `codegen/`.
+- **No variable named `process`.** `make doctor` reads `process.` as Node outside `domains/codegen/`.
 - **A run belongs to a flow.** `correlationId` is shared by every run and event of one flow;
   `causationId` names what directly caused it. A dependency carrying `BIND` (the `Publisher`)
   is bound to the run, so what it publishes joins that flow with nothing passed by hand.
@@ -286,7 +289,7 @@ never logic (what `sincpro-client check` also enforces on an application).
 
 - **Only what is transversal comes here.** A value's wire form (a decimal as text, a day never
   an instant, a money with its currency) is the backend's contract, the same on every platform,
-  so it lives in `src/common/`. How a value is shown to a person, typed in an input, or kept in
+  so it lives in `src/domains/common/`. How a value is shown to a person, typed in an input, or kept in
   SQLite or IndexedDB is the platform's — @sincpro/web-framework's or @sincpro/mobile's.
 - **A decimal never becomes a `number`.** It travels as text and is computed with `Decimal` or
   `Money` (exact, on `BigInt`); `Number(...)` or `parseFloat` on an amount is the float the
