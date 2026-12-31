@@ -25,6 +25,7 @@ import type * as TS from "typescript";
  * | entrypoints/<face>| another face's screens: a context's `entrypoints/<face>/` is its own   |
  * | a context's root  | any file: what it opens to the outside is in its `entrypoints/`        |
  * | any `index.*`     | logic: only `export … from` — it names, it never declares or runs      |
+ * | services          | a service of an operation that `services/index` does not load          |
  * | components/lib/   | anything: a rule is domain/, a constant constants/, composition templates/ |
  * | components/atoms/ | a context: its domain, services, adapters, hooks, or a higher level    |
  * | components/molecules/ | another molecule or an organism: one that composes is an organism   |
@@ -312,6 +313,46 @@ export function indexViolationOf(ts: Ts, name: string, source: string): string |
     : `an index never holds logic — only \`export … from\` (line ${file.getLineAndCharacterOfPosition(logic.getStart(file)).line + 1}): what it declares lives in a file of its own`;
 }
 
+/** A service registered for an operation of the contract: `feature(operations.CommandX`, or a list. */
+const FOR_AN_OPERATION = /\.(?:feature|appService)\(\s*\[?\s*operations\./;
+
+/** A bounded context's folder, its `services/` index, and what each file there loads. */
+type Loading = {
+  readonly registers: ReadonlySet<string>;
+  readonly loads: ReadonlyMap<string, readonly string[]>;
+};
+
+/**
+ * The services registered for an operation that their `services/index` does not load:
+ *
+ *     services/index.ts               export { CancelIssue } from "./issue/cancel.feature"
+ *     services/issue/cancel.feature   ->  loaded
+ *     services/issue/send.feature     ->  not loaded: said
+ *
+ * Context: a use case with a Command of the application is loaded by whoever names the Command. One
+ * for an operation of the contract is asked by the operation, which the server answers when nobody
+ * else is registered: a service nobody loaded would be skipped in silence, and its rule with it.
+ */
+function unloadedServices({ registers, loads }: Loading): string[] {
+  return [...registers].filter((file) => {
+    const services = /^(.*\/services\/|services\/)/.exec(file)?.[0] ?? "";
+    const pending = [...loads.keys()].filter(
+      (one) =>
+        one.startsWith(services) &&
+        INDEX.test(one) &&
+        !one.slice(services.length).includes("/"),
+    );
+    const loaded = new Set(pending);
+    for (const one of pending)
+      for (const next of loads.get(one) ?? [])
+        if (!loaded.has(next)) {
+          loaded.add(next);
+          pending.push(next);
+        }
+    return !loaded.has(file);
+  });
+}
+
 /** What a context is and does: another context reaches it injected, never imported. */
 const INJECTED: readonly string[] = ["generated", "domain", "adapters", "services"];
 
@@ -402,10 +443,16 @@ export async function checkImports(
     return !from.startsWith("..") && !from.split(sep).includes("node_modules");
   };
   const violations: Violation[] = [];
+  const registers = new Set<string>();
+  const loads = new Map<string, string[]>();
   for (const file of sources(root)) {
     const name = relative(root, file).split(sep).join("/");
     const from = placeOf(name);
     const source = readFileSync(file, "utf8");
+    const loaded: string[] = [];
+    loads.set(name, loaded);
+    if (from.kind === "context" && from.layer === "services" && FOR_AN_OPERATION.test(source))
+      registers.add(name);
     // What a file imports only as types (`import type { … } from "x"`): a type opens nothing.
     const asValues = new Set(
       [
@@ -414,6 +461,12 @@ export async function checkImports(
     );
     const typeOnly = new Set(
       [...source.matchAll(/^import type [^;]*?from\s+["']([^"']+)["']/gms)]
+        .map((m) => m[1]!)
+        .filter((specifier) => !asValues.has(specifier)),
+    );
+    // Named for its types alone, in an import or a re-export: it is not loaded.
+    const typesAlone = new Set(
+      [...source.matchAll(/^(?:import|export)\s+type\b[^;]*?from\s+["']([^"']+)["']/gms)]
         .map((m) => m[1]!)
         .filter((specifier) => !asValues.has(specifier)),
     );
@@ -444,6 +497,8 @@ export async function checkImports(
         continue;
       }
       const inside = resolved !== undefined && own(resolved.resolvedFileName);
+      if (inside && !typesAlone.has(specifier))
+        loaded.push(relative(root, resolved!.resolvedFileName).split(sep).join("/"));
       let to: Place | null = inside
         ? placeOf(relative(root, resolved!.resolvedFileName).split(sep).join("/"))
         : specifier.startsWith(".")
@@ -455,5 +510,11 @@ export async function checkImports(
       if (why !== undefined) violations.push({ file: name, imports: specifier, why });
     }
   }
+  for (const file of unloadedServices({ registers, loads }))
+    violations.push({
+      file,
+      imports: "",
+      why: "it registers a service for an operation and services/index does not load it: the server would answer in its place — export it from services/index",
+    });
   return violations;
 }

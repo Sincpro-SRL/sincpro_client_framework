@@ -26,11 +26,13 @@ import { identityOf, keyIdentity } from "@sincpro/client-framework/core/services
 import {
   eventKeysOf,
   type HandlerClass,
+  type HandlerFor,
   type HandlerOptions,
   type HandlerRegistrar,
   handlerRegistrar,
   type HandlerRegistration,
   handles,
+  isHandlerClass,
   runHandler,
 } from "@sincpro/client-framework/core/services/event-handlers";
 import { announceTo } from "@sincpro/client-framework/core/services/listening";
@@ -248,7 +250,7 @@ export class Subscriber<D extends object = Record<never, never>> implements Subs
    *     @appSubscriber.handler([SalePaid, SaleCancelled])
    *     export class OnSaleChanged extends EventHandler<SalePaid | SaleCancelled> { … }
    *
-   *     appSubscriber.handler([SalePaid, SaleCancelled])(OnSaleChanged);
+   *     appSubscriber.handler([SalePaid, SaleCancelled], OnSaleChanged);
    *
    * Its name (`app/OnSaleChanged`) is the consumer the stored queue acknowledges: a build that
    * renames classes gives it one, `handler([SalePaid], { name: "OnSaleChanged" })`.
@@ -265,12 +267,18 @@ export class Subscriber<D extends object = Record<never, never>> implements Subs
     event: EventDescriptor,
     options?: HandlerOptions,
   ): HandlerRegistrar<E>;
+  handler<const K extends EventKey | readonly EventKey[], S extends HandlerFor<K>>(
+    events: K,
+    Handler: S,
+    options?: HandlerOptions,
+  ): this;
   handler(
     events: EventKey | readonly EventKey[],
+    given?: HandlerClass | HandlerOptions,
     options?: HandlerOptions,
-  ): HandlerRegistrar<HandledEvent> {
+  ): HandlerRegistrar<HandledEvent> | this {
     const keys = eventKeysOf(events);
-    return handlerRegistrar((Handler, name) => {
+    const register = (Handler: HandlerClass, name: string) => {
       if (this.name === "") {
         throw new Error("A subscriber with event handlers has a name: new Subscriber(name)");
       }
@@ -283,7 +291,11 @@ export class Subscriber<D extends object = Record<never, never>> implements Subs
         throw new Error(`Event handler name already registered: ${name}`);
       }
       this.handlers.push({ name, Handler, events: keys });
-    }, options);
+    };
+    const registrar = handlerRegistrar(register, isHandlerClass(given) ? options : given);
+    if (!isHandlerClass(given)) return registrar;
+    registrar(given);
+    return this;
   }
 
   /** What an event of that wire name is rebuilt as, or `undefined` when nobody here hears it. */

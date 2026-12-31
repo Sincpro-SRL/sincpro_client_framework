@@ -18,9 +18,9 @@ class Pay extends Feature<CommandPay, string> {
     return `paid by ${command.customer_id}`;
   }
 }
-shop.feature(CommandPay, { name: "Pay" })(Pay);
+shop.feature(CommandPay, Pay, { name: "Pay" });
 
-shop.interceptor(CommandPay)(async (command, next) => {
+shop.interceptor(CommandPay, async (command, next) => {
   if ((command as CommandPay).customer_id === "blocked") throw new NoCredit();
   return next(command);
 });

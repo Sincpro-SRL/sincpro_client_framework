@@ -37,8 +37,10 @@ one more line every developer must remember.
   in the order registered; a veto (throwing) is the use case's own failure, answered by its error
   handlers. A listener never changes the answer, and one that throws is ignored, so observing can
   never break a sale.
-- **By class or for everything.** `interceptor(CommandPay)` wraps one Command; `interceptor()`
-  wraps every one. What an interceptor passes on keeps its class, because the bus routes by class.
+- **By DTO or for everything.** `interceptor(CommandPay, fn)` wraps one Command, a list wraps each
+  of its own, and `interceptor(fn)` wraps every one. What an interceptor passes on is the DTO it
+  received, because the bus routes by it: another instance of its class, or a changed copy of a
+  generated Command (`{ ...command, amount }`).
 - **Composition is a call.** `extend(fn)` is `fn(context)`, so a module or plugin wires its
   interceptors and listeners in one place, and `fresh()` copies them.
 
@@ -76,9 +78,9 @@ class Pay extends Feature<CommandPay, string> {
     return `paid by ${command.customer_id}`;
   }
 }
-shop.feature(CommandPay, { name: "Pay" })(Pay);
+shop.feature(CommandPay, Pay, { name: "Pay" });
 
-shop.interceptor(CommandPay)(async (command, next) => {
+shop.interceptor(CommandPay, async (command, next) => {
   if ((command as CommandPay).customer_id === "blocked") throw new NoCredit();
   return next(command);
 });
@@ -97,12 +99,12 @@ The flow of a run is the core's — context, chain, span, log lines, outcome, re
 and an application changes or hears it from outside, as the backend's `bus_pipeline`:
 
 ```ts
-// control: around the service — look, veto (throw), adjust (same class), or answer
-shopBoundedContext.interceptor(CommandPay)(async (command, next, run) => {
+// control: around the service — look, veto (throw), adjust (the same DTO), or answer
+shopBoundedContext.interceptor(CommandPay, async (command, next, run) => {
   if (!credit.allows(command.customer_id)) throw new NoCredit();
   return next(command);
 });
-shopBoundedContext.interceptor()((executable, next, run) => next(executable)); // every class
+shopBoundedContext.interceptor((executable, next, run) => next(executable)); // every one
 
 // observation: never changes the answer
 shopBoundedContext.onStart((started) => activity.running(started.execution.useCase));
@@ -119,9 +121,11 @@ shopBoundedContext.extend(auditing);
 ```
 
 - **Interceptors** run inside the run, outermost first in the order registered: a veto is the
-  use case's failure — observed, answered by the error handlers. What an interceptor passes on
-  keeps its class (the bus routes by class); `run` gives it the use case, the execution and its
-  logger. `withoutInterceptor(fn)` stops one; registered later, it wraps from the next call.
+  use case's failure — observed, answered by the error handlers. What an interceptor passes on is
+  the DTO it received, with other values if it changes them; `run` gives it the use case, the
+  execution — for an operation of a server, what its contract says of it
+  (`run.execution.operation`: its role, its entities, whether it writes) — and its logger.
+  `withoutInterceptor(fn)` stops one; registered later, it wraps from the next call.
 - **Listeners** hear each run start and each service that answered, filtered by class when
   named; a failure is heard once, when it escapes the call after every handler, from where it
   first failed. One that throws is ignored. Each `on…` answers how to stop.

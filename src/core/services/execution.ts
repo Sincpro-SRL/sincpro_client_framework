@@ -1,4 +1,6 @@
+import type { RemoteOperation } from "@sincpro/client-framework/client/domain/operation";
 import { newEntityId } from "@sincpro/client-framework/common/ids";
+import { digestOf } from "@sincpro/client-framework/common/serialization";
 import type { Execution } from "@sincpro/client-framework/context/domain/execution";
 import type { ContextValues } from "@sincpro/client-framework/context/domain/store";
 import type { Executable } from "@sincpro/client-framework/core/domain/dto";
@@ -73,6 +75,12 @@ export interface ExecutionOptions {
   readonly cause?: Cause;
   /** What cancels a root run; a child inherits its parent's. */
   readonly signal?: AbortSignal;
+  /** The operation of a server its service is registered for, when it is a generated Command's. */
+  readonly operation?: RemoteOperation;
+  /** The gesture's key it was executed with. */
+  readonly idempotencyKey?: string;
+  /** What its requests carry besides; a child inherits its parent's. */
+  readonly headers?: Readonly<Record<string, string>>;
   readonly featureBus: (execution: Execution) => object;
   /**
    * The bounded context an event handler of it reaches as `this.boundedContext`, bound to the
@@ -90,6 +98,39 @@ export interface ExecutionOptions {
 }
 
 const REPORTED_BY_EXECUTION = new WeakMap<Execution, Set<unknown>>();
+
+/** What each run has asked of others, and how many times. */
+const STEPS = new WeakMap<Execution, Map<string, number>>();
+
+/** What a step is asked, in short; nothing of what lives only here (a function, a cycle). */
+function askedOf(command: Executable): string {
+  try {
+    return `/${digestOf(command)}`;
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * The idempotency key of a run that another one began: that run's, the use case it is, and what
+ * it is asked.
+ *
+ *     stepKey(above, "payments.ChargeDue", command)  ->  "gesture-1/payments.ChargeDue/1zq0c2k8m4f"
+ *     the same, asked once more by that run          ->  "gesture-1/payments.ChargeDue/1zq0c2k8m4f#2"
+ *
+ * Context: a use case of several writes is repeated whole — a person tries again, a message is
+ * delivered again —, and part of it may be done. A step that asks the same has the key it had, so
+ * the server answers what it already did; one that asks for something else never takes that key,
+ * even when the steps before it are not there anymore.
+ */
+function stepKey(above: Execution, useCase: string, command: Executable): string {
+  // A header is ASCII, and a class may be called in any language.
+  const step = `${encodeURIComponent(useCase)}${askedOf(command)}`;
+  const steps = STEPS.get(above) ?? new Map<string, number>();
+  const time = (steps.get(step) ?? 0) + 1;
+  STEPS.set(above, steps.set(step, time));
+  return `${above.idempotencyKey}/${step}${time === 1 ? "" : `#${time}`}`;
+}
 
 /** What a cancelled run fails with: an `AbortError`, whatever the signal was aborted with. */
 function abortedBy(signal: AbortSignal): Error {
@@ -254,6 +295,7 @@ export async function executeService(
       }),
     NO_TRACER.start(useCase, {}),
   );
+  let idempotencyKey: string | undefined;
   const execution: Execution = {
     id,
     useCase,
@@ -262,6 +304,15 @@ export async function executeService(
     correlationId,
     causationId,
     signal: options.signal ?? above?.signal,
+    operation: options.operation,
+    // Told when it is asked for: a run that writes nothing never needs one.
+    get idempotencyKey() {
+      return (idempotencyKey ??=
+        options.idempotencyKey ??
+        options.cause?.id ??
+        (above ? stepKey(above, useCase, command) : id));
+    },
+    headers: options.headers ?? options.parent?.headers,
     span,
     context,
   };
@@ -354,8 +405,11 @@ export async function executeService(
   const execute = Reflect.get(target, entryOf(options.layer)) as (
     executable: Executable,
   ) => unknown;
-  const service = (current: Executable) =>
-    Promise.resolve(Reflect.apply(execute, view, [current]));
+  const service = (current: Executable) => {
+    // Run again by an interceptor, it takes the same steps.
+    STEPS.delete(execution);
+    return Promise.resolve(Reflect.apply(execute, view, [current]));
+  };
   let answer: unknown;
   try {
     const signal = execution.signal;

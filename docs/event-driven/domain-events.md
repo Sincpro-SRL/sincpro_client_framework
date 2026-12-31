@@ -88,7 +88,7 @@ class Reserve extends stockServices.Feature<OrderPaid, void> {
     reserved.push(event.order_id);
   }
 }
-stock.feature(OrderPaid, { name: "Reserve" })(Reserve);
+stock.feature(OrderPaid, Reserve, { name: "Reserve" });
 
 interface ShopDependencies {
   publisher: Publisher;
@@ -109,7 +109,7 @@ class Pay extends shopServices.Feature<CommandPay, string> {
     return command.order_id;
   }
 }
-shop.feature(CommandPay, { name: "Pay" })(Pay);
+shop.feature(CommandPay, Pay, { name: "Pay" });
 
 assert.equal(await shop.execute(new CommandPay("O-17")), "O-17");
 assert.deepEqual(reserved, ["O-17"]);
@@ -164,7 +164,7 @@ export class NotifySaleChanged extends EventHandler<SalePaid | SaleCancelled> {
     await this.invoicingBoundedContext.execute(new CommandIssueInvoice(event.saleId));
   }
 }
-appSubscriber.handler([InvoiceVoided])(OnInvoiceVoided); // the same, without a decorator
+appSubscriber.handler([InvoiceVoided], OnInvoiceVoided); // the same, without a decorator
 
 // entrypoints/queue/sale_paid.handler.ts of the sales context — a handler of the bus, an entrypoint
 export const { Feature, ApplicationService, EventHandler } =
@@ -269,7 +269,7 @@ delivery is its verdict (`verdictOf`, the backend's queue verdicts), with its po
   `requiresNetwork: false`): a failure is set aside — the dead-letter queue — for a person.
 - **A message waiting never holds the line**: what is due goes on.
 - **Sent again with the same key.** A Command's envelope id is its key: its use case sends it as
-  the `Idempotency-Key` (`this.execution.causationId`), so one that went out with no answer is
+  the `Idempotency-Key` (`this.execution.idempotencyKey`), so one that went out with no answer is
   sent again and the backend runs it once. A server without keys is verified by the use case.
 - **Open for extension.** `policy` and `policyOf` set the rules per queue and per message; a
   platform adds its own by wrapping the verdict —

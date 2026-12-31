@@ -91,14 +91,14 @@ class Total extends Feature<CommandTotal, number> {
     return command.quantity * 10;
   }
 }
-shop.feature(CommandTotal, { name: "Total" })(Total);
+shop.feature(CommandTotal, Total, { name: "Total" });
 
 class Quote extends ApplicationService<CommandQuote, number> {
   execute(command: CommandQuote): Promise<number> {
     return this.featureBus.execute(new CommandTotal(command.quantity));
   }
 }
-shop.appService(CommandQuote, { name: "Quote" })(Quote);
+shop.appService(CommandQuote, Quote, { name: "Quote" });
 
 assert.equal(await shop.execute(new CommandQuote(3)), 30);
 const service = tracer.spans.find((span) => span.name === "shop/Quote");

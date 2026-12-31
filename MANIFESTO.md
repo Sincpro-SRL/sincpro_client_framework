@@ -34,7 +34,9 @@ the same way underneath and read the same way when something goes wrong.
    an `ApplicationService` composes its context's Features through `featureBus`, never another
    ApplicationService. Dependencies are typed attributes supplied by the bounded context. A
    service's name — what its span, its logs and its reports say — survives any build: where a
-   bundler renames classes, its registration gives it (`{ name }`).
+   bundler renames classes, its registration gives it (`{ name }`). A use case that only asks the
+   server is already written (`AnsweredByServer`), one per operation of a contract, and an
+   application writes its own in the place it has.
 2. **Execution.** Every Command and event enters one execution pipeline, defined here: context,
    chain, span, log lines, outcome, report, error handlers — not handwritten by each service. An
    application changes it from outside through its extension points, as the backend's
@@ -127,7 +129,9 @@ the same way underneath and read the same way when something goes wrong.
    knows the client.
 3. **Nothing escapes execution.** Reusing a use case means dispatching its Command through the
    bounded context or feature bus. Directly constructing and calling a service bypasses its
-   execution context and instrumentation.
+   execution context and instrumentation. What a client asks its server is a use case too: a
+   generated client, a list and a form go through their bounded context
+   (`boundedContextOperations`), where an application's rules are.
 4. **Context travels with the call.** Never in a global stack: clients run many things at once.
 5. **A port where there are two implementations, a class where there is one.** `Transport` has
    REST and memory; `Tracer` has a platform's and a test's; `ContextStore` has the browser's, the

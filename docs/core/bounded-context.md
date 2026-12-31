@@ -103,14 +103,14 @@ class Total extends Feature<CommandTotal, ResponseTotal> {
     return new ResponseTotal(Math.round(unit * command.quantity * 100) / 100);
   }
 }
-sales.feature(CommandTotal, { name: "Total" })(Total);
+sales.feature(CommandTotal, Total, { name: "Total" });
 
 class Quote extends ApplicationService<CommandQuote, ResponseTotal> {
   execute(command: CommandQuote): Promise<ResponseTotal> {
     return this.featureBus.execute(new CommandTotal(command.sku, command.quantity));
   }
 }
-sales.appService(CommandQuote, { name: "Quote" })(Quote);
+sales.appService(CommandQuote, Quote, { name: "Quote" });
 
 const answer = await sales.execute(new CommandQuote("a1", 3));
 assert.ok(answer instanceof ResponseTotal);
@@ -205,7 +205,7 @@ DependencyContextType)` —; `addDependency` supplies them, and reading one neve
 ### Registering: a decorator, or a call
 
 The same functions work as standard decorators, as legacy ones (`experimentalDecorators`), and
-called: `salesBoundedContext.feature(CommandTotal)(Total)`. No DI library and no
+called: `salesBoundedContext.feature(CommandTotal, Total)`. No DI library and no
 `reflect-metadata`. The tests compile both decorator forms with TypeScript; a bundler's transform
 (Vite, Metro/Babel) is each application's to configure and test. A service registers itself
 where it is written; `services/index.ts` exports each one's Command and Response, as a Python
@@ -256,8 +256,8 @@ class CommandLeerCursos extends Command<ResponseCursos> {
   `Command identity already registered` — declares `static commandName`. An event's wire name is
   always declared (`eventName`).
 - **A hot reload re-declares, it does not collide.** A bundler that evaluates a module again
-  (Next, Vite) declares its classes again: the same Command identity, the same service name and
-  class name, the same layer. That re-declaration takes the place of the one before — the next
+  (Next, Vite) declares its classes again: the same DTO or one of the same identity, the same
+  service name and class name, the same layer. That re-declaration takes the place of the one before — the next
   call answers with the new code —, and so does an event handler of the same name for the same
   events. Anything else under a name or an identity already taken is still refused.
 
@@ -279,3 +279,7 @@ printingBoundedContext.handlerOf(CommandPrint); // PrintOnBixolon
 `replaces` names the service registered now for each DTO listed, or the registration is
 refused — all of them or none. The next call answers with the new one; its spans say which it
 replaced (`sincpro.replaces`). A dependency is replaced the same way.
+
+A service registered `{ byDefault: true }` needs no `replaces`: it stands only while nobody else is
+registered for its DTO, whichever module loads first. It is how a component brings what an
+application may write its own over, as the server's answers do ([the service layer](service-layer.md)).

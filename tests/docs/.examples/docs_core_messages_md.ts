@@ -23,7 +23,7 @@ class CommandArchiveIssue extends Command<void> {
 class ArchiveIssue extends Feature<CommandArchiveIssue, void> {
   execute(): void {}
 }
-support.feature(CommandArchiveIssue, { name: "ArchiveIssue" })(ArchiveIssue);
+support.feature(CommandArchiveIssue, ArchiveIssue, { name: "ArchiveIssue" });
 
 const message = commandMessageOf(new CommandArchiveIssue("I-7"));
 assert.equal(message.specversion, "1.0");

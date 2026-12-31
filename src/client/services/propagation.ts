@@ -12,7 +12,11 @@ import type {
 import { timeZoneNow } from "@sincpro/client-framework/common/time";
 import { plainCodec } from "@sincpro/client-framework/context/adapters/plain-codec";
 import { CONTEXT_HEADER, travels } from "@sincpro/client-framework/context/domain/codec";
-import { BIND, type Execution } from "@sincpro/client-framework/context/domain/execution";
+import {
+  BIND,
+  type Execution,
+  isBindable,
+} from "@sincpro/client-framework/context/domain/execution";
 import { traceparentOf } from "@sincpro/client-framework/observability/services/trace-context";
 import type { Criteria } from "@sincpro/criteria";
 
@@ -28,9 +32,26 @@ export function isTransport(value: unknown): value is Transport {
 }
 
 /**
- * What every request of an execution carries: its trace (`traceparent`, W3C) and its context
- * (`sincpro-context`, the header sincpro_framework's entrances read, written with `plainCodec`).
- * Nothing when there is no trace and no context that travels.
+ * `over` on top of `base`, a header's name being one whatever its case.
+ *
+ *     withHeaders({ Traceparent: "a", accept: "b" }, { traceparent: "c" })
+ *       ->  { accept: "b", traceparent: "c" }
+ */
+function withHeaders(
+  base: Readonly<Record<string, string>> | undefined,
+  over: Readonly<Record<string, string>> | undefined,
+): Record<string, string> {
+  const written = new Set(Object.keys(over ?? {}).map((name) => name.toLowerCase()));
+  const kept = Object.entries(base ?? {}).filter(
+    ([name]) => !written.has(name.toLowerCase()),
+  );
+  return { ...Object.fromEntries(kept), ...over };
+}
+
+/**
+ * What every request of an execution carries: its trace (`traceparent`, W3C), its context
+ * (`sincpro-context`, the header sincpro_framework's entrances read, written with `plainCodec`)
+ * and the headers it was executed with. Nothing when it has none of them.
  *
  * The server cuts months, weeks, days, hours and `today` on `timezone`. A run whose context
  * names one keeps it (a user in La Paz looking at Madrid). A run that names none still sends
@@ -49,7 +70,7 @@ export function headersOf(execution: Execution): Record<string, string> {
   const sent = contextSent(context);
   // Only what travels: an object or a function held in the context stays in this process.
   if (Object.values(sent).some(travels)) headers[CONTEXT_HEADER] = plainCodec.dumps(sent);
-  return headers;
+  return withHeaders(execution.headers, headers);
 }
 
 /** The context the header carries. A named `timezone` is kept; any other run gets the screen's. */
@@ -96,7 +117,7 @@ export function bindTransport(transport: Transport, execution: Execution): Trans
   const cancels = execution.signal;
   if (Object.keys(own).length === 0 && cancels === undefined) return transport;
   const call = <O extends CallOptions>(options?: O): O =>
-    ({ ...options, headers: { ...own, ...options?.headers } }) as O;
+    ({ ...options, headers: withHeaders(own, options?.headers) }) as O;
   const bound: Partial<Transport> = {
     list: <T>(
       route: string,
@@ -149,7 +170,7 @@ export function bindOperations(
     call: <T>(operation: RemoteOperation, input: unknown, options?: OperationOptions) =>
       transport.call<T>(operation, input, {
         ...options,
-        headers: { ...own, ...options?.headers },
+        headers: withHeaders(own, options?.headers),
         ...((options?.signal ?? cancels) ? { signal: options?.signal ?? cancels } : {}),
       }),
   });
@@ -192,11 +213,12 @@ export function bindableOperations<T extends OperationTransport>(transport: T): 
   return transport;
 }
 
-/** A transport of either kind, bound to `execution`. */
+/** A transport of either kind, bound to `execution`: as it says it is bound (`BIND`), if it does. */
 export function bound<W extends Transport | OperationTransport>(
   wire: W,
   execution: Execution,
 ): W {
+  if (isBindable<W>(wire)) return wire[BIND](execution);
   return (
     isTransport(wire)
       ? bindTransport(wire, execution)

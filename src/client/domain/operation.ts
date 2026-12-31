@@ -1,4 +1,5 @@
 import type { SCREENS, SendOptions } from "@sincpro/client-framework/client/domain/transport";
+import { newEntityId } from "@sincpro/client-framework/common/ids";
 
 /**
  * One operation of a remote service, as its client contract names it: who it is, what it does
@@ -53,6 +54,22 @@ export function operation<I, O>(data: RemoteOperation): Operation<I, O> {
 }
 
 /**
+ * `input` as `operation` is sent it: the field it mints (an `edit`'s `id`) filled, as the server
+ * would, when the caller names none.
+ *
+ *     mintedInput(operations.CommandEditProject, { values })  ->  { values, id: "0193…" }
+ *     mintedInput(operations.CommandSendIssue, { message })   ->  { message }
+ */
+export function mintedInput(
+  operation: RemoteOperation,
+  input: unknown,
+): Readonly<Record<string, unknown>> {
+  const given = (input ?? {}) as Readonly<Record<string, unknown>>;
+  const field = operation.mints;
+  return field === undefined ? given : { ...given, [field]: given[field] || newEntityId() };
+}
+
+/**
  * What one call carries besides its input: its headers (the run's trace and context), what
  * cancels it, and — for a write — the gesture's idempotency key.
  */
@@ -76,6 +93,9 @@ export type OperationOptions = SendOptions & { signal?: AbortSignal };
 export interface OperationTransport {
   /** Set on the screens' operations and on what wraps them (`SCREENS`). */
   [SCREENS]?: true;
+  /** Who answers, when it has a name — the bounded contexts of `boundedContextOperations` —: what
+   *  tells two servers of the same contract apart where their answers are remembered. */
+  readonly name?: string;
   call<T>(operation: RemoteOperation, input: unknown, options?: OperationOptions): Promise<T>;
 }
 

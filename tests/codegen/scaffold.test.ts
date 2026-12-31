@@ -18,6 +18,7 @@ test("a bounded context's skeleton is the backend's layout, named after the cont
     "entrypoints/index.ts",
     "infrastructure/dependencies.ts",
     "infrastructure/framework.ts",
+    "services/client.ts",
     "services/index.ts",
   ]);
   assert.ok(
@@ -33,7 +34,7 @@ test("a bounded context's skeleton is the backend's layout, named after the cont
   const framework = files["infrastructure/framework.ts"] ?? "";
   assert.ok(
     framework.includes(
-      "export const { Feature, ApplicationService } = servicesWith<ProjectDependencies>();",
+      "export const { Feature, ApplicationService, AnsweredByServer } = servicesWith<ProjectDependencies>();",
     ),
   );
   assert.ok(
@@ -51,13 +52,28 @@ test("a bounded context's skeleton is the backend's layout, named after the cont
       "infrastructure/framework.ts"
     ]?.includes('import { operations } from "@/app/operations";'),
   );
+  // Its operations are use cases from the first day, and its client asks through them.
+  const client = files["services/client.ts"] ?? "";
+  assert.ok(
+    client.includes("projectBoundedContext.extend(AnsweredByServer.of(operations));"),
+  );
+  assert.ok(client.includes('import "./index";'), "its own services are loaded with it");
+  assert.ok(
+    client.includes(
+      "export const projectClient = clientOf(boundedContextOperations(projectBoundedContext));",
+    ),
+  );
   // The door only exports: the bounded context and its Commands — no import for its effect.
   assert.equal(
     files["entrypoints/index.ts"]
       ?.split("\n")
       .filter((line) => line !== "" && !line.startsWith("//"))
       .join("\n"),
-    'export { projectBoundedContext } from "../infrastructure/framework";\nexport * from "../services";',
+    [
+      'export { projectBoundedContext } from "../infrastructure/framework";',
+      'export * from "../services";',
+      'export { projectClient } from "../services/client";',
+    ].join("\n"),
   );
 });
 
@@ -96,7 +112,7 @@ test("the skeleton compiles as it is written, beside what the generator writes",
       '    return typeof this.client === "object" ? 1 : 0;',
       "  }",
       "}",
-      "projectBoundedContext.feature(CommandCount)(Count);",
+      "projectBoundedContext.feature(CommandCount, Count);",
       "",
     ].join("\n"),
   );

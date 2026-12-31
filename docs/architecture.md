@@ -77,10 +77,10 @@ src/
                      guardedTransport
   model/           defineMeta, metaFromSchema, metaStore
   core/
-    domain/          Command, DomainEvent, Response, Feature, ApplicationService, FeatureBus,
-                     ErrorHandler, the pipeline's extension points
+    domain/          Command, DomainEvent, Response, Feature, ApplicationService,
+                     AnsweredByServer, FeatureBus, ErrorHandler, the pipeline's extension points
     services/        the execution pipeline, interceptors, dependency binding, the handler chain
-    entrypoint/      BoundedContext, screensOperations
+    entrypoint/      BoundedContext, boundedContextOperations, screensOperations
     infrastructure/  configureProcess, configureLogger, processListeners
   event_driven/
     domain/          Envelope, the messages (an event's, a Command's), the MessageQueue,

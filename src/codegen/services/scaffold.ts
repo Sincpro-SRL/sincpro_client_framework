@@ -14,10 +14,12 @@ import {
  *       domain/generated/                  `sincpro-client generate` — regenerated, never edited:
  *       adapters/generated/                its types, and its client and entities
  *       infrastructure/dependencies.ts     what its services count on, and who supplies it
- *       infrastructure/framework.ts        its Feature and ApplicationService — every dependency
- *                                          typed on `this` — and `projectBoundedContext`
+ *       infrastructure/framework.ts        its service bases — every dependency typed on `this`
+ *                                          — and `projectBoundedContext`
  *       services/index.ts                  exports each use case's Command and Response
- *       entrypoints/index.ts               the door: `projectBoundedContext` and its Commands
+ *       services/client.ts                 `projectClient`: its use cases, typed by the contract —
+ *                                          its own services, and the server for the rest
+ *       entrypoints/index.ts               the door: the bounded context, its client, its Commands
  *
  * Context: `dependencies.py`, `framework.py`, `services/` and `__init__.py` — a bounded context
  * starts the way every other does, and is entered by its `entrypoints/`, as sincpro_framework's
@@ -68,6 +70,7 @@ export function scaffoldFilesOf(
   // nobody misreads it, and no word of the language or name `index.ts` imports can take it.
   const name = `${Name.charAt(0).toLowerCase()}${Name.slice(1)}BoundedContext`;
   const Dependencies = `${Name}Dependencies`;
+  const clientName = name.replace(/BoundedContext$/, "Client");
   const client = metamodel.bindings !== undefined;
   const operations = options.operations ?? at("..", "common", "infrastructure", "operations");
 
@@ -83,10 +86,15 @@ export function scaffoldFilesOf(
         ]
       : []),
     "",
-    `/** What every service of «${alias}» finds on \`this\`${client ? ": `this.client`, the service's operations" : ""}. */`,
+    `/** What every service of «${alias}» finds on \`this\`. */`,
     `export interface ${Dependencies} {`,
     ...(client
-      ? ["  client: Api;"]
+      ? [
+          "  /** Its server's operations as typed methods: for a service that asks several. */",
+          "  client: Api;",
+          "  /** Who answers the operations with no service of their own (`AnsweredByServer`). */",
+          "  server: OperationTransport;",
+        ]
       : [
           "  /** What the services need: a repository, an adapter, another bounded context. */",
         ]),
@@ -96,7 +104,12 @@ export function scaffoldFilesOf(
     `  boundedContext: BoundedContext<${Dependencies}>,`,
     `  ${client ? "operations" : "_operations"}: OperationTransport,`,
     ") {",
-    ...(client ? [`  boundedContext.addDependency("client", clientOf(operations));`] : []),
+    ...(client
+      ? [
+          `  boundedContext.addDependency("client", clientOf(operations));`,
+          `  boundedContext.addDependency("server", operations);`,
+        ]
+      : []),
     "  return boundedContext;",
     "}",
     "",
@@ -111,8 +124,8 @@ export function scaffoldFilesOf(
     `import { operations } from "${fromInfrastructure(operations)}";`,
     `import { type ${Dependencies}, registerDependencies } from "${at(".", "dependencies")}";`,
     "",
-    `/** The Feature and ApplicationService of «${alias}»: every dependency typed on \`this\`, declared nowhere else. */`,
-    `export const { Feature, ApplicationService } = servicesWith<${Dependencies}>();`,
+    `/** What the services of «${alias}» extend: every dependency typed on \`this\`, declared nowhere else. */`,
+    `export const { Feature, ApplicationService${client ? ", AnsweredByServer" : ""} } = servicesWith<${Dependencies}>();`,
     "",
     `export function config${Name}BoundedContext(name: string, transport: OperationTransport) {`,
     `  return registerDependencies(new BoundedContext<${Dependencies}>(name), transport);`,
@@ -120,6 +133,27 @@ export function scaffoldFilesOf(
     "",
     `/** «${alias}»: \`${name}.execute(new Command(...))\`; a service registers itself with \`@${name}.feature(Command)\`. */`,
     `export const ${name} = config${Name}BoundedContext(${JSON.stringify(alias)}, operations);`,
+    "",
+  ].join("\n");
+
+  const typedClient = [
+    HEADER(`«${alias}» as a client`),
+    "",
+    `import { boundedContextOperations } from "${at(FRAMEWORK, "core")}";`,
+    "",
+    `import { clientOf, operations } from "${at("..", GENERATED_ADAPTERS, "client")}";`,
+    `import { AnsweredByServer, ${name} } from "${at("..", "infrastructure", "framework")}";`,
+    "// Its own services, each registered when it is loaded: `services/index.ts` names them all, so",
+    "// none is missing whoever asks (`sincpro-client check`).",
+    `import "${at(".", "index")}";`,
+    "",
+    "// Every operation of the contract is a use case, and the server answers it until a service of",
+    `// its own takes its place: \`@${name}.feature(operations.X)\` on a class`,
+    "// that extends `AnsweredByServer` — its code around `super.execute(command)` — or `Feature`.",
+    `${name}.extend(AnsweredByServer.of(operations));`,
+    "",
+    `/** The use cases of «${alias}», typed by its contract: \`${clientName}.<entity>.<operation>({ … })\`. */`,
+    `export const ${clientName} = clientOf(boundedContextOperations(${name}));`,
     "",
   ].join("\n");
 
@@ -141,6 +175,7 @@ export function scaffoldFilesOf(
     "",
     `export { ${name} } from "${at("..", "infrastructure", "framework")}";`,
     `export * from "${at("..", "services")}";`,
+    ...(client ? [`export { ${clientName} } from "${at("..", "services", "client")}";`] : []),
     "",
   ].join("\n");
 
@@ -148,6 +183,7 @@ export function scaffoldFilesOf(
     "infrastructure/dependencies.ts": dependencies,
     "infrastructure/framework.ts": framework,
     "services/index.ts": services,
+    ...(client ? { "services/client.ts": typedClient } : {}),
     "entrypoints/index.ts": index,
   };
 }

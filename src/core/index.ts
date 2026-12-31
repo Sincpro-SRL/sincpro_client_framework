@@ -50,6 +50,8 @@ export type {
   PipelineLayer,
 } from "@sincpro/client-framework/core/domain/pipeline";
 export {
+  AnsweredByServer,
+  type AnsweredByServerWith,
   ApplicationService,
   type ApplicationServiceWith,
   type BoundedContextHandlerWith,
@@ -59,6 +61,7 @@ export {
   type FeatureWith,
   type HandledEvent,
   handlersWith,
+  type RegistrationOptions,
   type ServiceInput,
   servicesWith,
 } from "@sincpro/client-framework/core/domain/services";
@@ -70,8 +73,8 @@ export {
 export {
   BoundedContext,
   type Registrar,
-  type RegistrationOptions,
 } from "@sincpro/client-framework/core/entrypoint/bounded-context";
+export { boundedContextOperations } from "@sincpro/client-framework/core/entrypoint/operations";
 export { screensOperations } from "@sincpro/client-framework/core/entrypoint/screens";
 export { processListeners } from "@sincpro/client-framework/core/infrastructure/listeners";
 export {

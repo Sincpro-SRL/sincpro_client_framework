@@ -92,32 +92,35 @@ transport (`guardedTransport`) stops a screen from hammering a backend that is d
 
 ## Which way a screen reaches the backend
 
-There are three ways, and each answers a different need. Choose by what the call does, not by
-habit — and start with the lightest that fits:
-
-| The call…                                                                                                                                     | The way                                                                                                                                   | What it gives                                                                                                                      |
-| --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| lists, opens, edits or runs a declared command of an entity — a back office, a form                                                           | web-framework's entity screens: `useListing`, `useRecord`, `useCommand(entity, "name")`                                                   | the model, drafts, dry runs and one `Idempotency-Key` per gesture, with nothing to write                                           |
-| calls one operation and has no logic of its own — a read for a panel, a write that forwards what was typed                                    | the generated client over the screens' operations, called from a Command's Feature: `useServiceQuery` / `useServiceCommand`               | one line; each call a use case of `screens` (`screens/OperationCalled`), traced, reported, its operation on the span               |
-| decides something, composes several calls, publishes or consumes an event, travels in a queue, or is reused by another screen or a subscriber | a Command and its `Feature` (or `ApplicationService`) in the bounded context, read with `useServiceQuery` or run with `useServiceCommand` | a span of its own name, its error handlers and expected errors, its events, the queue, a test in Node with the in-memory transport |
-
-The screens' operations are made once, over `operations`, and handed to web-framework's provider
-too — given again they are answered as they are, so there is one `screens` context:
+One way: through the bounded context of the operation. The server answers every operation of its
+contract as a use case, and the application writes a service only for what it has something to say
+about — a rule, a cache, a second call, an answer with no server —, in the place it already has
+([the service layer](core/service-layer.md)):
 
 ```ts
-// domains/common/infrastructure/screens.ts
-export const screens = screensOperations(operations, "web");
+// domains/shop/services/client.ts — what «shop» can do, typed: shopClient.product.publish({ … })
+import { clientOf, operations } from "../adapters/generated/client";
+import "./index"; // its own services: loaded with it, so none is missing whoever asks
 
-// domains/tienda/infrastructure/screens.ts
-export const tiendaScreens = clientOf(screens);
+shopBoundedContext.extend(AnsweredByServer.of(operations)); // the server answers the rest
+export const shopClient = clientOf(boundedContextOperations(shopBoundedContext));
 
-// a Feature that only forwards: the screen queries its Command
-const vitrina = useServiceQuery(tiendaBoundedContext, new QueryLeerVitrina());
+// entrypoints/main.tsx — what the framework draws asks through the same bounded contexts
+<FrameworkProvider operations={boundedContextOperations(shopBoundedContext, accountsBoundedContext)}>
 ```
 
-A Feature keeps the client made over `operations` — its run already traces each call, and the
-screens' operations under it would make every call a second use case. When a call gains logic, it
-grows inside that Feature and the screen's line does not change.
+| The screen…                                            | Writes                                                                                                           |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| lists, opens, edits or runs a declared command         | the entity's screens: `useListing`, `useRecord`, `useCommand(entity, "name")`                                    |
+| asks one operation                                     | the typed client: `shopClient.product.publish({ … })`                                                            |
+| runs something of the application's own, several calls | a Command and its `Feature` or `ApplicationService`, read with `useServiceQuery` or run with `useServiceCommand` |
+
+A Feature that asks the server uses `this.client`, or extends `AnsweredByServer` and calls
+`super.execute(command)`; never the client made over its own bounded context, which would run it
+again. Every operation the screens ask
+needs a bounded context that answers it among those given: `AnsweredByServer.of(operations)` for
+each contract is enough, and one missing is an error that names it. A provider given a wire instead
+(`restOperations(…)`) runs each call as a use case of `screens` (`screensOperations`).
 
 ## What a ref points at
 
@@ -176,9 +179,9 @@ own, a cron registry and a `Scheduler` port come to the client framework.
 2. Plug the tracer, the reporter and the logger once, in `main`.
 3. Write each bounded context's Commands and services; inject the generated client.
 4. Add the React hooks that run a use case — `useServiceQuery` for what a screen shows,
-   `useServiceCommand` for what a person presses (web-framework 5); keep `screensOperations`
-   for what a screen reads directly — [which way](#which-way-a-screen-reaches-the-backend) each
-   call takes.
+   `useServiceCommand` for what a person presses (web-framework 5) —, and give the provider the
+   bounded contexts' operations, so what the framework draws takes the
+   [same way](#which-way-a-screen-reaches-the-backend).
 5. Start with `syncQueue`; add a durable or cross-tab queue when a screen needs it.
 
 See the [shared vocabulary](UBIQUITOUS_LANGUAGE.md), [MOBILE.md](MOBILE.md) and the

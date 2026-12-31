@@ -13,9 +13,10 @@ import {
   type UploadOptions,
 } from "@sincpro/client-framework/client/domain/transport";
 import {
-  bindableOperations,
   bindableTransport,
+  bound,
 } from "@sincpro/client-framework/client/services/propagation";
+import { BIND, type Execution } from "@sincpro/client-framework/context/domain/execution";
 import type { Criteria } from "@sincpro/criteria";
 
 /**
@@ -39,16 +40,20 @@ export function guardedTransport(
   transport: Transport | OperationTransport,
   breaker: CircuitBreaker,
 ): Transport | OperationTransport {
-  if (isOperationTransport(transport))
-    return bindableOperations(
-      markedAs<OperationTransport>(
-        {
-          call: <T>(operation: RemoteOperation, input: unknown, options?: OperationOptions) =>
-            breaker.call(() => transport.call<T>(operation, input, options)),
-        },
-        transport,
-      ),
+  if (isOperationTransport(transport)) {
+    const guardedOperations = markedAs<OperationTransport>(
+      {
+        call: <T>(operation: RemoteOperation, input: unknown, options?: OperationOptions) =>
+          breaker.call(() => transport.call<T>(operation, input, options)),
+      },
+      transport,
     );
+    // Bound as what it guards is — a bounded context continues the run —, under the same breaker.
+    return Object.defineProperty(guardedOperations, BIND, {
+      value: (execution: Execution) => guardedTransport(bound(transport, execution), breaker),
+      enumerable: false,
+    });
+  }
   const guarded: Transport = {
     list: <T>(
       route: string,

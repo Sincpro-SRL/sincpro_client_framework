@@ -13,35 +13,37 @@ Examples marked `ts runnable` run as tests (`tests/docs/examples.test.ts`).
 
 ## Where to start
 
-| If you came to…                                                   | Read                                                                                      |
-| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Write your first use case on the client                           | [Bounded context](core/bounded-context.md)                                                |
-| Call a backend operation from a screen or a Feature               | [Talking to a server](client/server.md), then [generated code](codegen/generated-code.md) |
-| Send or receive messages through a queue, offline included        | [Commands and events](core/messages.md), [domain events](event-driven/domain-events.md)   |
-| Add a check, a spinner or an audit to every use case              | [Extending the pipeline](core/pipeline.md)                                                |
-| Decide what a screen shows or retries after an error              | [Failures](core/failures.md)                                                              |
-| Follow a click to the backend in one trace                        | [Observability](observability.md)                                                         |
-| Run every use case for a tenant, a company or a time zone         | [Execution context](context.md)                                                           |
-| Handle money, decimals, days and ids without float or `Date` bugs | [Values on the wire](client/values-on-the-wire.md)                                        |
-| Lay out an application's folders                                  | [Architecture](architecture.md)                                                           |
-| Adopt it in the web app or in mobile                              | [Web](WEB.md), [Mobile](MOBILE.md)                                                        |
-| Use the same words as the backend                                 | [Ubiquitous language](UBIQUITOUS_LANGUAGE.md)                                             |
+| If you came to…                                                   | Read                                                                                         |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Write your first use case on the client                           | [Bounded context](core/bounded-context.md)                                                   |
+| Call a backend operation from a screen, or add code to one        | [The service layer](core/service-layer.md), then [generated code](codegen/generated-code.md) |
+| Choose or write the wire to a server                              | [Talking to a server](client/server.md)                                                      |
+| Send or receive messages through a queue, offline included        | [Commands and events](core/messages.md), [domain events](event-driven/domain-events.md)      |
+| Add a check, a spinner or an audit to every use case              | [Extending the pipeline](core/pipeline.md)                                                   |
+| Decide what a screen shows or retries after an error              | [Failures](core/failures.md)                                                                 |
+| Follow a click to the backend in one trace                        | [Observability](observability.md)                                                            |
+| Run every use case for a tenant, a company or a time zone         | [Execution context](context.md)                                                              |
+| Handle money, decimals, days and ids without float or `Date` bugs | [Values on the wire](client/values-on-the-wire.md)                                           |
+| Lay out an application's folders                                  | [Architecture](architecture.md)                                                              |
+| Adopt it in the web app or in mobile                              | [Web](WEB.md), [Mobile](MOBILE.md)                                                           |
+| Use the same words as the backend                                 | [Ubiquitous language](UBIQUITOUS_LANGUAGE.md)                                                |
 
 ## Every page
 
-| Page                                               | The question it answers                                                       |
-| -------------------------------------------------- | ----------------------------------------------------------------------------- |
-| [Bounded context](core/bounded-context.md)         | Where does a use case live, and how does it get its dependencies?             |
-| [Commands and events](core/messages.md)            | How does a message keep the same identity across builds, wires and languages? |
-| [Domain events](event-driven/domain-events.md)     | How does one action reach every consumer, also offline?                       |
-| [Extending the pipeline](core/pipeline.md)         | How do I change or observe every run without editing each use case?           |
-| [Failures](core/failures.md)                       | What kind of failure is this, and what should happen next?                    |
-| [Observability](observability.md)                  | How is a run traced, logged and reported, joined to the backend?              |
-| [Execution context](context.md)                    | Which tenant, company and time zone does a run use?                           |
-| [Talking to a server](client/server.md)            | How does a client call an operation over any wire?                            |
-| [Values on the wire](client/values-on-the-wire.md) | How do money, decimals, days and ids stay exact?                              |
-| [Generated code](codegen/generated-code.md)        | What does the generator write from a contract, and why types?                 |
-| [Architecture](architecture.md)                    | How is an application and this package laid out?                              |
-| [Web](WEB.md) · [Mobile](MOBILE.md)                | How does each platform adopt the package?                                     |
-| [Ubiquitous language](UBIQUITOUS_LANGUAGE.md)      | Which word means what, here and in the backend?                               |
-| [Maintaining the documentation](documentation.md)  | How is a component page written and kept true?                                |
+| Page                                               | The question it answers                                                          |
+| -------------------------------------------------- | -------------------------------------------------------------------------------- |
+| [Bounded context](core/bounded-context.md)         | Where does a use case live, and how does it get its dependencies?                |
+| [The service layer](core/service-layer.md)         | How does everything a client asks go through one place, and where is code added? |
+| [Commands and events](core/messages.md)            | How does a message keep the same identity across builds, wires and languages?    |
+| [Domain events](event-driven/domain-events.md)     | How does one action reach every consumer, also offline?                          |
+| [Extending the pipeline](core/pipeline.md)         | How do I change or observe every run without editing each use case?              |
+| [Failures](core/failures.md)                       | What kind of failure is this, and what should happen next?                       |
+| [Observability](observability.md)                  | How is a run traced, logged and reported, joined to the backend?                 |
+| [Execution context](context.md)                    | Which tenant, company and time zone does a run use?                              |
+| [Talking to a server](client/server.md)            | How does a client call an operation over any wire?                               |
+| [Values on the wire](client/values-on-the-wire.md) | How do money, decimals, days and ids stay exact?                                 |
+| [Generated code](codegen/generated-code.md)        | What does the generator write from a contract, and why types?                    |
+| [Architecture](architecture.md)                    | How is an application and this package laid out?                                 |
+| [Web](WEB.md) · [Mobile](MOBILE.md)                | How does each platform adopt the package?                                        |
+| [Ubiquitous language](UBIQUITOUS_LANGUAGE.md)      | Which word means what, here and in the backend?                                  |
+| [Maintaining the documentation](documentation.md)  | How is a component page written and kept true?                                   |

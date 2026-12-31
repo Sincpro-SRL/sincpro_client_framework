@@ -26,7 +26,7 @@ class Reserve extends stockServices.Feature<OrderPaid, void> {
     reserved.push(event.order_id);
   }
 }
-stock.feature(OrderPaid, { name: "Reserve" })(Reserve);
+stock.feature(OrderPaid, Reserve, { name: "Reserve" });
 
 interface ShopDependencies {
   publisher: Publisher;
@@ -47,7 +47,7 @@ class Pay extends shopServices.Feature<CommandPay, string> {
     return command.order_id;
   }
 }
-shop.feature(CommandPay, { name: "Pay" })(Pay);
+shop.feature(CommandPay, Pay, { name: "Pay" });
 
 assert.equal(await shop.execute(new CommandPay("O-17")), "O-17");
 assert.deepEqual(reserved, ["O-17"]);

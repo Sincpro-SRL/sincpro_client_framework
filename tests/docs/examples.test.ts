@@ -14,6 +14,7 @@ const out = join(root, "tests/docs/.examples");
 
 const RUNNABLE = [
   "docs/core/bounded-context.md",
+  "docs/core/service-layer.md",
   "docs/core/messages.md",
   "docs/event-driven/domain-events.md",
   "docs/core/pipeline.md",
