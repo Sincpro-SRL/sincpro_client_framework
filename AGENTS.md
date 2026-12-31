@@ -87,8 +87,9 @@ never logic (what `sincpro-client check` also enforces on an application).
 - **A replacement names what it replaces.** `feature(dto, { replaces: Service })` is refused
   unless `Service` is registered now for each DTO listed — all of them or none; its spans carry
   `sincpro.replaces`.
-- **A service takes N DTOs; a DTO has one service.** `feature([CommandX, EventY])`, as the
-  backend's `DTORegistration`; one instance per service and generation.
+- **A service takes N DTOs; a DTO has one service.** `feature([CommandX, EventY], Service)`, as
+  the backend's `DTORegistration`; one instance per service and generation. Without a decorator
+  the service goes beside its DTO, in one call: `feature`, `appService`, `handler`, `interceptor`.
 - **Dependencies are the context's.** `servicesWith<Dependencies>()` gives the bases every
   dependency typed — the backend's `class Feature(_Feature, DependencyContextType)` —; a service
   never declares one. A scaffold writes `dependencies.ts` and `framework.ts`; the instance lives in
@@ -196,8 +197,18 @@ never logic (what `sincpro-client check` also enforces on an application).
   `Transport` is that adapter's and files' (`uploadTo`); nothing above an adapter names a route.
 - **An entity is an index over operations, and screens read through them.** `entity()` holds
   which operation is its `search`, `get`, `edit`… — by `role`, never by path — and its Commands;
-  `readPage` / `readRecord` read any wire's answer (`pageFrom`, `recordOf`); the screens'
-  calls are one Feature (`screensOperations`, span `sincpro.operation`), never one per verb.
+  `readPage` / `readRecord` read any wire's answer (`pageFrom`, `recordOf`). Over
+  `boundedContextOperations(…)` each call is a use case of its bounded context; what no bounded
+  context was given is one Feature (`screensOperations`, span `sincpro.operation`), never one per
+  verb.
+- **Every operation is a use case, with one place for code.** `AnsweredByServer.of(operations)`
+  registers a service per operation, `byDefault`: it stands while the application registers none
+  for it, in any order. A service asks the operation of its run (`this.execution.operation`,
+  taken from the registration), never one carried in the Command, so a changed copy of the input
+  is enough. Nothing decides by itself who answers: an operation nobody answers, or two do, is an
+  error that names them.
+- **A run has one idempotency key** (`this.execution.idempotencyKey`): the gesture's it was
+  executed with, the delivered message's id, or its own. Whoever writes sends it.
   A generated entity carries its model (`meta`, what `metasOf` reads from the contract): a face
   that imports an entity has its model, and no answer ever carries one. Its fields keep the
   model's order — how a record is drawn —; every other map is written sorted.

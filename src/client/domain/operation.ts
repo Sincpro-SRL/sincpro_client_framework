@@ -1,4 +1,5 @@
 import type { SCREENS, SendOptions } from "@sincpro/client-framework/client/domain/transport";
+import { newEntityId } from "@sincpro/client-framework/common/ids";
 
 /**
  * One operation of a remote service, as its client contract names it: who it is, what it does
@@ -50,6 +51,22 @@ export type Operation<I = unknown, O = unknown> = RemoteOperation & {
 /** The operation as it is, typed with its input and its answer. */
 export function operation<I, O>(data: RemoteOperation): Operation<I, O> {
   return data;
+}
+
+/**
+ * `input` as `operation` is sent it: the field it mints (an `edit`'s `id`) filled, as the server
+ * would, when the caller names none.
+ *
+ *     mintedInput(operations.CommandEditProject, { values })  ->  { values, id: "0193…" }
+ *     mintedInput(operations.CommandSendIssue, { message })   ->  { message }
+ */
+export function mintedInput(
+  operation: RemoteOperation,
+  input: unknown,
+): Readonly<Record<string, unknown>> {
+  const given = (input ?? {}) as Readonly<Record<string, unknown>>;
+  const field = operation.mints;
+  return field === undefined ? given : { ...given, [field]: given[field] || newEntityId() };
 }
 
 /**

@@ -1,3 +1,4 @@
+import type { OperationOptions } from "@sincpro/client-framework/client/domain/operation";
 import type { Execution } from "@sincpro/client-framework/context/domain/execution";
 import type { Executable } from "@sincpro/client-framework/core/domain/dto";
 import type { LayerLogger } from "@sincpro/client-framework/observability/domain/logging";
@@ -9,7 +10,7 @@ import type { Outcome } from "@sincpro/client-framework/observability/domain/tra
  *     control       interceptors   wrap the service: look, veto, adjust or answer
  *     observation   listeners      a run started, answered, or a failure escaped: heard, never changed
  *
- *     projectBoundedContext.interceptor(CommandPay)(async (command, next, run) => {
+ *     projectBoundedContext.interceptor(CommandPay, async (command, next, run) => {
  *       if (!credit.allows(command.customer_id)) throw new NoCredit();   // veto
  *       return next(command);                                             // the next, or the service
  *     });
@@ -37,19 +38,18 @@ export type Cause = {
 };
 
 /**
- * How a Command or an event is executed: what cancels it, and — for a delivered event — what
- * caused it.
+ * How a Command or an event is executed: what a call to a server takes — what cancels it, the
+ * gesture's idempotency key, its headers —, and, for a delivered event, what caused it.
  *
  *     await salesBoundedContext.execute(new CommandQuote(3), { signal: screen.signal });
+ *     await salesBoundedContext.execute(new CommandPay(3), { idempotencyKey: gesture.keyFor(3) });
  *
  * Context: a screen that closes, a navigation that leaves, a user who gives up stop waiting; the
  * run ends `aborted` (not reported), its Features inherit the signal, and the requests its
- * transport sends are cancelled with it.
+ * transport sends are cancelled with it. The key is the run's (`this.execution.idempotencyKey`):
+ * its service sends it with its write.
  */
-export type ExecuteOptions = {
-  readonly signal?: AbortSignal;
-  readonly cause?: Cause;
-};
+export type ExecuteOptions = Readonly<OperationOptions> & { readonly cause?: Cause };
 
 /** The run an interceptor wraps: who runs, inside which execution, writing where. */
 export type InterceptedRun = {

@@ -1,3 +1,4 @@
+import type { RemoteOperation } from "@sincpro/client-framework/client/domain/operation";
 import { newEntityId } from "@sincpro/client-framework/common/ids";
 import type { Execution } from "@sincpro/client-framework/context/domain/execution";
 import type { ContextValues } from "@sincpro/client-framework/context/domain/store";
@@ -73,6 +74,12 @@ export interface ExecutionOptions {
   readonly cause?: Cause;
   /** What cancels a root run; a child inherits its parent's. */
   readonly signal?: AbortSignal;
+  /** The operation of a server its service is registered for, when it is a generated Command's. */
+  readonly operation?: RemoteOperation;
+  /** The gesture's key it was executed with. */
+  readonly idempotencyKey?: string;
+  /** What its requests carry besides; a child inherits its parent's. */
+  readonly headers?: Readonly<Record<string, string>>;
   readonly featureBus: (execution: Execution) => object;
   /**
    * The bounded context an event handler of it reaches as `this.boundedContext`, bound to the
@@ -262,6 +269,9 @@ export async function executeService(
     correlationId,
     causationId,
     signal: options.signal ?? above?.signal,
+    operation: options.operation,
+    idempotencyKey: options.idempotencyKey ?? options.cause?.id ?? id,
+    headers: options.headers ?? options.parent?.headers,
     span,
     context,
   };

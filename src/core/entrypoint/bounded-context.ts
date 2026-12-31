@@ -1,3 +1,7 @@
+import type {
+  Operation,
+  RemoteOperation,
+} from "@sincpro/client-framework/client/domain/operation";
 import { BIND, type Execution } from "@sincpro/client-framework/context/domain/execution";
 import type { ContextValues } from "@sincpro/client-framework/context/domain/store";
 import {
@@ -30,6 +34,7 @@ import {
   type EventDescriptor,
   type Executable,
   type ExecutableOf,
+  type ExecutableOfAny,
   type RemoteCommand,
   type RemoteEvent,
   type ResponseClass,
@@ -50,27 +55,33 @@ import {
   Feature,
   givenNameOf,
   type HandledEvent,
+  type RegistrationOptions,
   RESERVED_MEMBERS,
 } from "@sincpro/client-framework/core/domain/services";
 import { processHearing } from "@sincpro/client-framework/core/infrastructure/listeners";
 import { bindDependency } from "@sincpro/client-framework/core/services/binding";
 import {
-  describeDto,
+  type DtoIdentity,
   identityOf,
+  instanceOf,
   isCommandClass,
   isCommandDescriptor,
   isDtoKey,
+  isOperation,
   keyIdentity,
+  noExecutorFor,
 } from "@sincpro/client-framework/core/services/dto-keys";
 import { handled } from "@sincpro/client-framework/core/services/error-handlers";
 import {
   eventKeysOf,
   type HandlerClass,
+  type HandlerFor,
   type HandlerOptions,
   type HandlerRegistrar,
   handlerRegistrar,
   type HandlerRegistration,
   handles,
+  isHandlerClass,
   runHandler,
 } from "@sincpro/client-framework/core/services/event-handlers";
 import { executeService, failedAt } from "@sincpro/client-framework/core/services/execution";
@@ -102,19 +113,14 @@ type ServiceClass<C extends Executable, R> = new () => Executor<C, R>;
 /** What a registration is for when it names none: everything; else the DTOs it names. */
 type Of<K> = [K] extends [never] ? Executable : ExecutableOf<K>;
 
-/** How a service is registered: what it takes the place of, and what it is called. */
-export type RegistrationOptions = {
-  /** The service registered now that this one takes the place of, as the backend's `replaces=`. */
-  replaces?: abstract new (...args: never[]) => object;
-  /**
-   * Its name — what its spans, logs and reports say, and what this bounded context keys it by
-   * —, given as a string literal so no minifier rewrites it: an identifier, as its class would be
-   * called (`"LeerCursos"`). Without it, a standard decorator's `context.name`, else the class's
-   * `name`, as always. A build that renames classes and registers with legacy decorators
-   * (`experimentalDecorators`) or a call — Next.js, which has no `keepNames` — gives it.
-   */
-  name?: string;
-};
+/** One DTO or a list of them: what a registration is for. */
+type DtoKeys = DtoKey | readonly DtoKey[];
+
+/** A service that executes `K` and answers what it answers. */
+type ServiceFor<K extends DtoKeys> = ServiceClass<
+  ExecutableOfAny<NoInfer<K>>,
+  Answer<ExecutableOfAny<NoInfer<K>>>
+>;
 
 /** What `feature(...)` and `appService(...)` answer: the function that registers the service. */
 export type Registrar<T extends Executable> = <
@@ -130,6 +136,10 @@ interface Registration {
   readonly Service: ServiceClass<Executable, unknown>;
   /** The service it took the place of: said on its spans. */
   readonly replaces?: string;
+  /** It leaves its place to whoever is registered for its DTO. */
+  readonly byDefault?: true;
+  /** The operation of a server it is registered for, when its DTO is a contract's entry. */
+  readonly operation?: RemoteOperation;
 }
 
 /** The error handlers of a bounded context, by where they answer. */
@@ -177,9 +187,10 @@ function nameOf(Service: unknown): string {
  *
  *     const projectBoundedContext = new BoundedContext<ProjectDependencies>("project");
  *     projectBoundedContext.addDependency("client", clientOf(operations));
- *     projectBoundedContext.feature(CommandCancelIssue)(CancelIssue);   // or a decorator
- *     projectBoundedContext.feature(IssueClosed)(ArchiveIssue);         // a use case of an event
- *     projectBoundedContext.feature(CommandCancelIssue, { replaces: CancelIssue })(CancelAndArchive);
+ *     projectBoundedContext.feature(CommandCancelIssue, CancelIssue);   // or a decorator
+ *     projectBoundedContext.feature(IssueClosed, ArchiveIssue);         // a use case of an event
+ *     projectBoundedContext.feature(CommandCancelIssue, CancelAndArchive, { replaces: CancelIssue });
+ *     projectBoundedContext.extend(AnsweredByServer.of(operations));    // the rest, the server's
  *     projectBoundedContext.addFeatureErrorHandler(toEmptyWhenMissing);
  *     projectBoundedContext.expectErrors(IssueLocked);                  // refused, never reported
  *     await projectBoundedContext.execute(new CommandCancelIssue("x")); // ResponseCancelIssue
@@ -287,7 +298,16 @@ export class BoundedContext<
    *
    *     @cursosBoundedContext.feature(CommandLeerCursos, { name: "LeerCursos" })
    *     class LeerCursos extends Feature<CommandLeerCursos, ResponseCursos> { … }
+   *
+   * Without a decorator, the service goes beside its DTO:
+   *
+   *     billingBoundedContext.feature(CommandIssueInvoice, IssueInvoice);
    */
+  feature<const K extends DtoKeys, S extends ServiceFor<K>>(
+    dto: K,
+    Service: S,
+    options?: RegistrationOptions,
+  ): this;
   feature<const K extends readonly DtoKey[]>(
     dtos: K,
     options?: RegistrationOptions,
@@ -300,6 +320,10 @@ export class BoundedContext<
     event: EventClass<E>,
     options?: RegistrationOptions,
   ): Registrar<E>;
+  feature<I, R>(
+    operation: Operation<I, R>,
+    options?: RegistrationOptions,
+  ): Registrar<RemoteCommand<Exclude<I, undefined>, R>>;
   feature<I = unknown, R = unknown>(
     command: CommandDescriptor,
     options?: RegistrationOptions,
@@ -309,13 +333,19 @@ export class BoundedContext<
     options?: RegistrationOptions,
   ): Registrar<E>;
   feature(
-    dto: DtoKey | readonly DtoKey[],
+    dto: DtoKeys,
+    given?: ServiceClass<Executable, unknown> | RegistrationOptions,
     options?: RegistrationOptions,
-  ): Registrar<Executable> {
-    return this.registrar(dto, "feature", options);
+  ): Registrar<Executable> | this {
+    return this.registering(dto, "feature", given, options);
   }
 
   /** Registers the ApplicationService of a DTO or of each DTO listed; as `feature`. */
+  appService<const K extends DtoKeys, S extends ServiceFor<K>>(
+    dto: K,
+    Service: S,
+    options?: RegistrationOptions,
+  ): this;
   appService<const K extends readonly DtoKey[]>(
     dtos: K,
     options?: RegistrationOptions,
@@ -328,6 +358,10 @@ export class BoundedContext<
     event: EventClass<E>,
     options?: RegistrationOptions,
   ): Registrar<E>;
+  appService<I, R>(
+    operation: Operation<I, R>,
+    options?: RegistrationOptions,
+  ): Registrar<RemoteCommand<Exclude<I, undefined>, R>>;
   appService<I = unknown, R = unknown>(
     command: CommandDescriptor,
     options?: RegistrationOptions,
@@ -337,10 +371,11 @@ export class BoundedContext<
     options?: RegistrationOptions,
   ): Registrar<E>;
   appService(
-    dto: DtoKey | readonly DtoKey[],
+    dto: DtoKeys,
+    given?: ServiceClass<Executable, unknown> | RegistrationOptions,
     options?: RegistrationOptions,
-  ): Registrar<Executable> {
-    return this.registrar(dto, "application_service", options);
+  ): Registrar<Executable> | this {
+    return this.registering(dto, "application_service", given, options);
   }
 
   /**
@@ -352,12 +387,17 @@ export class BoundedContext<
    *     @salesBoundedContext.handler([SalePaid, SaleCancelled])
    *     export class OnSaleChanged extends EventHandler<SalePaid | SaleCancelled> { … }
    *
-   *     salesBoundedContext.handler([SalePaid, SaleCancelled])(OnSaleChanged);
+   *     salesBoundedContext.handler([SalePaid, SaleCancelled], OnSaleChanged);
    *
    * An event may have its use case and N handlers here; each is its own consumer
    * (`sales/OnSaleChanged`), acknowledged apart by the queue — by that name, so a build that
    * renames classes gives it one: `handler([SalePaid], { name: "OnSaleChanged" })`.
    */
+  handler<const K extends EventKey | readonly EventKey[], S extends HandlerFor<K>>(
+    events: K,
+    Handler: S,
+    options?: HandlerOptions,
+  ): this;
   handler<const K extends readonly EventKey[]>(
     events: K,
     options?: HandlerOptions,
@@ -372,18 +412,27 @@ export class BoundedContext<
   ): HandlerRegistrar<E>;
   handler(
     events: EventKey | readonly EventKey[],
+    given?: HandlerClass | HandlerOptions,
     options?: HandlerOptions,
-  ): HandlerRegistrar<HandledEvent> {
+  ): HandlerRegistrar<HandledEvent> | this {
     const keys = eventKeysOf(events);
-    return handlerRegistrar(
+    const registrar = handlerRegistrar(
       (Handler, name) => this.registerHandler(Handler, name, keys),
-      options,
+      isHandlerClass(given) ? options : given,
     );
+    if (!isHandlerClass(given)) return registrar;
+    registrar(given);
+    return this;
   }
 
-  /** The service registered now for a DTO — what a `replaces` names. */
+  /**
+   * The service registered now for a DTO — what a `replaces` names —: who answers it. A
+   * generated one is known by its identity, as when it is executed.
+   */
   handlerOf(dto: DtoKey): (abstract new (...args: never[]) => object) | undefined {
-    return this.registrations.get(dto)?.Service;
+    const known = keyIdentity(dto);
+    const registered = known.type === undefined ? (this.declared(known) ?? dto) : dto;
+    return this.registrations.get(registered)?.Service;
   }
 
   /**
@@ -427,22 +476,34 @@ export class BoundedContext<
   }
 
   /**
-   * Runs `interceptor` around every execution of these classes — of every one when none is
-   * named —, outermost first in the order registered. It may look, veto (throw), adjust what it
-   * passes on (of the same class) or answer by itself. Registered after a call, it wraps from
-   * the next one.
+   * Runs `interceptor` around every execution of these DTOs — one, or a list; of every one when
+   * none is named —, outermost first in the order registered. It may look, veto (throw), adjust
+   * what it passes on (the same DTO, with other values) or answer by itself. Registered after a
+   * call, it wraps from the next one.
+   *
+   *     paymentsBoundedContext.interceptor(operations.CommandChargeDue, async (command, next) => {
+   *       if (!cash.isOpen) throw new CashIsClosed();
+   *       return next(command);
+   *     });
+   *     paymentsBoundedContext.interceptor((command, next, run) => {     // every one
+   *       if (run.execution.operation?.query === false) offlineOnly.refuse();
+   *       return next(command);
+   *     });
    */
+  interceptor(interceptor: Interceptor): this;
+  interceptor<const K extends DtoKeys>(
+    dtos: K,
+    interceptor: Interceptor<ExecutableOfAny<NoInfer<K>>>,
+  ): this;
   interceptor<K extends DtoKey = never>(
     ...dtos: K[]
-  ): <F extends Interceptor<Of<K>>>(interceptor: F) => F {
-    return (interceptor) => {
-      if (typeof interceptor !== "function")
-        throw new TypeError("An interceptor is a function");
-      // Registered for these classes only, it is called only with them.
-      this.interceptors.push({ what: interceptor as unknown as Interceptor, dtos });
-      this.revision++;
-      return interceptor;
-    };
+  ): <F extends Interceptor<Of<K>>>(interceptor: F) => F;
+  interceptor(...given: readonly unknown[]): unknown {
+    const last = given.at(-1);
+    if (typeof last !== "function" || isDtoKey(last))
+      return (interceptor: Interceptor) => this.intercept(interceptor, given);
+    this.intercept(last, given.length === 1 ? [] : [given[0]].flat());
+    return this;
   }
 
   /** Stops `interceptor` wherever it was registered; from the next call. */
@@ -509,8 +570,8 @@ export class BoundedContext<
   /**
    * Executes a Command — its Response, inferred —, a domain event — what its use case answers —,
    * or a generated one (`commandOf(operations.X, input)`, an event's data). `{ signal }` cancels
-   * the run (it ends `aborted`); a delivered message's cause continues its flow
-   * (`execute(event, envelope)`).
+   * the run (it ends `aborted`); `{ idempotencyKey }` is the gesture's, sent with its write; a
+   * delivered message's cause continues its flow (`execute(event, envelope)`).
    */
   execute<R>(command: Command<R>, returnType?: ResponseClass<NoInfer<R>>): Promise<R>;
   execute<R>(command: Command<R>, options: ExecuteOptions): Promise<R>;
@@ -604,6 +665,23 @@ export class BoundedContext<
     announceTo(processHearing().failed, heard);
   }
 
+  private intercept(interceptor: unknown, dtos: readonly unknown[]): unknown {
+    if (typeof interceptor !== "function")
+      throw new TypeError("An interceptor is a function");
+    const other = dtos.findIndex((dto) => !isDtoKey(dto));
+    if (other >= 0)
+      throw new TypeError(
+        `An interceptor is registered for Commands and events; ${nameOf(dtos[other])} is neither`,
+      );
+    // Registered for these DTOs only, it is called only with them.
+    this.interceptors.push({
+      what: interceptor as Interceptor,
+      dtos: dtos as readonly DtoKey[],
+    });
+    this.revision++;
+    return interceptor;
+  }
+
   private addErrorHandler(where: keyof Handlers, handler: ErrorHandler): this {
     if (typeof handler !== "function") throw new TypeError("An error handler is a function");
     this.handlers[where].push(handler);
@@ -611,8 +689,20 @@ export class BoundedContext<
     return this;
   }
 
+  /** A service given beside its DTO, registered; else the function that registers one. */
+  private registering(
+    dto: DtoKeys,
+    layer: Layer,
+    given: ServiceClass<Executable, unknown> | RegistrationOptions | undefined,
+    options: RegistrationOptions | undefined,
+  ): Registrar<Executable> | this {
+    if (typeof given !== "function") return this.registrar(dto, layer, given);
+    this.registrar(dto, layer, options)(given);
+    return this;
+  }
+
   private registrar(
-    dto: DtoKey | readonly DtoKey[],
+    dto: DtoKeys,
     layer: Layer,
     options: RegistrationOptions = {},
   ): Registrar<Executable> {
@@ -627,8 +717,7 @@ export class BoundedContext<
         const revision = this.revision;
         const written = given ?? decorator?.name;
         try {
-          for (const one of dtos)
-            this.registerService(one, Service, layer, options.replaces, written);
+          for (const one of dtos) this.registerService(one, Service, layer, options, written);
         } catch (error) {
           this.registrations.clear();
           for (const [dto, registration] of before) this.registrations.set(dto, registration);
@@ -646,7 +735,9 @@ export class BoundedContext<
   /**
    * 1. The service is of the layer it is registered in, for a DTO: a Command's or a domain event's
    *    class, or a generated one's entry.
-   * 2. The DTO has no service yet — or, with `replaces`, the one it has is that one.
+   * 2. The DTO has no service yet — or, with `replaces`, the one it has is that one. A service
+   *    registered `byDefault` leaves its place to the one the application registers, whichever
+   *    came first.
    * 3. Its name is the one its registration gives (`{ name }`, a string no minifier touches); else
    *    the framework's to take, at registration: the class's name as the code wrote it (a standard
    *    decorator's `context.name`, which a minifier does not touch), else the class's `name` — a
@@ -654,17 +745,17 @@ export class BoundedContext<
    *    service here has it; the same service may take N DTOs.
    * 4. An event's wire name is given, and no other event here has it; a Command's identity, when
    *    it declares one, likewise: a name or an identity means one DTO.
-   * 5. The same declaration evaluated again — a module the bundler re-runs on a hot reload: a DTO
-   *    of the same identity, a service of the same name, class name and layer — takes the place
-   *    of the one it re-declares (`redeclared`) instead of colliding with it. Anything else that
-   *    shares a name or an identity is still refused.
+   * 5. The same declaration evaluated again — a module the bundler re-runs on a hot reload: the
+   *    same DTO, or one of the same identity, and a service of the same name, class name and layer
+   *    — takes the place of the one it re-declares (`redeclares`) instead of colliding with it.
+   *    Anything else that shares a name or an identity is still refused.
    * Final: registered, said on its spans when it replaced another; the next call answers with it.
    */
   private registerService(
     dto: DtoKey,
     Service: ServiceClass<Executable, unknown>,
     layer: Layer,
-    replaces: RegistrationOptions["replaces"],
+    { replaces, byDefault = false }: RegistrationOptions,
     written?: string,
   ): void {
     const Base = layer === "feature" ? Feature : ApplicationService;
@@ -705,6 +796,23 @@ export class BoundedContext<
     if (isCommandClass(dto) && known.wire !== undefined && known.wire.trim() === "") {
       throw new Error("A Command's commandName, when declared, is nonempty");
     }
+    const name = written ?? Service.name;
+    if (typeof name !== "string" || name.trim() === "") {
+      throw new Error(
+        "A service is a named class: its name is its use case in spans and logs",
+      );
+    }
+    const declared = this.declared(known) ?? dto;
+    const before = this.registrations.get(declared);
+    // What answers by default is there only while nobody else is.
+    if (byDefault && before !== undefined && before.byDefault === undefined) return;
+    const leaves =
+      before !== undefined &&
+      replaces === undefined &&
+      (before.byDefault === true ||
+        (known.type?.name === keyIdentity(declared).type?.name &&
+          this.redeclares(before, Service, layer, name)));
+    if (leaves) this.registrations.delete(declared);
     const current = this.registrations.get(dto);
     if (replaces !== undefined && current?.Service !== replaces) {
       throw new Error(`Replacement does not match the registration: ${nameOf(replaces)}`);
@@ -712,14 +820,6 @@ export class BoundedContext<
     if (replaces === undefined && current) {
       throw new Error("Command already registered: one executor across both layers");
     }
-    const name = written ?? Service.name;
-    if (typeof name !== "string" || name.trim() === "") {
-      throw new Error(
-        "A service is a named class: its name is its use case in spans and logs",
-      );
-    }
-    const before = this.redeclared(dto, known, Service, layer, name);
-    if (before !== undefined) this.registrations.delete(before);
     if (this.eventHandlers.some((one) => one.name === name)) {
       throw new Error(`Service name already registered: ${name}`);
     }
@@ -746,44 +846,43 @@ export class BoundedContext<
       layer,
       Service,
       ...(current ? { replaces: current.name } : {}),
+      ...(byDefault ? { byDefault } : {}),
+      ...(isOperation(dto) ? { operation: dto } : {}),
     });
     this.revision++;
   }
 
+  /** The DTO registered now under that identity: itself, or another declaration of it. */
+  private declared(known: DtoIdentity): DtoKey | undefined {
+    if (known.wire === undefined) return undefined;
+    for (const dto of this.registrations.keys()) {
+      const theirs = keyIdentity(dto);
+      if (theirs.kind === known.kind && theirs.wire === known.wire) return dto;
+    }
+    return undefined;
+  }
+
   /**
-   * The DTO this one re-declares, when it is the same declaration evaluated again — what a bundler
-   * does to a module on a hot reload: another class object for the DTO, of the same identity, and
-   * another for its service, of the same name, class name and layer. `undefined` for anything
-   * else, which the checks after it refuse or accept as they always did.
+   * Whether a service is the same declaration as `before`, evaluated again — what a bundler does
+   * to a module on a hot reload: another class object of the same name, class name and layer, for
+   * the same DTO or another declaration of it. Anything else the checks after it refuse or accept
+   * as they always did.
    *
-   *     (CommandSend₂, Send₂)  after  (CommandSend₁, Send₁)       ->  CommandSend₁, replaced
-   *     (CommandSend₂, Other)  after  (CommandSend₁, Send₁)       ->  undefined: still refused
+   *     Send₂  after  Send₁, for CommandSend   ->  true: it takes its place
+   *     Other  after  Send₁, for CommandSend   ->  false: still refused
    */
-  private redeclared(
-    dto: DtoKey,
-    known: ReturnType<typeof keyIdentity>,
+  private redeclares(
+    before: Registration,
     Service: ServiceClass<Executable, unknown>,
     layer: Layer,
     name: string,
-  ): DtoKey | undefined {
-    if (known.wire === undefined || known.type === undefined) return undefined;
-    for (const [other, registration] of this.registrations) {
-      if (other === dto) continue;
-      const theirs = keyIdentity(other);
-      if (
-        theirs.kind === known.kind &&
-        theirs.wire === known.wire &&
-        theirs.type !== undefined &&
-        theirs.type.name === known.type.name &&
-        registration.name === name &&
-        registration.layer === layer &&
-        registration.Service !== Service &&
-        registration.Service.name === Service.name
-      ) {
-        return other;
-      }
-    }
-    return undefined;
+  ): boolean {
+    return (
+      before.name === name &&
+      before.layer === layer &&
+      before.Service !== Service &&
+      before.Service.name === Service.name
+    );
   }
 
   /**
@@ -858,6 +957,8 @@ export class BoundedContext<
     >();
     // A generated DTO has no class: it is found by its kind and wire identity.
     const generated = new Map<string, Registration>();
+    // One identity is one Command: a generated one of a class registered here is that class's.
+    const commandClasses = new Map<string, CommandClass<AnyCommand>>();
     for (const [dto, registration] of registrations) {
       if (!instances.has(registration.Service)) {
         const instance = new registration.Service();
@@ -869,14 +970,23 @@ export class BoundedContext<
       const known = keyIdentity(dto);
       if (known.type === undefined)
         generated.set(`${known.kind}:${known.wire}`, registration);
+      else if (isCommandClass(dto) && known.wire !== undefined)
+        commandClasses.set(known.wire, dto);
     }
+    const asRegistered = (given: Executable): Executable => {
+      const known = identityOf(given);
+      if (known?.kind !== "command" || known.type !== undefined) return given;
+      const type = commandClasses.get(known.wire ?? "");
+      return type === undefined ? given : instanceOf(type, given);
+    };
     const dispatch: GenerationDispatch = async (
-      executable,
+      given,
       parent,
       featureOnly = false,
       scope = {},
       options = {},
     ) => {
+      const executable = asRegistered(given);
       // Exact constructor identity — a subclass of a registered class is another one —; a
       // generated DTO, by its kind and wire identity.
       const known = identityOf(executable);
@@ -886,7 +996,7 @@ export class BoundedContext<
           : known.type !== undefined
             ? registrations.get(known.type as DtoKey)
             : generated.get(`${known.kind}:${known.wire}`);
-      if (!target) throw new Error(`No executor registered for ${describeDto(executable)}`);
+      if (!target) throw new Error(noExecutorFor(executable, this.name));
       if (featureOnly && target.layer !== "feature") {
         throw new Error("An ApplicationService may compose only Features");
       }
@@ -912,6 +1022,9 @@ export class BoundedContext<
         // A delivered message — an event, a Command — continues the flow of what caused it.
         ...(options.cause && !parent ? { cause: options.cause } : {}),
         ...(options.signal ? { signal: options.signal } : {}),
+        ...(target.operation ? { operation: target.operation } : {}),
+        ...(options.idempotencyKey ? { idempotencyKey: options.idempotencyKey } : {}),
+        ...(options.headers ? { headers: options.headers } : {}),
         featureBus: (execution) =>
           new FeatureBus((child, options) => dispatch(child, execution, true, {}, options)),
         expected,

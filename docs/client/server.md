@@ -129,23 +129,24 @@ const forge = clientOf(transport, {
 });
 ```
 
-| Piece                             | What it does                                                                             |
-| --------------------------------- | ---------------------------------------------------------------------------------------- |
-| `OperationTransport` port         | `call(operation, input, options)`: an operation by who it is, over any wire              |
-| `apiOf(description, transport)`   | a description of operations, implemented: each a typed method; `overrides` replace one   |
-| `restOperations(transport)`       | over REST: the path from the input, a Query's and a DELETE's query, a Command's body     |
-| `jsonRpcOperations({ endpoint })` | over JSON-RPC 2.0: one `POST`, the operation's method, its input as named params         |
-| `restTransport({ base })`         | REST over `fetch`: `Idempotency-Key`, the server's `Problem`, model versions, Parquet    |
-| `memoryTransport(tables)`         | the same REST server in memory, copying by the wire's rules — for tests and demos        |
-| `assignableValues(route, values)` | an `Edit`'s values as the server reads them, for a memory `handle`                       |
-| `entity(key, operations)`         | an index over a model's operations by role, and its Commands — a generated `entities.ts` |
-| `readPage(t, entity, criteria)`   | a page of an entity through its `search`, grouped or not, over any wire                  |
-| `readRecord(t, entity, id)`       | one record through its `get`, with the caller's draft when the entity keeps them         |
-| `retryKeys()`                     | one `Idempotency-Key` per gesture, kept while a retry may repeat it                      |
-| `guardedTransport(t, breaker)`    | every call of a transport through a circuit breaker                                      |
-| `screensOperations(transport)`    | every operation a screen calls runs as a use case of `screens`: traced and reported      |
-| `markedAs(wrapper, inner)`        | a wrapper of the screens' operations keeps their mark: one `screens` context, not two    |
-| `parquetDecoder` (`./parquet`)    | large pages read as Parquet through the same transport                                   |
+| Piece                             | What it does                                                                                                                             |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `OperationTransport` port         | `call(operation, input, options)`: an operation by who it is, over any wire                                                              |
+| `apiOf(description, transport)`   | a description of operations, implemented: each a typed method; `overrides` replace one                                                   |
+| `restOperations(transport)`       | over REST: the path from the input, a Query's and a DELETE's query, a Command's body                                                     |
+| `jsonRpcOperations({ endpoint })` | over JSON-RPC 2.0: one `POST`, the operation's method, its input as named params                                                         |
+| `restTransport({ base })`         | REST over `fetch`: `Idempotency-Key`, the server's `Problem`, model versions, Parquet                                                    |
+| `memoryTransport(tables)`         | the same REST server in memory, copying by the wire's rules — for tests and demos                                                        |
+| `assignableValues(route, values)` | an `Edit`'s values as the server reads them, for a memory `handle`                                                                       |
+| `entity(key, operations)`         | an index over a model's operations by role, and its Commands — a generated `entities.ts`                                                 |
+| `readPage(t, entity, criteria)`   | a page of an entity through its `search`, grouped or not, over any wire                                                                  |
+| `readRecord(t, entity, id)`       | one record through its `get`, with the caller's draft when the entity keeps them                                                         |
+| `retryKeys()`                     | one `Idempotency-Key` per gesture, kept while a retry may repeat it                                                                      |
+| `guardedTransport(t, breaker)`    | every call of a transport through a circuit breaker                                                                                      |
+| `boundedContextOperations(…)`     | bounded contexts as a transport: each call one of their use cases, one's own or the server's ([service layer](../core/service-layer.md)) |
+| `screensOperations(transport)`    | every operation a screen calls runs as a use case of `screens`: traced and reported                                                      |
+| `markedAs(wrapper, inner)`        | a wrapper of the screens' operations keeps their mark: one `screens` context, not two                                                    |
+| `parquetDecoder` (`./parquet`)    | large pages read as Parquet through the same transport                                                                                   |
 
 Inside a Feature, inject the generated client as it is: the run binds it, so every call carries
 its trace (`traceparent`), its context (`sincpro-context`) and its signal — as headers over HTTP,
@@ -211,9 +212,8 @@ A chooser over such a list carries its `archived` apart from its cut —
 `chooserRef(query, scope, archived)`, read back by `archivedOfRef` —, as a criteria keeps it apart
 from its selection.
 
-Which of the ways a screen reaches the backend fits a call — an entity's screens, the generated
-client over the screens' operations, or a Command and its Feature — is in
-[docs/WEB.md](../../docs/WEB.md#which-way-a-screen-reaches-the-backend).
+Made over `boundedContextOperations(…)` instead of a wire, the same calls are use cases of their
+bounded contexts, where an application adds its own code: [the service layer](../core/service-layer.md).
 
 A wrapper over the screens' operations — a cache, a guard — keeps their mark, so the screens are
 not made twice: `guardedTransport` does it, and a platform's own wrapper calls
@@ -385,7 +385,8 @@ answer, and fail with errors `failureOf` reads.
 
 ```ts
 function grpcOperations(channel: Channel): OperationTransport {
-  return {
+  // bindable: a run it is injected in gives each call its trace, its context and its signal
+  return bindableOperations({
     async call(operation, input, options) {
       const method = operation.grpc?.method;
       if (!method) throw new OperationNotPublished(operation.identity, "gRPC");
@@ -399,7 +400,7 @@ function grpcOperations(channel: Channel): OperationTransport {
         throw Object.assign(error as Error, { failureKind: kindOfGrpcCode(code) });
       }
     },
-  };
+  });
 }
 ```
 

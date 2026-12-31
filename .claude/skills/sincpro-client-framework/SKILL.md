@@ -45,9 +45,10 @@ piece; give it the tool and let it adopt it.
 | `eventName` / a Command's identity                                                       | An event's wire name (`<context>.<aggregate>.vN.<fact>`): required. A Command's: `<context>.<Command>`, given at registration.                                                                       | same                                          |
 | `Feature` / `ApplicationService`                                                         | A use case for one DTO or N (`feature([CommandX, EventY])`). Its name is the framework's, taken at registration.                                                                                     | same                                          |
 | `servicesWith<Dependencies>()`                                                           | The context's bases: every dependency typed on `this`, declared nowhere else (the backend's `framework.py`).                                                                                         | same                                          |
+| `AnsweredByServer` / `boundedContextOperations`                                          | The use case the server answers, already written — `of(operations)` for a whole contract, extended to add code —; and bounded contexts as an `OperationTransport`.                                   |
 | `commandOf` / `RemoteEvent` / `RemoteCommand`                                            | A generated Command or event executed on the bus, registered by its `operations.X` / `events.X` entry.                                                                                               | same                                          |
 | `commandMessageOf` / `eventMessageOf` / `commandFrom` / `eventFrom`                      | How a Command (by identity, to one bus) and an event (by name, to N) are written and read.                                                                                                           | same                                          |
-| `this.context` / `this.span` / `this.logger` / `this.signal` / `this.execution`          | What a run sees: its context, span, bound logger, cancellation, and identity (`correlationId`, `causationId`).                                                                                       | —                                             |
+| `this.context` / `this.span` / `this.logger` / `this.signal` / `this.execution`          | What a run sees: its context, span, bound logger, cancellation, and identity (`correlationId`, `causationId`), its `idempotencyKey` and the `operation` it answers.                                  | —                                             |
 | Error handlers / `expectErrors`                                                          | `addFeatureErrorHandler`, `addAppServiceErrorHandler`, `addGlobalErrorHandler`; expected errors end `refused`.                                                                                       | —                                             |
 | `failureOf(error)`                                                                       | What any error is in the backend's words: `kind`, `nextStep`, `retryable`, `retryAfter`, `permanent`, `fault`, `aborted`.                                                                            | `@sincpro/client-framework`                   |
 | `kindOfHttpStatus` / `kindOfGrpcCode` / `kindOfJsonRpcCode`                              | The backend's tables, for an adapter to declare `failureKind` on its errors.                                                                                                                         | same                                          |
@@ -162,28 +163,53 @@ role, never named Commands; each answers `null`, or its `Preview` with `dry_run:
 `EntityRef`: read one with `parseEntityRef`, write one with `entityRefOf`; resolving it is the
 backend's `Resolve`, a generated operation like any other.
 
-**Is a use case worth it?** A call with no logic of its own needs no Command and Feature: an
-entity's screens use the platform's entity pieces — an entity is an index over the generated
-operations, read with `readPage` / `readRecord` over any wire —, and one operation from a screen
-goes through the generated client over the screens' operations (`clientOf(screens)`, `screens =
-screensOperations(operations)`), each call a use case of `screens`. A Command and its Feature earn their
-place when the call decides something, composes calls, publishes or consumes an event, travels
-in a queue, or is reused — [docs/WEB.md](../../../docs/WEB.md#which-way-a-screen-reaches-the-backend).
+**Every operation is a use case, and most are already written.** One line makes each operation of
+the contract a use case the server answers; write a service only for the ones with something of
+their own to say, in the place they already have
+([docs/core/service-layer.md](../../../docs/core/service-layer.md)):
+
+```ts
+// services/answered_by_server.ts — needs the dependency `server`: the application's `operations`
+projectBoundedContext.extend(AnsweredByServer.of(operations));
+
+// services/issue/cancel.feature.ts — one's own code, around the server's answer
+@projectBoundedContext.feature(operations.CommandCancelIssue)
+export class CancelIssue extends AnsweredByServer<CommandCancelIssue, ResponseCancelIssue> {
+  async execute(command: RemoteCommand<CommandCancelIssue, ResponseCancelIssue>) {
+    if (!this.session.canCancel) throw new NotYours();
+    return super.execute(command); // or ({ ...command, reason }): a changed copy is fine
+  }
+}
+
+// entrypoints/client.ts — typed, and always through the bounded context
+export const projectClient = clientOf(boundedContextOperations(projectBoundedContext));
+await projectClient.issue.cancel({ issue_id });
+```
+
+`AnsweredByServer` comes from the context's own `servicesWith<…>()`, its dependencies typed; one
+that extends `Feature` answers with no server (offline, a device). A cache or an audit for all of
+them is a class that extends it, and `of(operations)` on it. An entity's lists and forms take the
+same way when the platform's provider is given `boundedContextOperations(project…, sales…)`. The
+application's own Command and Feature are for what is not one operation: several calls, a decision
+between them, an event.
 
 ### Start a bounded context (as the backend's `dependencies.py` + `framework.py`)
 
 ```ts
 // infrastructure/dependencies.ts
 export interface SalesDependencies {
-  client: Api;
+  client: Api; // the server's operations as typed methods, for a service that asks several
+  server: OperationTransport; // who answers the operations with no service of their own
 }
 export function registerDependencies(boundedContext: BoundedContext<SalesDependencies>) {
   boundedContext.addDependency("client", clientOf(operations));
+  boundedContext.addDependency("server", operations);
   return boundedContext;
 }
 
 // infrastructure/framework.ts
-export const { Feature, ApplicationService } = servicesWith<SalesDependencies>();
+export const { Feature, ApplicationService, AnsweredByServer } =
+  servicesWith<SalesDependencies>();
 export const salesBoundedContext = registerDependencies(
   new BoundedContext<SalesDependencies>("sales"),
 );
@@ -309,7 +335,7 @@ appSubscriber.addDependency("invoicingBoundedContext", invoicingBoundedContext);
 appSubscriber.addBus(mailBoundedContext); // to deliver to its use cases and handlers
 appSubscriber.addBus(stockBoundedContext);
 
-@appSubscriber.handler([OrderPaid]) // or appSubscriber.handler([OrderPaid])(Invoice)
+@appSubscriber.handler([OrderPaid]) // or appSubscriber.handler([OrderPaid], Invoice)
 export class Invoice extends AppHandler<OrderPaid> {
   async handle(event: OrderPaid) {
     await this.invoicingBoundedContext.execute(new CommandIssueInvoice(event.order_id));
@@ -342,13 +368,13 @@ shopBoundedContext.addDependency("publisher", new Publisher(queue)); // a Featur
 ### Extend the pipeline without touching services
 
 ```ts
-salesBoundedContext.interceptor(CommandPay)((command, next, run) => {
+salesBoundedContext.interceptor(CommandPay, (command, next, run) => {
   guard(command);
   return next(command);
 });
 salesBoundedContext.onFailure((failed) => toast(failed.execution?.useCase));
 processListeners.onStart((started) => activity.running(started.execution.useCase));
-salesBoundedContext.feature(CommandPrint, { replaces: Print })(PrintOnBixolon);
+salesBoundedContext.feature(CommandPrint, PrintOnBixolon, { replaces: Print });
 salesBoundedContext.extend(auditing); // a module's pieces in one place
 ```
 
@@ -391,6 +417,10 @@ server does; an `upload` that keeps a file or throws the problem it refuses with
   `salesBoundedContext`.
 - **Constructing and calling a service directly.** Everything goes through `execute` or
   `featureBus.execute`, or it is neither traced nor reported.
+- **A Feature that repeats the client.** The server's answer is already a use case
+  (`AnsweredByServer`); write one when there is something to add.
+- **A Feature that calls the client of its own bounded context** (`projectClient` inside
+  «project»): it would run itself again. Inside, the server is `this.client` or `super.execute`.
 - **Two copies of the package.** A platform framework declares `@sincpro/client-framework` as a
   `peerDependency`; with two copies the process ports split silently.
 - **A file inside a Command** (a `File` field, base64, a form). Ask for an upload id, `uploadTo`

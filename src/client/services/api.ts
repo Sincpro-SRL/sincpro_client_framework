@@ -1,11 +1,11 @@
-import type {
-  Operation,
-  OperationOptions,
-  OperationTransport,
-  RemoteOperation,
+import {
+  mintedInput,
+  type Operation,
+  type OperationOptions,
+  type OperationTransport,
+  type RemoteOperation,
 } from "@sincpro/client-framework/client/domain/operation";
 import { bindable } from "@sincpro/client-framework/client/services/propagation";
-import { newEntityId } from "@sincpro/client-framework/common/ids";
 
 /**
  * The API of a bounded context as its contract describes it: operations, grouped by the entity
@@ -16,9 +16,13 @@ export type ApiDescription = { readonly [name: string]: Operation | ApiDescripti
 
 /** One method of an API: the operation's input — optional when nothing of it is required — and
  *  the call's options, answering the operation's answer. */
-export type Call<I, O> = undefined extends I
+export type Call<I, O> = (undefined extends I
   ? (input?: I, options?: OperationOptions) => Promise<O>
-  : (input: I, options?: OperationOptions) => Promise<O>;
+  : (input: I, options?: OperationOptions) => Promise<O>) & {
+  /** Which operation it calls: what a screen's hook, handed the method, knows it by. Every method
+   *  of `apiOf` says it; a function that stands in for one in a test need not. */
+  readonly operation?: Operation<I, O>;
+};
 
 /** The methods a description implements: the same groups, each operation a `Call`. */
 export type ApiOf<D> = {
@@ -48,14 +52,17 @@ function isOperation(entry: Operation | ApiDescription): entry is Operation {
   return typeof (entry as RemoteOperation).identity === "string";
 }
 
+/** `call` as the method of `operation`: an override is a function of the application's, never marked. */
+function methodOf(operation: RemoteOperation, call: AnyCall): AnyCall {
+  return Object.assign<AnyCall, { operation: RemoteOperation }>(
+    (input, options) => call(input, options),
+    { operation },
+  );
+}
+
 function callOf(operation: RemoteOperation, transport: OperationTransport): AnyCall {
-  const field = operation.mints;
-  return (input, options) => {
-    const given = (input ?? {}) as Readonly<Record<string, unknown>>;
-    const sent =
-      field === undefined ? given : { ...given, [field]: given[field] || newEntityId() };
-    return transport.call(operation, sent, options);
-  };
+  return (input, options) =>
+    transport.call(operation, mintedInput(operation, input), options);
 }
 
 function built(
@@ -67,8 +74,9 @@ function built(
     Object.entries(description).map(([name, entry]) => {
       const own = overrides?.[name];
       if (!isOperation(entry)) return [name, built(entry, transport, own as AnyOverrides)];
-      const call = callOf(entry, transport);
-      return [name, own === undefined ? call : (own as (original: AnyCall) => AnyCall)(call)];
+      const call = methodOf(entry, callOf(entry, transport));
+      if (own === undefined) return [name, call];
+      return [name, methodOf(entry, (own as (original: AnyCall) => AnyCall)(call))];
     }),
   );
 }
@@ -79,6 +87,8 @@ function built(
  *
  *     const project = apiOf(api, restOperations(restTransport({ base: "/v1" })));
  *     await project.issue.cancel({ issue_id: "acme-3" });
+ *
+ * Each method says which operation it is (`project.issue.cancel.operation`).
  *
  * Context: the contract already says everything a method does — its input, its answer, the field
  * an edit mints —, so no method is written, generated or by hand: the generator writes the

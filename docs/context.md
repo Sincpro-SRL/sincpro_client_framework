@@ -75,7 +75,7 @@ class Where extends Feature<CommandWhere, string> {
     return `${String(tenant_id)}/${String(warehouse_id)}/${String(company_id)}`;
   }
 }
-sales.feature(CommandWhere, { name: "Where" })(Where);
+sales.feature(CommandWhere, Where, { name: "Where" });
 
 processContext.set({ tenant_id: "acme" });
 sales.context.set({ warehouse_id: 4 });

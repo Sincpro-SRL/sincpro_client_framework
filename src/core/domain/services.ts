@@ -1,12 +1,19 @@
+import {
+  mintedInput,
+  type OperationTransport,
+  type RemoteOperation,
+} from "@sincpro/client-framework/client/domain/operation";
 import type { Execution } from "@sincpro/client-framework/context/domain/execution";
 import type { ContextValues } from "@sincpro/client-framework/context/domain/store";
 import type { CommandBus, FeatureBus } from "@sincpro/client-framework/core/domain/bus";
 import type {
   Command,
+  CommandDescriptor,
   DomainEvent,
   RemoteCommand,
   RemoteEvent,
 } from "@sincpro/client-framework/core/domain/dto";
+import type { Extension } from "@sincpro/client-framework/core/domain/pipeline";
 import type { LayerLogger } from "@sincpro/client-framework/observability/domain/logging";
 import type { Span } from "@sincpro/client-framework/observability/domain/tracing";
 
@@ -59,6 +66,104 @@ export abstract class ApplicationService<
 > extends Feature<C, R, Context> {
   /** The context's Features, run as children of this execution. */
   declare protected readonly featureBus: FeatureBus;
+}
+
+/** How a service is registered: what it takes the place of, and what it is called. */
+export type RegistrationOptions = {
+  /** The service registered now that this one takes the place of, as the backend's `replaces=`. */
+  replaces?: abstract new (...args: never[]) => object;
+  /**
+   * Its name — what its spans, logs and reports say, and what this bounded context keys it by
+   * —, given as a string literal so no minifier rewrites it: an identifier, as its class would be
+   * called (`"LeerCursos"`). Without it, a standard decorator's `context.name`, else the class's
+   * `name`, as always. A build that renames classes and registers with legacy decorators
+   * (`experimentalDecorators`) or a call — Next.js, which has no `keepNames` — gives it.
+   */
+  name?: string;
+  /**
+   * It answers only while nobody else does: a service registered for the same DTO, before it or
+   * after it, takes its place and says no `replaces`. What a component brings for an application
+   * to write its own over (`AnsweredByServer.of`), whichever module loads first.
+   */
+  byDefault?: boolean;
+};
+
+/** Where `AnsweredByServer.of` registers: a bounded context, as `extend` hands it. */
+type AnswersOperations = {
+  feature(
+    operation: CommandDescriptor,
+    Service: new () => Feature<RemoteCommand, unknown>,
+    options?: RegistrationOptions,
+  ): unknown;
+};
+
+/**
+ * A use case the server answers: the Feature that asks it, already written. One line gives a
+ * bounded context every operation of its contract — no Command and no Feature repeats the client:
+ *
+ *     paymentsBoundedContext.addDependency("server", restOperations(restTransport({ base })));
+ *     paymentsBoundedContext.extend(AnsweredByServer.of(operations));
+ *
+ * and an operation with something of its own to say is a Feature like any other, that asks the
+ * server when it decides:
+ *
+ *     @paymentsBoundedContext.feature(operations.CommandChargeDue)
+ *     export class ChargeDue extends AnsweredByServer<CommandChargeDue, ResponseChargeDue> {
+ *       async execute(command: RemoteCommand<CommandChargeDue>) {
+ *         if (!this.cash.isOpen) throw new CashIsClosed();
+ *         const answer = await super.execute({ ...command, cashier: this.session.user });
+ *         this.printer.receipt(answer);
+ *         return answer;
+ *       }
+ *     }
+ *
+ * Context: most use cases of a client only ask its server, and each one written by hand repeated
+ * the contract — a Command class with every field, a Feature of one line. Skipping them left the
+ * application with nowhere to add code: what a screen asked went past its bounded context. Here
+ * the use case always exists, with its span, its context, its interceptors and its error
+ * handlers, and writing one's own is adding code in the place it already has.
+ *
+ * It asks the operation it was registered for (`this.execution.operation`) of the dependency
+ * `server`, so what it is given may be a changed copy of its Command. A write carries the run's
+ * idempotency key (`this.execution.idempotencyKey`).
+ */
+export class AnsweredByServer<
+  I = unknown,
+  R = unknown,
+  Context extends object = ContextValues,
+> extends Feature<RemoteCommand<I, R>, R, Context> {
+  /** Who answers: the wire the application chose (`restOperations`, `jsonRpcOperations`). */
+  declare readonly server: OperationTransport;
+
+  execute(command: RemoteCommand<I, R>): Promise<R> {
+    const { operation, idempotencyKey } = this.execution;
+    if (operation === undefined) {
+      throw new TypeError(
+        `${this.execution.useCase} asks the server for an operation: register it for one of the contract's (operations.X)`,
+      );
+    }
+    this.span.set({ "sincpro.operation": operation.identity });
+    return this.server.call<R>(
+      operation,
+      mintedInput(operation, command),
+      operation.query ? {} : { idempotencyKey },
+    );
+  }
+
+  /**
+   * Every operation of a contract answered by the server, each a use case named as the contract
+   * names it (`payments/CommandChargeDue`) — unless the application registers its own for it, in
+   * any order. Called on a subclass, it is the subclass that answers: a cache, an audit, for all
+   * of them.
+   */
+  static of(
+    operations: Readonly<Record<string, RemoteOperation>>,
+  ): Extension<AnswersOperations> {
+    return (boundedContext) => {
+      for (const [name, operation] of Object.entries(operations))
+        boundedContext.feature(operation, this, { name, byDefault: true });
+    };
+  }
 }
 
 /** What an event handler handles: a domain event, or a generated one's data. */
@@ -130,6 +235,13 @@ export type ApplicationServiceWith<
 > = abstract new <C extends ServiceInput<R>, R>() => ApplicationService<C, R, Context> &
   Readonly<D>;
 
+/** An `AnsweredByServer` whose instances find every dependency of `D` on `this`, typed. */
+export type AnsweredByServerWith<
+  D extends object,
+  Context extends object = ContextValues,
+> = Pick<typeof AnsweredByServer, "of"> &
+  (new <I = unknown, R = unknown>() => AnsweredByServer<I, R, Context> & Readonly<D>);
+
 /**
  * The Feature and ApplicationService of a bounded context, typed with its dependencies — the
  * backend's `class Feature(_Feature, DependencyContextType)`, in its `infrastructure/framework.py`:
@@ -152,11 +264,13 @@ export type ApplicationServiceWith<
 export function servicesWith<D extends object, Context extends object = ContextValues>(): {
   Feature: FeatureWith<D, Context>;
   ApplicationService: ApplicationServiceWith<D, Context>;
+  AnsweredByServer: AnsweredByServerWith<D, Context>;
   EventHandler: BoundedContextHandlerWith<D, Context>;
 } {
   return {
     Feature: Feature as unknown as FeatureWith<D, Context>,
     ApplicationService: ApplicationService as unknown as ApplicationServiceWith<D, Context>,
+    AnsweredByServer: AnsweredByServer as unknown as AnsweredByServerWith<D, Context>,
     EventHandler: EventHandler as unknown as BoundedContextHandlerWith<D, Context>,
   };
 }

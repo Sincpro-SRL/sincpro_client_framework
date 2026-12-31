@@ -46,14 +46,14 @@ class Total extends Feature<CommandTotal, ResponseTotal> {
     return new ResponseTotal(Math.round(unit * command.quantity * 100) / 100);
   }
 }
-sales.feature(CommandTotal, { name: "Total" })(Total);
+sales.feature(CommandTotal, Total, { name: "Total" });
 
 class Quote extends ApplicationService<CommandQuote, ResponseTotal> {
   execute(command: CommandQuote): Promise<ResponseTotal> {
     return this.featureBus.execute(new CommandTotal(command.sku, command.quantity));
   }
 }
-sales.appService(CommandQuote, { name: "Quote" })(Quote);
+sales.appService(CommandQuote, Quote, { name: "Quote" });
 
 const answer = await sales.execute(new CommandQuote("a1", 3));
 assert.ok(answer instanceof ResponseTotal);

@@ -15,9 +15,11 @@ const project = contract as unknown as Metamodel;
 test("a bounded context's skeleton is the backend's layout, named after the contract", () => {
   const files = scaffoldFilesOf(project);
   assert.deepEqual(Object.keys(files).sort(), [
+    "entrypoints/client.ts",
     "entrypoints/index.ts",
     "infrastructure/dependencies.ts",
     "infrastructure/framework.ts",
+    "services/answered_by_server.ts",
     "services/index.ts",
   ]);
   assert.ok(
@@ -33,7 +35,7 @@ test("a bounded context's skeleton is the backend's layout, named after the cont
   const framework = files["infrastructure/framework.ts"] ?? "";
   assert.ok(
     framework.includes(
-      "export const { Feature, ApplicationService } = servicesWith<ProjectDependencies>();",
+      "export const { Feature, ApplicationService, AnsweredByServer } = servicesWith<ProjectDependencies>();",
     ),
   );
   assert.ok(
@@ -51,13 +53,28 @@ test("a bounded context's skeleton is the backend's layout, named after the cont
       "infrastructure/framework.ts"
     ]?.includes('import { operations } from "@/app/operations";'),
   );
+  // Its operations are use cases from the first day, and its client asks through them.
+  assert.ok(
+    files["services/answered_by_server.ts"]?.includes(
+      "projectBoundedContext.extend(AnsweredByServer.of(operations));",
+    ),
+  );
+  assert.ok(
+    files["entrypoints/client.ts"]?.includes(
+      "export const projectClient = clientOf(boundedContextOperations(projectBoundedContext));",
+    ),
+  );
   // The door only exports: the bounded context and its Commands — no import for its effect.
   assert.equal(
     files["entrypoints/index.ts"]
       ?.split("\n")
       .filter((line) => line !== "" && !line.startsWith("//"))
       .join("\n"),
-    'export { projectBoundedContext } from "../infrastructure/framework";\nexport * from "../services";',
+    [
+      'export { projectBoundedContext } from "../infrastructure/framework";',
+      'export * from "../services";',
+      'export { projectClient } from "./client";',
+    ].join("\n"),
   );
 });
 
@@ -96,13 +113,13 @@ test("the skeleton compiles as it is written, beside what the generator writes",
       '    return typeof this.client === "object" ? 1 : 0;',
       "  }",
       "}",
-      "projectBoundedContext.feature(CommandCount)(Count);",
+      "projectBoundedContext.feature(CommandCount, Count);",
       "",
     ].join("\n"),
   );
   writeFileSync(
     join(own, "services", "index.ts"),
-    'export { CommandCount } from "./project/count.feature";\n',
+    'export { CommandCount } from "./project/count.feature";\nexport { operations } from "./answered_by_server";\n',
   );
   mkdirSync(join(root, "domains", "common", "infrastructure"), { recursive: true });
   writeFileSync(

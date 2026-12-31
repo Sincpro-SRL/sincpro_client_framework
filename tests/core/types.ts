@@ -1,4 +1,13 @@
-import { BoundedContext, DomainEvent, Response } from "@sincpro/client-framework/core";
+import type { OperationTransport } from "@sincpro/client-framework";
+import {
+  AnsweredByServer,
+  BoundedContext,
+  commandOf,
+  DomainEvent,
+  type RemoteCommand,
+  Response,
+  servicesWith,
+} from "@sincpro/client-framework/core";
 
 import {
   CancelIssue,
@@ -10,6 +19,13 @@ import {
   ResponseSendIssue,
   SendIssue,
 } from "../support/core";
+import { operations } from "../support/forge-contract/project/adapters/generated/client";
+import type {
+  CommandCancelIssue as GeneratedCancelIssue,
+  CommandSendIssue as GeneratedSendIssue,
+  ResponseCancelIssue as GeneratedCancelled,
+  ResponseSendIssue as GeneratedSent,
+} from "../support/forge-contract/project/domain/generated";
 
 export async function coreTypes(
   context: BoundedContext<ProjectDependencies>,
@@ -104,4 +120,46 @@ export class RenamedTicket extends DomainEvent {
   static readonly eventName = "desk.ticket.v1.renamed";
   // @ts-expect-error `name` is reserved: an event's wire name, never a field of its own.
   readonly name: string = "x";
+}
+
+/** What a generated operation is for the types: its input and its answer, wherever it goes. */
+export async function operationTypes(context: BoundedContext<ProjectDependencies>) {
+  const cancel = operations.CommandCancelIssue;
+  const answer = await context.execute(commandOf(cancel, { issue_id: "acme-3" }));
+  const resolution: string = answer.resolution;
+  void resolution;
+  // @ts-expect-error The contract says what the operation takes.
+  commandOf(cancel, { issue_id: 42 });
+  // @ts-expect-error What the operation requires is not left out.
+  commandOf(cancel);
+  // Nothing of an edit's input is required.
+  commandOf(operations.CommandEditProject);
+
+  class CancelsIt extends AnsweredByServer<GeneratedCancelIssue, GeneratedCancelled> {}
+  class SendsIt extends AnsweredByServer<GeneratedSendIssue, GeneratedSent> {}
+  context.feature(cancel, CancelsIt);
+  // @ts-expect-error A service registered for an operation answers what its contract says.
+  context.feature(cancel, SendsIt);
+  // @ts-expect-error With a decorator's form too.
+  context.feature(cancel)(SendsIt);
+  context.interceptor(cancel, (command, next) => {
+    // @ts-expect-error An interceptor sees the operation's input, typed.
+    void command.message;
+    return next({ ...command, issue_id: command.issue_id.trim() });
+  });
+}
+
+const typed = servicesWith<{ server: OperationTransport; session: { user: string } }>();
+
+export class SignedCancel extends typed.AnsweredByServer<
+  GeneratedCancelIssue,
+  GeneratedCancelled
+> {
+  async execute(command: RemoteCommand<GeneratedCancelIssue, GeneratedCancelled>) {
+    const user: string = this.session.user;
+    // @ts-expect-error Its dependencies are the bounded context's, and no other.
+    void this.printer;
+    const answer = await super.execute(command);
+    return { ...answer, resolution: `${answer.resolution} by ${user}` };
+  }
 }

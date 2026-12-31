@@ -2,7 +2,6 @@ import { newEntityId } from "@sincpro/client-framework/common/ids";
 import {
   type JsonValue,
   readValues,
-  rebuilt,
   valuesOf,
 } from "@sincpro/client-framework/common/serialization";
 import {
@@ -15,6 +14,7 @@ import {
 import type { Cause } from "@sincpro/client-framework/core/domain/pipeline";
 import {
   identityOf,
+  instanceOf,
   isCommandDescriptor,
   isEventDescriptor,
 } from "@sincpro/client-framework/core/services/dto-keys";
@@ -31,13 +31,6 @@ import type {
 /** The values of a DTO as they travel: what it carries, never how it is routed. */
 function dataOf(dto: object): JsonValue {
   return valuesOf(dto);
-}
-
-/** `values` as an instance of `type`: its `static fromJSON` when it has one, else set on one. */
-function instanceOf<T>(type: abstract new (...args: never[]) => T, values: unknown): T {
-  if (typeof (type as { fromJSON?: unknown }).fromJSON === "function")
-    return rebuilt(values, type as unknown as (values: unknown) => T);
-  return Object.assign(Object.create(type.prototype) as object, values) as T;
 }
 
 /** The attributes a message carries besides its data: who produced it, about which entity. */

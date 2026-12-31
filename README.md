@@ -15,6 +15,7 @@ roots, explains how this package does it and why, and carries an example that ru
 | Component                                             | Page                                                                     |
 | ----------------------------------------------------- | ------------------------------------------------------------------------ |
 | Bounded context, Features, ApplicationServices        | [docs/core/bounded-context.md](docs/core/bounded-context.md)             |
+| The service layer: what the server answers, and yours | [docs/core/service-layer.md](docs/core/service-layer.md)                 |
 | Commands and events on the wire                       | [docs/core/messages.md](docs/core/messages.md)                           |
 | Domain events, Publisher, Subscriber, stored queues   | [docs/event-driven/domain-events.md](docs/event-driven/domain-events.md) |
 | Interceptors and listeners                            | [docs/core/pipeline.md](docs/core/pipeline.md)                           |

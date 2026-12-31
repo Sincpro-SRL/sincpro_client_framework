@@ -1,3 +1,4 @@
+import type { RemoteOperation } from "@sincpro/client-framework/client/domain/operation";
 import type { Span } from "@sincpro/client-framework/observability/domain/tracing";
 
 /**
@@ -30,6 +31,24 @@ export type Execution = {
    * request its bound transport sends.
    */
   readonly signal: AbortSignal | undefined;
+  /**
+   * The operation of a server it executes, when its service is registered for a generated
+   * Command (`operations.CommandSendIssue`): what the contract says of it — its role, whether it
+   * writes nothing (`query`), its entities, how each wire reaches it. None for a Command or an
+   * event of the application's own.
+   */
+  readonly operation: RemoteOperation | undefined;
+  /**
+   * What makes its write harmless to repeat, sent as the `Idempotency-Key`: the key it was
+   * executed with — a gesture's, the same while a person retries it —, the id of the delivered
+   * message it executes, or its own id. Each of its Features has its own.
+   */
+  readonly idempotencyKey: string;
+  /**
+   * What its requests carry besides its trace and its context, when it was executed with some;
+   * inherited by its Features, never by another bounded context it calls.
+   */
+  readonly headers: Readonly<Record<string, string>> | undefined;
   readonly span: Span;
   /** What it runs with, read once where the gesture started and inherited by every child. */
   readonly context: Readonly<Record<string, unknown>>;

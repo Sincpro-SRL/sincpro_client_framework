@@ -12,7 +12,11 @@ import type {
 import { timeZoneNow } from "@sincpro/client-framework/common/time";
 import { plainCodec } from "@sincpro/client-framework/context/adapters/plain-codec";
 import { CONTEXT_HEADER, travels } from "@sincpro/client-framework/context/domain/codec";
-import { BIND, type Execution } from "@sincpro/client-framework/context/domain/execution";
+import {
+  BIND,
+  type Execution,
+  isBindable,
+} from "@sincpro/client-framework/context/domain/execution";
 import { traceparentOf } from "@sincpro/client-framework/observability/services/trace-context";
 import type { Criteria } from "@sincpro/criteria";
 
@@ -28,9 +32,9 @@ export function isTransport(value: unknown): value is Transport {
 }
 
 /**
- * What every request of an execution carries: its trace (`traceparent`, W3C) and its context
- * (`sincpro-context`, the header sincpro_framework's entrances read, written with `plainCodec`).
- * Nothing when there is no trace and no context that travels.
+ * What every request of an execution carries: its trace (`traceparent`, W3C), its context
+ * (`sincpro-context`, the header sincpro_framework's entrances read, written with `plainCodec`)
+ * and the headers it was executed with. Nothing when it has none of them.
  *
  * The server cuts months, weeks, days, hours and `today` on `timezone`. A run whose context
  * names one keeps it (a user in La Paz looking at Madrid). A run that names none still sends
@@ -49,7 +53,7 @@ export function headersOf(execution: Execution): Record<string, string> {
   const sent = contextSent(context);
   // Only what travels: an object or a function held in the context stays in this process.
   if (Object.values(sent).some(travels)) headers[CONTEXT_HEADER] = plainCodec.dumps(sent);
-  return headers;
+  return { ...execution.headers, ...headers };
 }
 
 /** The context the header carries. A named `timezone` is kept; any other run gets the screen's. */
@@ -192,11 +196,12 @@ export function bindableOperations<T extends OperationTransport>(transport: T): 
   return transport;
 }
 
-/** A transport of either kind, bound to `execution`. */
+/** A transport of either kind, bound to `execution`: as it says it is bound (`BIND`), if it does. */
 export function bound<W extends Transport | OperationTransport>(
   wire: W,
   execution: Execution,
 ): W {
+  if (isBindable<W>(wire)) return wire[BIND](execution);
   return (
     isTransport(wire)
       ? bindTransport(wire, execution)

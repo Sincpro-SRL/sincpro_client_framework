@@ -1,3 +1,5 @@
+import type { RemoteOperation } from "@sincpro/client-framework/client/domain/operation";
+import { rebuilt } from "@sincpro/client-framework/common/serialization";
 import {
   type AnyCommand,
   Command,
@@ -5,6 +7,7 @@ import {
   type CommandClass,
   type CommandDescriptor,
   type CommandNamed,
+  commandOf,
   DomainEvent,
   type DtoKey,
   type EventClass,
@@ -37,6 +40,13 @@ export function isCommandDescriptor(key: unknown): key is CommandDescriptor {
     key !== null &&
     typeof key === "object" &&
     typeof (key as Partial<CommandDescriptor>).identity === "string"
+  );
+}
+
+/** Whether `key` is an entry of a contract's `operations`: a Command a server answers. */
+export function isOperation(key: unknown): key is RemoteOperation {
+  return (
+    isCommandDescriptor(key) && typeof (key as Partial<RemoteOperation>).role === "string"
   );
 }
 
@@ -106,19 +116,19 @@ export function identityOf(executable: unknown): DtoIdentity | undefined {
 }
 
 /**
- * Whether `key` is what `executable` was registered under: the same class — exactly, a subclass
- * is another DTO — or, for a generated DTO, the same kind and wire identity.
+ * Whether `key` names `executable`: the same class — exactly, a subclass is another DTO — or, for
+ * a generated DTO's entry, the same kind and wire identity, be it data or a class that declares it.
  */
 export function matches(key: DtoKey, executable: Executable): boolean {
   const known = identityOf(executable);
   if (known === undefined) return false;
   const wanted = keyIdentity(key);
   if (wanted.type !== undefined) return known.type === wanted.type;
-  return known.type === undefined && known.kind === wanted.kind && known.wire === wanted.wire;
+  return known.kind === wanted.kind && known.wire === wanted.wire;
 }
 
-/** Whether two values being executed are the same DTO: an interceptor passes on only that. */
-export function sameDto(left: unknown, right: unknown): boolean {
+/** Whether two values being executed are the same DTO. */
+function sameDto(left: unknown, right: unknown): boolean {
   const one = identityOf(left);
   const other = identityOf(right);
   if (one === undefined || other === undefined) return false;
@@ -126,8 +136,59 @@ export function sameDto(left: unknown, right: unknown): boolean {
   return one.kind === other.kind && one.wire === other.wire;
 }
 
+/**
+ * What an interceptor passed on, as the DTO it received — or `undefined` when it is another:
+ *
+ *     passedOn(command, command)                       ->  command
+ *     passedOn({ ...command, amount: 90 }, command)    ->  that Command, with its new amount
+ *     passedOn(new CommandCancel(id), command)         ->  undefined
+ *
+ * Context: a generated Command is data tagged with its identity, which no copy of its data
+ * takes along (it would travel to the server). A copy with other values is what an interceptor
+ * writes to change one, so it is that Command.
+ */
+export function passedOn(given: Executable, received: Executable): Executable | undefined {
+  if (given === received || sameDto(given, received)) return given;
+  const { kind, type, wire } = identityOf(received) ?? {};
+  const isCopy =
+    kind === "command" &&
+    type === undefined &&
+    wire !== undefined &&
+    given !== null &&
+    typeof given === "object" &&
+    Object.getPrototypeOf(given) === Object.prototype &&
+    !(COMMAND_IDENTITY in given);
+  return isCopy ? commandOf({ identity: wire }, given) : undefined;
+}
+
 /** A DTO's name for a message: its wire identity, or its class's name. */
 export function describeDto(executable: unknown): string {
   const known = identityOf(executable);
   return known?.wire ?? known?.type?.name ?? typeof executable;
+}
+
+/** `values` as an instance of `type`: its `static fromJSON` when it has one, else set on one. */
+export function instanceOf<T>(
+  type: abstract new (...args: never[]) => T,
+  values: unknown,
+): T {
+  if (typeof (type as { fromJSON?: unknown }).fromJSON === "function")
+    return rebuilt(values, type as unknown as (values: unknown) => T);
+  return Object.assign(Object.create(type.prototype) as object, values) as T;
+}
+
+/**
+ * What a bounded context says of a DTO nobody executes in it, and how it gets someone:
+ *
+ *     noExecutorFor(commandOf(operations.CommandChargeDue, { due_id }), "payments")
+ *       ->  No executor registered for payments.CommandChargeDue in «payments»: register …
+ */
+export function noExecutorFor(executable: unknown, boundedContext: string): string {
+  const known = identityOf(executable);
+  if (known === undefined)
+    return `No executor registered for plain data in «${boundedContext}»: a generated Command is made with commandOf(operations.X, input)`;
+  const what = `No executor registered for ${describeDto(executable)} in «${boundedContext}»`;
+  return known.kind === "command" && known.type === undefined
+    ? `${what}: register its service, or let the server answer it — extend(AnsweredByServer.of(operations))`
+    : `${what}: register its service, and load the module that registers it`;
 }

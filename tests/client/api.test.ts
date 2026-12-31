@@ -85,6 +85,21 @@ test("an override receives the original and stands in for it; the rest stay as d
   );
 });
 
+test("a method says which operation it is, an override too, and its function stays the application's", async () => {
+  const { wire } = recording({ echoed: "server" });
+  const shared = async () => ({ echoed: "here" });
+  const chat = apiOf({ room: { say }, ping, again: ping }, wire, {
+    ping: () => shared,
+    again: (original) => original,
+  });
+  assert.equal(chat.room.say.operation, say);
+  assert.equal(chat.ping.operation, ping);
+  assert.equal(chat.again.operation, ping);
+  assert.equal("operation" in shared, false);
+  assert.deepEqual(await chat.ping(), { echoed: "here" });
+  assert.equal(clientOf(wire).issue.cancel.operation, api.issue.cancel);
+});
+
 test("a generated client takes overrides too, and the original it hands over carries the run", async () => {
   const tracer = memoryTracer();
   configureProcess({ tracer, logger: { engine: false } });

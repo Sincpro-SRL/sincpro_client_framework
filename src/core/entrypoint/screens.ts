@@ -49,7 +49,7 @@ export function screensOperations(
   if (transport[SCREENS] === true) return transport;
   const screens = new BoundedContext<{ transport: OperationTransport }>(name);
   screens.addDependency("transport", transport);
-  screens.feature(CallOperation)(OperationCalled);
+  screens.feature(CallOperation, OperationCalled);
   const through: OperationTransport = {
     call: <T>(operation: RemoteOperation, input: unknown, options: OperationOptions = {}) => {
       const { signal, ...rest } = options;

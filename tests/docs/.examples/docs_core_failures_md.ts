@@ -28,7 +28,7 @@ class Total extends Feature<CommandTotal, number> {
     throw new PriceNotFound("no price");
   }
 }
-sales.feature(CommandTotal, { name: "Total" })(Total);
+sales.feature(CommandTotal, Total, { name: "Total" });
 sales.addFeatureErrorHandler((error) => {
   if (error instanceof PriceNotFound) return 0;
   throw error;

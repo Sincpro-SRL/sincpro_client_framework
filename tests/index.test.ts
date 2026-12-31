@@ -16,6 +16,7 @@ const PUBLIC = [
   "readPage",
   "readRecord",
   "recordOf",
+  "AnsweredByServer",
   "ApplicationService",
   "ARCHIVED_PARAM",
   "BIND",
@@ -68,6 +69,7 @@ const PUBLIC = [
   "bindable",
   "bindableOperations",
   "bindableTransport",
+  "boundedContextOperations",
   "causeOf",
   "changeFeed",
   "changeOf",
@@ -187,6 +189,7 @@ test("the package entry loads in Node, with no browser and no React, and offers 
 
 test("./core is the application layer and the process it runs in, and the same values", () => {
   assert.deepEqual(Object.keys(core).sort(), [
+    "AnsweredByServer",
     "ApplicationService",
     "BoundedContext",
     "COMMAND_IDENTITY",
@@ -197,6 +200,7 @@ test("./core is the application layer and the process it runs in, and the same v
     "Feature",
     "FeatureBus",
     "Response",
+    "boundedContextOperations",
     "commandOf",
     "configureLogger",
     "configureProcess",

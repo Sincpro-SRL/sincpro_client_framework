@@ -1,7 +1,11 @@
 import type { Execution } from "@sincpro/client-framework/context/domain/execution";
 import type { ContextValues } from "@sincpro/client-framework/context/domain/store";
 import type { EventKey } from "@sincpro/client-framework/core/domain/consumers";
-import { EVENT_NAME, type Executable } from "@sincpro/client-framework/core/domain/dto";
+import {
+  EVENT_NAME,
+  type Executable,
+  type ExecutableOfAny,
+} from "@sincpro/client-framework/core/domain/dto";
 import type {
   Cause,
   ExecutionFailed,
@@ -26,8 +30,8 @@ import {
 import type { Outcome } from "@sincpro/client-framework/observability/domain/tracing";
 import { observabilityNow } from "@sincpro/client-framework/observability/infrastructure/registry";
 
-/** An event handler's class, as it is registered. */
-export type HandlerClass = new () => object;
+/** An event handler's class, as it is registered: whichever events it handles. */
+export type HandlerClass = new () => { handle(event: HandledEvent): unknown };
 
 /** A registered event handler: its name, its class, the events it handles. */
 export type HandlerRegistration = {
@@ -36,9 +40,15 @@ export type HandlerRegistration = {
   readonly events: readonly EventKey[];
 };
 
+/** An event handler's class that handles every event of `K`: one, or a list. */
+export type HandlerFor<K> = new () => {
+  // A property, not a method: TypeScript then checks that `handle` takes every event listed.
+  handle: (event: ExecutableOfAny<NoInfer<K>> & HandledEvent) => unknown;
+};
+
 /**
- * What `handler(...)` answers: the function that registers an event handler — called with the
- * class, or applied as a decorator (standard or legacy).
+ * What `handler(...)` answers when it is not given the class: the function that registers an
+ * event handler — called with the class, or applied as a decorator (standard or legacy).
  */
 export type HandlerRegistrar<E extends HandledEvent> = <
   // A property, not a method: TypeScript then checks that `handle` takes every event listed.
@@ -84,6 +94,13 @@ export type HandlerOptions = {
    */
   name?: string;
 };
+
+/** Whether what was given beside the events is the handler's class, not how it is registered. */
+export function isHandlerClass(
+  given: HandlerClass | HandlerOptions | undefined,
+): given is HandlerClass {
+  return typeof given === "function";
+}
 
 /**
  * Registers `Handler` with `register`, at once or — applied as a standard decorator — once its

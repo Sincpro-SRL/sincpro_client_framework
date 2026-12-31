@@ -24,6 +24,8 @@ export function optionsOf(second: unknown): ExecuteOptions {
   return {
     ...(given.signal ? { signal: given.signal } : {}),
     ...(given.cause ? { cause: given.cause } : {}),
+    ...(given.idempotencyKey ? { idempotencyKey: given.idempotencyKey } : {}),
+    ...(given.headers ? { headers: given.headers } : {}),
   };
 }
 

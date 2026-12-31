@@ -3,7 +3,7 @@ import type {
   InterceptedRun,
   Interceptor,
 } from "@sincpro/client-framework/core/domain/pipeline";
-import { describeDto, sameDto } from "@sincpro/client-framework/core/services/dto-keys";
+import { describeDto, passedOn } from "@sincpro/client-framework/core/services/dto-keys";
 
 /**
  * `handler` run on `executable`, wrapped by `interceptors` — the first the outermost.
@@ -13,8 +13,9 @@ import { describeDto, sameDto } from "@sincpro/client-framework/core/services/dt
  *     runAround([<passes another class on>], …)         ->  TypeError, naming both classes
  *
  * 1. Each interceptor gets a `next` bound to the position after it.
- * 2. What reaches `next` must be the DTO the call started with — its class, or its generated
- *    identity: the bus routes by it, so another would be another use case under this one's name.
+ * 2. What reaches `next` must be the DTO the call started with — its class, its generated
+ *    identity, or a changed copy of a generated one's data —: the bus routes by it, so another
+ *    would be another use case under this one's name.
  * Final: the outermost interceptor's answer — the service's, when none answers by itself.
  */
 export function runAround(
@@ -23,10 +24,11 @@ export function runAround(
   executable: Executable,
   run: InterceptedRun,
 ): Promise<unknown> {
-  const at = async (position: number, current: Executable): Promise<unknown> => {
-    if (current !== executable && !sameDto(current, executable)) {
+  const at = async (position: number, given: Executable): Promise<unknown> => {
+    const current = passedOn(given, executable);
+    if (current === undefined) {
       throw new TypeError(
-        `An interceptor of ${run.useCase} passed on a ${describeDto(current)} where it received a ${describeDto(executable)}`,
+        `An interceptor of ${run.useCase} passed on a ${describeDto(given)} where it received a ${describeDto(executable)}`,
       );
     }
     const interceptor = interceptors[position];
