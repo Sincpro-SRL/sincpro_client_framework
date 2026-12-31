@@ -4,10 +4,12 @@ import {
   BoundedContext,
   commandOf,
   DomainEvent,
+  EventHandler,
   type RemoteCommand,
   Response,
   servicesWith,
 } from "@sincpro/client-framework/core";
+import { Subscriber } from "@sincpro/client-framework/event_driven";
 
 import {
   CancelIssue,
@@ -165,4 +167,29 @@ export class SignedCancel extends typed.AnsweredByServer<
     const answer = await super.execute(command);
     return { ...answer, resolution: `${answer.resolution} by ${user}` };
   }
+}
+
+/** A generated event's entry is its name: the handler registered for it says what it receives. */
+export function generatedEventTypes(context: BoundedContext<ProjectDependencies>) {
+  const shipped = { name: "shop.order.v1.shipped" } as const;
+  type OrderShipped = { name: "shop.order.v1.shipped"; order_id: string };
+  class SalePaid extends DomainEvent {
+    static readonly eventName = "shop.sale.v1.paid";
+    constructor(readonly saleId: string) {
+      super();
+    }
+  }
+  class OnShipped extends EventHandler<OrderShipped> {
+    handle(event: OrderShipped) {
+      void event.order_id;
+    }
+  }
+  class OnBoth extends EventHandler<OrderShipped | SalePaid> {
+    handle(_event: OrderShipped | SalePaid) {}
+  }
+  const subscriber = new Subscriber("app");
+  context.handler(shipped, OnShipped).handler([shipped, SalePaid], OnBoth);
+  subscriber.handler(shipped, OnShipped).handler([shipped, SalePaid], OnBoth);
+  // @ts-expect-error A class says its type: the handler does not take a SalePaid.
+  context.handler([shipped, SalePaid], OnShipped);
 }

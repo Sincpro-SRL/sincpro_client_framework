@@ -220,8 +220,8 @@ paymentsBoundedContext.extend(RememberedByDevice.of(operations));
 ### A use case of several writes
 
 A person who tries again repeats the whole use case, and part of it may be done. Each step asks
-with the key it had — its use case's, which step it is and what it is asked —, so the server
-answers what it already did and writes only what was missing:
+with the key it had — its use case's, the operation it executes and what it is asked —, so the
+server answers what it already did and writes only what was missing:
 
 ```ts runnable
 import { ApplicationService, Command, commandOf } from "@sincpro/client-framework";
@@ -254,7 +254,7 @@ await paymentsBoundedContext.execute(new CommandChargeDues(["c-7", "c-8"]), gest
 await paymentsBoundedContext.execute(new CommandChargeDues(["c-8"]), gesture);
 
 const [first, second, again] = keys;
-assert.ok(first?.startsWith("gesture-1/payments.ChargeDue/"));
+assert.ok(first?.startsWith("gesture-1/payments.CommandChargeDue/"));
 assert.notEqual(second, first);
 assert.equal(again, second); // the same charge: the server answers the one it already made
 ```
@@ -276,9 +276,9 @@ await this.featureBus.execute(new CommandPay(dues, proof), {
 - **`operation`** — what the contract says of the operation it answers: its role, whether it
   writes nothing (`query`), its entities. None for a Command of the application's own.
 - **`idempotencyKey`** — what makes its write harmless to repeat: the key it was executed with
-  (`execute(command, { idempotencyKey })`, a gesture's), the delivered message's id, the step's
-  when another run began it, or its own id. `AnsweredByServer` sends it with every write; a
-  service written by hand passes it on:
+  (`execute(command, { idempotencyKey })`, a gesture's), the delivered message's id — each
+  consumer of an event adds which one it is —, the step's when another run began it, or its own
+  id. `AnsweredByServer` sends it with every write; a service written by hand passes it on:
   `this.client.due.charge(command, { idempotencyKey: this.execution.idempotencyKey })`.
 - **`headers`** — what it was executed with besides its trace and its context.
 

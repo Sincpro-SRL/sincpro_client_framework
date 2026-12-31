@@ -88,12 +88,13 @@ test("a gesture that carries more than data keeps its key too: a file, a callbac
   assert.equal(keys.keyFor(paid(["c-7"])), first);
   assert.notEqual(keys.keyFor(paid(["c-8"])), first);
 
-  // What JSON cannot write is told by being the same one.
-  const ticket: { printed: bigint; page?: object } = { printed: 3n };
+  // And what JSON cannot write: another one, as soon as what it says changes.
+  const ticket: { copies: bigint; page?: object } = { copies: 3n };
   ticket.page = ticket;
   const printed = keys.keyFor(ticket);
   assert.equal(keys.keyFor(ticket), printed);
-  assert.notEqual(keys.keyFor({ ...ticket }), printed);
+  ticket.copies = 4n;
+  assert.notEqual(keys.keyFor(ticket), printed);
 });
 
 test("only an unanswered failure leaves it unknown whether the Command ran", () => {

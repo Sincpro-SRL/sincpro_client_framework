@@ -8,6 +8,7 @@ import {
   Command,
   commandOf,
   configureProcess,
+  DomainEvent,
   Feature,
   type OperationTransport,
   type RemoteCommand,
@@ -67,7 +68,8 @@ function projectOver(server: OperationTransport) {
   return projectBoundedContext;
 }
 
-const { AnsweredByServer: ProjectAnsweredByServer } = servicesWith<ProjectDependencies>();
+const { AnsweredByServer: ProjectAnsweredByServer, EventHandler: ProjectEventHandler } =
+  servicesWith<ProjectDependencies>();
 
 /** One's own code in the place the use case already has. */
 class CancelIssue extends ProjectAnsweredByServer<CommandCancelIssue, ResponseCancelIssue> {
@@ -171,6 +173,31 @@ test("a service of the application keeps the name an operation has too, whicheve
       order,
     );
   }
+});
+
+test("the name a default leaves is given to one that is free", async () => {
+  const contract = { CancelIssue: operations.CommandCancelIssue };
+  class CommandOne extends Command<void> {}
+  class One extends Feature<CommandOne, void> {
+    execute() {}
+  }
+  class CommandOther extends Command<void> {}
+  class Other extends Feature<CommandOther, void> {
+    execute() {}
+  }
+  const tracer = memoryTracer();
+  configureProcess({ tracer, logger: { engine: false } });
+  const projectBoundedContext = projectOver(serverWriting([]))
+    .feature(CommandOne, One, { name: "CancelIssueByDefault" })
+    .extend(AnsweredByServer.of(contract))
+    .feature(CommandOther, Other, { name: "CancelIssue" });
+  await projectBoundedContext.execute(
+    commandOf(operations.CommandCancelIssue, { issue_id: "acme-3" }),
+  );
+  assert.deepEqual(
+    tracer.spans.map((span) => span.name),
+    ["project/CancelIssueByDefault2"],
+  );
 });
 
 test("a service that arrives after its operation was answered without it says so", async () => {
@@ -297,8 +324,11 @@ test("a use case of several writes is repeated whole: each step asks with the ke
   answers = true;
   await projectBoundedContext.execute(tell, gesture);
 
-  const [one, two, oneAgain, twoAgain, three] = keysOf(requests);
-  assert.match(one ?? "", /^gesture-1\/project\.CommandSendIssue\/[0-9a-z]+$/);
+  const keys = keysOf(requests);
+  assert.equal(keys.length, 5);
+  for (const key of keys)
+    assert.match(key, /^gesture-1\/sincpro-forge-project\.CommandSendIssue\/[0-9a-z]+$/);
+  const [one, two, oneAgain, twoAgain, three] = keys;
   assert.deepEqual([oneAgain, twoAgain], [one, two]);
   assert.equal(new Set([one, two, three]).size, 3);
 });
@@ -333,7 +363,7 @@ test("a step keeps its key when a message is delivered again, an interceptor run
   const cause = { id: "message-1", correlationId: "flow-1" };
   await projectBoundedContext.execute(tell, { cause });
   await projectBoundedContext.execute(tell, { cause });
-  assert.match(isRepeated(), /^message-1\/project\.CommandSendIssue\//);
+  assert.match(isRepeated(), /^message-1\/sincpro-forge-project\.CommandSendIssue\//);
 
   requests.length = 0;
   projectBoundedContext.interceptor(CommandTell, async (command, next) => {
@@ -341,7 +371,7 @@ test("a step keeps its key when a message is delivered again, an interceptor run
     return next(command);
   });
   await projectBoundedContext.execute(tell, { idempotencyKey: "gesture-2" });
-  assert.match(isRepeated(), /^gesture-2\/project\.CommandSendIssue\//);
+  assert.match(isRepeated(), /^gesture-2\/sincpro-forge-project\.CommandSendIssue\//);
 
   // Another bounded context's use case, through the client it was given.
   requests.length = 0;
@@ -356,32 +386,112 @@ test("a step keeps its key when a message is delivered again, an interceptor run
     .addDependency("project", clientOf(boundedContextOperations(projectBoundedContext)))
     .feature(CommandDismiss, Dismiss);
   await salesBoundedContext.execute(new CommandDismiss(), { idempotencyKey: "gesture-3" });
-  assert.match(keysOf(requests)[0] ?? "", /^gesture-3\/project\.CommandCancelIssue\//);
+  assert.match(
+    keysOf(requests)[0] ?? "",
+    /^gesture-3\/sincpro-forge-project\.CommandCancelIssue\//,
+  );
 });
 
-test("a step asked with something that lives only here has a key all the same", async () => {
-  class CommandPrint extends Command<string> {
-    constructor(readonly onProgress: () => void) {
+test("a step asked with a file and a function to call back is told by its data and by which file it is", async () => {
+  class CommandUpload extends Command<string> {
+    constructor(
+      readonly folder: string,
+      readonly file: File,
+      readonly onProgress: () => void,
+    ) {
       super();
     }
   }
-  class Print extends Feature<CommandPrint, string> {
+  class Upload extends Feature<CommandUpload, string> {
     execute() {
       return this.execution.idempotencyKey;
     }
   }
-  class CommandCloseDay extends Command<string> {}
-  class CloseDay extends ApplicationService<CommandCloseDay, string> {
-    execute() {
-      return this.featureBus.execute(new CommandPrint(() => {}));
+  class CommandUploadAll extends Command<string[]> {
+    constructor(readonly names: readonly string[]) {
+      super();
     }
   }
-  const cashBoundedContext = new BoundedContext("cash")
-    .feature(CommandPrint, Print)
-    .appService(CommandCloseDay, CloseDay);
+  class UploadAll extends ApplicationService<CommandUploadAll, string[]> {
+    async execute({ names }: CommandUploadAll) {
+      const keys: string[] = [];
+      for (const name of names) {
+        const file = new File(["…"], name, { lastModified: 1 });
+        keys.push(await this.featureBus.execute(new CommandUpload("proofs", file, () => {})));
+      }
+      return keys;
+    }
+  }
+  const filesBoundedContext = new BoundedContext("files")
+    .feature(CommandUpload, Upload)
+    .appService(CommandUploadAll, UploadAll);
+  const uploaded = (names: string[]) =>
+    filesBoundedContext.execute(new CommandUploadAll(names), { idempotencyKey: "gesture-1" });
+
+  const [one, two] = await uploaded(["one.pdf", "two.pdf"]);
+  assert.match(one ?? "", /^gesture-1\/files\.Upload\/[0-9a-z]+$/);
+  assert.notEqual(two, one);
+  // The first one was already there: the second keeps its key.
+  assert.deepEqual(await uploaded(["two.pdf"]), [two]);
+});
+
+test("each consumer of an event has a key of its own, the same when it is delivered again", async () => {
+  class IssueStuck extends DomainEvent {
+    static readonly eventName = "project.issue.v1.stuck";
+  }
+  const requests: Request[] = [];
+  const projectBoundedContext = projectOver(serverWriting(requests));
+  projectBoundedContext.extend(AnsweredByServer.of(operations));
+  const handlerCalled = (name: string) => {
+    class OnStuck extends ProjectEventHandler<IssueStuck> {
+      async handle() {
+        await this.boundedContext.execute(
+          commandOf(operations.CommandSendIssue, { issue_id: "acme-3", message: "stuck" }),
+        );
+      }
+    }
+    projectBoundedContext.handler(IssueStuck, OnStuck, { name });
+  };
+  handlerCalled("TellOwner");
+  handlerCalled("TellManager");
+  const seen: string[] = [];
+  class Note extends Feature<IssueStuck, void> {
+    execute() {
+      seen.push(this.execution.idempotencyKey);
+    }
+  }
+  projectBoundedContext.feature(IssueStuck, Note);
+
+  const event = new IssueStuck();
+  const cause = { id: "message-1", correlationId: "flow-1" };
+  const deliver = async () => {
+    for (const consumer of projectBoundedContext.consumersOf(event))
+      await consumer.consume(event, cause);
+  };
+  await deliver();
+  await deliver();
+
+  // The same words to two people are two messages, and none is sent twice.
+  const [owner, manager, ...again] = keysOf(requests);
+  assert.match(owner ?? "", /^message-1\/project\.TellOwner\//);
+  assert.match(manager ?? "", /^message-1\/project\.TellManager\//);
+  assert.deepEqual(again, [owner, manager]);
+  assert.deepEqual(seen, ["message-1/project.Note", "message-1/project.Note"]);
+});
+
+test("a Command that creates a record is made with its id: executed again, it is the same record", async () => {
+  const requests: Request[] = [];
+  const projectBoundedContext = projectOver(serverWriting(requests));
+  projectBoundedContext.extend(AnsweredByServer.of(operations));
+  const edit = commandOf(operations.CommandEditProject, { action: "save" });
+  await projectBoundedContext.execute(edit, { idempotencyKey: "gesture-1" });
+  await projectBoundedContext.execute(edit, { idempotencyKey: "gesture-1" });
+  assert.match(requests[0]?.url ?? "", /^\/projects\/[0-9a-f]{32}\/edit$/);
+  assert.equal(requests[1]?.url, requests[0]?.url);
+  // Named by who asks, it keeps that name.
   assert.equal(
-    await cashBoundedContext.execute(new CommandCloseDay(), { idempotencyKey: "gesture-1" }),
-    "gesture-1/cash.Print",
+    commandOf(operations.CommandEditProject, { action: "save", id: "p-1" }).id,
+    "p-1",
   );
 });
 

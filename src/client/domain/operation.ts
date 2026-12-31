@@ -61,7 +61,7 @@ export function operation<I, O>(data: RemoteOperation): Operation<I, O> {
  *     mintedInput(operations.CommandSendIssue, { message })   ->  { message }
  */
 export function mintedInput(
-  operation: RemoteOperation,
+  operation: Pick<RemoteOperation, "mints">,
   input: unknown,
 ): Readonly<Record<string, unknown>> {
   const given = (input ?? {}) as Readonly<Record<string, unknown>>;

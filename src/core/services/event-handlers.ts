@@ -3,8 +3,9 @@ import type { ContextValues } from "@sincpro/client-framework/context/domain/sto
 import type { EventKey } from "@sincpro/client-framework/core/domain/consumers";
 import {
   EVENT_NAME,
+  type EventDescriptor,
   type Executable,
-  type ExecutableOfAny,
+  type ExecutableOf,
 } from "@sincpro/client-framework/core/domain/dto";
 import type {
   Cause,
@@ -40,10 +41,18 @@ export type HandlerRegistration = {
   readonly events: readonly EventKey[];
 };
 
+/** The events of `K` that say their type: a generated one's entry is only its name, and its
+ *  handler says what it receives. */
+type TypedEventOf<K> = K extends readonly EventKey[]
+  ? TypedEventOf<K[number]>
+  : K extends EventDescriptor
+    ? never
+    : ExecutableOf<K> & HandledEvent;
+
 /** An event handler's class that handles every event of `K`: one, or a list. */
 export type HandlerFor<K> = new () => {
   // A property, not a method: TypeScript then checks that `handle` takes every event listed.
-  handle: (event: ExecutableOfAny<NoInfer<K>> & HandledEvent) => unknown;
+  handle: (event: TypedEventOf<NoInfer<K>>) => unknown;
 };
 
 /**
