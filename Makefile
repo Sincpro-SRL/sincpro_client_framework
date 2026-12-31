@@ -11,7 +11,7 @@ help:
 	@echo "  format          eslint --fix + prettier, then typecheck"
 	@echo "  lint            eslint"
 	@echo "  typecheck       tsc --noEmit"
-	@echo "  doctor          the rules tsc does not catch: platform-neutral, self-imports"
+	@echo "  doctor          the rules tsc does not catch: platform-neutral, self-imports (the layout: tests/architecture.test.ts)"
 	@echo "  test            vitest, in Node"
 	@echo "  verify-format   format + lint + doctor, then fail if the tree is dirty (CI)"
 	@echo "  build           compile into dist/"
@@ -51,10 +51,10 @@ lint:
 # lines are skipped: an example inside a docstring is documentation, not an import.
 SCAN := grep -rnE --include=*.ts
 NOT_COMMENT := grep -vE ':[0-9]+: *(\*|//|/\*)'
-NOT_CODEGEN := grep -v '^src/codegen/'
-# The optional entries over a vendor's SDK: each in the adapters/ of the module it serves.
-VENDOR_ENTRIES := src/(observability/adapters/(opentelemetry|sentry)|client/adapters/parquet)\.ts
-VENDOR_IMPORTS := observability/adapters/(opentelemetry|sentry)|client/adapters/parquet
+NOT_CODEGEN := grep -v '^src/domains/codegen/'
+# The optional entries over a vendor's SDK: each in the adapters/ of the domain it serves.
+VENDOR_ENTRIES := src/domains/(observability/adapters/(opentelemetry|sentry)|server/adapters/parquet)\.ts
+VENDOR_IMPORTS := domains/(observability/adapters/(opentelemetry|sentry)|server/adapters/parquet)
 
 doctor:
 	@echo "🩺 Checking the rules..."
@@ -80,10 +80,7 @@ doctor:
 	if $(SCAN) 'from "$(PACKAGE)/($(VENDOR_IMPORTS))"' src | $(NOT_COMMENT); then \
 		echo >&2 "✘ a vendor entry imported by the runtime — it is an optional entry an application picks"; found=1; \
 	fi; \
-	if $(SCAN) 'from "$(PACKAGE)/[a-z]+/(adapters|services|infrastructure|entrypoint)/' src/*/domain | $(NOT_COMMENT); then \
-		echo >&2 "✘ a domain/ importing an outer layer — domain/ depends only on domain/"; found=1; \
-	fi; \
-	if $(SCAN) 'from "$(PACKAGE)/codegen' src | $(NOT_CODEGEN) | $(NOT_COMMENT); then \
+	if $(SCAN) 'from "$(PACKAGE)/domains/codegen' src | $(NOT_CODEGEN) | grep -v '^src/entrypoints/codegen' | $(NOT_COMMENT); then \
 		echo >&2 "✘ codegen/ imported by the runtime — the generator is a build step"; found=1; \
 	fi; \
 	if [ "$$found" = "1" ]; then exit 1; fi; \
@@ -108,7 +105,7 @@ build:
 	@npx tsc-alias -p tsconfig.build.json
 	@echo "✓ Build ready in ./dist (JS + .d.ts, $(PACKAGE) resolved to relative)"
 
-# What tests/codegen/generation.test.ts compares the generator with: forge's client contracts
+# What tests/domains/codegen/services/generation.test.ts compares the generator with: forge's client contracts
 # (tests/support/forge-contract/<context>.contract.json, copied from a real
 # `export-client-contract`) through the built `sincpro-client`, as forge's console runs it
 # (`--domain <context> --base /v1`), into <context>/domain/generated and
@@ -116,7 +113,7 @@ build:
 FORGE_CONTRACT := tests/support/forge-contract
 codegen-fixtures: build
 	@for one in project auth sandbox; do \
-		node dist/codegen/entrypoint/cli.js generate $(FORGE_CONTRACT)/$$one.contract.json \
+		node dist/domains/codegen/entrypoints/cli.js generate $(FORGE_CONTRACT)/$$one.contract.json \
 			--out $(FORGE_CONTRACT)/$$one --domain $$one --base /v1 >/dev/null; \
 	done
 	@echo "✓ $(FORGE_CONTRACT)/ written from the contracts"
