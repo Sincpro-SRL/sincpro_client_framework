@@ -148,7 +148,7 @@ class CashIsClosed extends Error {
   static readonly failureKind = "domain";
 }
 class ChargeDue extends AnsweredByServer<CommandChargeDue, ResponseCharge> {
-  async execute(command: RemoteCommand<CommandChargeDue, ResponseCharge>) {
+  async execute(command: RemoteCommand<CommandChargeDue>) {
     if (!this.cash.isOpen) throw new CashIsClosed("Open the cash register first");
     return super.execute(command);
   }
@@ -217,6 +217,52 @@ class RememberedByDevice extends AnsweredByServer {
 paymentsBoundedContext.extend(RememberedByDevice.of(operations));
 ```
 
+### A use case of several writes
+
+A person who tries again repeats the whole use case, and part of it may be done. Each step asks
+with the key it had — its use case's, which step it is and what it is asked —, so the server
+answers what it already did and writes only what was missing:
+
+```ts runnable
+import { ApplicationService, Command, commandOf } from "@sincpro/client-framework";
+
+class CommandChargeDues extends Command<void> {
+  constructor(readonly dueIds: readonly string[]) {
+    super();
+  }
+}
+class ChargeDues extends ApplicationService<CommandChargeDues, void> {
+  async execute({ dueIds }: CommandChargeDues) {
+    for (const due_id of dueIds)
+      await this.featureBus.execute(
+        commandOf(operations.CommandChargeDue, { due_id, amount: 60 }),
+      );
+  }
+}
+paymentsBoundedContext.appService(CommandChargeDues, ChargeDues);
+
+// the key each charge is sent with
+const keys: string[] = [];
+paymentsBoundedContext.interceptor(operations.CommandChargeDue, (command, next, run) => {
+  keys.push(run.execution.idempotencyKey);
+  return next(command);
+});
+
+const gesture = { idempotencyKey: "gesture-1" };
+await paymentsBoundedContext.execute(new CommandChargeDues(["c-7", "c-8"]), gesture);
+// tried again: c-7 was paid, and nobody heard whether c-8 was
+await paymentsBoundedContext.execute(new CommandChargeDues(["c-8"]), gesture);
+
+const [first, second, again] = keys;
+assert.ok(first?.startsWith("gesture-1/payments.ChargeDue/"));
+assert.notEqual(second, first);
+assert.equal(again, second); // the same charge: the server answers the one it already made
+```
+
+The same thing asked twice by one run is two steps: the second key ends in `#2`. What is made anew
+each time — the moment, the id of a new record — makes another step of it: make it once, in the
+Command (`newEntityId()`), or give the step its own key, `execute(command, { idempotencyKey })`.
+
 ### What a run knows of its call
 
 `this.execution` says it to a service, and `run.execution` to an interceptor:
@@ -224,8 +270,9 @@ paymentsBoundedContext.extend(RememberedByDevice.of(operations));
 - **`operation`** — what the contract says of the operation it answers: its role, whether it
   writes nothing (`query`), its entities. None for a Command of the application's own.
 - **`idempotencyKey`** — what makes its write harmless to repeat: the key it was executed with
-  (`execute(command, { idempotencyKey })`, a gesture's), the delivered message's id, or its own
-  id. `AnsweredByServer` sends it with every write; a service written by hand passes it on:
+  (`execute(command, { idempotencyKey })`, a gesture's), the delivered message's id, the step's
+  when another run began it, or its own id. `AnsweredByServer` sends it with every write; a
+  service written by hand passes it on:
   `this.client.due.charge(command, { idempotencyKey: this.execution.idempotencyKey })`.
 - **`headers`** — what it was executed with besides its trace and its context.
 

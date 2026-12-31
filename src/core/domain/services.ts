@@ -135,7 +135,7 @@ export class AnsweredByServer<
   /** Who answers: the wire the application chose (`restOperations`, `jsonRpcOperations`). */
   declare readonly server: OperationTransport;
 
-  execute(command: RemoteCommand<I, R>): Promise<R> {
+  execute(command: RemoteCommand<I>): Promise<R> {
     const { operation, idempotencyKey } = this.execution;
     if (operation === undefined) {
       throw new TypeError(

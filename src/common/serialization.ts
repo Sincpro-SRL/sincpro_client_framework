@@ -179,6 +179,39 @@ export function pack(value: unknown): string {
   return JSON.stringify(valuesOf(value));
 }
 
+/** Keys in order: the same values are written the same, whichever was filled first. */
+function inOrder(_key: string, value: unknown): unknown {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return value;
+  return Object.fromEntries(
+    Object.entries(value).sort(([one], [other]) => (one < other ? -1 : 1)),
+  );
+}
+
+/**
+ * A short text, the same for the same values as they travel, whatever the order of their keys:
+ *
+ *     digestOf({ due_id: "c-7", amount: 60 })  →  "1zq0c2k8m4f"
+ *     digestOf({ amount: 60, due_id: "c-7" })  →  "1zq0c2k8m4f"
+ *     digestOf({ due_id: "c-8", amount: 60 })  →  another
+ *
+ * It tells values apart (53 bits, cyrb53); it neither hides them nor proves whose they are.
+ */
+export function digestOf(value: unknown): string {
+  const text = JSON.stringify(valuesOf(value), inOrder);
+  let high = 0xdeadbeef;
+  let low = 0x41c6ce57;
+  for (let at = 0; at < text.length; at++) {
+    const unit = text.charCodeAt(at);
+    high = Math.imul(high ^ unit, 2654435761);
+    low = Math.imul(low ^ unit, 1597334677);
+  }
+  high =
+    Math.imul(high ^ (high >>> 16), 2246822507) ^ Math.imul(low ^ (low >>> 13), 3266489909);
+  low =
+    Math.imul(low ^ (low >>> 16), 2246822507) ^ Math.imul(high ^ (high >>> 13), 3266489909);
+  return (4294967296 * (2097151 & low) + (high >>> 0)).toString(36);
+}
+
 /** What `pack` wrote, read as `of` — see `rebuilt`. */
 export function unpack<T = unknown>(text: string, of?: Rebuild<T>): T {
   return rebuilt(readValues(text), of);

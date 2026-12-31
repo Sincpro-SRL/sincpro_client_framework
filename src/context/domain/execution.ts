@@ -41,7 +41,9 @@ export type Execution = {
   /**
    * What makes its write harmless to repeat, sent as the `Idempotency-Key`: the key it was
    * executed with — a gesture's, the same while a person retries it —, the id of the delivered
-   * message it executes, or its own id. Each of its Features has its own.
+   * message it executes, or its own id. A run that another one began has that one's, followed by
+   * which use case it is and what it was asked: a use case of several writes is repeated whole,
+   * and each step asks with the key it had.
    */
   readonly idempotencyKey: string;
   /**

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 
 import {
   AnsweredByServer,
+  ApplicationService,
   BoundedContext,
   boundedContextOperations,
   Command,
@@ -210,7 +211,7 @@ test("what one's own code refuses never reaches the server", async () => {
 test("the server may be asked with a changed copy of the Command", async () => {
   const requests: Request[] = [];
   class SendSigned extends ProjectAnsweredByServer<CommandSendIssue, ResponseSendIssue> {
-    execute(command: RemoteCommand<CommandSendIssue, ResponseSendIssue>) {
+    execute(command: RemoteCommand<CommandSendIssue>) {
       return super.execute({
         ...command,
         message: `${command.message} — ${this.session.user}`,
@@ -248,6 +249,139 @@ test("a write carries the run's idempotency key: the gesture's, the delivered me
       tracer.spans[2]?.attributes["sincpro.execution_id"],
       undefined,
     ],
+  );
+});
+
+/** A use case of several writes: a message of each, one after another. */
+class CommandTell extends Command<void> {
+  constructor(readonly messages: readonly string[]) {
+    super();
+  }
+}
+class Tell extends ApplicationService<CommandTell, void> {
+  async execute({ messages }: CommandTell) {
+    for (const message of messages)
+      await this.featureBus.execute(
+        commandOf(operations.CommandSendIssue, { issue_id: "acme-3", message }),
+      );
+  }
+}
+
+const keysOf = (requests: readonly Request[]) =>
+  requests.map((request) => request.headers["Idempotency-Key"] ?? "");
+
+function tellingOver(server: OperationTransport) {
+  return projectOver(server)
+    .extend(AnsweredByServer.of(operations))
+    .appService(CommandTell, Tell);
+}
+
+test("a use case of several writes is repeated whole: each step asks with the key it had", async () => {
+  const requests: Request[] = [];
+  const server = serverWriting(requests);
+  let answers = false;
+  const projectBoundedContext = tellingOver({
+    call: async <T>(
+      ...[operation, input, options]: Parameters<OperationTransport["call"]>
+    ) => {
+      const answer = await server.call<T>(operation, input, options);
+      // It wrote the second one, and nobody heard its answer.
+      if (!answers && requests.length === 2) throw new Error("no answer");
+      return answer;
+    },
+  });
+  const gesture = { idempotencyKey: "gesture-1" };
+  const tell = new CommandTell(["one", "two", "three"]);
+
+  await assert.rejects(projectBoundedContext.execute(tell, gesture), /no answer/);
+  answers = true;
+  await projectBoundedContext.execute(tell, gesture);
+
+  const [one, two, oneAgain, twoAgain, three] = keysOf(requests);
+  assert.match(one ?? "", /^gesture-1\/project\.CommandSendIssue\/[0-9a-z]+$/);
+  assert.deepEqual([oneAgain, twoAgain], [one, two]);
+  assert.equal(new Set([one, two, three]).size, 3);
+});
+
+test("a step that is not there anymore leaves its key to nobody, and the same one asked twice is two", async () => {
+  const requests: Request[] = [];
+  const projectBoundedContext = tellingOver(serverWriting(requests));
+  const gesture = { idempotencyKey: "gesture-1" };
+  await projectBoundedContext.execute(new CommandTell(["one", "two"]), gesture);
+  // Tried again, the first one was done: the second keeps the key it had.
+  await projectBoundedContext.execute(new CommandTell(["two"]), gesture);
+  const [, two, twoAgain] = keysOf(requests);
+  assert.equal(twoAgain, two);
+
+  requests.length = 0;
+  await projectBoundedContext.execute(new CommandTell(["one", "one"]), gesture);
+  const [one, oneMore] = keysOf(requests);
+  assert.equal(oneMore, `${one}#2`);
+});
+
+test("a step keeps its key when a message is delivered again, an interceptor runs its use case again, or another bounded context asks", async () => {
+  const requests: Request[] = [];
+  const projectBoundedContext = tellingOver(serverWriting(requests));
+  const tell = new CommandTell(["one", "two"]);
+  const isRepeated = () => {
+    const keys = keysOf(requests);
+    assert.equal(keys.length, 4);
+    assert.deepEqual(keys.slice(2), keys.slice(0, 2));
+    return keys[0] ?? "";
+  };
+
+  const cause = { id: "message-1", correlationId: "flow-1" };
+  await projectBoundedContext.execute(tell, { cause });
+  await projectBoundedContext.execute(tell, { cause });
+  assert.match(isRepeated(), /^message-1\/project\.CommandSendIssue\//);
+
+  requests.length = 0;
+  projectBoundedContext.interceptor(CommandTell, async (command, next) => {
+    await next(command);
+    return next(command);
+  });
+  await projectBoundedContext.execute(tell, { idempotencyKey: "gesture-2" });
+  assert.match(isRepeated(), /^gesture-2\/project\.CommandSendIssue\//);
+
+  // Another bounded context's use case, through the client it was given.
+  requests.length = 0;
+  type SalesDependencies = { project: ReturnType<typeof clientOf> };
+  class CommandDismiss extends Command<void> {}
+  class Dismiss extends servicesWith<SalesDependencies>().Feature<CommandDismiss, void> {
+    async execute() {
+      await this.project.issue.cancel({ issue_id: "acme-3" });
+    }
+  }
+  const salesBoundedContext = new BoundedContext<SalesDependencies>("sales")
+    .addDependency("project", clientOf(boundedContextOperations(projectBoundedContext)))
+    .feature(CommandDismiss, Dismiss);
+  await salesBoundedContext.execute(new CommandDismiss(), { idempotencyKey: "gesture-3" });
+  assert.match(keysOf(requests)[0] ?? "", /^gesture-3\/project\.CommandCancelIssue\//);
+});
+
+test("a step asked with something that lives only here has a key all the same", async () => {
+  class CommandPrint extends Command<string> {
+    constructor(readonly onProgress: () => void) {
+      super();
+    }
+  }
+  class Print extends Feature<CommandPrint, string> {
+    execute() {
+      return this.execution.idempotencyKey;
+    }
+  }
+  class CommandCloseDay extends Command<string> {}
+  class CloseDay extends ApplicationService<CommandCloseDay, string> {
+    execute() {
+      return this.featureBus.execute(new CommandPrint(() => {}));
+    }
+  }
+  const cashBoundedContext = new BoundedContext("cash")
+    .feature(CommandPrint, Print)
+    .appService(CommandCloseDay, CloseDay);
+  assert.equal(
+    await cashBoundedContext.execute(new CommandCloseDay(), { idempotencyKey: "gesture-1" }),
+    "gesture-1/cash.Print",
   );
 });
 

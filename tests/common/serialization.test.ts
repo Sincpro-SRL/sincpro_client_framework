@@ -11,6 +11,7 @@ import {
   unpack,
   valuesOf,
 } from "@sincpro/client-framework";
+import { digestOf } from "@sincpro/client-framework/common/serialization";
 import { test } from "vitest";
 
 test("a value is written by the wire's rules: decimals as text, instants as ISO, money with its currency", () => {
@@ -37,6 +38,18 @@ test("a value is written by the wire's rules: decimals as text, instants as ISO,
       list: [1, null],
     },
   );
+});
+
+test("a digest is the same for the same values as they travel, whatever the order of their keys", () => {
+  const digest = digestOf({ due: "c-7", paid: { amount: 60, currency: "BOB" } });
+  assert.match(digest, /^[0-9a-z]+$/);
+  assert.equal(digestOf({ paid: { currency: "BOB", amount: 60 }, due: "c-7" }), digest);
+  assert.equal(digestOf({ total: new Decimal("1.50") }), digestOf({ total: "1.50" }));
+  const lists = [["a", "b"], ["b", "a"], ["ab"], [], {}, null, "", "a", 1, "1"];
+  assert.equal(new Set(lists.map(digestOf)).size, lists.length);
+  // Ten thousand records that differ in one digit are ten thousand.
+  const many = Array.from({ length: 10_000 }, (_, at) => digestOf({ due: `c-${at}` }));
+  assert.equal(new Set(many).size, many.length);
 });
 
 test("bytes travel tagged, so binary is never mistaken for text, and come back as bytes", () => {
