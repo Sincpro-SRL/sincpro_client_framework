@@ -185,6 +185,10 @@ them (plain values as text, anything else as JSON): `DELETE /projects/acme?dry_r
 the `Preview` of what would go, and `origin_version` refuses a delete of a record that moved on.
 Sent in a body they are dropped, and a rehearsal would run the real delete.
 
+Each write says whether it can be run dry (`dryRunnable`). One that cannot is a write even when it
+is asked with `dry_run: true`: its server does not know the word, and would do the whole thing. So
+it is announced as a change, and refused inside what only reads.
+
 A record's conversation — the backend's `EntityConversation` — is eight more roles of its entity,
 each on one record: `timeline` (its messages, and its events when asked, newest first; `after=`
 what is newer), `post_message`, `edit_message`, `change_message` (delete, restore, redact, pin,

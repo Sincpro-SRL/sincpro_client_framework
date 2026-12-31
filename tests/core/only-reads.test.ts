@@ -12,13 +12,16 @@ import {
   configureProcess,
   Feature,
   isQuery,
+  type Operation,
   operation,
   type OperationTransport,
   Query,
   type RemoteCommand,
   type RemoteOperation,
+  screensOperations,
 } from "@sincpro/client-framework";
 import { bindableOperations } from "@sincpro/client-framework/client/services/propagation";
+import { BIND, type Execution } from "@sincpro/client-framework/context/domain/execution";
 import { beforeEach, test } from "vitest";
 
 type CommandReadDue = { due_id: string };
@@ -210,4 +213,96 @@ test("a dry run writes nothing either: it goes dry to the server, and a write be
     /payments\.ChargeDue only reads, and it asked payments\.CommandChargeDue, which writes/,
   );
   assert.equal(asked.length, 2, "the dry one arrived; the real one did not");
+});
+
+test("a write that cannot be run dry is a write, whatever it is asked with", async () => {
+  type CommandSendMail = { to: string; dry_run?: boolean };
+  const mail = (dryRunnable?: boolean) =>
+    operation<CommandSendMail, unknown>({
+      identity: "payments.CommandSendMail",
+      role: "command",
+      query: false,
+      entities: ["Mail"],
+      targets: {},
+      ...(dryRunnable === undefined ? {} : { dryRunnable }),
+    });
+  /** Whether a question may ask it: refused inside one, it writes. */
+  const isRefused = async (one: Operation, asked: CommandSendMail) => {
+    class QueryPanel extends Query<unknown> {}
+    const { paymentsBoundedContext } = paymentsOver();
+    paymentsBoundedContext.feature(
+      QueryPanel,
+      class ReadPanel extends Feature<QueryPanel, unknown> {
+        declare readonly server: OperationTransport;
+        execute() {
+          return this.server.call(one, asked);
+        }
+      },
+    );
+    return paymentsBoundedContext.execute(new QueryPanel()).then(
+      () => false,
+      (error: Error) => error.message.includes("which writes"),
+    );
+  };
+  const rehearsed = { to: "ana@acme.com", dry_run: true };
+  assert.equal(await isRefused(mail(true), rehearsed), false);
+  assert.equal(await isRefused(mail(false), rehearsed), true, "its server ignores dry_run");
+  assert.equal(
+    await isRefused(mail(), rehearsed),
+    false,
+    "a client generated before says nothing",
+  );
+  assert.equal(await isRefused(mail(true), { to: "ana@acme.com" }), true);
+});
+
+test("a run made dry by an interceptor only reads from there on", async () => {
+  const { paymentsBoundedContext, asked } = paymentsOver();
+  const told: boolean[] = [];
+  paymentsBoundedContext.interceptor(
+    operations.CommandChargeDue,
+    async (command, next, { execution }) => {
+      told.push(execution.onlyReads);
+      // The real one first; then again, only to say what it would do.
+      await next(command);
+      return next({ ...command, dry_run: true });
+    },
+  );
+  paymentsBoundedContext.feature(
+    operations.CommandChargeDue,
+    class ChargeDue extends Feature<RemoteCommand<CommandChargeDue>, ResponseChargeDue> {
+      declare readonly client: ReturnType<typeof apiOf<typeof api>>;
+      execute({ due_id }: RemoteCommand<CommandChargeDue>) {
+        told.push(this.execution.onlyReads);
+        return this.client.due.charge({ due_id, amount: 1 });
+      }
+    },
+  );
+  await assert.rejects(
+    paymentsBoundedContext.execute(
+      commandOf(operations.CommandChargeDue, { due_id: "c-7", amount: 60 }),
+    ),
+    /payments\.ChargeDue only reads, and it asked payments\.CommandChargeDue, which writes/,
+  );
+  assert.deepEqual(told, [false, false, true]);
+  assert.equal(asked.length, 1, "the second one never left");
+});
+
+test("what a screen asks of a server says whether it only reads, as any run does", async () => {
+  const told: [string, boolean][] = [];
+  /** A wire that writes down what the run it is bound to says of itself. */
+  const wire = {
+    call: async <T>() => ({}) as T,
+    [BIND]: (execution: Execution) => ({
+      call: async (one: RemoteOperation) => told.push([one.identity, execution.onlyReads]),
+    }),
+  };
+  const { due } = apiOf(api, screensOperations(wire));
+  await due.read({ due_id: "c-7" });
+  await due.charge({ due_id: "c-7", amount: 60 });
+  await due.charge({ due_id: "c-7", amount: 60, dry_run: true });
+  assert.deepEqual(told, [
+    ["payments.CommandReadDue", true],
+    ["payments.CommandChargeDue", false],
+    ["payments.CommandChargeDue", true],
+  ]);
 });

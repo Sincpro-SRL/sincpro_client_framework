@@ -14,6 +14,7 @@ export const operations = {
     query: false,
     entities: ["Issue"],
     targets: { Issue: "issue_id" },
+    dryRunnable: false,
     rest: { method: "PUT", path: "/issues/{issue_id}/sandbox" },
   }),
   CommandCancelIssue: operation<dto.CommandCancelIssue, dto.ResponseCancelIssue>({
@@ -22,6 +23,7 @@ export const operations = {
     query: false,
     entities: ["Issue"],
     targets: { Issue: "issue_id" },
+    dryRunnable: false,
     rest: { method: "POST", path: "/issues/{issue_id}/cancel" },
   }),
   CommandDeliverIssue: operation<dto.CommandDeliverIssue, dto.ResponseRunStep>({
@@ -30,6 +32,7 @@ export const operations = {
     query: false,
     entities: ["Issue"],
     targets: { Issue: "issue_id" },
+    dryRunnable: false,
     rest: { method: "POST", path: "/issues/{issue_id}/delivery" },
   }),
   CommandEditProject: operation<dto.CommandEditProject | undefined, dto.ResponseEditProject>({
@@ -39,6 +42,7 @@ export const operations = {
     entities: ["Project"],
     targets: { Project: "id" },
     mints: "id",
+    dryRunnable: false,
     rest: { method: "PUT", path: "/projects/{id}/edit" },
   }),
   CommandGetIssue: operation<dto.CommandGetIssue, dto.ResponseGetIssue>({
@@ -55,6 +59,7 @@ export const operations = {
     query: false,
     entities: ["Run"],
     targets: { Run: "run_id" },
+    dryRunnable: false,
     rest: { method: "POST", path: "/issues/{issue_id}/sandbox/prepare" },
   }),
   CommandGetProject: operation<dto.CommandGetProject, dto.ResponseGetProject>({
@@ -111,6 +116,7 @@ export const operations = {
     query: false,
     entities: ["Issue","Project"],
     targets: { Project: "project_id" },
+    dryRunnable: false,
     rest: { method: "POST", path: "/issues" },
   }),
   CommandQueueIssueRun: operation<dto.CommandQueueIssueRun, dto.ResponseQueueIssueRun>({
@@ -119,6 +125,7 @@ export const operations = {
     query: false,
     entities: ["Issue","Run"],
     targets: { Issue: "issue_id" },
+    dryRunnable: false,
     rest: { method: "POST", path: "/issues/{issue_id}/runs" },
   }),
   CommandRegisterProject: operation<dto.CommandRegisterProject, dto.ResponseRegisterProject>({
@@ -127,6 +134,7 @@ export const operations = {
     query: false,
     entities: ["Project"],
     targets: { Project: "project_id" },
+    dryRunnable: false,
     rest: { method: "POST", path: "/projects" },
   }),
   CommandResetIssueSandbox: operation<dto.CommandResetIssueSandbox, dto.ResponseResetIssueSandbox>({
@@ -144,6 +152,7 @@ export const operations = {
     query: false,
     entities: ["Issue"],
     targets: { Issue: "issue_id" },
+    dryRunnable: false,
     rest: { method: "POST", path: "/issues/{issue_id}/messages" },
   }),
   CommandSetProjectTenant: operation<dto.CommandSetProjectTenant, dto.ResponseSetProjectTenant>({
@@ -152,6 +161,7 @@ export const operations = {
     query: false,
     entities: ["Project"],
     targets: { Project: "project_id" },
+    dryRunnable: false,
     rest: { method: "PUT", path: "/projects/{project_id}/tenant" },
   }),
   CommandShareProject: operation<dto.CommandShareProject, dto.ResponseShareProject>({
@@ -160,6 +170,7 @@ export const operations = {
     query: false,
     entities: ["Project"],
     targets: { Project: "project_id" },
+    dryRunnable: false,
     rest: { method: "POST", path: "/projects/{project_id}/shares" },
   }),
   CommandStopIssue: operation<dto.CommandStopIssue, dto.ResponseStopIssue>({
@@ -168,6 +179,7 @@ export const operations = {
     query: false,
     entities: ["Issue"],
     targets: { Issue: "issue_id" },
+    dryRunnable: false,
     rest: { method: "POST", path: "/issues/{issue_id}/stop" },
   }),
   CommandUnshareProject: operation<dto.CommandUnshareProject, dto.ResponseUnshareProject>({
@@ -176,6 +188,7 @@ export const operations = {
     query: false,
     entities: ["Project"],
     targets: { Project: "project_id" },
+    dryRunnable: false,
     rest: { method: "POST", path: "/projects/{project_id}/shares/{tenant_id}/revoke" },
   }),
 } as const;

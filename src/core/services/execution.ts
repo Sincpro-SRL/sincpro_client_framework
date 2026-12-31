@@ -310,6 +310,8 @@ export async function executeService(
     NO_TRACER.start(useCase, {}),
   );
   let idempotencyKey: string | undefined;
+  // What its service was given last: an interceptor passes on another — a real run made dry.
+  let given = command;
   const execution: Execution = {
     id,
     useCase,
@@ -319,10 +321,13 @@ export async function executeService(
     causationId,
     signal: options.signal ?? above?.signal,
     operation: options.operation,
-    onlyReads:
-      above?.onlyReads === true ||
-      isQuery(command) ||
-      (options.operation !== undefined && !writes(options.operation, command)),
+    get onlyReads() {
+      return (
+        above?.onlyReads === true ||
+        isQuery(given) ||
+        (options.operation !== undefined && !writes(options.operation, given))
+      );
+    },
     // Told when it is asked for: a run that writes nothing never needs one.
     get idempotencyKey() {
       return (idempotencyKey ??=
@@ -429,6 +434,7 @@ export async function executeService(
   const service = (current: Executable) => {
     // Run again by an interceptor, it takes the same steps.
     STEPS.delete(execution);
+    given = current;
     return Promise.resolve(Reflect.apply(execute, view, [current]));
   };
   let answer: unknown;

@@ -115,7 +115,8 @@ function dataOf(
   const many = manyOf(operation);
   if (many.length > 0) lines.push(`    many: ${JSON.stringify(many)},`);
   if (mintsKey(operation)) lines.push(`    mints: ${JSON.stringify(EDIT_KEY)},`);
-  if (operation.dry_run) lines.push("    dryRunnable: true,");
+  // Said of every write, `false` too: a server that does not know `dry_run` does the whole thing.
+  if (!operation.query) lines.push(`    dryRunnable: ${operation.dry_run},`);
   if (operation.interaction)
     lines.push(`    interaction: ${JSON.stringify(operation.interaction)},`);
   if (rest !== undefined)

@@ -36,7 +36,8 @@ export abstract class Command<R> extends DataTransferObject {
   declare readonly [responseType]: R;
 }
 
-const ONLY_READS: unique symbol = Symbol.for("sincpro.client-framework.query");
+/** What says, on an executable, that running it writes nothing. */
+export const ONLY_READS: unique symbol = Symbol.for("sincpro.client-framework.query");
 
 /**
  * A Command that only reads, as sincpro_framework's `ReadOnly`: what a screen asks by itself — when
@@ -59,7 +60,7 @@ export abstract class Query<R> extends Command<R> {
 
 /** Whether what a run executes is a Command that only reads. */
 export function isQuery(executable: object): boolean {
-  return (executable as { readonly [ONLY_READS]?: true })[ONLY_READS] === true;
+  return (executable as { readonly [ONLY_READS]?: boolean })[ONLY_READS] === true;
 }
 
 /**
