@@ -18,7 +18,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 type Sending = { message: ConversationMessage; post: ConversationPost; done: boolean };
 
 /**
- * A record's conversation as web-ui's chatter and chat draw it: its messages, and each gesture
+ * A record's conversation as a chatter and a chat draw it: its messages, and each gesture
  * its source answers.
  */
 export type Conversation = {
@@ -44,12 +44,11 @@ export type Conversation = {
 };
 
 /**
- * A record's conversation: read, paged back, written — what web-ui's chatter (`Record.Activity`
- * `messages`) and chat (`ChatThread`) draw.
+ * A record's conversation: read, paged back, written — what a chatter and a chat draw.
  *
  *     const conversation = useConversation(orderMessages, order.id, { author: me.name });
  *
- * Context: see `core/conversation.ts`. What a send does, in order: the message is drawn at once
+ * Context: see `conversations/domain/conversation.ts`. What a send does, in order: the message is drawn at once
  * (`pending`), the source sends it, the conversation is read again and the server's message
  * replaces it; a refusal leaves it on screen as `failed` with its words, and `retry` sends the
  * same post again — nothing a person wrote is lost to a dropped connection. Editing, pinning
@@ -194,7 +193,7 @@ export function useConversation(
         done: false,
       };
       setSending((list) => [...list, item]);
-      /* The composer clears at once: the words are on screen, and kept if it fails. */
+      /* The box clears at once: the words are on screen, and kept if it fails. */
       void send(item);
     },
     [options.author, send],

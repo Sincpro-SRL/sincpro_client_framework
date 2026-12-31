@@ -20,15 +20,14 @@ import type { AnyRecord, Meta } from "@sincpro/criteria";
  *
  * Since sincpro_framework 3.37 every fact also says which one it is (`name`, `billing.v1.deleted`),
  * who did it (`actor`, the context's user — from the caller's identity since 3.37.1) and who the
- * record was then (`entity_display`). Who did it is the entry's `by` — web-ui's activity draws
- * it —; the rest of the envelope never repeats in its detail. What a fact's own fields are
- * called is its event's definition in the contract (3.37.1): `eventMetasOf(contract)`
- * (client-framework), by the fact's `name` — «reason» reads «Motivo» —, given to the provider as
+ * record was then (`entity_display`). Who did it is the entry's `by`; the rest of the envelope never repeats in its detail. What a fact's own fields are
+ * called is its event's definition in the contract (3.37.1): `eventMetasOf(contract)`,
+ * by the fact's `name` — «reason» reads «Motivo» —, given to the provider as
  * `events`; without it, the history route's own definition.
  *
  * An edit (`EntityUpdated`) carries each field it moved as `changes: {field: [before, after]}`
  * and the word it was called then (`field_labels`, kept because an audit says what a person saw
- * at the time). It is handed to web-ui's activity as `changes` — «Título», «Bienvenidos» struck
+ * at the time). It is told as `changes` — «Título», «Bienvenidos» struck
  * → «Welcome to the club» —, in sight under the event and scanned field by field, each side as
  * the record's own model writes it (a state by its word, an amount as money, a date in the
  * installed style). It used to be one line in `detail` («Título: Bienvenidos → …»), which could
@@ -41,17 +40,17 @@ export type HistoryEntry = {
   /** Who did it, as the fact says (`actor`); absent: the system, or a backend before 3.37. */
   by?: string;
   detail?: string;
-  /** The fields an edit moved, as web-ui's `ActivityEvent.changes` draws them. */
+  /** The fields an edit moved. */
   changes?: readonly HistoryChange[];
   /** The colour of this kind of fact (`FACT_TONES`, or the application's by `name`). */
   tone?: FactTone;
 };
 
 /** One field an edit moved: its word then, and each side as the record's model writes it —
- *  `null` is empty, which web-ui writes «vacío». */
+ *  `null` is empty. */
 export type HistoryChange = { field: string; from: string | null; to: string | null };
 
-/** The tones a fact may take — web-ui's `Tone`, named here because `core/` imports no UI. */
+/** The tones a fact may take: what each one looks like is whoever draws it. */
 export type FactTone = "neutral" | "info" | "good" | "warn" | "bad" | "accent";
 
 /**
@@ -158,7 +157,7 @@ function editOf(
 }
 
 /**
- * The facts of a record as entries of web-ui's activity.
+ * The facts of a record as the entries of its history.
  *
  *     historyOf(rows, eventsMeta, "es", { record: pagoMeta, tones: { pago_aprobado: "good" } })
  *       -> [{ label: "Se actualizó", changes: [{ field: "Estado", from: "En revisión",

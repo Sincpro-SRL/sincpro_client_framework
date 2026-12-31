@@ -46,8 +46,8 @@ const IDLE = { busy: false, percent: null, error: null, retryable: false, name: 
  *       progress={upload.percent ?? 0} error={upload.error} onCancel={upload.cancel}
  *       onSendAgain={upload.retryable ? () => void upload.retry() : undefined} />
  *
- * Context: the state, never the drawing — `RecordField` of a file and a rich text's pictures draw
- * it with web-ui, a screen of its own with whatever it likes. Leaving the screen cancels what is
+ * Context: the state, never the drawing: a file field, a picture in a text and a screen of its own
+ * draw it with whatever they like. Leaving the screen cancels what is
  * on its way.
  */
 export function useUpload(about: UploadAbout, own?: Uploads): Upload {

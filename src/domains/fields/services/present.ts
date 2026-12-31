@@ -320,8 +320,7 @@ export function textOf(
  *     shortTextOf(meta, "bytes", 79691776, "es")    -> "79,7 M"
  *     shortTextOf(meta, "state", "paid", "es")      -> "Pagada"     (not a number: as textOf)
  *
- * Context: web-ui's `PivotMeasure.formatShort`. Without it an axis wrote the bare number, and a
- * money lost its currency under every tick.
+ * Context: without it an axis wrote the bare number, and a money lost its currency under every tick.
  */
 export function shortTextOf(
   meta: Meta | null | undefined,

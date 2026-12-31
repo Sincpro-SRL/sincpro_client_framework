@@ -13,11 +13,10 @@ import type { Entity } from "@sincpro/client-framework/domains/entities/entrypoi
  * written — or, with the provider's `notices`, when anyone writes the conversation: the page
  * says the topic its changes are told on (`live`).
  *
- * The shape of a message is web-ui's (`Message`), written here without importing it: `core/`
- * names no UI.
+ * A message is told whole, so a chatter and a chat draw the same one.
  */
 
-/** A file a message carries: web-ui's `AttachmentFile`. */
+/** A file a message carries. */
 export type ConversationFile = {
   id: string;
   name: string;
@@ -35,7 +34,7 @@ export type ConversationReaction = {
   mine?: boolean | undefined;
 };
 
-/** A message as web-ui draws it (`Message`): the application maps its own answer to this. */
+/** A message as it is drawn: the application maps its own answer to this. */
 export type ConversationMessage = {
   id: string;
   author: string;
@@ -57,7 +56,7 @@ export type ConversationMessage = {
   editedAt?: string | number | Date | undefined;
   deleted?: boolean | undefined;
   pinned?: boolean | undefined;
-  /** What it carries besides words — web-ui's `MessageBlock`s, as the application sends them. */
+  /** What it carries besides words, as the application sends it: whoever draws it knows each kind. */
   blocks?: readonly unknown[] | undefined;
   /** How many replies its thread has — a message of the main timeline only. */
   replies?: number | undefined;
@@ -82,7 +81,7 @@ export type ConversationPage = {
   root?: ConversationMessage | undefined;
 };
 
-/** What a person sends: the composer's draft, as the application's command takes it. */
+/** What a person sends: what was in the box, as the application's command takes it. */
 export type ConversationPost = {
   text: string;
   /** `html` when the box was rich. */
@@ -94,7 +93,7 @@ export type ConversationPost = {
   replyTo?: string | undefined;
   /** The message it replies under, in a thread. Absent: the main timeline. */
   threadId?: string | undefined;
-  /** What the composer's actions added (a template, a meeting). */
+  /** What was added beside the words (a template, a meeting). */
   blocks: readonly unknown[];
 };
 

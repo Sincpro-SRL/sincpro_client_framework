@@ -26,8 +26,8 @@ import type { FieldMeta, Meta } from "@sincpro/criteria";
  * | `plain`    | a value of one type                                 | the control of its type    |
  * | `whole`    | records or values no control writes (a many2many)   | read, never typed over     |
  *
- * Context: `RecordField` answered this along the way, in a chain of a dozen `if`s mixed with what
- * each one draws — so what a field is could be neither read nor tested apart from a screen, and
+ * Context: what drew a field answered this along the way, in a chain of a dozen `if`s mixed with
+ * how each one looks — so what a field is could be neither read nor tested apart from a screen, and
  * what fell through the chain was a text box: a many2many named by a screen read
  * «[object Object]», and a letter typed there replaced the records with that text.
  */

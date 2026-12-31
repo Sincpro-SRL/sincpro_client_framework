@@ -156,12 +156,11 @@ export const splitOf = (levels: readonly GroupLevel[]): string => JSON.stringify
  *
  *     const listing = useListing(invoices);
  *     const chosen = useSelection(listing);
- *     <EntityList listing={listing} selectable selection={chosen} />
+ *     <Invoices listing={listing} selection={chosen} />
  *     <ConfirmAll selection={chosen.selection} />
  *
- * Context: `EntityList` kept what was ticked in its own state — the page's keys, reachable by
- * nothing outside it. The value is client-framework's, the same a phone or a script holds; this
- * is only where a screen keeps it.
+ * Context: a list kept what was ticked in its own state — the page's keys, reachable by nothing
+ * outside it. The value is the one a script holds; this is only where a screen keeps it.
  *
  * A group chosen whole is its QUESTION, not its rows: a closed group holds no rows in hand, and
  * «every due of December» is what the server answers for December — the bucket's criteria. Rows

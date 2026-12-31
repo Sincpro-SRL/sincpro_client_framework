@@ -70,7 +70,7 @@ export type ListingSnapshot<T> = {
 
 /**
  * - `pages`: one page on screen at a time, walked by the server's own cursor (keyset — no
- *   `offset`, so page 4 000 costs what page 1 costs). The DOM holds one page: a set of millions
+ *   `offset`, so page 4 000 costs what page 1 costs). The screen holds one page: a set of millions
  *   never freezes the screen. The default.
  * - `more`: «load more» appends — natural for short sets, a feed — up to `maxRows`; past it the
  *   list asks to narrow the search instead of growing the page until it freezes.

@@ -39,7 +39,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 export type Listing<T, O extends EntityOperations = EntityOperations> = {
   /** Its entity, with the Commands its operations type: what `useRowCommands` checks. */
   entity: Entity<T & AnyRecord, O>;
-  /** The named list it reads, when it was handed one (`defineList`): what `EntityList` draws
+  /** The named list it reads, when it was handed one (`defineList`): what is drawn
    *  by default — its columns, filters, faces, title — and how `useGroups` starts. */
   definition?: ListDefinition<T & AnyRecord>;
   /** What its search takes beside the criteria — the record it lives under (`{ tenant_id }`). */
@@ -84,7 +84,7 @@ export type Listing<T, O extends EntityOperations = EntityOperations> = {
   prev: () => void;
   /** Rows per page from now on — the page's range, touched and typed. Another size is another
    *  question: it starts on the first page, its search, filter and order kept. Between 1 and
-   *  `maxRows`: a page is what the DOM holds, and a size past that is the frozen screen
+   *  `maxRows`: a page is what the screen holds, and a size past that is the frozen screen
    *  `pages` exists to avoid. */
   resize: (size: number) => void;
   /** `more` mode reached its ceiling: refine the search instead of loading on. */
@@ -198,7 +198,7 @@ function gesturesOf<T extends AnyRecord>(onScreen: () => ListingSession<T>) {
  *                    locally lies about page two
  *
  * All three refine the same reading instead of starting another. It holds state and draws
- * nothing: `EntityList` draws it, and a screen that needs another shape draws it itself.
+ * nothing: a list already made draws it, and a screen that needs another shape draws it itself.
  */
 export function useListing<
   T extends AnyRecord,

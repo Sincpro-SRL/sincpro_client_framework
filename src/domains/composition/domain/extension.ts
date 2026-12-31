@@ -11,7 +11,7 @@
  * imported it back for its entity: in an application in production, three contexts ended up
  * importing one another. Here the arrow goes one way: who adds knows the place, the place knows
  * nobody. It is data — nothing registers itself on import — because what an application is made
- * of is read where it is put together (`UserWorkspace modules`), and what is not on that
+ * of is read where it is put together (`joinedModules`), and what is not on that
  * list is not there.
  *
  * The place is a typed value, not a name to look up: what it takes is checked where it is added.

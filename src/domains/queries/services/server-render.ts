@@ -44,13 +44,13 @@ import type { AnyRecord, Meta } from "@sincpro/criteria";
  *
  * A query that fails never refuses the page: it is left out, the page is drawn without it, and the
  * browser fetches it on mount, as a single-page application does. The failure is one line on the
- * process's log (client-framework's `logger`, WARN: it always speaks) naming what was asked. A use
+ * process's log (`logger`, WARN: it always speaks) naming what was asked. A use
  * case run through its bounded context already traced and reported its failure, so nothing is
  * reported twice here; and, as there, a refusal (a 404, a permission) says its type and kind,
  * never its message. A query that returns nothing is left out, without a line.
  *
- * Plain logic, without React or the DOM (`core/`): a route's loader, a Server Component and a
- * script import it from `@sincpro/web-framework/core` without loading any screen.
+ * Plain logic, with no React: a route's loader, a Server Component and a script import it from
+ * `@sincpro/client-framework/records` without loading any screen.
  */
 export async function prefetchQueries(
   queries: readonly (ScreenQuery | readonly [QueryBoundedContext, Query<unknown>])[],
@@ -132,8 +132,8 @@ export type RecordRead<T> = {
  * browser reads the record on mount, as a single-page application does. A read the caller
  * aborted (`signal`: nobody waits for the page any more) answers `undefined` without a line.
  *
- * Plain logic, without React or the DOM (`core/`): a route's loader, a Server Component and a
- * script import it from `@sincpro/web-framework/core` without loading any screen.
+ * Plain logic, with no React: a route's loader, a Server Component and a script import it from
+ * `@sincpro/client-framework/records` without loading any screen.
  */
 export async function readRecordOnServer<T extends AnyRecord>(
   transport: OperationTransport,

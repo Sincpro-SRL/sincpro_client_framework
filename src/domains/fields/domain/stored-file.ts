@@ -13,7 +13,7 @@ import { relatedOf } from "@sincpro/client-framework/domains/fields/domain/relat
  * Context: the model publishes such a field as `embedded` with the widget `file` — or `image`,
  * by its presentation —; read as any embedded value it was a section of its parts (key, name,
  * type…) and a list's cell its JSON. Drawn by its widget it is ONE value: the picture and the
- * name it was sent with, the name downloading it (web-ui's `FileValue`).
+ * name it was sent with, the name downloading it.
  */
 
 /** A rendition of a stored picture, as answered. */

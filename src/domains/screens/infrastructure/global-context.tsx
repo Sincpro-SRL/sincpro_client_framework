@@ -124,11 +124,11 @@ export type GlobalContextProps = {
   entities?: readonly Entity[];
   /** Where the business is (IANA: `"America/La_Paz"`) — the application's, or the company's
    *  the user works in: every date and time reads and is typed on its wall clock. Without it,
-   *  the browser's. */
+   *  the device's. */
   timeZone?: string;
   /** How every date is written: `numeric` (the default) — «16/11/2026», «16/11/2026 15:36»,
    *  day first whatever the language — or `literal`, the month in words, where space asks
-   *  for a word (a phone: `UserWorkspace` switches by itself). */
+   *  for a word (a phone). */
   dateStyle?: DateStyle;
   /** The business's currency (`"BOB"`): an amount the model draws as money (`widget: money`)
    *  travels bare, and is written in it. Without it, rounded to cents with no symbol. */
@@ -136,8 +136,7 @@ export type GlobalContextProps = {
   /** Where numbers and money are written as the business writes them (`"es-BO"`: «Bs 1.150,50»),
    *  apart from the language of the words (`locale`). Without it, numbers follow `locale`. */
   region?: string;
-  /** Each domain event's definition, by its wire name — `eventMetasOf(contract)`
-   *  (client-framework): a record's history names each fact's own fields in its words. */
+  /** Each domain event's definition, by its wire name — `eventMetasOf(contract)`: a record's history names each fact's own fields in its words. */
   events?: Readonly<Record<string, Meta>>;
   /**
    * Where a file a person gives goes — a record's file or image field, a picture inside a rich
@@ -146,8 +145,8 @@ export type GlobalContextProps = {
    * rich text takes no pictures.
    */
   uploads?: Uploads;
-  /** Where a person's views of a list are kept: the application's store, or this browser's
-   *  (`browserSavedViews({ owner })`). Without it no list offers to save one — what was searched
+  /** Where a person's views of a list are kept: the application's store, or this device's.
+   *  Without it no list offers to save one — what was searched
    *  may name a customer, and only the application knows where that may be kept. Memoise it:
    *  another store reads again. */
   savedViews?: SavedViews;
@@ -170,7 +169,7 @@ export type GlobalContextProps = {
   notices?: NoticeHub;
   /**
    * The application's own router: which page shows what, where the person is, how to go somewhere.
-   * With it a `RecordScreen` and a `ListScreen` are drawn on a page of the application's, with no
+   * With it a record and a list are drawn on a page of the application's, with no
    * workspace: they open, leave and lead back by its paths, and what no page shows is not offered.
    * A view of the workspace keeps its own.
    */
@@ -182,16 +181,11 @@ export type GlobalContextProps = {
  * Who answers, in which language a screen reads, and which model definitions are already
  * known — for everything under it.
  *
- * Context: a view receives its record reference and nothing else — the composer hands it no
- * client on purpose — so the transport reaches it through context, set once where the
+ * Context: a view receives its record reference and nothing else, so the transport reaches it through context, set once where the
  * application starts.
  *
- * This is the GLOBAL part, and only that. What an OPENING carries is the composer's, and it
- * already has it: `params` on the reference (a company, a filter, a default — survives a reload
- * and a link), `api.over` (in a modal, the record it covers), `pick(…, { question })` +
- * `api.choosing` (what a chooser was asked, in memory) and `api.context` (what the user is on,
- * what is selected). Read `~/dev/sincpro_web_composer/README.md` before writing a second one
- * here. A value the backend must see on every request (the active company) goes in the
+ * This is the GLOBAL part, and only that. What an OPENING carries is its reference's
+ * (`params`: a company, a filter, a default), which survives a reload and a link. A value the backend must see on every request (the active company) goes in the
  * process's context (`processContext.set({ company_id })`, @sincpro/client-framework): every
  * request under this provider carries it in `sincpro-context` (`screensOperations`), and a change
  * reads every screen again. The language is one of those values: the provider puts its `locale`

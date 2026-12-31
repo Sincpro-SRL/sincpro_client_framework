@@ -22,7 +22,7 @@ const TOTALS: ReadonlySet<string> = new Set(["sum", "avg", "min", "max"]);
 export function fieldTotalOf(meta: Meta | null | undefined, name: string): Total | undefined {
   const total = fieldMetaOf(meta, name)?.total;
   if (typeof total !== "string") return undefined;
-  // `mean` is the same function by web-ui's name.
+  // `mean` is the same function by another name.
   const said = total === "mean" ? "avg" : total;
   return TOTALS.has(said) ? (said as Total) : undefined;
 }
@@ -36,7 +36,7 @@ export function fieldTotalOf(meta: Meta | null | undefined, name: string): Total
  * `Presentation.totals`), and those are the default. A model that says nothing falls back to
  * the figure a record computes: an exact number that is read-only (a total, a subtotal, a
  * balance). What a person types — a discount, a percentage, a limit — is not added up: a sum of
- * percentages means nothing. A screen names its own (`EntityList sums`).
+ * percentages means nothing. A screen names its own.
  */
 export function sumsOf(meta: Meta | null | undefined): string[] {
   if (!meta) return [];

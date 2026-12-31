@@ -20,7 +20,7 @@ import { type AnyRecord, choiceLabelOf, type Expression, type Meta } from "@sinc
 /**
  * How a record's fields become the catalog faces: a day, a figure, a lane, a place.
  *
- * Context: web-ui's compare, queue, calendar and map take FUNCTIONS over `T`. The framework
+ * Context: a calendar, a queue and a map take FUNCTIONS over a record. The framework
  * is the one that knows the model, so it reads those functions from field names — never a
  * second copy of the record, never a fold of the page. A date is a local day; an amount is
  * the number behind the text; a choice's lanes keep the model's order, including an empty
@@ -101,7 +101,7 @@ export function sameValue(one: unknown, other: unknown): boolean {
  * Without `records`, `undefined` for a field that is not a choice: only the page knows its values.
  *
  * Context: a timeline by person drew each one's key for a name, and the records of nobody were
- * not drawn at all — web-ui draws the rows it is given.
+ * not drawn at all.
  */
 export function categoriesOf(
   meta: Meta | null | undefined,
@@ -180,7 +180,7 @@ export function isDayField(meta: Meta | null | undefined, name: string): boolean
   return fieldMetaOf(meta, name)?.type === "date";
 }
 
-/** Calendar libraries draw browser-local dates. Project the instant onto the
+/** Calendar libraries draw the device's own dates. Project the instant onto the
  * installed wall clock only at this boundary. */
 export function calendarDateOf(value: unknown) {
   const date = dateOf(value);

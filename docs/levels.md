@@ -3,7 +3,8 @@
 A Sincpro frontend is built in levels. **Each level is the one below, already put together**: what
 comes ready-made is made of pieces an application can use by itself, so any of them can be opened,
 replaced or left out. This page says what each level adds, which architecture it follows and what
-may know what. This package is levels 0 and 2; the web and the phone give the others.
+may know what. This package is levels 0 and 2 whole, and
+the logic of 3 and 5; what is drawn — 1 and 4 — is the web's and the phone's.
 
 ## The problem
 
@@ -52,7 +53,7 @@ them finds its pieces here:
 | MVC's **model**                                                 | the entity, its operations and its values (0)                                                                            |
 | MVC's **controller**                                            | the use case (2): a `Feature` or an `ApplicationService`, never the component                                            |
 | MVC's **view**                                                  | a component (1), or a whole one already made (4)                                                                         |
-| MVVM's **view model**                                           | the session of a record or a list (3): web's `useRecord` and `useListing`                                                |
+| MVVM's **view model**                                           | the session of a record or a list (3): `RecordSession`, `ListingSession`; in React, `useRecord` and `useListing`         |
 | [One-way data](https://react.dev/learn/thinking-in-react), Flux | the state goes down to what draws it, gestures go up to who holds it; each record holds its own, with no store of it all |
 | Hexagonal architecture                                          | the ports a use case counts on, the adapters a bounded context is given (2)                                              |
 
@@ -75,7 +76,8 @@ An application may follow any of them at its own level. What it is asked is who 
 - **What matters has a public contract.** Every behaviour of a ready-made piece that an application
   may want to reproduce or replace is something it can import. How it is written inside is not.
 - **Up is unknown.** A level never knows the ones above it. That is what lets it be used alone, and
-  the only thing that is fixed. In this package `make doctor` refuses React, a browser and a UI.
+  the only thing that is fixed. In this package the build refuses a browser and a UI, and React outside the
+  one domain that is an entry apart.
 - **Going down a level loses nothing.** The record drawn by hand is the same record, with its draft
   and its conflict, and what it stores goes through the same use case.
 - **The application layer always governs.** A button, a ready-made form, a job, a queue and an event
@@ -180,7 +182,7 @@ The same due, drawn and mounted level by level, is in
 
 ## Reference
 
-What this package gives at its two levels. The domain each one is in, and who implements each port, are
+What this package gives at each level. The domain each one is in, and who implements each port, are
 in [Architecture](architecture.md#the-domains):
 
 | Level | Piece                                                        | What it is for                                                                                                          |
@@ -193,6 +195,11 @@ in [Architecture](architecture.md#the-domains):
 | 2     | `BoundedContext`, `Feature`, `ApplicationService`            | [Where a use case lives](core/bounded-context.md)                                                                       |
 | 2     | `AnsweredByServer`, `boundedContextOperations`               | [Everything a client asks, through one place](core/service-layer.md)                                                    |
 | 2     | `Connectivity`, `Preferences`, `UserNotifier`, `FileSharing` | [What a use case asks of the device](device.md)                                                                         |
+| 2     | `queryOf`, `QueryCache`, `cachedOperations`                  | [A question that is kept](records/queries.md)                                                                           |
+| 3     | `RecordSession`, `explain`, `formOf`                         | [One record](records/records.md): its draft, its conflict, what is refused                                              |
+| 3     | `ListingSession`, `GroupsSession`, `defineList`              | [Many](records/listings.md): pages, groups, totals                                                                      |
+| 5     | `ApplicationModule`, `extensionPoint`, `defineAction`        | [How the parts of an application join](records/composition.md)                                                          |
+| —     | `useRecord`, `useListing`, `useServiceQuery`                 | [The hooks](react.md), for a screen in React                                                                            |
 
 Handing a write to what repeats a question is an error of the compiler:
 

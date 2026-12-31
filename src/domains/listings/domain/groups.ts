@@ -18,9 +18,9 @@ import {
  * (`count`) and the criteria that opens it, its levels below too.
  *
  * Context: a backend that does not group answers records to the same question (sincpro_framework
- * before 3.37.1, a fake that never learned), and a record read as a group has no `count`: web-ui's
- * table fell over drawing it, and drawing «—» instead would show N empty groups that look valid
- * (web-ui decided so in Sincpro-SRL/sincpro_web_ui#33). So the answer is checked here, once, and
+ * before 3.37.1, a fake that never learned), and a record read as a group has no `count`: a
+ * table falls over drawing it, and drawing «—» instead would show N empty groups that look valid.
+ * So the answer is checked here, once, and
  * a list that got no groups says so in its failed state.
  */
 export function areGroups(rows: readonly unknown[]): rows is readonly Bucket[] {
@@ -135,9 +135,8 @@ export function rowsQuestion<T extends AnyRecord>(
 }
 
 /**
- * What the next «more» of a level brings: how many groups, or `false` when none are left —
- * web-ui's `morePiles`. `undefined` when nobody counted the level (an older backend): then
- * web-ui offers no foot, as before.
+ * What the next «more» of a level brings: how many groups, or `false` when none are left.
+ * `undefined` when nobody counted the level (an older backend): then nothing more is offered.
  */
 export function nextGroups(
   shown: number,

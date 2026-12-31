@@ -3,20 +3,22 @@
 The client side of [sincpro_framework](https://github.com/Sincpro-SRL/sincpro_framework), for
 the web, React Native, scripts and tests: the same application layer as the backend —
 Commands, Features, ApplicationServices and a bounded context that is their bus —, observed
-the same way, and a typed client generated from a service's contract. No React, no DOM, no
-platform storage: what a platform must give, it gives through a port.
+the same way, a typed client generated from a service's contract, and what a screen holds of a
+record and of a list, with nobody drawing it. No DOM, no platform storage: what a platform must
+give, it gives through a port. React is optional, in an entry of its own.
 
 ## What it is for
 
 What every platform needs is written here once: a use case, how it runs and is traced, how an event travels,
-what a failure is, the client of a service. Where the platforms do the same with a technology each — a
+what a failure is, the client of a service, a record being edited, a list with its groups. Where the
+platforms do the same with a technology each — a
 message kept in SQLite on a phone and in IndexedDB in a browser —, there is a **port** here, with its
 rules, and each gives its adapter. Where they are far apart, each has its own.
 
-| It is…                                                           | It is not…                                            |
-| ---------------------------------------------------------------- | ----------------------------------------------------- |
-| The transversal pieces of a client, and the ports of what is not | A UI: the web's and the phone's frameworks draw       |
-| Hexagonal, with DDD's application layer, and event-driven        | Tied to a browser, to React, to Expo or to a database |
+| It is…                                                                                        | It is not…                                                           |
+| --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| The transversal pieces of a client, and the ports of what is not                              | A UI: the web's and the phone's frameworks draw                      |
+| Hexagonal, with DDD's application layer, event-driven, and MVVM where a screen holds a record | Tied to a browser, to Expo or to a database; React is an entry apart |
 
 [Architecture](docs/architecture.md) says what each domain is and who implements each port, and
 [the levels](docs/levels.md) how a frontend is built over it, from a contract to a product — with where
@@ -41,6 +43,9 @@ roots, explains how this package does it and why, and carries an example that ru
 | Talking to a server                                   | [docs/client/server.md](docs/client/server.md)                           |
 | Values on the wire                                    | [docs/client/values-on-the-wire.md](docs/client/values-on-the-wire.md)   |
 | Generated code                                        | [docs/codegen/generated-code.md](docs/codegen/generated-code.md)         |
+| One record, many, and questions that are kept         | [docs/records/records.md](docs/records/records.md)                       |
+| Modules, places and actions                           | [docs/records/composition.md](docs/records/composition.md)               |
+| What a screen holds, in React                         | [docs/react.md](docs/react.md)                                           |
 | Architecture and package layout                       | [docs/architecture.md](docs/architecture.md)                             |
 
 ## Development
@@ -56,8 +61,8 @@ make build
 make codegen-fixtures   # after changing the generator on purpose; read the diff
 ```
 
-`make doctor` enforces what the compiler does not: self-imports, no platform (React, DOM, Node
-outside `codegen/`), a vendor's SDK only in its optional entry. `tests/architecture.test.ts` holds the
+`make doctor` enforces what the compiler does not: self-imports, no platform (DOM, Node
+outside `codegen/`), React only in `screens/`, a vendor's SDK only in its optional entry. `tests/architecture.test.ts` holds the
 layout: which domain and which layer may know which. Tests run in Node, each beside what it tests
 (`tests/domains/<domain>/<layer>/`); `tests/support/forge-contract/` holds real
 contracts and what the generator writes from them, compared byte for byte.

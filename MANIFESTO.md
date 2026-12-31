@@ -3,8 +3,8 @@
 > **@sincpro/client-framework is the client side of
 > [sincpro_framework](https://github.com/Sincpro-SRL/sincpro_framework), for every platform:
 > where a client's logic lives, how every use case is traced and reported, how an application is
-> made of domains, and how it talks to a service through a client generated from that service's
-> contract. No React, no DOM, no platform.**
+> made of domains, how it talks to a service through a client generated from that service's contract,
+> and what a screen holds of a record and of a list. It draws nothing and knows no platform.**
 
 This is the founding statement of the repository: what it is responsible for, what it is not,
 how it is composed and where it is going. Every change is measured against it. If a change needs
@@ -97,14 +97,19 @@ the same way underneath and read the same way when something goes wrong.
     backend's circuit breaker, guarding any transport or adapter.
 13. **The device.** What a use case asks of it where the platforms are near enough: whether there is
     internet, telling a person, what they chose there, giving them a file.
+14. **What a screen holds.** A record with its draft and its conflicts, a list with its pages and its
+    groups, a question that is kept until somebody writes what it read — with nobody drawing them
+    (`./records`), and as React hooks (`./react`).
+15. **How the parts of an application join.** Modules, places another one adds to, and actions on a
+    record, each a value.
 
 ## What it is not
 
-- **Not a UI.** No React, no components, no hooks: drawing belongs to @sincpro/web-framework on
-  the web and to @sincpro/mobile on a phone.
+- **Not a UI.** No components, no styles: drawing belongs to @sincpro/web-framework on the web and to
+  @sincpro/mobile on a phone. Its hooks hold a state and draw nothing, in an entry of their own.
 - **Not a shell, a router or a window manager.** Where things open is the platform's.
-- **Not a cache or a state manager.** Holding server state for screens is the platform's job,
-  with the libraries that do it best. The context is not one either: a handful of values every
+- **Not one store of the whole application.** Each record and each list holds its own state, and a
+  question's answer is a copy of the server's. The context is no store either: a handful of values every
   use case runs with — the tenant, the company — kept wherever the platform says.
 - **Not offline storage.** SQLite on a phone or IndexedDB in a point of sale are platform
   adapters.
@@ -163,9 +168,10 @@ the same way underneath and read the same way when something goes wrong.
         │   BoundedContext · Command · Feature · ApplicationService · execution
         │   the process · the context · Tracer, ErrorReporter, Logger and ContextStore ports
         │   Transport · entity() · client contract · model definitions · ids
+        │   a record · a list · kept questions · modules and actions · React hooks, apart
         │   the generator · in-memory doubles for tests
         ▲
-@sincpro/web-framework      the web: hooks, components on @sincpro/web-ui, the shell on
+@sincpro/web-framework      the web: components on @sincpro/web-ui, the shell on
                             @sincpro/web-composer, the browser's tracing and error reporting
 @sincpro/mobile             mobile: the React Native shell, SQLite, its queue, its exporter
 ```
@@ -176,9 +182,9 @@ Dependencies point down only. This package knows nothing above it.
 sincpro_framework is to a backend; client-framework + @sincpro/mobile, the same for a phone. What
 works the same on every platform lives here, whole. What a platform does with a technology of its own
 is a port here, with its rules and an adapter in memory, and that platform gives the adapter — when the
-platforms do it near enough the same. What is far apart, and what only one needs, is that platform's. An application's business is the application's. Nothing
-is replicated: what differs by nature (a phone's SQLite domain, a browser's entity screens) stays
-different, and the platforms meet here only through the ports.
+platforms do it near enough the same. What is far apart, and what only one needs, is that platform's. An
+application's business is the application's. Nothing is replicated, and nothing is forced together: a
+phone's SQLite domain stays the phone's.
 
 ## Where it stands
 

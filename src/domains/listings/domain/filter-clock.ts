@@ -13,7 +13,7 @@ import type { Expression, Meta } from "@sincpro/criteria";
  *     filterInInstants(created_at >= "2026-03-12T10:30")      ->  created_at >= "2026-03-12T14:30:00Z"
  *
  * Context: every date and time on screen is on the zone in use (`timeZoneNow`), and the criteria
- * builder writes one with the browser's own control, whose text says no zone. The server reads a
+ * builder writes one with the platform's own control, whose text says no zone. The server reads a
  * moment with no zone in UTC, so «since 10:30» asked in La Paz brought what there was since 6:30 —
  * and a filter that held an instant opened in the builder with that box empty.
  */

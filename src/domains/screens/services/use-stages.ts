@@ -62,7 +62,7 @@ export function useStages<
   listing: Listing<T, Operations>,
   field: string,
   options: Pick<StagesAsked, "exits" | "only"> & {
-    /** The fields added up in each stage, by the server (as `EntityList sums`). None by default. */
+    /** The fields added up in each stage, by the server. None by default. */
     sums?: readonly string[] | undefined;
   } = {},
 ): StageCounts {

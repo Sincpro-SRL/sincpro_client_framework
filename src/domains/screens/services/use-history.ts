@@ -29,8 +29,7 @@ const SHOWN = 100;
  * Each side of an edit is written by the record's own model when it is known (`metas`), and
  * each kind of fact takes the tone `tones` gives its `name` (`presented(entity, { facts })`).
  *
- * Named after sincpro_framework's `history_of`; web-ui's `useActivity` is something else (the
- * panel's open state).
+ * Named after sincpro_framework's `history_of`.
  */
 export function useHistory<T extends AnyRecord>(
   entity: Entity<T>,

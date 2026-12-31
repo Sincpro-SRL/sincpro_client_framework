@@ -6,9 +6,9 @@
  *     holdsRichText(meta.fields.cuerpo)                 -> true
  *     richTextPlainOf("<p>Hola <b>Ana</b></p>")         -> "Hola Ana"
  *
- * Context: an application passed its own `RichTextInput` with `as` on every screen, and read it
- * with its own sanitised `RichTextValue`. Drawn by its widget it is web-ui's editor when written
- * and the cleaned HTML when read — and its plain words where a cell has one line.
+ * Context: an application chose its editor on every screen, and cleaned the HTML by hand to read it.
+ * Known by its widget, whoever draws it takes its editor when written and cleans it when read — and
+ * its plain words where a cell has one line.
  */
 
 /** The widget of a field whose value is HTML. */

@@ -10,7 +10,7 @@ import { type AnyRecord, type Criteria, resumingFrom } from "@sincpro/criteria";
  * Where a record was opened from: the page of the list it was a row of, so the record can go
  * to the previous and the next one — «3 / 64» and two arrows — without going back to the list.
  *
- * Context: Odoo keeps the ids of the whole search in the browser to page through records. That
+ * Context: Odoo keeps the ids of the whole search in the client to page through records. That
  * caps at what was loaded. Here the trail keeps ONE page and the server's cursors around it: at
  * the edge of the page it asks the server for the neighbouring page, with the same question —
  * scope, search, filter, order — so the record after the last of page 4 000 is one request, as

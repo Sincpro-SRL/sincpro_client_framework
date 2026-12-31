@@ -2,8 +2,8 @@ import type { FailureKind } from "@sincpro/criteria";
 
 /**
  * Every word the logic of a record and of a list writes on its own — a value that is yes or no, why
- * a save was refused, a file that was not taken —, in one table, the way `@sincpro/web-ui` and the
- * composer do it. English by default; an application installs its language ONCE.
+ * a save was refused, a file that was not taken —, in one table. English
+ * by default; an application installs its language ONCE.
  *
  *     installClientCopy(SPANISH_CLIENT_COPY);
  *

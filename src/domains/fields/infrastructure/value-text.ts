@@ -220,7 +220,7 @@ function moneyText(
  *     moneyTextOf({ amount: "1150.5", currency: "BOB" }, "es-BO")  -> "Bs 1.150,50"
  *
  * Context: every application wrote its own money and date formatting for its own screens, on
- * the browser's zone and its own locale, while the framework had the right one private.
+ * the device's zone and its own locale, while the framework had the right one private.
  */
 export function numberTextOf(value: unknown, locale?: string): string | null {
   if (value === null || value === undefined || value === "") return null;

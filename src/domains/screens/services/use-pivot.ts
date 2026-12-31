@@ -48,9 +48,7 @@ const MAX_KEYS = 100;
  * A list's set crossed by two fields — state by month, customer by payment — counted and added
  * up by the SERVER over every row that matches, never the page.
  *
- * Context: web-ui draws a pivot two ways: `spec` folds the rows IN HAND, `folded` draws one
- * already folded. Folding the page would answer «12 paid» for a set of 187 — the rule of
- * grouping (`AGENTS.md`). So the listing's question (scope, search, filter) goes to the server
+ * Context: folding the rows in hand would answer «12 paid» for a set of 187. So the listing's question (scope, search, filter) goes to the server
  * twice: grouped by both axes (each crossing, and each row's total in the outer group), and by
  * the columns alone (each column's total). No cell is added up here.
  *

@@ -50,7 +50,7 @@ export type Groups<T> = {
   /** Read the next page of groups: of the first level (`null`), or below an open group. */
   moreGroups: (parent: Bucket<T> | null) => void;
   /** What the next `moreGroups` brings: a number of groups, `false` when none are left,
-   *  `undefined` while the level is unread or nobody counted it — web-ui's `morePiles`. */
+   *  `undefined` while the level is unread or nobody counted it. */
   bringsGroups: (parent: Bucket<T> | null) => number | false | undefined;
   /** Whether the group is on the deepest level: it holds rows, not groups. */
   isDeepest: (bucket: Bucket<T>) => boolean;
@@ -73,13 +73,13 @@ export type Groups<T> = {
   hasMore: (bucket: Bucket<T>) => boolean;
   /** What the next `more` brings: a number of rows, `false` when it brings none (the server
    *  has no next page, or the ceiling was reached), `undefined` while the group is unread.
-   *  web-ui's `Pile.more`: «Show 50 more of 49,950», or «Showing 500 of 49,950». */
+   *  «Show 50 more of 49,950», or «Showing 500 of 49,950». */
   brings: (bucket: Bucket<T>) => number | false | undefined;
   /** Turn a group's page — `1` the next, `-1` the one before — in place of the rows it shows,
    *  as Odoo's pager on a group's line. Nothing while it reads, or with no page that way. */
   page: (bucket: Bucket<T>, step: 1 | -1) => void;
-  /** Where the rows shown start among the group's — `0` on its first page —: web-ui's
-   *  `Pile.from`, which its pager reads as «51–100 / 2.328». */
+  /** Where the rows shown start among the group's — `0` on its first page —: what a
+   *  pager reads as «51–100 / 2.328». */
   fromOf: (bucket: Bucket<T>) => number;
   /** Why reading what a group holds failed — its level below or its rows —, or `null`. */
   errorOf: (bucket: Bucket<T>) => unknown;

@@ -11,7 +11,7 @@ import type { AnyRecord, Count, Criteria } from "@sincpro/criteria";
 /**
  * How many records of an entity a criteria holds, counted by the SERVER: «this member's
  * payments (2)», the number of a smart button. `null` until it answers — and while it fails —,
- * which web-ui's `SmartButton` reads as «—», never as 0.
+ * which reads as «—», never as 0.
  *
  *     const pagos = useCount(payments, { selection: { field: "member_id", value: member.id } });
  *     <SmartButton icon={Wallet} label="Pagos" count={pagos?.value} onClick={…} />

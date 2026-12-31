@@ -31,7 +31,8 @@ piece; give it the tool and let it adopt it.
 
 ## What it is not
 
-- **Not a UI.** No React, no React Native, no DOM: hooks and screens are the platform's.
+- **Not a UI.** No components, no React Native, no DOM: what is drawn is the platform's. Its hooks
+  (`@sincpro/client-framework/react`) hold a state and draw nothing.
 - **Not a store or a cache.** Where data lives (SQLite, IndexedDB, MMKV) is an adapter of a port.
 - **Not a telemetry SDK.** It calls `Tracer`, `ErrorReporter` and `Logger`; the platform plugs them.
 - **Not REST-only.** The generated client calls operations by identity; the wire is an adapter.
@@ -65,6 +66,10 @@ piece; give it the tool and let it adopt it.
 | `logger` / `loggerAdapter`                                                               | The only predefined loggers: infrastructure and adapters. The application layer uses `this.logger` and `projectBoundedContext.logger`.                                                                      | same                                          |
 | `memoryTracer` / `memoryReporter` / `memoryLogger`                                       | The ports in memory, for tests.                                                                                                                                                                             | `@sincpro/client-framework/testing`           |
 | `Connectivity` / `Preferences` / `UserNotifier` / `FileSharing`                          | What a use case asks of the device, as dependencies: `this.connectivity.online`, `this.notifier.notify({ title })`. In a test, `memoryNetwork`, `memoryPreferences`, `memoryNotifier`, `memoryFileSharing`. |
+| `RecordSession` / `ListingSession` / `GroupsSession`                                     | A record being edited and a list being read, with nobody drawing them (`/records`): `snapshot()`, `subscribe`, and their gestures. In React, `useRecord`, `useListing`, `useGroups` (`/react`).             |
+| `queryOf` / `QueryCache` / `cachedOperations`                                            | A question that is kept until a write names what it read. Only what reads is a query: a write does not compile.                                                                                             |
+| `textOf` / `fieldKindOf` / `explain`                                                     | The text of a value, what a field is, and what a person is told of a failure — the same on every platform.                                                                                                  |
+| `ApplicationModule` / `extensionPoint` / `defineAction`                                  | What a module brings, a place another adds to, and an action on a record written once.                                                                                                                      |
 
 ## How an application is laid out
 

@@ -109,7 +109,7 @@ export type EntityConversationOptions = {
 const PAGE = 50;
 
 /**
- * A message as web-ui draws it: by the name it was signed with, its files by the links the
+ * A message as it is drawn: by the name it was signed with, its files by the links the
  * server wrote, the viewer's own on their side. A redacted message is drawn deleted.
  *
  *     messageOf({ id: "01", author: "ana", author_display: "Ana", body: "Pagado", … }, "ana")

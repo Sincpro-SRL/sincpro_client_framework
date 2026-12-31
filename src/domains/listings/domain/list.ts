@@ -22,7 +22,7 @@ import {
 } from "@sincpro/criteria";
 
 /**
- * What a chooser of SEVERAL is asked (composer's `pick` `question`): the entity's list opened to
+ * What a chooser of SEVERAL is asked: the entity's list opened to
  * choose many answers a `Selection` — what was ticked, or every record its question matches —
  * instead of the one record a row press answers.
  *
@@ -124,7 +124,7 @@ export type NamedFilter<T> = {
   group?: string;
   /**
    * A cut people reach for every day: besides the panel, the bar draws it as a pill under
-   * itself, on or off in one press (web-ui's `MenuOption.quick`). The panel's filters are found
+   * itself, on or off in one press. The panel's filters are found
    * by those who open it, and most never do — mark the two or three a screen lives on.
    */
   quick?: boolean;
@@ -188,9 +188,9 @@ export type ListSpec<T extends AnyRecord> = Omit<ListDefinition<T>, "entity" | "
  * Context: an ERP rarely shows ONE list of invoices. It shows the invoices to collect, the
  * drafts, the overdue ones — the same entity under a fixed cut, each with its own columns,
  * its own named filters and maybe its own grouping (Odoo's window actions with a `domain`).
- * Written by hand, each of those is a screen repeating `useListing` options and `EntityList`
- * props. Declared once, it is data: `useListing(list)` reads it, `EntityList` draws it,
- * `listView(list)` opens it in the workspace with its own «Go to».
+ * Written by hand, each of those is a screen repeating the same options.
+ * Declared once, it is data: `useListing(list)` reads it, and whoever draws lists takes its columns,
+ * its filters and its title.
  *
  * The SCOPE is the cut: always asked, ANDed under whatever is searched, filtered or grouped,
  * and never in the search bar — a person cannot remove the «por cobrar» of «Por cobrar». It is

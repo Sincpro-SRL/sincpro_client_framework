@@ -21,7 +21,7 @@ import type { Meta } from "@sincpro/criteria";
  *     const csv = csvOf(jsonLines, exportColumnsOf(meta, "es"), "es-BO");
  *     // BOM + "Número;Cliente;Total\nF-2026-0001;Globex Bolivia;1150,50\n…"
  *
- * Context: sincpro_framework exports Parquet, Arrow or JSON Lines (web-framework#32) — formats for
+ * Context: sincpro_framework exports Parquet, Arrow or JSON Lines — formats for
  * analysis. Whoever asks «export it for the accountant» opens a spreadsheet: a CSV with the
  * model's words, as its headers and as what a choice says. Where the region writes a decimal comma
  * (`es-BO`: «1150,50»), a spreadsheet expects `;` between cells, so that is what is written; a BOM

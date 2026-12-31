@@ -8,6 +8,7 @@ export {
 } from "@sincpro/client-framework/domains/composition/domain/action";
 export { ownCrumbs } from "@sincpro/client-framework/domains/composition/domain/crumbs";
 export {
+  addedTo,
   type Addition,
   type ExtensionPoint,
   extensionPoint,

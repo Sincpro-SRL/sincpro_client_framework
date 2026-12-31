@@ -37,16 +37,26 @@ one is for, its level, and which ports a platform implements.
 | `src/domains/event_driven/`  | `Envelope`, messages, `MessageQueue`/`MessageStore`; queues; `Publisher`, `Subscriber`           |
 | `src/domains/device/`        | `Network`, `PreferenceStore`, `UserNotifier`, `FileSharing`; `Connectivity`, `Preferences`       |
 | `src/domains/server/`        | `Transport`; REST, JSON-RPC, memory, Parquet; `apiOf`, reads, changes, notices, `CircuitBreaker` |
+| `src/domains/fields/`        | What a field is, where it is and how it reads: `textOf`, `fieldKindOf`; the words, `clientCopy`  |
+| `src/domains/queries/`       | A question that is kept: `queryOf`, `QueryCache`, `cachedOperations`, `prefetchQueries`          |
+| `src/domains/files/`         | A file on its way: `sendFile`, `uploadRefusalOf`                                                 |
+| `src/domains/records/`       | One record: `RecordSession`, its lines, what is missing, what is refused, `explain`              |
+| `src/domains/listings/`      | Many: `ListingSession`, `GroupsSession`, `defineList`, totals, the spreadsheet                   |
+| `src/domains/conversations/` | What is said about a record, and a person's conversations                                        |
+| `src/domains/composition/`   | `ApplicationModule`, `extensionPoint`, `defineAction`, the application's routes                  |
+| `src/domains/screens/`       | The React hooks over all of it — the only place React is allowed                                 |
 | `src/domains/codegen/`       | The generator and its CLI (`sincpro-client generate`) — the only place Node is allowed           |
-| `src/entrypoints/`           | The package's entries: the main one, `core`, `codegen`, `testing`                                |
+| `src/entrypoints/`           | The package's entries: the main one, `core`, `records`, `react`, `codegen`, `testing`            |
 | `tests/domains/`             | vitest in Node, each test beside what it tests: `<domain>/<layer>/`                              |
 | `tests/support/`             | Fakes and forge's contracts; `tests/integration/` crosses domains; `tests/docs/`, the guides     |
 
 ## Hard rules (the build enforces them — `make doctor`)
 
-- **Platform-neutral.** No React, no `react-native`, no web-ui, no composer, no @sincpro/mobile;
-  no `document`, `window`, `localStorage`, `navigator`. What a platform must give, it gives
+- **Platform-neutral.** No `react-dom`, no `react-native`, no web-ui, no composer, no
+  @sincpro/mobile; no `document`, `window`, `localStorage`, `navigator`. What a platform must give, it gives
   through a port.
+- **React only in `screens/`.** Its hooks follow what `records`, `listings` and `queries` hold; a rule
+  written in a hook is one a job, a queue and a test do not have. Nothing else imports `screens/`.
 - **Node only in the generator.** `node:` imports, `process` and `Buffer` live in
   `src/domains/codegen/` and nowhere else; nothing an application runs imports it.
 - **Self-imports, no extensions.** Inside `src/`, import `@sincpro/client-framework/<path>` —

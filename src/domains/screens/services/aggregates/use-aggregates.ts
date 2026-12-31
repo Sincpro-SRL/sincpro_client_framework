@@ -118,7 +118,7 @@ function outcomeOf(
  *     });
  *     records.invoice.record?.total          // typed: each one is what `useRecord` answers
  *
- * Context: a record screen (`RecordScreen`) has ONE record it is about, and every other aggregate on
+ * Context: a record's screen has ONE record it is about, and every other aggregate on
  * it is that record's guest: it saves by itself and disappears with it. A sale, its invoice and its
  * deliveries are three processes of three owners, and the screen that follows them is about none in
  * particular. Written with `useRecord` twice, each screen solved again the same five things:
