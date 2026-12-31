@@ -64,12 +64,7 @@ export class Connectivity {
   }
 
   /** Asks now. Who asks while it is being asked shares that answer. */
-  readonly check = (): Promise<boolean> => {
-    this.asking ??= this.ask().finally(() => {
-      this.asking = undefined;
-    });
-    return this.asking;
-  };
+  readonly check = (): Promise<boolean> => (this.asking ??= this.ask());
 
   /**
    * Calls `listener` at each change, with whether there is internet; answers the way to stop. The
@@ -80,6 +75,8 @@ export class Connectivity {
     const told = (online: boolean) => listener(online);
     this.listeners.add(told);
     if (this.listeners.size === 1) {
+      // What is being asked began when nobody was watching: it may have changed since.
+      this.changedMeanwhile = true;
       this.unwatch = this.network.watch(() => {
         this.changedMeanwhile = true;
         void this.check();
@@ -102,6 +99,8 @@ export class Connectivity {
       connected = await this.isConnected();
       online = connected && (await this.isAnswered());
     } while (this.changedMeanwhile);
+    // From here on who asks, asks again: a change told while the others hear of this one is another.
+    this.asking = undefined;
     this.askAgainLater(connected && !online);
     this.tell(online);
     return online;

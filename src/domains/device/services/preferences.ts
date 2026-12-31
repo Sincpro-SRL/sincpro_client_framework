@@ -12,6 +12,9 @@ import {
   loggerAdapter,
 } from "@sincpro/client-framework/domains/observability/entrypoints";
 
+/** One thing chosen: `undefined`, taken back; and whether the device has it. */
+type Choice = { readonly value: JsonValue | undefined; isKept: boolean };
+
 /**
  * What a person chose on this device, the same on every platform: read once, answered at once.
  *
@@ -30,13 +33,17 @@ import {
  * - A kept one that is not one any more is its initial value, said once in the log.
  * - A device that cannot read them does not keep an application from starting: each is its
  *   initial value, and the log says why.
+ * - What was chosen is written in the order it was chosen, and what the device has not kept yet is
+ *   over what it answers.
  */
 export class Preferences {
   private owner: string | undefined;
   private kept = new Map<string, JsonValue>();
-  /** What was chosen while they were being read: newer than what the device answers. */
-  private chosenMeanwhile = new Map<string, JsonValue | undefined>();
+  /** What was chosen and the device may answer without: over what it says. */
+  private ahead = new Map<string, Choice>();
   private loads = 0;
+  private isReading = false;
+  private lastWrite: Promise<void> = Promise.resolve();
   private readonly seen = new WeakMap<object, { kept: JsonValue; value: unknown }>();
   private readonly listeners = new Set<() => void>();
 
@@ -45,26 +52,30 @@ export class Preferences {
   /** Reads what `owner` chose. Until it ends, and before it, each preference is its initial value. */
   async load(owner: string): Promise<void> {
     const load = ++this.loads;
-    this.chosenMeanwhile = new Map();
+    this.isReading = true;
     if (owner !== this.owner) {
       this.owner = owner;
+      this.ahead = new Map();
       this.replace(new Map());
     }
-    let read: KeptPreferences;
+    let read: KeptPreferences | undefined;
     try {
       read = await this.store.read(owner);
     } catch (error) {
       loggerAdapter.warn("This device could not read what a person chose", {
         ...describeFailure(error, "failed"),
       });
-      return;
     }
     // Somebody else came in while it was being read.
     if (load !== this.loads) return;
+    this.isReading = false;
+    if (read === undefined) return;
     const kept = new Map(Object.entries(read));
-    for (const [name, value] of this.chosenMeanwhile) {
+    for (const [name, { value, isKept }] of this.ahead) {
       if (value === undefined) kept.delete(name);
       else kept.set(name, value);
+      // The device has it: the next time, it answers it.
+      if (isKept) this.ahead.delete(name);
     }
     this.replace(kept);
   }
@@ -108,12 +119,24 @@ export class Preferences {
       throw new TypeError(
         `${name} is chosen by somebody: load(owner) says who, before anything is chosen`,
       );
-    this.chosenMeanwhile.set(name, value);
+    const { ahead } = this;
+    const choice: Choice = { value, isKept: false };
+    ahead.set(name, choice);
+    // In its turn, taken before anybody hears: one that failed keeps none of the next from it.
+    const written = this.lastWrite.then(() => this.store.write(owner, name, value));
+    this.lastWrite = written.then(
+      () => {
+        choice.isKept = true;
+        // What is being read now may have been asked before it was written.
+        if (!this.isReading && ahead.get(name) === choice) ahead.delete(name);
+      },
+      () => {},
+    );
     const kept = new Map(this.kept);
     if (value === undefined) kept.delete(name);
     else kept.set(name, value);
     this.replace(kept);
-    await this.store.write(owner, name, value);
+    await written;
   }
 
   private read<Value>(preference: Preference<Value>, kept: JsonValue): Value {
@@ -132,6 +155,15 @@ export class Preferences {
 
   private replace(kept: Map<string, JsonValue>): void {
     this.kept = kept;
-    for (const listener of [...this.listeners]) listener();
+    for (const listener of [...this.listeners]) {
+      try {
+        listener();
+      } catch (error) {
+        // One that fails keeps neither the others from hearing it nor the device from keeping it.
+        loggerAdapter.error("A listener of the preferences failed", {
+          ...describeFailure(error, "failed"),
+        });
+      }
+    }
   }
 }

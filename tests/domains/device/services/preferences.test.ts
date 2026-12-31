@@ -46,16 +46,17 @@ test("a preference is its initial value until it is chosen, and then it is in ha
   );
   assert.equal(told, 2);
   stop();
+  await preferences.set(columns, ["amount", "due_date"]);
+  assert.equal(told, 2, "stopped, it hears nothing more");
 
   const nextDay = new Preferences(store);
   await nextDay.load("ana");
   assert.equal(nextDay.get(colorScheme), "dark");
-  assert.deepEqual(nextDay.get(columns), ["due_date", "amount"]);
+  assert.deepEqual(nextDay.get(columns), ["amount", "due_date"]);
 
   await nextDay.clear(colorScheme);
   assert.equal(nextDay.get(colorScheme), "system");
   assert.deepEqual([...(store.kept.get("ana")?.keys() ?? [])], ["dues.columns"]);
-  assert.equal(told, 2, "stopped, it hears nothing more");
 });
 
 test("two people who share a device never see each other's", async () => {
@@ -168,4 +169,84 @@ test("a name every object has is a name like any other", async () => {
     read: (kept) => (typeof kept === "string" ? kept : undefined),
   };
   assert.equal(preferences.get(odd), "none");
+});
+
+/** A device whose writes end when the test says, and what it kept, in order. */
+function slowDevice() {
+  const kept: Record<string, unknown> = {};
+  const writing: { name: string; end: (failure?: Error) => void }[] = [];
+  const store: PreferenceStore = {
+    read: async () => ({ ...kept }) as KeptPreferences,
+    write: (_owner, name, value) =>
+      new Promise((resolve, reject) => {
+        writing.push({
+          name,
+          end(failure) {
+            if (failure !== undefined) return reject(failure);
+            kept[name] = value;
+            resolve();
+          },
+        });
+      }),
+  };
+  return { store, kept, writing };
+}
+const settled = () => new Promise((done) => setTimeout(done));
+
+test("what the device has not kept yet is over what it answers, and so is what it refused", async () => {
+  const { store, writing } = slowDevice();
+  const preferences = new Preferences(store);
+  await preferences.load("ana");
+  const choosing = preferences.set(colorScheme, "dark");
+  await settled();
+  await preferences.load("ana");
+  assert.equal(preferences.get(colorScheme), "dark", "it is still being written");
+  writing[0]?.end();
+  await choosing;
+  await preferences.load("ana");
+  assert.equal(preferences.get(colorScheme), "dark");
+
+  const refused = preferences.set(colorScheme, "light");
+  await settled();
+  writing[1]?.end(new Error("the quota has been exceeded"));
+  await assert.rejects(refused, /quota/);
+  await preferences.load("ana");
+  assert.equal(preferences.get(colorScheme), "light", "chosen for this visit");
+  await preferences.load("luis");
+  await preferences.load("ana");
+  assert.equal(preferences.get(colorScheme), "dark", "and for nobody else's");
+});
+
+test("two choices of one thing reach the device in the order they were made", async () => {
+  const { store, kept, writing } = slowDevice();
+  const preferences = new Preferences(store);
+  await preferences.load("ana");
+  const first = preferences.set(colorScheme, "dark");
+  const second = preferences.set(colorScheme, "light");
+  await settled();
+  assert.equal(writing.length, 1, "the second waits for its turn");
+  writing[0]?.end(new Error("busy"));
+  await assert.rejects(first, /busy/);
+  await settled();
+  writing[1]?.end();
+  await second;
+  assert.equal(kept["color-scheme"], "light");
+  assert.equal(preferences.get(colorScheme), "light");
+});
+
+test("a listener that fails keeps nobody from hearing it, nor the device from keeping it", async () => {
+  const lines = memoryLogger();
+  configureProcess({ logger: { engine: lines } });
+  const store = memoryPreferences();
+  const preferences = new Preferences(store);
+  await preferences.load("ana");
+  preferences.watch(() => {
+    throw new Error("the screen is gone");
+  });
+  let told = 0;
+  preferences.watch(() => (told += 1));
+  await preferences.set(colorScheme, "dark");
+  assert.equal(told, 1);
+  assert.equal(store.kept.get("ana")?.get("color-scheme"), "dark");
+  assert.equal(lines.records[0]?.message, "A listener of the preferences failed");
 });

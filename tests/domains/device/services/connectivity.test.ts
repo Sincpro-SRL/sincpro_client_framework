@@ -204,3 +204,38 @@ test("a platform that cannot say whether there is a network leaves it to the ser
   assert.equal(await new Connectivity(mute).check(), true);
   assert.equal(lines.records[0]?.level, "warn");
 });
+
+test("who comes back to watch is not told what was read while nobody was", async () => {
+  const readings: ((connected: boolean) => void)[] = [];
+  const slow: Network = {
+    read: () =>
+      new Promise((resolve) => readings.push((connected) => resolve({ connected }))),
+    watch: () => () => {},
+  };
+  const connectivity = new Connectivity(slow);
+  watching(connectivity).stop();
+  // It came back while nobody watched, and the first reading is still on its way.
+  const { told, stop } = watching(connectivity);
+  readings[0]?.(false);
+  await settled();
+  readings[1]?.(true);
+  await settled();
+  assert.equal(connectivity.online, true);
+  assert.deepEqual(told, []);
+  stop();
+});
+
+test("a change that comes while the last one is being told is another", async () => {
+  const network = memoryNetwork();
+  const connectivity = new Connectivity(network);
+  const told: boolean[] = [];
+  const stop = connectivity.watch((online) => {
+    told.push(online);
+    if (!online) network.change({ connected: true });
+  });
+  await settled();
+  network.change({ connected: false });
+  await settled();
+  assert.deepEqual(told, [false, true]);
+  stop();
+});
