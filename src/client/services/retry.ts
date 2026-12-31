@@ -30,14 +30,23 @@ export function unanswered(error: unknown): boolean {
   return error.problem?.kind === "in_progress";
 }
 
+/** What tells a body apart: its text, or itself when JSON cannot write it (a cycle, a `bigint`). */
+function toldBy(body: unknown): unknown {
+  try {
+    return JSON.stringify(body ?? null);
+  } catch {
+    return body;
+  }
+}
+
 export function retryKeys(
   make: () => string = () => globalThis.crypto.randomUUID(),
 ): RetryKeys {
-  let pending: { body: string; key: string } | null = null;
+  let pending: { told: unknown; key: string } | null = null;
   return {
     keyFor: (body) => {
-      const sent = JSON.stringify(body ?? null);
-      if (pending === null || pending.body !== sent) pending = { body: sent, key: make() };
+      const told = toldBy(body);
+      if (pending === null || pending.told !== told) pending = { told, key: make() };
       return pending.key;
     },
     settle: (error) => {

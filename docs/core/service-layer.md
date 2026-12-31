@@ -260,8 +260,14 @@ assert.equal(again, second); // the same charge: the server answers the one it a
 ```
 
 The same thing asked twice by one run is two steps: the second key ends in `#2`. What is made anew
-each time — the moment, the id of a new record — makes another step of it: make it once, in the
-Command (`newEntityId()`), or give the step its own key, `execute(command, { idempotencyKey })`.
+each time — the moment, the id of a new record, of a file uploaded again — makes another step of
+it. Make it once, in the Command (`newEntityId()`), or give the step its own key:
+
+```ts
+await this.featureBus.execute(new CommandPay(dues, proof), {
+  idempotencyKey: `${this.execution.idempotencyKey}/pay`, // whatever the proof is this time
+});
+```
 
 ### What a run knows of its call
 

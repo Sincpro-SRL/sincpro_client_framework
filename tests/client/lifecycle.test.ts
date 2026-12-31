@@ -76,6 +76,26 @@ test("a refusal or another body is another gesture, with another key", () => {
   assert.notEqual(keys.keyFor({ a: 2 }), second);
 });
 
+test("a gesture that carries more than data keeps its key too: a file, a callback, a screen's element", () => {
+  let n = 0;
+  const keys = retryKeys(() => `k${++n}`);
+  const paid = (dues: string[]) => ({
+    dues,
+    proof: new File(["proof"], "proof.pdf"),
+    onProgress: () => {},
+  });
+  const first = keys.keyFor(paid(["c-7"]));
+  assert.equal(keys.keyFor(paid(["c-7"])), first);
+  assert.notEqual(keys.keyFor(paid(["c-8"])), first);
+
+  // What JSON cannot write is told by being the same one.
+  const ticket: { printed: bigint; page?: object } = { printed: 3n };
+  ticket.page = ticket;
+  const printed = keys.keyFor(ticket);
+  assert.equal(keys.keyFor(ticket), printed);
+  assert.notEqual(keys.keyFor({ ...ticket }), printed);
+});
+
 test("only an unanswered failure leaves it unknown whether the Command ran", () => {
   assert.equal(unanswered(new TypeError("x")), true);
   assert.equal(unanswered(new TransportError("/x", null, null)), true);
