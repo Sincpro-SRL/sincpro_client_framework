@@ -39,9 +39,10 @@ test("a digest is the same for the same data, whatever the order of its keys, an
 });
 
 test("it takes what is not data: a file says which one it is, a callback says nothing, a cycle ends", () => {
-  const proof = (text: string, name = "proof.pdf") =>
-    digestOf({ due: "c-7", proof: new File([text], name, { lastModified: 1 }) });
-  assert.equal(proof("a"), proof("b"));
+  const proof = (text: string, name = "proof.pdf", lastModified = 1) =>
+    digestOf({ due: "c-7", proof: new File([text], name, { lastModified }) });
+  // Drawn again for another try, it is the same file.
+  assert.equal(proof("a", "proof.pdf", 2), proof("a"));
   assert.notEqual(proof("a"), proof("a", "other.pdf"));
   assert.notEqual(proof("a"), proof("longer"));
 

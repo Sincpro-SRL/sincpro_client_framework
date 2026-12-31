@@ -416,7 +416,7 @@ test("a step asked with a file and a function to call back is told by its data a
     async execute({ names }: CommandUploadAll) {
       const keys: string[] = [];
       for (const name of names) {
-        const file = new File(["…"], name, { lastModified: 1 });
+        const file = new File(["…"], name);
         keys.push(await this.featureBus.execute(new CommandUpload("proofs", file, () => {})));
       }
       return keys;
