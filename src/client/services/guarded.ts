@@ -1,4 +1,8 @@
 import type { CircuitBreaker } from "@sincpro/client-framework/circuit_breaker/entrypoint/circuit-breaker";
+import type {
+  CallOptions,
+  SendOptions,
+} from "@sincpro/client-framework/client/domain/operation";
 import {
   isOperationTransport,
   type OperationOptions,
@@ -6,9 +10,7 @@ import {
   type RemoteOperation,
 } from "@sincpro/client-framework/client/domain/operation";
 import {
-  type CallOptions,
   markedAs,
-  type SendOptions,
   type Transport,
   type UploadOptions,
 } from "@sincpro/client-framework/client/domain/transport";
@@ -16,7 +18,8 @@ import {
   bindableTransport,
   bound,
 } from "@sincpro/client-framework/client/services/propagation";
-import { BIND, type Execution } from "@sincpro/client-framework/context/domain/execution";
+import { BIND } from "@sincpro/client-framework/context/domain/run";
+import type { Execution } from "@sincpro/client-framework/core/domain/execution";
 import type { Criteria } from "@sincpro/criteria";
 
 /**

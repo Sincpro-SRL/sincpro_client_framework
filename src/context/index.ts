@@ -16,11 +16,7 @@ export {
   travelling,
   travels,
 } from "@sincpro/client-framework/context/domain/codec";
-export {
-  BIND,
-  type Bindable,
-  type Execution,
-} from "@sincpro/client-framework/context/domain/execution";
+export { BIND, type Run } from "@sincpro/client-framework/context/domain/run";
 export type {
   ContextStore,
   ContextValues,

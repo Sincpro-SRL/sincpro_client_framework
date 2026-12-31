@@ -3,7 +3,6 @@ import {
   type OperationTransport,
   type RemoteOperation,
 } from "@sincpro/client-framework/client/domain/operation";
-import type { Execution } from "@sincpro/client-framework/context/domain/execution";
 import type { ContextValues } from "@sincpro/client-framework/context/domain/store";
 import type { CommandBus, FeatureBus } from "@sincpro/client-framework/core/domain/bus";
 import type {
@@ -13,6 +12,7 @@ import type {
   RemoteCommand,
   RemoteEvent,
 } from "@sincpro/client-framework/core/domain/dto";
+import type { Execution } from "@sincpro/client-framework/core/domain/execution";
 import type { Extension } from "@sincpro/client-framework/core/domain/pipeline";
 import type { LayerLogger } from "@sincpro/client-framework/observability/domain/logging";
 import type { Span } from "@sincpro/client-framework/observability/domain/tracing";

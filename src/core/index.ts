@@ -38,6 +38,7 @@ export {
   Response,
 } from "@sincpro/client-framework/core/domain/dto";
 export type { ErrorClass, ErrorHandler } from "@sincpro/client-framework/core/domain/errors";
+export type { Bindable, Execution } from "@sincpro/client-framework/core/domain/execution";
 export type {
   CallNext,
   Cause,

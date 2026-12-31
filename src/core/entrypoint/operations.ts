@@ -3,10 +3,11 @@ import type {
   OperationTransport,
   RemoteOperation,
 } from "@sincpro/client-framework/client/domain/operation";
-import { SCREENS } from "@sincpro/client-framework/client/domain/transport";
-import { BIND, type Execution } from "@sincpro/client-framework/context/domain/execution";
+import { SCREENS } from "@sincpro/client-framework/client/domain/operation";
+import { BIND } from "@sincpro/client-framework/context/domain/run";
 import type { CommandBus } from "@sincpro/client-framework/core/domain/bus";
 import { commandOf } from "@sincpro/client-framework/core/domain/dto";
+import type { Execution } from "@sincpro/client-framework/core/domain/execution";
 
 /** What answers operations: a bounded context, whatever it depends on. */
 type AnsweringContext = CommandBus & {

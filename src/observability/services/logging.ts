@@ -1,4 +1,4 @@
-import { BIND, type Execution } from "@sincpro/client-framework/context/domain/execution";
+import { BIND } from "@sincpro/client-framework/context/domain/run";
 import { tenantOf, userOf } from "@sincpro/client-framework/observability/domain/identity";
 import {
   type FailureDescription,
@@ -13,6 +13,7 @@ import {
 import type {
   Attributes,
   Outcome,
+  TracedRun,
 } from "@sincpro/client-framework/observability/domain/tracing";
 import { observabilityNow } from "@sincpro/client-framework/observability/infrastructure/registry";
 
@@ -76,7 +77,7 @@ function recordOf(
   };
 }
 
-function correlationOf(execution: Execution): Correlation {
+function correlationOf(execution: TracedRun): Correlation {
   return {
     runContext: execution.context,
     boundedContext: execution.boundedContext,
@@ -115,7 +116,7 @@ function layerLogger(
     error: (message, attributes) => write("error", message, attributes),
   };
   Object.defineProperty(logger, BIND, {
-    value: (run: Execution) => layerLogger(layer, sink, correlationOf(run)),
+    value: (run: TracedRun) => layerLogger(layer, sink, correlationOf(run)),
     enumerable: false,
   });
   return logger;
@@ -136,7 +137,7 @@ export function boundedContextLogger(name: string): LayerLogger {
 type RunLogLayer = Extract<LogLayer, "feature" | "application_service" | "event_handler">;
 
 /** @internal — what a Feature or ApplicationService finds as `this.logger` while it runs. */
-export function executionLogger(layer: RunLogLayer, execution: Execution): LayerLogger {
+export function executionLogger(layer: RunLogLayer, execution: TracedRun): LayerLogger {
   return layerLogger(layer, processSink, correlationOf(execution));
 }
 
@@ -170,7 +171,7 @@ export function combineLoggers(...loggers: readonly Logger[]): Logger {
 /** @internal — lifecycle records contain correlation and outcome, never business payloads. */
 export function logExecution(
   layer: RunLogLayer,
-  execution: Execution,
+  execution: TracedRun,
   completed?: { outcome: Outcome; durationMs: number; failure?: FailureDescription },
 ): void {
   const outcome = completed?.outcome;
@@ -209,7 +210,7 @@ function summaryOf(failure: FailureDescription): string {
  */
 export function logHandled(
   layer: LogLayer,
-  correlation: { execution: Execution } | { boundedContext: string },
+  correlation: { execution: TracedRun } | { boundedContext: string },
 ): void {
   deliver(
     processSink(),

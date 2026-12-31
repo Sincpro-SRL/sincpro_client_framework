@@ -1,10 +1,11 @@
-import { BIND, type Execution } from "@sincpro/client-framework/context/domain/execution";
+import { BIND } from "@sincpro/client-framework/context/domain/run";
 import type {
   AnyCommand,
   DomainEvent,
   RemoteCommand,
   RemoteEvent,
 } from "@sincpro/client-framework/core/domain/dto";
+import type { Execution } from "@sincpro/client-framework/core/domain/execution";
 import type { Cause } from "@sincpro/client-framework/core/domain/pipeline";
 import {
   type Envelope,

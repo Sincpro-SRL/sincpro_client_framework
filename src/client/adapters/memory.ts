@@ -1,9 +1,10 @@
+import type { Draft, One } from "@sincpro/client-framework/client/domain/answer";
+import type {
+  CallOptions,
+  SendOptions,
+} from "@sincpro/client-framework/client/domain/operation";
 import {
-  type CallOptions,
-  type Draft,
   type Method,
-  type One,
-  type SendOptions,
   type Transport,
   TransportError,
   type Uploaded,

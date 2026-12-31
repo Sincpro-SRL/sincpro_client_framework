@@ -6,18 +6,20 @@ import type {
 import type {
   CallOptions,
   SendOptions,
+} from "@sincpro/client-framework/client/domain/operation";
+import type {
   Transport,
   UploadOptions,
 } from "@sincpro/client-framework/client/domain/transport";
 import { timeZoneNow } from "@sincpro/client-framework/common/time";
 import { plainCodec } from "@sincpro/client-framework/context/adapters/plain-codec";
 import { CONTEXT_HEADER, travels } from "@sincpro/client-framework/context/domain/codec";
+import { BIND } from "@sincpro/client-framework/context/domain/run";
 import {
-  BIND,
   type Execution,
   isBindable,
   writeInside,
-} from "@sincpro/client-framework/context/domain/execution";
+} from "@sincpro/client-framework/core/domain/execution";
 import { traceparentOf } from "@sincpro/client-framework/observability/services/trace-context";
 import type { Criteria } from "@sincpro/criteria";
 

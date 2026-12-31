@@ -1,4 +1,3 @@
-import type { Execution } from "@sincpro/client-framework/context/domain/execution";
 import type { ContextValues } from "@sincpro/client-framework/context/domain/store";
 import type { EventKey } from "@sincpro/client-framework/core/domain/consumers";
 import {
@@ -7,6 +6,7 @@ import {
   type Executable,
   type ExecutableOf,
 } from "@sincpro/client-framework/core/domain/dto";
+import type { Execution } from "@sincpro/client-framework/core/domain/execution";
 import type {
   Cause,
   ExecutionFailed,

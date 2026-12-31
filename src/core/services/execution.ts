@@ -4,13 +4,10 @@ import {
 } from "@sincpro/client-framework/client/domain/operation";
 import { digestOf } from "@sincpro/client-framework/common/digest";
 import { newEntityId } from "@sincpro/client-framework/common/ids";
-import {
-  type Execution,
-  writeInside,
-} from "@sincpro/client-framework/context/domain/execution";
 import type { ContextValues } from "@sincpro/client-framework/context/domain/store";
 import { type Executable, isQuery } from "@sincpro/client-framework/core/domain/dto";
 import type { ErrorHandler } from "@sincpro/client-framework/core/domain/errors";
+import { type Execution, writeInside } from "@sincpro/client-framework/core/domain/execution";
 import type {
   Cause,
   ExecutionCompleted,

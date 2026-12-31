@@ -1,4 +1,3 @@
-import type { SCREENS, SendOptions } from "@sincpro/client-framework/client/domain/transport";
 import { newEntityId } from "@sincpro/client-framework/common/ids";
 
 /**
@@ -113,6 +112,41 @@ export function mintedInput(
   const field = operation.mints;
   return field === undefined ? given : { ...given, [field]: given[field] || newEntityId() };
 }
+
+/**
+ * The mark of the screens' operations: `screensOperations` answers one it already made, and a
+ * wrapper over one (a platform's cache, `guardedTransport`) copies the mark, so the screens are
+ * not made twice — one span per screen call, however many wrappers stand between.
+ *
+ * Context: a mark, not a remembered object — a wrapper is a new object, and the screens context
+ * it sits on is the one that answers. A platform's wrapper copies it with `markedAs`.
+ */
+export const SCREENS: unique symbol = Symbol.for("sincpro.client-framework.screens");
+
+/**
+ * What one call carries besides its question: headers of that call alone.
+ *
+ * Context: the trace and the context of the use case that asked travel with each request
+ * (`traceparent`, `sincpro-context`) — and two use cases run at once, so they cannot be the
+ * transport's own headers. A transport bound to a use case's execution (`bindTransport`) writes
+ * them here; a transport that has nowhere to send headers ignores them.
+ */
+export type CallOptions = {
+  headers?: Readonly<Record<string, string>>;
+};
+
+/**
+ * How a Command travels besides its body.
+ *
+ * Context: sincpro_framework runs a Command declared `@idempotency` once per key (REST: the
+ * `Idempotency-Key` header; 400 `IDEMPOTENCY_KEY_MISSING` without it) and answers a repeat with
+ * the first answer. That is what makes «retry» safe after a request that got no answer: the
+ * server may have created the invoice, and the same key cannot create it twice.
+ */
+export type SendOptions = CallOptions & {
+  /** One per gesture, kept while it is retried — `retryKeys()`. */
+  idempotencyKey?: string;
+};
 
 /**
  * What one call carries besides its input: its headers (the run's trace and context), what

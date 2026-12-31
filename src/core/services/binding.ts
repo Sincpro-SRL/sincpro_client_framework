@@ -1,8 +1,5 @@
-import {
-  BIND,
-  type Execution,
-  isBindable,
-} from "@sincpro/client-framework/context/domain/execution";
+import { BIND } from "@sincpro/client-framework/context/domain/run";
+import { type Execution, isBindable } from "@sincpro/client-framework/core/domain/execution";
 
 /**
  * A dependency as the execution should see it: bound when it says it can be (`BIND` — a

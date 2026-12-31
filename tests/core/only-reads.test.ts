@@ -21,7 +21,8 @@ import {
   screensOperations,
 } from "@sincpro/client-framework";
 import { bindableOperations } from "@sincpro/client-framework/client/services/propagation";
-import { BIND, type Execution } from "@sincpro/client-framework/context/domain/execution";
+import { BIND } from "@sincpro/client-framework/context/domain/run";
+import type { Execution } from "@sincpro/client-framework/core/domain/execution";
 import { beforeEach, test } from "vitest";
 
 type CommandReadDue = { due_id: string };

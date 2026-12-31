@@ -1,11 +1,13 @@
+import type { One } from "@sincpro/client-framework/client/domain/answer";
 import { RecordNotAnswered, recordOf } from "@sincpro/client-framework/client/domain/answer";
+import type {
+  CallOptions,
+  SendOptions,
+} from "@sincpro/client-framework/client/domain/operation";
 import {
-  type CallOptions,
   type Decoder,
   type Download,
   type Method,
-  type One,
-  type SendOptions,
   type Transport,
   TransportError,
   type Uploaded,

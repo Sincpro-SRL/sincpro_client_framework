@@ -4,7 +4,7 @@ import {
   type RemoteOperation,
   writes,
 } from "@sincpro/client-framework/client/domain/operation";
-import { SCREENS } from "@sincpro/client-framework/client/domain/transport";
+import { SCREENS } from "@sincpro/client-framework/client/domain/operation";
 import { bindableOperations } from "@sincpro/client-framework/client/services/propagation";
 import { Command, ONLY_READS } from "@sincpro/client-framework/core/domain/dto";
 import { Feature } from "@sincpro/client-framework/core/domain/services";

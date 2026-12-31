@@ -1,6 +1,6 @@
 import type { OperationOptions } from "@sincpro/client-framework/client/domain/operation";
-import type { Execution } from "@sincpro/client-framework/context/domain/execution";
 import type { Executable } from "@sincpro/client-framework/core/domain/dto";
+import type { Execution } from "@sincpro/client-framework/core/domain/execution";
 import type { LayerLogger } from "@sincpro/client-framework/observability/domain/logging";
 import type { Outcome } from "@sincpro/client-framework/observability/domain/tracing";
 

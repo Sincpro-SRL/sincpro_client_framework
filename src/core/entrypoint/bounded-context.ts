@@ -2,7 +2,7 @@ import type {
   Operation,
   RemoteOperation,
 } from "@sincpro/client-framework/client/domain/operation";
-import { BIND, type Execution } from "@sincpro/client-framework/context/domain/execution";
+import { BIND } from "@sincpro/client-framework/context/domain/run";
 import type { ContextValues } from "@sincpro/client-framework/context/domain/store";
 import {
   type Context,
@@ -40,6 +40,7 @@ import {
   type ResponseClass,
 } from "@sincpro/client-framework/core/domain/dto";
 import type { ErrorClass, ErrorHandler } from "@sincpro/client-framework/core/domain/errors";
+import type { Execution } from "@sincpro/client-framework/core/domain/execution";
 import type {
   Cause,
   ExecuteOptions,

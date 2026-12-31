@@ -1,4 +1,3 @@
-import type { Draft, One } from "@sincpro/client-framework/client/domain/transport";
 import type { Dropped, Meta } from "@sincpro/criteria";
 
 /**
@@ -17,6 +16,29 @@ export const ENVELOPE_KEYS = [
 export type EnvelopeKey = (typeof ENVELOPE_KEYS)[number];
 
 const ENVELOPE = new Set<string>(ENVELOPE_KEYS);
+
+/**
+ * The caller's draft of a record (sincpro_framework's `DraftState`): the version the next edit
+ * names, the stored version it started from, and whether the record moved on since (`stale`).
+ * `values` only when a server answers them apart from the record — sincpro_framework answers the
+ * record FROM the draft instead.
+ */
+export type Draft = {
+  values?: Record<string, unknown>;
+  version: number;
+  origin_version?: number;
+  saved_at?: string;
+  stale?: boolean;
+};
+
+/** One record as sincpro_framework answers it (`ResponseRecord`): the record, its model. */
+export type One<T> = {
+  record: T;
+  meta: Meta | null;
+  dropped: Dropped[];
+  /** What this caller kept of an edit between requests (sincpro_framework `Drafts`). */
+  draft: Draft | null;
+};
 
 /** An answer that is not the one record it was asked for: none, or more than one field of its own. */
 export class RecordNotAnswered extends Error {

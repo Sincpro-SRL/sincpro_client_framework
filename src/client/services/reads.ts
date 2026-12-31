@@ -1,3 +1,4 @@
+import type { One } from "@sincpro/client-framework/client/domain/answer";
 import { recordOf } from "@sincpro/client-framework/client/domain/answer";
 import { type Entity, targeted } from "@sincpro/client-framework/client/domain/entity";
 import type {
@@ -5,7 +6,6 @@ import type {
   OperationOptions,
   OperationTransport,
 } from "@sincpro/client-framework/client/domain/operation";
-import type { One } from "@sincpro/client-framework/client/domain/transport";
 import {
   type AnyRecord,
   type CriteriaLike,

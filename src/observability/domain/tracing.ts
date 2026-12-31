@@ -1,3 +1,5 @@
+import type { Run } from "@sincpro/client-framework/context/domain/run";
+
 /**
  * What a platform plugs for execution traces: one span per use case.
  *
@@ -41,6 +43,9 @@ export interface Span {
   /** Closes it, once. `error` is what it failed or was refused with. */
   end(outcome: Outcome, error?: unknown): void;
 }
+
+/** A run with its span: what a log line and a report say of where they come from. */
+export type TracedRun = Run & { readonly span: Pick<Span, "traceId" | "spanId"> };
 
 /** Opens spans. One per platform; `NO_TRACER` when nothing traces. */
 export interface Tracer {
