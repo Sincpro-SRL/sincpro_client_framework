@@ -72,17 +72,18 @@ test("the contract says in the type which operation only reads, and so does the 
   const { server } = paymentsOver();
   const client = apiOf(api, server);
   /** What repeats a question by itself takes one that only reads: web's `useServiceQuery`. */
-  const repeated = <I, O>(method: Call<I, O, true>) => method.operation?.identity;
+  const repeated = <I, O>(method: Call<I, O, true>) => method.operation.identity;
 
   assert.equal(repeated(client.due.read), "payments.CommandReadDue");
   // @ts-expect-error an operation that writes is not a question to repeat
   assert.equal(repeated(client.due.charge), "payments.CommandChargeDue");
 
-  // A function that stands in for a method in a test says no operation, and is taken.
-  assert.equal(
-    repeated(async (_asked: CommandReadDue) => ({ pending: 0 })),
-    undefined,
-  );
+  // A function of one's own says no operation: nobody knows what it asks, nor what to keep it under.
+  // @ts-expect-error it is not a method of a client
+  const own: Call<CommandReadDue, unknown> = async (_asked: CommandReadDue) => ({
+    pending: 0,
+  });
+  assert.equal(own.operation, undefined);
   // One that does not say whether its operation only reads is not.
   const loose = client.due.read as Call<CommandReadDue, ResponseReadDue>;
   // @ts-expect-error whether it only reads is not known
@@ -306,4 +307,25 @@ test("what a screen asks of a server says whether it only reads, as any run does
     ["payments.CommandChargeDue", false],
     ["payments.CommandChargeDue", true],
   ]);
+});
+
+test("a method of an operation that requires nothing is asked with nothing", () => {
+  type QuerySummary = { month?: string };
+  const summary = operation<QuerySummary | undefined, number>({
+    identity: "payments.QuerySummary",
+    role: "query",
+    query: true,
+    entities: [],
+    targets: {},
+  });
+  /** What a screen's hook is given beside the method: nothing, when nothing is required. */
+  type Given<I> = undefined extends I ? [input?: I] : [input: I];
+  const asked = <I, O>(method: Call<I, O, true>, ..._given: Given<I>) =>
+    method.operation.identity;
+  const client = apiOf({ summary, read: operations.CommandReadDue }, paymentsOver().server);
+
+  assert.equal(asked(client.summary), "payments.QuerySummary");
+  assert.equal(asked(client.read, { due_id: "c-7" }), "payments.CommandReadDue");
+  // @ts-expect-error what it requires is left out
+  assert.equal(asked(client.read), "payments.CommandReadDue");
 });

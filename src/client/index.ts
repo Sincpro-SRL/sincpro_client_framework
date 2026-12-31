@@ -148,6 +148,7 @@ export {
   type ApiOf,
   apiOf,
   type Call,
+  type CallFunction,
   type Overrides,
 } from "@sincpro/client-framework/client/services/api";
 export {

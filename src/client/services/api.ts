@@ -14,24 +14,25 @@ import { bindable } from "@sincpro/client-framework/client/services/propagation"
  */
 export type ApiDescription = { readonly [name: string]: Operation | ApiDescription };
 
-/** One method of an API: the operation's input — optional when nothing of it is required — and
- *  the call's options, answering the operation's answer. `Call<I, O, true>` is one that only
- *  reads: what may be asked by itself, as often as a screen needs. */
-export type Call<I, O, OnlyReads extends boolean = boolean> = (undefined extends I
+/** What is called to ask an operation: its input — optional when nothing of it is required — and
+ *  the call's options, answering the operation's answer. A function of one's own is one too. */
+export type CallFunction<I, O> = undefined extends I
   ? (input?: I, options?: OperationOptions) => Promise<O>
-  : (input: I, options?: OperationOptions) => Promise<O>) & {
-  /** Which operation it calls: what a screen's hook, handed the method, knows it by. Every method
-   *  of `apiOf` says it; a function that stands in for one need not. */
-  readonly operation?: Operation<I, O, OnlyReads>;
+  : (input: I, options?: OperationOptions) => Promise<O>;
+
+/** One method of an API: a `CallFunction` that says which operation it calls. `Call<I, O, true>` is
+ *  one that only reads: what may be asked by itself, as often as a screen needs. */
+export type Call<I, O, OnlyReads extends boolean = boolean> = CallFunction<I, O> & {
+  /** Which operation it calls: what a screen's hook, handed the method, knows it by. */
+  readonly operation: Operation<I, O, OnlyReads>;
   /** Who answers it, when its transport has a name: its bounded context. */
   readonly answeredBy?: string;
 };
 
-/** The methods a description implements: the same groups, each operation a `Call` that says which
- *  one it is. */
+/** The methods a description implements: the same groups, each operation a `Call`. */
 export type ApiOf<D> = {
   readonly [K in keyof D]: D[K] extends Operation<infer I, infer O, infer OnlyReads>
-    ? Call<I, O, OnlyReads> & { readonly operation: Operation<I, O, OnlyReads> }
+    ? Call<I, O, OnlyReads>
     : ApiOf<D[K]>;
 };
 
@@ -42,10 +43,8 @@ export type ApiOf<D> = {
  *     clientOf(transport, { issue: { get: (original) => (input, options) => cached(input) ?? original(input, options) } })
  */
 export type Overrides<A> = {
-  readonly [K in keyof A]?: A[K] extends {
-    readonly operation: Operation<infer I, infer O, infer OnlyReads>;
-  }
-    ? (original: A[K]) => Call<I, O, OnlyReads>
+  readonly [K in keyof A]?: A[K] extends Call<infer I, infer O>
+    ? (original: A[K]) => CallFunction<I, O>
     : Overrides<A[K]>;
 };
 
