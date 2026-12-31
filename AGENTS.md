@@ -208,10 +208,13 @@ never logic (what `sincpro-client check` also enforces on an application).
   is enough. Nothing decides by itself who answers: an operation nobody answers, or two do, is an
   error that names them.
 - **A run has one idempotency key** (`this.execution.idempotencyKey`): the gesture's it was
-  executed with, the delivered message's id, or its own. Whoever writes sends it. A run that
-  another one began has that one's, its use case and a digest of what it was asked (`stepKey`):
-  a use case repeated whole asks again with the same keys, and a step that is not there anymore
-  leaves its key to nobody. It is told when it is read, so a query costs nothing.
+  executed with, the delivered message's id — with which consumer it is, for an event: two that
+  ask for the same are two writes —, or its own. Whoever writes sends it. A run that another one
+  began has that one's, its operation and a digest of what it was asked (`stepKey`): a use case
+  repeated whole asks again with the same keys, and a step that is not there anymore leaves its
+  key to nobody. It is told when it is read, so a query costs nothing.
+- **A Command that creates a record is made with its id** (`commandOf`, the operation's `mints`):
+  executed again, or stored and delivered twice, it is the same record.
   A generated entity carries its model (`meta`, what `metasOf` reads from the contract): a face
   that imports an entity has its model, and no answer ever carries one. Its fields keep the
   model's order — how a record is drawn —; every other map is written sorted.

@@ -328,6 +328,59 @@ test("a service of one's own for an operation is loaded by its services/index, o
   );
 });
 
+test("what loads a service is read from the code: a type, a list, an alias, an import for later", async () => {
+  const framework = 'import { bc } from "../infrastructure/framework";\n';
+  const files = {
+    "domains/bank/adapters/generated/client.ts": "export const operations = {};",
+    "domains/bank/infrastructure/framework.ts": "export const bc = {};",
+    "domains/bank/services/mixed.feature.ts": `import { operations } from "../adapters/generated/client";\n${framework}export class CommandAsk {}\nbc.feature([CommandAsk, operations.Ask], class Ask {});\nexport type Asked = string;\n`,
+    "domains/bank/services/renamed.feature.ts": `import { operations as bank } from "../adapters/generated/client";\n${framework}bc.appService(bank.Pay, class Pay {});\nexport type Paid = string;\n`,
+    "domains/bank/services/whole.feature.ts": `import * as contract from "../adapters/generated/client";\n${framework}@bc.feature(contract.operations.Send)\nexport class Send {}\n`,
+  };
+  const missing = async (index: string, configs?: Readonly<Record<string, unknown>>) =>
+    (
+      await checkImports(
+        join(
+          application(
+            {
+              ...files,
+              "domains/bank/services/index.ts": 'export * from "./all";\n',
+              "domains/bank/services/all.ts": index,
+            },
+            configs,
+          ),
+          "src",
+        ),
+      )
+    )
+      .map(({ file }) => file.replace(/^.*services\/|\.feature\.ts$/g, ""))
+      .toSorted();
+  const whole = 'export * from "./whole.feature";\n';
+
+  assert.deepEqual(await missing(""), ["mixed", "renamed", "whole"]);
+  assert.deepEqual(
+    // For its effect, whatever else is taken from it as a type.
+    await missing(
+      `${whole}import "./mixed.feature";\nimport type { Asked } from "./mixed.feature";\nimport "./renamed.feature";\nexport type Said = Asked;\n`,
+    ),
+    [],
+  );
+  assert.deepEqual(
+    await missing(
+      `${whole}export { type Asked } from "./mixed.feature";\nexport const later = () => import("./renamed.feature");\n`,
+    ),
+    ["mixed", "renamed"],
+  );
+  // The compiler that keeps every import as it is written does load it.
+  assert.deepEqual(
+    await missing(
+      `${whole}export { type Asked } from "./mixed.feature";\nimport { type Paid } from "./renamed.feature";\nexport type Said = Paid;\n`,
+      { "tsconfig.json": { compilerOptions: { verbatimModuleSyntax: true } } },
+    ),
+    [],
+  );
+});
+
 test("a component may name the workspace's types — never import the workspace", () => {
   const row = placeOf("domains/common/components/hosts/menu.ts");
   // A type decides nothing about where things open: a host's contract names `ViewSpec`.

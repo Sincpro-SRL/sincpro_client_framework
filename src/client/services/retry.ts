@@ -1,4 +1,5 @@
 import { TransportError } from "@sincpro/client-framework/client/domain/transport";
+import { digestOf } from "@sincpro/client-framework/common/digest";
 
 /**
  * The `Idempotency-Key` of a gesture: one per thing a person meant to do, the SAME one while
@@ -30,23 +31,14 @@ export function unanswered(error: unknown): boolean {
   return error.problem?.kind === "in_progress";
 }
 
-/** What tells a body apart: its text, or itself when JSON cannot write it (a cycle, a `bigint`). */
-function toldBy(body: unknown): unknown {
-  try {
-    return JSON.stringify(body ?? null);
-  } catch {
-    return body;
-  }
-}
-
 export function retryKeys(
   make: () => string = () => globalThis.crypto.randomUUID(),
 ): RetryKeys {
-  let pending: { told: unknown; key: string } | null = null;
+  let pending: { asked: string; key: string } | null = null;
   return {
     keyFor: (body) => {
-      const told = toldBy(body);
-      if (pending === null || pending.told !== told) pending = { told, key: make() };
+      const asked = digestOf(body);
+      if (pending === null || pending.asked !== asked) pending = { asked, key: make() };
       return pending.key;
     },
     settle: (error) => {

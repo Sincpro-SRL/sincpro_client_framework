@@ -1,6 +1,12 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 
+import {
+  INDEX,
+  loadedBy,
+  registersForOperation,
+  unloadedServices,
+} from "@sincpro/client-framework/codegen/services/loading";
 import type * as TS from "typescript";
 
 /**
@@ -294,9 +300,6 @@ function levelViolationOf(level: Level, to: Place & { kind: "context" }): string
   return `a molecule never imports components/${into}/: one that composes others is an organism`;
 }
 
-/** An index file, in any of the languages a source is written in. */
-const INDEX = /(^|\/)index\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
-
 /**
  * Why an index file holds more than exports, or nothing: an index names what its folder offers —
  * `export … from`, `export * as ns from` —; it never declares, computes or runs anything, not
@@ -311,46 +314,6 @@ export function indexViolationOf(ts: Ts, name: string, source: string): string |
   return logic === undefined
     ? undefined
     : `an index never holds logic — only \`export … from\` (line ${file.getLineAndCharacterOfPosition(logic.getStart(file)).line + 1}): what it declares lives in a file of its own`;
-}
-
-/** A service registered for an operation of the contract: `feature(operations.CommandX`, or a list. */
-const FOR_AN_OPERATION = /\.(?:feature|appService)\(\s*\[?\s*operations\./;
-
-/** A bounded context's folder, its `services/` index, and what each file there loads. */
-type Loading = {
-  readonly registers: ReadonlySet<string>;
-  readonly loads: ReadonlyMap<string, readonly string[]>;
-};
-
-/**
- * The services registered for an operation that their `services/index` does not load:
- *
- *     services/index.ts               export { CancelIssue } from "./issue/cancel.feature"
- *     services/issue/cancel.feature   ->  loaded
- *     services/issue/send.feature     ->  not loaded: said
- *
- * Context: a use case with a Command of the application is loaded by whoever names the Command. One
- * for an operation of the contract is asked by the operation, which the server answers when nobody
- * else is registered: a service nobody loaded would be skipped in silence, and its rule with it.
- */
-function unloadedServices({ registers, loads }: Loading): string[] {
-  return [...registers].filter((file) => {
-    const services = /^(.*\/services\/|services\/)/.exec(file)?.[0] ?? "";
-    const pending = [...loads.keys()].filter(
-      (one) =>
-        one.startsWith(services) &&
-        INDEX.test(one) &&
-        !one.slice(services.length).includes("/"),
-    );
-    const loaded = new Set(pending);
-    for (const one of pending)
-      for (const next of loads.get(one) ?? [])
-        if (!loaded.has(next)) {
-          loaded.add(next);
-          pending.push(next);
-        }
-    return !loaded.has(file);
-  });
 }
 
 /** What a context is and does: another context reaches it injected, never imported. */
@@ -442,17 +405,42 @@ export async function checkImports(
     const from = relative(root, path);
     return !from.startsWith("..") && !from.split(sep).includes("node_modules");
   };
+  const nameOf = (path: string) => relative(root, path).split(sep).join("/");
+  /** Where an import leads: the first config that finds it inside the application, else any. */
+  const resolve = (specifier: string, file: string) => {
+    let resolved: TS.ResolvedModuleFull | undefined;
+    for (const compiler of compilers) {
+      const found = ts.resolveModuleName(specifier, file, compiler, ts.sys).resolvedModule;
+      if (found === undefined) continue;
+      if (own(found.resolvedFileName)) return found;
+      resolved ??= found;
+    }
+    return resolved;
+  };
+  const keepsNames = compilers.some((one) => one.verbatimModuleSyntax === true);
+  /** The files of the application a file loads when it is loaded. */
+  const loadsOf = (name: string) => {
+    const file = join(root, name);
+    return loadedBy(ts, name, readFileSync(file, "utf8"), { keepsNames })
+      .filter((specifier) => !ASSET.test(specifier))
+      .flatMap((specifier) => {
+        const found = resolve(specifier, file)?.resolvedFileName;
+        return found !== undefined && own(found) ? [nameOf(found)] : [];
+      });
+  };
   const violations: Violation[] = [];
-  const registers = new Set<string>();
-  const loads = new Map<string, string[]>();
-  for (const file of sources(root)) {
-    const name = relative(root, file).split(sep).join("/");
+  const registered: string[] = [];
+  const files = sources(root);
+  for (const file of files) {
+    const name = nameOf(file);
     const from = placeOf(name);
     const source = readFileSync(file, "utf8");
-    const loaded: string[] = [];
-    loads.set(name, loaded);
-    if (from.kind === "context" && from.layer === "services" && FOR_AN_OPERATION.test(source))
-      registers.add(name);
+    if (
+      from.kind === "context" &&
+      from.layer === "services" &&
+      registersForOperation(ts, name, source)
+    )
+      registered.push(name);
     // What a file imports only as types (`import type { … } from "x"`): a type opens nothing.
     const asValues = new Set(
       [
@@ -464,12 +452,6 @@ export async function checkImports(
         .map((m) => m[1]!)
         .filter((specifier) => !asValues.has(specifier)),
     );
-    // Named for its types alone, in an import or a re-export: it is not loaded.
-    const typesAlone = new Set(
-      [...source.matchAll(/^(?:import|export)\s+type\b[^;]*?from\s+["']([^"']+)["']/gms)]
-        .map((m) => m[1]!)
-        .filter((specifier) => !asValues.has(specifier)),
-    );
     const misplaced = placeViolationOf(from);
     if (misplaced !== undefined) violations.push({ file: name, imports: "", why: misplaced });
     const logic = indexViolationOf(ts, name, source);
@@ -477,17 +459,7 @@ export async function checkImports(
     for (const { fileName: specifier } of ts.preProcessFile(source, true, true)
       .importedFiles) {
       if (ASSET.test(specifier)) continue;
-      // The first config that finds it inside the application, else any that finds it.
-      let resolved: TS.ResolvedModuleFull | undefined;
-      for (const compiler of compilers) {
-        const found = ts.resolveModuleName(specifier, file, compiler, ts.sys).resolvedModule;
-        if (found === undefined) continue;
-        resolved ??= found;
-        if (own(found.resolvedFileName)) {
-          resolved = found;
-          break;
-        }
-      }
+      const resolved = resolve(specifier, file);
       if (resolved === undefined && aliases.some((prefix) => specifier.startsWith(prefix))) {
         violations.push({
           file: name,
@@ -497,10 +469,8 @@ export async function checkImports(
         continue;
       }
       const inside = resolved !== undefined && own(resolved.resolvedFileName);
-      if (inside && !typesAlone.has(specifier))
-        loaded.push(relative(root, resolved!.resolvedFileName).split(sep).join("/"));
       let to: Place | null = inside
-        ? placeOf(relative(root, resolved!.resolvedFileName).split(sep).join("/"))
+        ? placeOf(nameOf(resolved!.resolvedFileName))
         : specifier.startsWith(".")
           ? { kind: "other" }
           : null;
@@ -510,7 +480,7 @@ export async function checkImports(
       if (why !== undefined) violations.push({ file: name, imports: specifier, why });
     }
   }
-  for (const file of unloadedServices({ registers, loads }))
+  for (const file of unloadedServices(registered, files.map(nameOf), loadsOf))
     violations.push({
       file,
       imports: "",

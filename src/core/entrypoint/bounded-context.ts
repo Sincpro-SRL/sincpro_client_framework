@@ -866,17 +866,25 @@ export class BoundedContext<
     byDefault: boolean,
     isItself: (one: Registration) => boolean = () => false,
   ): string {
-    const another = `${name}ByDefault`;
-    if (this.eventHandlers.some((one) => one.name === name)) {
-      if (byDefault) return another;
+    const isHandler = (one: string) => this.eventHandlers.some((other) => other.name === one);
+    const another = () => {
+      const isTaken = (one: string) =>
+        isHandler(one) ||
+        [...this.registrations.values()].some((other) => other.name === one);
+      let free = `${name}ByDefault`;
+      for (let time = 2; isTaken(free); time++) free = `${name}ByDefault${time}`;
+      return free;
+    };
+    if (isHandler(name)) {
+      if (byDefault) return another();
       throw new Error(`Service name already registered: ${name}`);
     }
     for (const [dto, registration] of this.registrations) {
       if (registration.name !== name || isItself(registration)) continue;
-      if (byDefault) return another;
+      if (byDefault) return another();
       if (registration.byDefault === undefined)
         throw new Error(`Service name already registered: ${name}`);
-      this.registrations.set(dto, { ...registration, name: another });
+      this.registrations.set(dto, { ...registration, name: another() });
     }
     return name;
   }

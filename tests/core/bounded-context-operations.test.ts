@@ -4,7 +4,10 @@ import {
   announced,
   AnsweredByServer,
   apiOf,
+  BIND,
+  type Bindable,
   bindableOperations,
+  bindOperations,
   BoundedContext,
   boundedContextOperations,
   type Change,
@@ -183,6 +186,36 @@ test("two servers of the same contract stay apart: each its bounded context, its
   assert.equal(apiOf({ confirm }, bolivia).confirm.answeredBy, "sales_bolivia");
   assert.equal(apiOf({ confirm }, guarded).confirm.answeredBy, "sales_peru");
   assert.equal(apiOf({ confirm }, answering()).confirm.answeredBy, undefined);
+});
+
+test("bound to a run, it can be bound again: to the run of whoever is handed it", async () => {
+  const operations = boundedContextOperations(salesOver(answering(() => ({ ok: true }))));
+  const transports = [
+    operations,
+    guardedTransport(operations, new CircuitBreaker("sales")),
+    guardedTransport(
+      answering(() => ({ ok: true })),
+      new CircuitBreaker("server"),
+    ),
+  ];
+  class CommandAsk extends Command<unknown[]> {}
+  class Ask extends Feature<CommandAsk, unknown[]> {
+    execute() {
+      return Promise.all(
+        transports.map((transport) => {
+          const bound = bindOperations(transport, this.execution);
+          const again = (bound as typeof bound & Bindable<OperationTransport>)[BIND];
+          return again(this.execution).call(confirm, { number: "F-1" });
+        }),
+      );
+    }
+  }
+  const context = new BoundedContext("desk").feature(CommandAsk, Ask);
+  assert.deepEqual(await context.execute(new CommandAsk()), [
+    { ok: true },
+    { ok: true },
+    { ok: true },
+  ]);
 });
 
 test("the call's signal cancels the use case and its request", async () => {

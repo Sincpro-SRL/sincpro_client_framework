@@ -52,6 +52,7 @@ export function guardedTransport(
     return Object.defineProperty(guardedOperations, BIND, {
       value: (execution: Execution) => guardedTransport(bound(transport, execution), breaker),
       enumerable: false,
+      configurable: true,
     });
   }
   const guarded: Transport = {
