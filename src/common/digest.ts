@@ -24,10 +24,11 @@ function told(value: unknown, met: Map<object, number>): unknown {
         .sort(([one], [other]) => (one < other ? -1 : 1))
         .map(([key, one]) => [key, told(one, met)]),
     );
-  // The platform's, not data: which file it is, and of anything else only what it is.
+  // The platform's, not data: which file it is — never its date: one made for each try, a
+  // receipt drawn again, is the same one —, and of anything else only what it is.
   const isFile = kind === "[object File]" || kind === "[object Blob]";
-  const { name, size, type, lastModified } = (isFile ? value : {}) as Partial<File>;
-  return { kind, name, size, type, lastModified };
+  const { name, size, type } = (isFile ? value : {}) as Partial<File>;
+  return { kind, name, size, type };
 }
 
 /**
