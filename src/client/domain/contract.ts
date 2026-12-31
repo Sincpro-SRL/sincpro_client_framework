@@ -54,11 +54,11 @@ function relatedOf(contract: ClientContract): Record<string, Contract> {
 }
 
 /**
- * The definition of every model of `contract`, by its entity's key — what `FrameworkProvider
+ * The definition of every model of `contract`, by its entity's key — what `GlobalContext
  * metas` preloads, so the first screen draws its labels with no request at all. The transport
  * still reads the live definition and asks again when an answer says another version.
  *
- *     <FrameworkProvider transport={transport} metas={metasOf(contract, "project")}>
+ *     <GlobalContext transport={transport} metas={metasOf(contract, "project")}>
  */
 export function metasOf(contract: ClientContract, domain: string): Record<string, Meta> {
   const related = relatedOf(contract);

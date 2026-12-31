@@ -240,7 +240,7 @@ function entitySourceOf(
  * 3. Every operation of role `command` that concerns it, by its name without the entity's.
  * 4. Its model's definition (`meta`), as `metasOf` reads it from the contract.
  * Final: an `entity()` per model listed, keyed `<domain>:<kind>`, over the client's
- *    `operations`, and `entities`, all of them, for `FrameworkProvider entities`.
+ *    `operations`, and `entities`, all of them, for `GlobalContext entities`.
  */
 export function entitiesFileOf(metamodel: Metamodel, options: GenerateOptions = {}): string {
   const domain = options.domain ?? aliasOf(metamodel);
@@ -271,7 +271,7 @@ export function entitiesFileOf(metamodel: Metamodel, options: GenerateOptions = 
   ].join("\n");
   const all = [
     "/**",
-    ` * Every entity of «${aliasOf(metamodel)}», for \`FrameworkProvider entities\`.`,
+    ` * Every entity of «${aliasOf(metamodel)}», for \`GlobalContext entities\`.`,
     ...(left.length === 0
       ? []
       : [" *", " * Without an entity here:", ...left.map((one) => ` * - ${one}.`)]),
