@@ -15,13 +15,18 @@
     "verbatimModuleSyntax": true,
     "resolveJsonModule": true,
     "paths": {
-      "@sincpro/client-framework": ["./src/index.ts"],
-      "@sincpro/client-framework/opentelemetry": [
-        "./src/observability/adapters/opentelemetry.ts"
+      "@sincpro/client-framework": ["./src/entrypoints/index.ts"],
+      "@sincpro/client-framework/core": ["./src/entrypoints/core.ts"],
+      "@sincpro/client-framework/codegen": ["./src/entrypoints/codegen.ts"],
+      "@sincpro/client-framework/testing": ["./src/entrypoints/testing.ts"],
+      "@sincpro/client-framework/console": [
+        "./src/domains/observability/adapters/console.ts"
       ],
-      "@sincpro/client-framework/console": ["./src/observability/adapters/console.ts"],
-      "@sincpro/client-framework/sentry": ["./src/observability/adapters/sentry.ts"],
-      "@sincpro/client-framework/parquet": ["./src/client/adapters/parquet.ts"],
+      "@sincpro/client-framework/opentelemetry": [
+        "./src/domains/observability/adapters/opentelemetry.ts"
+      ],
+      "@sincpro/client-framework/sentry": ["./src/domains/observability/adapters/sentry.ts"],
+      "@sincpro/client-framework/parquet": ["./src/domains/server/adapters/parquet.ts"],
       "@sincpro/client-framework/*": ["./src/*"]
     }
   },
