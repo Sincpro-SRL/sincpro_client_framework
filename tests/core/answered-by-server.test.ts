@@ -140,6 +140,38 @@ test("a service of one's own answers in its place, registered before or after", 
   }
 });
 
+test("a service of the application keeps the name an operation has too, whichever came first", async () => {
+  // The contract calls an operation as the application calls a use case of its own.
+  const contract = { CancelIssue: operations.CommandCancelIssue };
+  class CommandCancelAndTell extends Command<string> {}
+  class CancelAndTell extends Feature<CommandCancelAndTell, string> {
+    execute() {
+      return "told";
+    }
+  }
+  for (const order of ["before", "after"] as const) {
+    const tracer = memoryTracer();
+    configureProcess({ tracer, logger: { engine: false } });
+    const projectBoundedContext = projectOver(serverWriting([]));
+    const own = () =>
+      projectBoundedContext.feature(CommandCancelAndTell, CancelAndTell, {
+        name: "CancelIssue",
+      });
+    if (order === "before") own();
+    projectBoundedContext.extend(AnsweredByServer.of(contract));
+    if (order === "after") own();
+    await projectBoundedContext.execute(new CommandCancelAndTell());
+    await projectBoundedContext.execute(
+      commandOf(operations.CommandCancelIssue, { issue_id: "acme-3" }),
+    );
+    assert.deepEqual(
+      tracer.spans.map((span) => span.name),
+      ["project/CancelIssue", "project/CancelIssueByDefault"],
+      order,
+    );
+  }
+});
+
 test("a service that arrives after its operation was answered without it says so", async () => {
   const logger = memoryLogger();
   configureProcess({ logger: { engine: logger } });
