@@ -3,8 +3,8 @@
 > **@sincpro/client-framework is the client side of
 > [sincpro_framework](https://github.com/Sincpro-SRL/sincpro_framework), for every platform:
 > where a client's logic lives, how every use case is traced and reported, how an application is
-> made of domains, and how it talks to a service through a client generated from that service's
-> contract. No React, no DOM, no platform.**
+> made of domains, how it talks to a service through a client generated from that service's contract,
+> and what a screen holds of a record and of a list. It draws nothing and knows no platform.**
 
 This is the founding statement of the repository: what it is responsible for, what it is not,
 how it is composed and where it is going. Every change is measured against it. If a change needs
@@ -87,25 +87,34 @@ the same way underneath and read the same way when something goes wrong.
 11. **Event-driven, as ports (`event_driven`).** How every platform publishes domain events and
     subscribes to them the same way: the envelope that travels beside an event (its flow and
     its cause), how a Command and an event are written and read (each its own way), the
-    `EventQueue` and `Subscribes` ports, a `Publisher` a Feature holds, the `Subscriber` — the
+    `MessageQueue` and `Subscribes` ports, a `Publisher` a Feature holds, the `Subscriber` — the
     queue's composite entrypoint: its event handlers and the buses added to it, Commands
     consumed only when declared —, the queue that
-    delivers in the call, and the stored queue's rules over an `EventStore` the platform plugs.
+    delivers in the call, and the stored queue's rules over a `MessageStore` the platform plugs.
     The guidelines, the rules and the contracts are here; where events are kept is the
     platform's.
 12. **Resilience.** What a failure is (`failureOf`, the backend's kinds on every wire) and the
     backend's circuit breaker, guarding any transport or adapter.
+13. **The device.** What a use case asks of it where the platforms are near enough: whether there is
+    internet, telling a person, what they chose there, giving them a file.
+14. **What a screen holds.** A record with its draft and its conflicts, a list with its pages and its
+    groups, a question that is kept until somebody writes what it read — with nobody drawing them
+    (`./records`), and as React hooks (`./react`).
+15. **How the parts of an application join.** Modules, places another one adds to, and actions on a
+    record, each a value.
 
 ## What it is not
 
-- **Not a UI.** No React, no components, no hooks: drawing belongs to @sincpro/web-framework on
-  the web and to @sincpro/mobile on a phone.
+- **Not a UI.** No components, no styles: drawing belongs to @sincpro/web-framework on the web and to
+  @sincpro/mobile on a phone. Its hooks hold a state and draw nothing, in an entry of their own.
 - **Not a shell, a router or a window manager.** Where things open is the platform's.
-- **Not a cache or a state manager.** Holding server state for screens is the platform's job,
-  with the libraries that do it best. The context is not one either: a handful of values every
+- **Not one store of the whole application.** Each record and each list holds its own state, and a
+  question's answer is a copy of the server's. The context is no store either: a handful of values every
   use case runs with — the tenant, the company — kept wherever the platform says.
 - **Not offline storage.** SQLite on a phone or IndexedDB in a point of sale are platform
   adapters.
+- **Not a port for everything.** Where two platforms are far apart — a local database, a printer —,
+  joining them fits neither: each has its own, in its repository.
 - **Not a telemetry or error-tracking SDK.** It defines the ports and calls them. For the
   common vendors it offers optional adapters (`./opentelemetry`, `./sentry`) that wrap what the
   application built — its provider, its client, with its endpoint and its DSN. It initialises
@@ -114,10 +123,10 @@ the same way underneath and read the same way when something goes wrong.
 - **Not where application-specific business rules live.** The package supplies execution
   abstractions; a registered use case may delegate to a server or use a local domain. A remote
   adapter does not authorize reimplementing the server's rules.
-- **Not a durable event delivery system.** It defines how events are published, carried and
-  executed — the ports, the envelope, the in-call queue — so web and mobile do it alike; storing
-  them, retrying, a dead-letter queue, waiting for a connection, other tabs, a broker are the
-  platform's adapters behind `EventQueue`.
+- **Not a broker, nor where messages are kept.** How a message is carried is here — the ports, the
+  envelope, the queue in the call and the stored one, with when it waits, when it is sent again and when
+  it is set aside —, so web and mobile do it alike. Keeping it, telling other tabs and a server's broker
+  are the platform's, behind `MessageStore` and `MessageQueue`.
 
 ## What we believe
 
@@ -159,9 +168,10 @@ the same way underneath and read the same way when something goes wrong.
         │   BoundedContext · Command · Feature · ApplicationService · execution
         │   the process · the context · Tracer, ErrorReporter, Logger and ContextStore ports
         │   Transport · entity() · client contract · model definitions · ids
+        │   a record · a list · kept questions · modules and actions · React hooks, apart
         │   the generator · in-memory doubles for tests
         ▲
-@sincpro/web-framework      the web: hooks, components on @sincpro/web-ui, the shell on
+@sincpro/web-framework      the web: components on @sincpro/web-ui, the shell on
                             @sincpro/web-composer, the browser's tracing and error reporting
 @sincpro/mobile             mobile: the React Native shell, SQLite, its queue, its exporter
 ```
@@ -171,10 +181,10 @@ Dependencies point down only. This package knows nothing above it.
 **What goes where.** client-framework + web-framework is to a web application what
 sincpro_framework is to a backend; client-framework + @sincpro/mobile, the same for a phone. What
 works the same on every platform lives here, whole. What a platform does with a technology of its own
-is a port here, with its rules and an adapter in memory, and that platform gives the adapter. A piece
-only one platform needs is that platform's. An application's business is the application's. Nothing
-is replicated: what differs by nature (a phone's SQLite domain, a browser's entity screens) stays
-different, and the platforms meet here only through the ports.
+is a port here, with its rules and an adapter in memory, and that platform gives the adapter — when the
+platforms do it near enough the same. What is far apart, and what only one needs, is that platform's. An
+application's business is the application's. Nothing is replicated, and nothing is forced together: a
+phone's SQLite domain stays the phone's.
 
 ## Where it stands
 
@@ -207,7 +217,7 @@ listeners and extensions change or hear it from outside, without touching a serv
 a `Subscriber` executes the event in every bounded context that hears it, in the same flow
 (`correlationId`, caused by the run that published it). In the call (`syncQueue`), or stored
 first and delivered by the backend's store-and-forward rules (`storedQueue`) over the
-`EventStore` each platform plugs — a SQLite table, IndexedDB, memory.
+`MessageStore` each platform plugs — a SQLite table, IndexedDB, memory.
 
 **A failure means the same thing everywhere.** `failureOf` reads any error — whatever the wire,
 whatever backend — in the backend's kinds and next steps; retrying, setting aside, reporting and
@@ -222,7 +232,7 @@ page.
 **Consumers have a guide.** The `sincpro-client-framework` skill says, for an application and for
 a platform's framework, what goes where and how each thing is done.
 
-**Next:** web and mobile adopt it in their own releases — mobile's SQLite `EventStore` and gRPC or
+**Next:** web and mobile adopt it in their own releases — mobile's SQLite `MessageStore` and gRPC or
 JSON-RPC wire, web's in-memory or IndexedDB store and its hooks —, declaring this package as a
 peer dependency; events from the server live, with the backend's server-sent events; generated
 readers that validate and convert what arrives, when a use needs them.

@@ -1,0 +1,105 @@
+# What a screen holds, in React
+
+The hooks over a record, a list, a question and a use case. They draw nothing, so a screen of the web and one
+of a phone use the same ones. They are an entry apart, `@sincpro/client-framework/react`: who does not use React
+installs none.
+
+## The problem: the state of a screen, written on each platform
+
+`useRecord` was the web's and the phone had another. The web's knew what to do when somebody stores first; the
+phone's knew how to wait for a photo. One product, two behaviours.
+
+## The engineering concept
+
+- **[Thinking in React](https://react.dev/learn/thinking-in-react)**: the state goes down to what draws it, and
+  gestures go up to who holds it.
+- **[An external store](https://react.dev/reference/react/useSyncExternalStore)**: the state lives in a session
+  with no React, and a hook only follows it.
+
+## How the industry solves it, and the alternatives
+
+| Approach                           | How                       | Trade-off                                                                   |
+| ---------------------------------- | ------------------------- | --------------------------------------------------------------------------- |
+| One store of the whole application | Redux: actions, reducers  | Everything in one place; a screen with ten records writes ten times as much |
+| A query library and a form library | Each its own part         | Mature; joining them is the application's, on each screen                   |
+| Sincpro: a hook per thing held     | `useRecord`, `useListing` | Each is complete by itself; they follow the framework's idea of a record    |
+
+## How Sincpro does it, and why
+
+- **The logic is not in the hook.** `RecordSession` and `ListingSession` are tested with no React and serve what
+  is not a screen; the hook opens one, follows it and closes it.
+- **One context, once.** `GlobalContext` says who answers, the language, how the business writes and who is who.
+- **A screen asks by itself only what reads.** `useServiceQuery` with a write does not compile; a write is a
+  gesture, `useServiceCommand`.
+
+## Executable example
+
+The same due on a screen drawn by hand, rendered here with no browser:
+
+```tsx runnable
+import assert from "node:assert/strict";
+
+import { apiOf, type OperationTransport, operation } from "@sincpro/client-framework";
+import {
+  GlobalContext,
+  useServiceCommand,
+  useServiceQuery,
+} from "@sincpro/client-framework/react";
+import { renderToString } from "react-dom/server";
+
+const server: OperationTransport = { call: async () => ({ pending: 60 }) as never };
+const about = { entities: ["Due"], targets: { Due: "due_id" } };
+const paymentsClient = apiOf(
+  {
+    read: operation<{ due_id: string }, { pending: number }>({
+      ...about,
+      identity: "payments.QueryDue",
+      role: "get",
+      query: true,
+    }),
+    charge: operation<{ due_id: string }, { paid: boolean }>({
+      ...about,
+      identity: "payments.CommandChargeDue",
+      role: "command",
+      query: false,
+    }),
+  },
+  server,
+);
+
+function Due({ id }: { id: string }) {
+  const due = useServiceQuery(paymentsClient.read, { due_id: id });
+  const charge = useServiceCommand(paymentsClient.charge);
+  return (
+    <button disabled={charge.busy} onClick={() => void charge.execute({ due_id: id })}>
+      {due.response === undefined ? "Reading…" : `Charge ${due.response.pending}`}
+    </button>
+  );
+}
+
+const html = renderToString(
+  <GlobalContext operations={server} language="en">
+    <Due id="due-1" />
+  </GlobalContext>,
+);
+assert.match(html, /Reading…/);
+```
+
+## Reference
+
+| Hook                                                              | What it holds                                                  |
+| ----------------------------------------------------------------- | -------------------------------------------------------------- |
+| `GlobalContext`, `useGlobalContext`, `ModelDefinitions`           | Who answers, the language, the models, how the business writes |
+| `useServiceQuery`, `useServiceCommand`                            | A use case's answer, and one that is executed on a gesture     |
+| `useRecord`, `useAggregates`                                      | [One record](records/records.md), and several stored together  |
+| `useListing`, `useGroups`, `usePivot`, `useTree`, `useSelection`  | [Many](records/listings.md), and which were chosen             |
+| `useStages`, `useHistory`, `useRelated`, `useLookup`, `useNameOf` | What hangs from a record                                       |
+| `useUpload`, `useUploads`                                         | A file on its way: its progress, its refusal, sending it again |
+| `useConversation`, `useEntityConversation`, `useInteraction`      | What is said about a record, and a process in steps            |
+| `useBatchCommand`, `useBatchEdit`                                 | The same on many records, one by one                           |
+| `AdditionsProvider`, `useAdded`                                   | What [other modules](records/composition.md) add to a place    |
+| `HydrationBoundary`                                               | What the server read before drawing                            |
+
+## What it does not do
+
+It holds no component: a field, a table and a window are the web's framework's and the phone's.

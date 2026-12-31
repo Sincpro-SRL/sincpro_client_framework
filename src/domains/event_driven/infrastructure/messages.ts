@@ -201,7 +201,7 @@ export function envelopeFrom(message: Message): Envelope {
 export function eventFrom(type: EventType, data: JsonValue): DomainEvent | RemoteEvent {
   const values = readValues(data);
   if (isEventDescriptor(type))
-    return { ...(values as Record<string, unknown>), name: type.name } as RemoteEvent;
+    return { ...(values as Record<string, unknown>), name: type.name };
   // `name` is the class's (its `eventName`): what the data repeats is not set on the instance.
   const { name: _name, ...fields } = (values ?? {}) as Record<string, unknown>;
   return instanceOf(type, fields);

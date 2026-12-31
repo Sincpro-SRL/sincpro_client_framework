@@ -1,7 +1,7 @@
 {
   "name": "@sincpro/client-framework",
   "version": "3.15.2",
-  "description": "The client side of sincpro_framework, for every platform: Feature and ApplicationService traced and reported by default, applications made of domains, and the typed client generated from a service's contract. No React, no DOM.",
+  "description": "The client side of sincpro_framework, for every platform: use cases traced and reported by default, the typed client generated from a service's contract, and what a screen holds of a record and a list, with nobody drawing it. No DOM; React is an entry apart.",
   "type": "module",
   "main": "./dist/entrypoints/index.js",
   "types": "./dist/entrypoints/index.d.ts",
@@ -13,6 +13,14 @@
     "./core": {
       "types": "./dist/entrypoints/core.d.ts",
       "default": "./dist/entrypoints/core.js"
+    },
+    "./records": {
+      "types": "./dist/entrypoints/records.d.ts",
+      "default": "./dist/entrypoints/records.js"
+    },
+    "./react": {
+      "types": "./dist/entrypoints/react.d.ts",
+      "default": "./dist/entrypoints/react.js"
     },
     "./codegen": {
       "types": "./dist/entrypoints/codegen.d.ts",
@@ -82,6 +90,7 @@
     "@opentelemetry/api": "^1.9.0",
     "@sincpro/criteria": "^2.8.3",
     "hyparquet": "^1.32.0",
+    "react": ">=19",
     "typescript": ">=5.5 <7"
   },
   "peerDependenciesMeta": {
@@ -89,6 +98,9 @@
       "optional": true
     },
     "hyparquet": {
+      "optional": true
+    },
+    "react": {
       "optional": true
     },
     "typescript": {
@@ -102,11 +114,16 @@
     "@opentelemetry/sdk-trace": "3.1.0",
     "@sincpro/criteria": "^2.8.3",
     "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
     "eslint": "^10.14.0",
     "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-simple-import-sort": "^14.0.0",
     "hyparquet": "^1.32.0",
     "prettier": "^3.9.10",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "tsc-alias": "^1.9.9",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.72.1",

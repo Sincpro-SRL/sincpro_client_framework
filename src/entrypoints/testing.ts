@@ -1,7 +1,18 @@
 /**
- * What a test gives the process in place of a platform's: spans, reports and lines kept in memory.
- * The transport of a test is `memoryTransport`, in the main entry.
+ * What a test gives in place of a platform's, kept in memory and read back: spans, reports and
+ * lines for the process, and a device — its connection, its notices, its preferences, its files —
+ * for a use case. The transport of a test is `memoryTransport`, in the main entry.
  */
+export {
+  type MemoryFileSharing,
+  memoryFileSharing,
+  type MemoryNetwork,
+  memoryNetwork,
+  type MemoryNotifier,
+  memoryNotifier,
+  type MemoryPreferences,
+  memoryPreferences,
+} from "@sincpro/client-framework/domains/device/adapters/memory";
 export {
   type MemoryLogger,
   memoryLogger,

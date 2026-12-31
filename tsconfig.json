@@ -4,7 +4,8 @@
     "target": "esnext",
     "module": "esnext",
     "moduleResolution": "bundler",
-    "lib": ["esnext", "dom"],
+    "lib": ["esnext", "dom", "dom.iterable"],
+    "jsx": "react-jsx",
     "types": ["node"],
     "esModuleInterop": true,
     "skipLibCheck": true,
@@ -17,6 +18,8 @@
     "paths": {
       "@sincpro/client-framework": ["./src/entrypoints/index.ts"],
       "@sincpro/client-framework/core": ["./src/entrypoints/core.ts"],
+      "@sincpro/client-framework/records": ["./src/entrypoints/records.ts"],
+      "@sincpro/client-framework/react": ["./src/entrypoints/react.ts"],
       "@sincpro/client-framework/codegen": ["./src/entrypoints/codegen.ts"],
       "@sincpro/client-framework/testing": ["./src/entrypoints/testing.ts"],
       "@sincpro/client-framework/console": [
@@ -30,6 +33,12 @@
       "@sincpro/client-framework/*": ["./src/*"]
     }
   },
-  "include": ["src/**/*.ts", "tests/**/*.ts", "vitest.config.ts"],
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "tests/**/*.ts",
+    "tests/**/*.tsx",
+    "vitest.config.ts"
+  ],
   "exclude": ["node_modules", "dist"]
 }

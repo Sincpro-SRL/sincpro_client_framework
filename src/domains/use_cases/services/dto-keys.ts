@@ -83,7 +83,7 @@ export function keyIdentity(key: DtoKey): DtoIdentity {
     return { kind: "command", type: key, wire: (key as CommandNamed).commandName };
   if (isCommandDescriptor(key))
     return { kind: "command", type: undefined, wire: key.identity };
-  return { kind: "event", type: undefined, wire: (key as EventDescriptor).name };
+  return { kind: "event", type: undefined, wire: key.name };
 }
 
 /**
@@ -96,12 +96,11 @@ export function keyIdentity(key: DtoKey): DtoIdentity {
  */
 export function identityOf(executable: unknown): DtoIdentity | undefined {
   if (executable instanceof DomainEvent) {
-    const type = Object.getPrototypeOf(executable)?.constructor as EventClass<DomainEvent>;
+    const type = executable.constructor as EventClass<DomainEvent>;
     return { kind: "event", type, wire: executable.name || undefined };
   }
   if (executable instanceof Command) {
-    const type = Object.getPrototypeOf(executable)?.constructor as CommandClass<AnyCommand> &
-      CommandNamed;
+    const type = executable.constructor as CommandClass<AnyCommand> & CommandNamed;
     return { kind: "command", type, wire: type.commandName };
   }
   if (executable === null || typeof executable !== "object") return undefined;
@@ -142,8 +141,9 @@ export function instanceOf<T>(
   values: unknown,
 ): T {
   if (typeof (type as { fromJSON?: unknown }).fromJSON === "function")
+    // eslint-disable-next-line no-restricted-syntax -- a class that says how it is read, checked above
     return rebuilt(values, type as unknown as (values: unknown) => T);
-  return Object.assign(Object.create(type.prototype) as object, values) as T;
+  return Object.assign(Object.create(type.prototype as object) as object, values) as T;
 }
 
 /**

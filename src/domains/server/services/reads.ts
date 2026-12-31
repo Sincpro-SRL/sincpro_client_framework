@@ -53,7 +53,7 @@ async function pageThrough<T extends AnyRecord>(
   );
   const asked = plain(criteria as never);
   if ((asked.grouping?.group_by?.length ?? 0) === 0)
-    return pageFrom(answer as never, meta) as Page<T>;
+    return pageFrom<T>(answer as never, meta);
   // Grouped, the page is its groups — read by their name, `groups`, never the records the store
   // answered beside them —, paged by offset: how many in all is `groups_count` (criteria's
   // `groupsFrom`, read here so a criteria before it still serves).
@@ -65,7 +65,7 @@ async function pageThrough<T extends AnyRecord>(
     dropped: (answer["dropped"] ?? []) as Page<T>["dropped"],
     version: (answer["model_version"] ?? null) as Page<T>["version"],
     groupsCount: (answer["groups_count"] ?? null) as number | null,
-  } as Page<T>;
+  };
 }
 
 /**

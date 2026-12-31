@@ -158,7 +158,7 @@ export function collectionOf<T>(
       identity,
     );
   if (isCollection(value)) {
-    const page = value as EntityCollection<T>;
+    const page = value;
     return new HeldCollection(
       page.items ?? [],
       page.count ?? null,
@@ -237,8 +237,6 @@ export function relatedCriteria<T extends AnyRecord>(
   const mine = { field: there, operator: "=", value: record[here] } as Expression<T>;
   return {
     ...criteria,
-    selection: (criteria.selection === undefined
-      ? mine
-      : { all: [criteria.selection, mine] }) as Criteria<T>["selection"],
+    selection: criteria.selection === undefined ? mine : { all: [criteria.selection, mine] },
   };
 }

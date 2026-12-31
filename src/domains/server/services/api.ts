@@ -78,7 +78,7 @@ function built(
   overrides: AnyOverrides | undefined,
 ): Record<string, unknown> {
   return Object.fromEntries(
-    Object.entries(description).map(([name, entry]) => {
+    Object.entries(description).map(([name, entry]): [string, unknown] => {
       const own = overrides?.[name];
       if (!isOperation(entry)) return [name, built(entry, transport, own as AnyOverrides)];
       const { name: answeredBy } = transport;

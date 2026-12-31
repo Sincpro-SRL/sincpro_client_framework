@@ -82,7 +82,7 @@ export function interactionSession<G extends InteractionGroup, S = AnyRecord>(
   };
   const called = async (member: string, input: AnyRecord = {}): Promise<unknown> => {
     const operation = group[member]!;
-    const named = typeof input["id"] === "string" ? (input["id"] as string) : undefined;
+    const named = typeof input["id"] === "string" ? input["id"] : undefined;
     const sent: AnyRecord = UNBOUND.has(member)
       ? input
       : operation.query

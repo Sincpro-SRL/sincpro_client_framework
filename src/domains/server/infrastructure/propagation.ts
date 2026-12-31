@@ -109,7 +109,7 @@ function keeping<T extends object>(original: T, wire: Partial<T>): T {
       if (Object.hasOwn(wire, property))
         return (wire as Record<PropertyKey, unknown>)[property];
       const value: unknown = Reflect.get(target, property, target);
-      return typeof value === "function" ? value.bind(target) : value;
+      return typeof value === "function" ? (value.bind(target) as unknown) : value;
     },
     set: (target, property, value) => Reflect.set(target, property, value, target),
     has: (target, property) => Object.hasOwn(wire, property) || property in target,
@@ -226,9 +226,7 @@ export function bound<W extends Transport | OperationTransport>(
 ): W {
   if (isBindable<W>(wire)) return wire[BIND](execution);
   return (
-    isTransport(wire)
-      ? bindTransport(wire, execution)
-      : bindOperations(wire as OperationTransport, execution)
+    isTransport(wire) ? bindTransport(wire, execution) : bindOperations(wire, execution)
   ) as W;
 }
 

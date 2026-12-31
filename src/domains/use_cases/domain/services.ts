@@ -271,12 +271,14 @@ export function servicesWith<D extends object, Context extends object = ContextV
   AnsweredByServer: AnsweredByServerWith<D, Context>;
   EventHandler: BoundedContextHandlerWith<D, Context>;
 } {
+  /* eslint-disable no-restricted-syntax -- the same classes: their dependencies arrive as they run */
   return {
     Feature: Feature as unknown as FeatureWith<D, Context>,
     ApplicationService: ApplicationService as unknown as ApplicationServiceWith<D, Context>,
     AnsweredByServer: AnsweredByServer as unknown as AnsweredByServerWith<D, Context>,
     EventHandler: EventHandler as unknown as BoundedContextHandlerWith<D, Context>,
   };
+  /* eslint-enable no-restricted-syntax */
 }
 
 /**
@@ -290,6 +292,7 @@ export function servicesWith<D extends object, Context extends object = ContextV
 export function handlersWith<D extends object, Context extends object = ContextValues>(): {
   EventHandler: EventHandlerWith<D, Context>;
 } {
+  // eslint-disable-next-line no-restricted-syntax -- the same class: its dependencies arrive as it runs
   return { EventHandler: EventHandler as unknown as EventHandlerWith<D, Context> };
 }
 

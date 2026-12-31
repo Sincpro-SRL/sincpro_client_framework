@@ -249,6 +249,7 @@ export function entitiesFileOf(metamodel: Metamodel, options: GenerateOptions = 
   claim("operations", "the client's operations");
   const declared: Declared[] = [];
   const left: string[] = [];
+  // eslint-disable-next-line no-restricted-syntax -- it reads of a contract only what a metamodel has
   const metas = metasOf(metamodel as unknown as ClientContract, domain);
   // A value a record holds (no identity) is no entity: it is never listed nor opened alone.
   for (const [model] of sorted(metamodel.models).filter(([name]) =>

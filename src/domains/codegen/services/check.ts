@@ -470,7 +470,7 @@ export async function checkImports(
       }
       const inside = resolved !== undefined && own(resolved.resolvedFileName);
       let to: Place | null = inside
-        ? placeOf(nameOf(resolved!.resolvedFileName))
+        ? placeOf(nameOf(resolved.resolvedFileName))
         : specifier.startsWith(".")
           ? { kind: "other" }
           : null;

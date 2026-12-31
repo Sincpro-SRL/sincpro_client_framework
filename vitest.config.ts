@@ -16,7 +16,7 @@ export default defineConfig({
     alias: [
       { find: /^@sincpro\/client-framework$/, replacement: `${src}/entrypoints/index.ts` },
       {
-        find: /^@sincpro\/client-framework\/(core|codegen|testing)$/,
+        find: /^@sincpro\/client-framework\/(core|records|react|codegen|testing)$/,
         replacement: `${src}/entrypoints/$1.ts`,
       },
       // A vendor's adapter is an entry of its own, as package.json's `exports` says.
@@ -33,6 +33,6 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["tests/**/*.test.ts"],
+    include: ["tests/**/*.test.{ts,tsx}"],
   },
 });

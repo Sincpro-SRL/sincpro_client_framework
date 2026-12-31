@@ -35,17 +35,28 @@ one is for, its level, and which ports a platform implements.
 | `src/domains/observability/` | `Tracer`, `ErrorReporter`, `Logger`; console, memory, OpenTelemetry, Sentry; loggers, reporting  |
 | `src/domains/use_cases/`     | DTOs and events, `Execution`, services, handlers, the pipeline; `BoundedContext`; the process    |
 | `src/domains/event_driven/`  | `Envelope`, messages, `MessageQueue`/`MessageStore`; queues; `Publisher`, `Subscriber`           |
+| `src/domains/device/`        | `Network`, `PreferenceStore`, `UserNotifier`, `FileSharing`; `Connectivity`, `Preferences`       |
 | `src/domains/server/`        | `Transport`; REST, JSON-RPC, memory, Parquet; `apiOf`, reads, changes, notices, `CircuitBreaker` |
+| `src/domains/fields/`        | What a field is, where it is and how it reads: `textOf`, `fieldKindOf`; the words, `clientCopy`  |
+| `src/domains/queries/`       | A question that is kept: `queryOf`, `QueryCache`, `cachedOperations`, `prefetchQueries`          |
+| `src/domains/files/`         | A file on its way: `sendFile`, `uploadRefusalOf`                                                 |
+| `src/domains/records/`       | One record: `RecordSession`, its lines, what is missing, what is refused, `explain`              |
+| `src/domains/listings/`      | Many: `ListingSession`, `GroupsSession`, `defineList`, totals, the spreadsheet                   |
+| `src/domains/conversations/` | What is said about a record, and a person's conversations                                        |
+| `src/domains/composition/`   | `ApplicationModule`, `extensionPoint`, `defineAction`, the application's routes                  |
+| `src/domains/screens/`       | The React hooks over all of it — the only place React is allowed                                 |
 | `src/domains/codegen/`       | The generator and its CLI (`sincpro-client generate`) — the only place Node is allowed           |
-| `src/entrypoints/`           | The package's entries: the main one, `core`, `codegen`, `testing`                                |
+| `src/entrypoints/`           | The package's entries: the main one, `core`, `records`, `react`, `codegen`, `testing`            |
 | `tests/domains/`             | vitest in Node, each test beside what it tests: `<domain>/<layer>/`                              |
 | `tests/support/`             | Fakes and forge's contracts; `tests/integration/` crosses domains; `tests/docs/`, the guides     |
 
 ## Hard rules (the build enforces them — `make doctor`)
 
-- **Platform-neutral.** No React, no `react-native`, no web-ui, no composer, no @sincpro/mobile;
-  no `document`, `window`, `localStorage`, `navigator`. What a platform must give, it gives
+- **Platform-neutral.** No `react-dom`, no `react-native`, no web-ui, no composer, no
+  @sincpro/mobile; no `document`, `window`, `localStorage`, `navigator`. What a platform must give, it gives
   through a port.
+- **React only in `screens/`.** Its hooks follow what `records`, `listings` and `queries` hold; a rule
+  written in a hook is one a job, a queue and a test do not have. Nothing else imports `screens/`.
 - **Node only in the generator.** `node:` imports, `process` and `Buffer` live in
   `src/domains/codegen/` and nowhere else; nothing an application runs imports it.
 - **Self-imports, no extensions.** Inside `src/`, import `@sincpro/client-framework/<path>` —
@@ -291,11 +302,84 @@ one is for, its level, and which ports a platform implements.
   an instant, a money with its currency) is the backend's contract, the same on every platform,
   so it lives in `src/domains/common/`. How a value is shown to a person, typed in an input, or kept in
   SQLite or IndexedDB is the platform's — @sincpro/web-framework's or @sincpro/mobile's.
+- **Far apart is not joined.** A port is for what the platforms do near enough the same: the use case
+  would be written with the same words on both. A local database, its replica and its conflicts are
+  SQLite's and the phone's; a printer is a device to a phone and the page to a browser. Each stays in its
+  repository ([where a new piece goes](docs/architecture.md#where-a-new-piece-goes)).
 - **A decimal never becomes a `number`.** It travels as text and is computed with `Decimal` or
   `Money` (exact, on `BigInt`); `Number(...)` or `parseFloat` on an amount is the float the
   backend sends text to avoid. And a day is never a `Date`: a `Date` is an instant.
 - **The in-memory server copies by the wire's rules** (`valuesOf` → `readValues`): what it receives
   and answers is what a real server would — a `Money` as `{ amount, currency }`, a `Date` as text.
+
+## Known traps of a record and a list
+
+- **Built for millions.** Never filter, order, count or group on the page; never grow a page without a
+  ceiling (`pages` is the default paging); never fetch a whole table to search it. A pivot is folded by
+  the server too.
+- **Each level of a grouping is its own question** (`levelQuestion`, sincpro_framework#391): a page of
+  groups of ONE level, `groups_count` beside it, no record (`pagination: { limit: 0 }`). The level below is
+  asked when its group opens, with the group's criteria. An open group is kept by the values of its path,
+  never its criteria: the criteria carries the search.
+- **The model definition is the contract's, never a read's.** An answer carries only `model_version`. A
+  screen reads `knownModelOf(metas, entity)` — the store's, else the entity's —, never `metas.get(entity.key)`
+  alone. No reading asks the server for one.
+- **A relation to one and its key are ONE field with two names** (`fieldAliasesOf`): the model asks for
+  `customer_id`, a screen writes `customer`, the server refuses either. Never compare names with `===`:
+  `isPlaceOf(meta, name, place)` answers it. A field's word is `fieldLabelOf`, never criteria's `labelOf`,
+  which knows no paths.
+- **A server's word points with a JSON pointer, `#/values/lines/1/qty`**: read it with `errorsByField` and
+  place it with `errorAt` / `adviceAt`. A fake server speaks the real contract, or its tests prove nothing.
+- **Lines travel whole and in order, and a new line has NO id.** Its key lives apart (`lineKey`, carried with
+  `sameLine`, matched by position with `linesAnswered`). A page of lines is never editable: written back
+  whole, it deletes what it did not bring (`editableLines`).
+- **A stored record's `Edit` carries what changed, never the record whole** (`editedOf`); a new one, keyed by
+  `id`, gets its id here (`newEntityId`), and its draft and its save go under it.
+- **An archived record is out of every reading but the trash** (`trashOf`), which is the entity's own list
+  asking `archived: "only"`; a read by identity finds it.
+- **A change of context reads again, never starts over.** The operations a screen is given stay the same
+  ones: another object starts every reading over, and a record being edited loses what was typed.
+- **`reload()` may be answered from a cache; the change feed never is.** A new hook that reads calls
+  `useWrites(entity)`: that is also how it joins the `ReadingsBoundary` around it.
+- **`useAggregates` saves each one by itself, in order.** All or nothing is one Command of the backend. What it
+  awaits, it asks after it whether the opening is still the same.
+- **An answer never erases what was typed while it was on its way** (`records/domain/typed-over.ts`). ANY
+  Command that names the record reads it again, and a person writes meanwhile. After the caller's OWN save it
+  is never a conflict: what was typed since goes over the answer, and a new line takes the id the server gave
+  it. No preview is asked while a save travels; `saving` lasts until the record is read back.
+- **A record's editing is `RecordSession`, a list `ListingSession` and its groups `GroupsSession`.** Another
+  record, or another scope, is another session, made from the one before. Other `operations` are given to the
+  same one, which reads again: never a new source. A save that waits or travels is the ONE save there is.
+- **A failure does not say whether it was a reading; who asked does.** The provider marks what a Query fails
+  with (`withRepeatableReadings`), so with the network down a reading offers «Retry» and a write does not.
+- **A change to them goes through hundreds of sequences**, drawn by lot: `record-at-random`,
+  `listing-at-random`, `groups-at-random` and `tree-at-random` in `tests/domains/screens/services/`. After one,
+  run many more — `RECORD_SEQUENCES=2000 npx vitest run record-at-random` —; one that fails alone is
+  `RECORD_SEED=<its number> RECORD_SEQUENCES=1`. The lists' are `LISTING_…`. What must hold is worked out from
+  the rows and the gestures, never from the hook.
+- **`listing.text` is what is typed; `narrowing.text` is what was asked.** Whatever derives a
+  question — groups, stages, a pivot — reads the second, or it asks once per letter.
+- **A cursor belongs to one question.** What `useGroups` holds of a group remembers the bucket it was
+  read `of`: with another bucket there is nothing to add to it, it is read whole. And a reading asked
+  «again» takes the place of the one on its way (`awaited`): skipped because «one is already being
+  read», the group stayed with the search of before. A closed group forgets what was on its way too.
+- **`listing.question` is what the rows on screen answer; `listing.searched` is the set.** Of a tree
+  the first is one level of it, and a figure, a stage or an export of it speaks of every level:
+  they read `searched`. A new piece that counts or adds up over a listing does the same.
+- **A branch is read by its own question and its answer may come late**: another order, another
+  scope, a write. `useTree` drops an answer nobody waits for and closes what is no longer on screen;
+  a branch left open with nothing in hand is «reading» for ever. `tree-at-random` is where that
+  shows.
+- **A record's collection may be `{ items, … }` in `edit.values`** until somebody edits it: read it
+  with `relatedOf`, never as an array.
+- **Reading the same record again keeps it on screen** (`useRecord`): after a save or a
+  `reload()` the record stays until the answer; only another id starts as «loading». A record
+  that blinked through a skeleton lost its focus and the click that landed then.
+- **Every answer asks whether its session is still open** (`isOpen()`) before it touches the state. A new
+  `await` without that check is a save of one record landing on the next one.
+- **A hook holds no rule.** It opens a session, follows it (`useSyncExternalStore`) and closes it; the rule is
+  tested with no React, in `records/` and `listings/`. A file with hooks or a context starts with
+  `"use client";`, and what is plain logic stays without it: a server that renders imports it.
 
 ## Before you hand it back
 

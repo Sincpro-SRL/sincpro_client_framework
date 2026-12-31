@@ -22,10 +22,37 @@ const KNOWS: Readonly<Record<string, readonly string[]>> = {
   // Level 2, use cases: what they run with, how they are observed, and themselves.
   context: ["common"],
   observability: ["common", "context"],
+  // What a device does near enough the same on every platform.
+  device: ["common", "observability"],
   use_cases: ["common", "entities", "context", "observability"],
   // Who carries a use case's facts, and who answers its questions: neither knows the other.
   event_driven: ["common", "context", "observability", "use_cases"],
   server: ["common", "entities", "context", "observability", "use_cases"],
+  // What a field of a record is and how it reads; a question that is kept; a file on its way.
+  fields: ["common", "entities"],
+  queries: ["common", "entities", "observability", "use_cases", "server"],
+  files: ["common", "fields", "server"],
+  // Level 3, records: one, many, and what is said about them. Neither knows the other two.
+  records: ["common", "entities", "server", "fields", "queries", "files"],
+  listings: ["common", "entities", "server", "fields"],
+  conversations: ["common", "entities", "server", "files"],
+  // Level 5: how the parts of an application join, one knowing nothing of the other.
+  composition: ["common", "entities", "observability", "use_cases", "fields", "records"],
+  // What a screen holds of all of it, in React: the only one that knows it.
+  screens: [
+    "common",
+    "entities",
+    "context",
+    "use_cases",
+    "server",
+    "fields",
+    "queries",
+    "files",
+    "records",
+    "listings",
+    "conversations",
+    "composition",
+  ],
   // Apart: it writes an application's files, and no application runs it.
   codegen: ["common", "entities"],
 };

@@ -178,8 +178,8 @@ export function wallTimeOf(instant: string, timeZone: string): string | null {
 export function instantOf(wall: string, timeZone: string): string | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(wall);
   if (match === null) return null;
-  const [, year, month, day, hour, minute] = match.map(Number) as number[];
-  const guess = Date.UTC(year!, month! - 1, day!, hour!, minute!);
+  const [, year, month, day, hour, minute] = match.map(Number);
+  const guess = Date.UTC(year!, month! - 1, day, hour, minute);
   const first = guess - (wallAt(guess, timeZone) - guess);
   const second = guess - (wallAt(first, timeZone) - first);
   return new Date(second).toISOString();
