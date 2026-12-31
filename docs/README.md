@@ -41,6 +41,7 @@ Examples marked `ts runnable` run as tests (`tests/docs/examples.test.ts`).
 | [Observability](observability.md)                  | How is a run traced, logged and reported, joined to the backend?                 |
 | [Execution context](context.md)                    | Which tenant, company and time zone does a run use?                              |
 | [Talking to a server](client/server.md)            | How does a client call an operation over any wire?                               |
+| [Records of your own](client/records.md)           | How do a list and a form show records no contract describes?                     |
 | [Values on the wire](client/values-on-the-wire.md) | How do money, decimals, days and ids stay exact?                                 |
 | [Generated code](codegen/generated-code.md)        | What does the generator write from a contract, and why types?                    |
 | [Architecture](architecture.md)                    | How is an application and this package laid out?                                 |

@@ -75,6 +75,11 @@ export {
   type Registrar,
 } from "@sincpro/client-framework/core/entrypoint/bounded-context";
 export { boundedContextOperations } from "@sincpro/client-framework/core/entrypoint/operations";
+export {
+  entityFromService,
+  type EntityFromServiceOptions,
+  type FieldsOf,
+} from "@sincpro/client-framework/core/entrypoint/records";
 export { screensOperations } from "@sincpro/client-framework/core/entrypoint/screens";
 export { processListeners } from "@sincpro/client-framework/core/infrastructure/listeners";
 export {

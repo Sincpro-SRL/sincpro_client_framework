@@ -23,6 +23,7 @@ roots, explains how this package does it and why, and carries an example that ru
 | Observability                                         | [docs/observability.md](docs/observability.md)                           |
 | Execution context and time zone                       | [docs/context.md](docs/context.md)                                       |
 | Talking to a server                                   | [docs/client/server.md](docs/client/server.md)                           |
+| Records of your own, for a list and a form            | [docs/client/records.md](docs/client/records.md)                         |
 | Values on the wire                                    | [docs/client/values-on-the-wire.md](docs/client/values-on-the-wire.md)   |
 | Generated code                                        | [docs/codegen/generated-code.md](docs/codegen/generated-code.md)         |
 | Architecture and package layout                       | [docs/architecture.md](docs/architecture.md)                             |

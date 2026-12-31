@@ -11,6 +11,7 @@ import { test } from "vitest";
 const PUBLIC = [
   "ENVELOPE_KEYS",
   "RecordNotAnswered",
+  "RecordNotFound",
   "ownFieldsOf",
   "readHistory",
   "readPage",
@@ -91,6 +92,7 @@ const PUBLIC = [
   "describeFailure",
   "downloadRoute",
   "entity",
+  "entityFromService",
   "entityKeyOf",
   "entityRefOf",
   "envelopeFrom",
@@ -204,6 +206,7 @@ test("./core is the application layer and the process it runs in, and the same v
     "commandOf",
     "configureLogger",
     "configureProcess",
+    "entityFromService",
     "handlersWith",
     "processIdentity",
     "processListeners",

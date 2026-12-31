@@ -110,6 +110,11 @@ export {
   type RemoteOperation,
 } from "@sincpro/client-framework/client/domain/operation";
 export {
+  type RecordKey,
+  RecordNotFound,
+  type RecordService,
+} from "@sincpro/client-framework/client/domain/records";
+export {
   type AllMatching,
   allMatching,
   chosen,
