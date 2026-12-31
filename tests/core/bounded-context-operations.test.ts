@@ -3,13 +3,16 @@ import assert from "node:assert/strict";
 import {
   announced,
   AnsweredByServer,
+  apiOf,
   bindableOperations,
   BoundedContext,
   boundedContextOperations,
   type Change,
+  CircuitBreaker,
   Command,
   configureProcess,
   Feature,
+  guardedTransport,
   memoryTransport,
   type OperationOptions,
   type OperationTransport,
@@ -175,6 +178,11 @@ test("two servers of the same contract stay apart: each its bounded context, its
     bolivia.call(confirm, { number: "F-2" }),
   ]);
   assert.deepEqual(asked.toSorted(), ["bolivia", "bolivia", "peru"]);
+  // Where answers are remembered, their names tell them apart — through a wrapper too.
+  const guarded = guardedTransport(peru, new CircuitBreaker("peru"));
+  assert.equal(apiOf({ confirm }, bolivia).confirm.answeredBy, "sales_bolivia");
+  assert.equal(apiOf({ confirm }, guarded).confirm.answeredBy, "sales_peru");
+  assert.equal(apiOf({ confirm }, answering()).confirm.answeredBy, undefined);
 });
 
 test("the call's signal cancels the use case and its request", async () => {

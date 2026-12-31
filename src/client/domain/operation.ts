@@ -93,6 +93,9 @@ export type OperationOptions = SendOptions & { signal?: AbortSignal };
 export interface OperationTransport {
   /** Set on the screens' operations and on what wraps them (`SCREENS`). */
   [SCREENS]?: true;
+  /** Who answers, when it has a name — the bounded contexts of `boundedContextOperations` —: what
+   *  tells two servers of the same contract apart where their answers are remembered. */
+  readonly name?: string;
   call<T>(operation: RemoteOperation, input: unknown, options?: OperationOptions): Promise<T>;
 }
 

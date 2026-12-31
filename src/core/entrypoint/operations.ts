@@ -51,6 +51,7 @@ export function boundedContextOperations(
   if (boundedContexts.length === 0)
     throw new TypeError("boundedContextOperations needs one bounded context at least");
   const through: OperationTransport = {
+    name: boundedContexts.map((one) => one.name).join("+"),
     call: async <T>(
       operation: RemoteOperation,
       input: unknown,

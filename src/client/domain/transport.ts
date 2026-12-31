@@ -260,11 +260,13 @@ export class TransportError extends Error {
   }
 }
 
-/** Carries the screens mark from `from` onto `to`, a wrapper of it; `to` is answered. */
-export function markedAs<T extends { [SCREENS]?: true }>(
+/** Carries what `from` is — the screens mark, its name — onto `to`, a wrapper of it; `to` is
+ *  answered. */
+export function markedAs<T extends { [SCREENS]?: true; readonly name?: string }>(
   to: T,
-  from: { [SCREENS]?: true },
+  from: { [SCREENS]?: true; readonly name?: string },
 ): T {
   if (from[SCREENS] === true) to[SCREENS] = true;
-  return to;
+  if (from.name === undefined || to.name !== undefined) return to;
+  return Object.assign(to, { name: from.name });
 }

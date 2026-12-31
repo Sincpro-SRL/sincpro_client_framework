@@ -166,17 +166,18 @@ assert.equal((await payments.due.charge({ due_id: "c-7", amount: 60 })).receipt,
 
 ## Reference
 
-| Piece                                           | What it does                                                                                        |
-| ----------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `AnsweredByServer.of(operations)`               | the extension that registers every operation of a contract, each named as the contract names it     |
-| `AnsweredByServer<Input, Answer>`               | the Feature that asks the server for the operation it is registered for; extend it to add code      |
-| `servicesWith<Dependencies>().AnsweredByServer` | the same, with the bounded context's dependencies typed on `this`                                   |
-| the dependency `server`                         | who answers: the `OperationTransport` the application chose (`restOperations`, `jsonRpcOperations`) |
-| `boundedContextOperations(…boundedContexts)`    | the bounded contexts as an `OperationTransport`: each call a use case of the one that answers it    |
-| `commandOf(operations.X, input)`                | the generated Command, typed: `paymentsBoundedContext.execute(commandOf(operations.X, input))`      |
-| `feature(operations.X, Service)`                | one's own service for an operation, in the place of the server's                                    |
-| `feature(dto, Service, { byDefault: true })`    | a service that stands only while nobody else is registered for the DTO: what a component brings     |
-| `handlerOf(operations.X)`                       | who answers an operation now                                                                        |
+| Piece                                           | What it does                                                                                                                                        |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AnsweredByServer.of(operations)`               | the extension that registers every operation of a contract, each named as the contract names it                                                     |
+| `AnsweredByServer<Input, Answer>`               | the Feature that asks the server for the operation it is registered for; extend it to add code                                                      |
+| `servicesWith<Dependencies>().AnsweredByServer` | the same, with the bounded context's dependencies typed on `this`                                                                                   |
+| the dependency `server`                         | who answers: the `OperationTransport` the application chose (`restOperations`, `jsonRpcOperations`)                                                 |
+| `boundedContextOperations(…boundedContexts)`    | the bounded contexts as an `OperationTransport`: each call a use case of the one that answers it                                                    |
+| `commandOf(operations.X, input)`                | the generated Command, typed: `paymentsBoundedContext.execute(commandOf(operations.X, input))`                                                      |
+| `feature(operations.X, Service)`                | one's own service for an operation, in the place of the server's                                                                                    |
+| `feature(dto, Service, { byDefault: true })`    | a service that stands only while nobody else is registered for the DTO: what a component brings                                                     |
+| `handlerOf(operations.X)`                       | who answers an operation now                                                                                                                        |
+| `payments.due.charge.operation`                 | which operation a method of the client calls, and `answeredBy` its bounded context: what a screen's hook, handed the method, keeps its answer under |
 
 ### Adding code
 
