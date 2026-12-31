@@ -6,14 +6,19 @@ import {
   type Change,
   configureProcess,
   defineMeta,
+  type Entity,
   entityFromService,
+  type EntityOperations,
   failureOf,
   Feature,
   field,
+  type FieldsOf,
+  type Operation,
   processChanges,
   readPage,
   readRecord,
   RecordNotFound,
+  type RecordOf,
   type RecordService,
   type RemoteCommand,
 } from "@sincpro/client-framework";
@@ -21,15 +26,21 @@ import { memoryTracer } from "@sincpro/client-framework/testing";
 import { type Bucket, type Criteria, criteria, fromRows, type Page } from "@sincpro/criteria";
 import { beforeEach, test } from "vitest";
 
-/** A bank's movement, with something to say by itself: a class, never plain data. */
+/** A bank's movement, with something to say by itself: a class, with what it keeps to itself. */
 class Movement {
+  readonly #balance: number;
   constructor(
     readonly id: number,
     readonly account: string,
     readonly amount: number,
-  ) {}
+  ) {
+    this.#balance = amount * 2;
+  }
   get isCredit() {
     return this.amount > 0;
+  }
+  balance() {
+    return this.#balance;
   }
 }
 
@@ -101,17 +112,19 @@ test("a list, its groups and a record are asked of the application's own service
   configureProcess({ tracer, logger: { engine: false } });
   const { movements, operations } = bank();
 
-  const page = await readPage(operations, movements, criteria().order("amount").limit(2));
+  const cheapest = criteria<FieldsOf<Movement>>().order("amount").limit(2);
+  const page = await readPage(operations, movements, cheapest);
   assert.deepEqual(
     page.rows.map((one) => one.id),
     [2, 3],
   );
+  assert.equal(page.rows[1]?.balance(), 150, "a row is the object the service gave");
   const groups = await readPage(operations, movements, criteria().groupBy("account"));
   assert.equal(groups.rows.length, 2);
 
   const { record } = await readRecord(operations, movements, "1");
-  assert.ok(record instanceof Movement, "handed over as it is, never a copy");
-  assert.equal(record.isCredit, true);
+  assert.equal(record.isCredit, true, "handed over as it is, never a copy");
+  assert.equal(record.balance(), 200);
 
   assert.deepEqual(
     tracer.spans.map((span) => span.name),
@@ -223,3 +236,35 @@ test("one of them may be a Feature of one's own, and a reading that is not await
     ["file"],
   );
 });
+
+// Never called: each `@ts-expect-error` is a mistake the compiler catches (`make typecheck`).
+export function whatAServiceDoesIsInItsType(boundedContext: BoundedContext) {
+  type Contact = { id: string; name: string };
+  const options = { boundedContext, meta: movementMeta };
+  /** A form that saves asks for `edit`, as a screen that only shows asks for `get`. */
+  const form = (_entity: Entity<Contact, EntityOperations & { edit: Operation }>) =>
+    undefined;
+  const viewer = (_entity: Entity<Contact, EntityOperations & { get: Operation }>) =>
+    undefined;
+
+  class Reads {
+    read(id: string): Contact {
+      return { id, name: "Ana" };
+    }
+  }
+  class ReadsAndWrites extends Reads {
+    write(original: Contact | undefined, draft: Readonly<Contact>): Contact {
+      return { ...original, ...draft };
+    }
+  }
+  const shown = entityFromService("crm:contact", new Reads(), options);
+  const written = entityFromService("crm:contact", new ReadsAndWrites(), options);
+  viewer(shown);
+  viewer(written);
+  form(written);
+  // @ts-expect-error — a service that only reads has nothing to save with.
+  form(shown);
+  // @ts-expect-error — its records have the fields its service says, and no other.
+  const field: keyof RecordOf<typeof shown.operations> = "phone" satisfies keyof Contact;
+  void field;
+}

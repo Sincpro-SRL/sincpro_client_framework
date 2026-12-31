@@ -35,8 +35,10 @@ The phone, where the same movements are read from SQLite, does it again with ano
 
 - **A class of the application, in its words.** `search`, `group`, `read`, `write`, `remove`: each
   optional. What it does not do no screen offers — without `write` a record is read only.
+- **What it does is in its type.** `movements.operations.edit` is there only when the class reads and
+  writes, so a form that asks for an entity with `edit` does not compile over one that only reads.
 - **The records are handed over as they are.** Never copied nor written as JSON: an object with
-  methods keeps them.
+  methods and private fields keeps them.
 - **A new one may have no key.** `write(undefined, draft)` stores it, and its answer says the key it
   was given; it may be a number.
 - **Always through the service layer.** Each capability is registered in the bounded context it is

@@ -46,6 +46,15 @@ export interface RecordService<
   remove?(key: Key, signal?: AbortSignal): Awaitable<void>;
 }
 
+/** A service of records, whichever they are: what takes any of them. */
+export type AnyRecordService = {
+  search?(criteria: never, signal?: AbortSignal): Awaitable<Page<object>>;
+  group?(criteria: never, signal?: AbortSignal): Awaitable<Page<object>>;
+  read?(key: never, signal?: AbortSignal): Awaitable<object | undefined>;
+  write?(original: never, draft: never, signal?: AbortSignal): Awaitable<object>;
+  remove?(key: never, signal?: AbortSignal): Awaitable<void>;
+};
+
 /** A record asked by a key nobody has. */
 export class RecordNotFound extends Error {
   static readonly failureKind = "not_found";

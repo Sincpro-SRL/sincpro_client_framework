@@ -79,6 +79,7 @@ export {
   entityFromService,
   type EntityFromServiceOptions,
   type FieldsOf,
+  type OperationsFrom,
 } from "@sincpro/client-framework/core/entrypoint/records";
 export { screensOperations } from "@sincpro/client-framework/core/entrypoint/screens";
 export { processListeners } from "@sincpro/client-framework/core/infrastructure/listeners";
