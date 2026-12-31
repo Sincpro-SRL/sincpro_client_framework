@@ -343,6 +343,40 @@ one is for, its level, and which ports a platform implements.
   `useWrites(entity)`: that is also how it joins the `ReadingsBoundary` around it.
 - **`useAggregates` saves each one by itself, in order.** All or nothing is one Command of the backend. What it
   awaits, it asks after it whether the opening is still the same.
+- **An answer never erases what was typed while it was on its way** (`records/domain/typed-over.ts`). ANY
+  Command that names the record reads it again, and a person writes meanwhile. After the caller's OWN save it
+  is never a conflict: what was typed since goes over the answer, and a new line takes the id the server gave
+  it. No preview is asked while a save travels; `saving` lasts until the record is read back.
+- **A record's editing is `RecordSession`, a list `ListingSession` and its groups `GroupsSession`.** Another
+  record, or another scope, is another session, made from the one before. Other `operations` are given to the
+  same one, which reads again: never a new source. A save that waits or travels is the ONE save there is.
+- **A failure does not say whether it was a reading; who asked does.** The provider marks what a Query fails
+  with (`withRepeatableReadings`), so with the network down a reading offers «Retry» and a write does not.
+- **A change to them goes through hundreds of sequences**, drawn by lot: `record-at-random`,
+  `listing-at-random`, `groups-at-random` and `tree-at-random` in `tests/domains/screens/services/`. After one,
+  run many more — `RECORD_SEQUENCES=2000 npx vitest run record-at-random` —; one that fails alone is
+  `RECORD_SEED=<its number> RECORD_SEQUENCES=1`. The lists' are `LISTING_…`. What must hold is worked out from
+  the rows and the gestures, never from the hook.
+- **`listing.text` is what is typed; `narrowing.text` is what was asked.** Whatever derives a
+  question — groups, stages, a pivot — reads the second, or it asks once per letter.
+- **A cursor belongs to one question.** What `useGroups` holds of a group remembers the bucket it was
+  read `of`: with another bucket there is nothing to add to it, it is read whole. And a reading asked
+  «again» takes the place of the one on its way (`awaited`): skipped because «one is already being
+  read», the group stayed with the search of before. A closed group forgets what was on its way too.
+- **`listing.question` is what the rows on screen answer; `listing.searched` is the set.** Of a tree
+  the first is one level of it, and a figure, a stage or an export of it speaks of every level:
+  they read `searched`. A new piece that counts or adds up over a listing does the same.
+- **A branch is read by its own question and its answer may come late**: another order, another
+  scope, a write. `useTree` drops an answer nobody waits for and closes what is no longer on screen;
+  a branch left open with nothing in hand is «reading» for ever. `tree-at-random` is where that
+  shows.
+- **A record's collection may be `{ items, … }` in `edit.values`** until somebody edits it: read it
+  with `relatedOf`, never as an array.
+- **Reading the same record again keeps it on screen** (`useRecord`): after a save or a
+  `reload()` the record stays until the answer; only another id starts as «loading». A record
+  that blinked through a skeleton lost its focus and the click that landed then.
+- **Every answer asks whether its session is still open** (`isOpen()`) before it touches the state. A new
+  `await` without that check is a save of one record landing on the next one.
 - **A hook holds no rule.** It opens a session, follows it (`useSyncExternalStore`) and closes it; the rule is
   tested with no React, in `records/` and `listings/`. A file with hooks or a context starts with
   `"use client";`, and what is plain logic stays without it: a server that renders imports it.
