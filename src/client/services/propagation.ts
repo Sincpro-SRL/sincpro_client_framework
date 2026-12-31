@@ -166,8 +166,6 @@ export function bindOperations(
 ): OperationTransport {
   const own = headersOf(execution);
   const cancels = execution.signal;
-  if (Object.keys(own).length === 0 && cancels === undefined && !execution.onlyReads)
-    return transport;
   return keeping(transport, {
     call: <T>(operation: RemoteOperation, input: unknown, options?: OperationOptions) => {
       const refused = writeInside(execution, operation, input);

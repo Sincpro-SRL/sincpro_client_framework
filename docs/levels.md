@@ -28,12 +28,17 @@ one adds a single thing and follows the architecture that fits it:
 | 1 · Components | how it looks      | 0       | [Atomic Design](https://atomicdesign.bradfrost.com/chapter-2/): controlled components, that take their data as properties                                                                                   |
 | 2 · Use cases  | what it does      | 0       | The application layer of DDD, with [ports and adapters](https://alistair.cockburn.us/hexagonal-architecture/) and [commands apart from queries](https://martinfowler.com/bliki/CommandQuerySeparation.html) |
 | 3 · Records    | with which data   | 1, 2    | MVVM, or [Presentation Model](https://martinfowler.com/eaaDev/PresentationModel.html): a record or a list has its state and its gestures apart from what draws it                                           |
-| 4 · Views      | the whole screen  | 3       | A tree of named parts, each replaceable, over one presentation model                                                                                                                                        |
+| 4 · Views      | the whole screen  | 1, 2, 3 | A tree of named parts, each replaceable, over one presentation model                                                                                                                                        |
 | 5 · Modules    | where it is found | 4       | Plug-ins: typed [contribution points](https://code.visualstudio.com/api/references/contribution-points), joined in one place                                                                                |
 | 6 · Product    | for whom          | 5       | A [composition root](https://blog.ploeh.dk/2011/07/28/CompositionRoot/): what the application is made of, in one file                                                                                       |
 
 Levels 1 and 2 are siblings: a use case knows no button, a button knows no use case, and they meet
-in 3. A job at night is levels 0 and 2, with nothing on screen.
+in 3. A job at night is levels 0 and 2, with nothing on screen. A view needs no record: a till, a
+board or a calculator is made of 1 and 2, and is opened, found and composed as any other.
+
+It is built in two directions. **Down**, each piece is made of pieces of the levels below it.
+**Across**, a payment's screen shows the dues it covers, its journal entry and its attachments, each
+brought by the area that knows it, and none imports another's insides.
 
 <a id="mvc-mvvm"></a>
 
@@ -67,6 +72,8 @@ An application may follow any of them at its own level. What it is asked is who 
 - **Down is free.** An application uses one level or several in the same screen, and replaces a
   field, a part, a use case or the whole screen. Low levels are ordinary programming: components,
   properties, functions; there is nothing to register.
+- **What matters has a public contract.** Every behaviour of a ready-made piece that an application
+  may want to reproduce or replace is something it can import. How it is written inside is not.
 - **Up is unknown.** A level never knows the ones above it. That is what lets it be used alone, and
   the only thing that is fixed. In this package `make doctor` refuses React, a browser and a UI.
 - **Going down a level loses nothing.** The record drawn by hand is the same record, with its draft
@@ -74,7 +81,9 @@ An application may follow any of them at its own level. What it is asked is who 
 - **The application layer always governs.** A button, a ready-made form, a job, a queue and an event
   execute the same use case ([the service layer](core/service-layer.md)).
 - **What only reads never writes.** A question is asked again without asking a person, so its type
-  says that it only reads, and a write inside it is refused wherever it is.
+  says that it only reads, and a write asked of a server inside it is refused, however deep. What a
+  use case changes by itself — a device, a repository — nobody else sees: it is the use case's to
+  leave alone.
 - **What is foreign is translated where it comes in**: the
   [anti-corruption layer](https://learn.microsoft.com/en-us/azure/architecture/patterns/anti-corruption-layer).
   Another system's names, types and errors stop at an adapter; another bounded context's insides, at
@@ -99,6 +108,7 @@ Levels 0 and 2 of the shop, with nothing on screen. The bank's words stop at its
 
 ```ts runnable
 import assert from "node:assert/strict";
+
 import {
   BoundedContext,
   Command,

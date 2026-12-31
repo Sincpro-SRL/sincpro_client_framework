@@ -14,6 +14,7 @@ export const operations = {
     query: false,
     entities: ["Group","User"],
     targets: { Group: "group_id" },
+    dryRunnable: false,
     rest: { method: "POST", path: "/groups/{group_id}/members" },
   }),
   CommandAddUser: operation<dto.CommandAddUser, dto.ResponseAddUser>({
@@ -22,6 +23,7 @@ export const operations = {
     query: false,
     entities: ["User"],
     targets: {},
+    dryRunnable: false,
     rest: { method: "POST", path: "/users" },
   }),
   CommandCreateGroup: operation<dto.CommandCreateGroup, dto.ResponseCreateGroup>({
@@ -30,6 +32,7 @@ export const operations = {
     query: false,
     entities: ["Group"],
     targets: { Group: "group_id" },
+    dryRunnable: false,
     rest: { method: "POST", path: "/groups" },
   }),
   CommandCreateTenant: operation<dto.CommandCreateTenant, dto.ResponseCreateTenant>({
@@ -38,6 +41,7 @@ export const operations = {
     query: false,
     entities: ["Tenant"],
     targets: { Tenant: "tenant_id" },
+    dryRunnable: false,
     rest: { method: "POST", path: "/tenants" },
   }),
   CommandEditGroup: operation<dto.CommandEditGroup | undefined, dto.ResponseEditGroup>({
@@ -47,6 +51,7 @@ export const operations = {
     entities: ["Group"],
     targets: { Group: "id" },
     mints: "id",
+    dryRunnable: false,
     rest: { method: "PUT", path: "/groups/{id}/edit" },
   }),
   CommandEditTenant: operation<dto.CommandEditTenant | undefined, dto.ResponseEditTenant>({
@@ -56,6 +61,7 @@ export const operations = {
     entities: ["Tenant"],
     targets: { Tenant: "id" },
     mints: "id",
+    dryRunnable: false,
     rest: { method: "PUT", path: "/tenants/{id}/edit" },
   }),
   CommandEditUser: operation<dto.CommandEditUser | undefined, dto.ResponseEditUser>({
@@ -65,6 +71,7 @@ export const operations = {
     entities: ["User"],
     targets: { User: "id" },
     mints: "id",
+    dryRunnable: false,
     rest: { method: "PUT", path: "/users/{id}/edit" },
   }),
   CommandGetCaller: operation<dto.CommandGetCaller | undefined, dto.ResponseGetCaller>({
@@ -105,6 +112,7 @@ export const operations = {
     query: false,
     entities: ["User"],
     targets: {},
+    dryRunnable: false,
     rest: { method: "POST", path: "/tokens" },
   }),
   CommandJoinTenant: operation<dto.CommandJoinTenant, dto.ResponseJoinTenant>({
@@ -113,6 +121,7 @@ export const operations = {
     query: false,
     entities: ["User","Tenant"],
     targets: { Tenant: "tenant_id" },
+    dryRunnable: false,
     rest: { method: "POST", path: "/users/{email}/tenants" },
   }),
   CommandLeaveTenant: operation<dto.CommandLeaveTenant, dto.ResponseLeaveTenant>({
@@ -121,6 +130,7 @@ export const operations = {
     query: false,
     entities: ["User","Tenant"],
     targets: { Tenant: "tenant_id" },
+    dryRunnable: false,
     rest: { method: "POST", path: "/users/{email}/tenants/{tenant_id}/leave" },
   }),
   CommandListGroupEvents: operation<dto.CommandListGroupEvents, dto.ResponseListGroupEvents>({
@@ -185,6 +195,7 @@ export const operations = {
     query: false,
     entities: ["Group","User"],
     targets: { Group: "group_id" },
+    dryRunnable: false,
     rest: { method: "POST", path: "/groups/{group_id}/members/{email}/remove" },
   }),
 } as const;

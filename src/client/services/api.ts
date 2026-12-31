@@ -21,16 +21,17 @@ export type Call<I, O, OnlyReads extends boolean = boolean> = (undefined extends
   ? (input?: I, options?: OperationOptions) => Promise<O>
   : (input: I, options?: OperationOptions) => Promise<O>) & {
   /** Which operation it calls: what a screen's hook, handed the method, knows it by. Every method
-   *  of `apiOf` says it; a function that stands in for one in a test need not. */
+   *  of `apiOf` says it; a function that stands in for one need not. */
   readonly operation?: Operation<I, O, OnlyReads>;
   /** Who answers it, when its transport has a name: its bounded context. */
   readonly answeredBy?: string;
 };
 
-/** The methods a description implements: the same groups, each operation a `Call`. */
+/** The methods a description implements: the same groups, each operation a `Call` that says which
+ *  one it is. */
 export type ApiOf<D> = {
   readonly [K in keyof D]: D[K] extends Operation<infer I, infer O, infer OnlyReads>
-    ? Call<I, O, OnlyReads>
+    ? Call<I, O, OnlyReads> & { readonly operation: Operation<I, O, OnlyReads> }
     : ApiOf<D[K]>;
 };
 
@@ -41,8 +42,10 @@ export type ApiOf<D> = {
  *     clientOf(transport, { issue: { get: (original) => (input, options) => cached(input) ?? original(input, options) } })
  */
 export type Overrides<A> = {
-  readonly [K in keyof A]?: A[K] extends (...args: never[]) => unknown
-    ? (original: A[K]) => A[K]
+  readonly [K in keyof A]?: A[K] extends {
+    readonly operation: Operation<infer I, infer O, infer OnlyReads>;
+  }
+    ? (original: A[K]) => Call<I, O, OnlyReads>
     : Overrides<A[K]>;
 };
 

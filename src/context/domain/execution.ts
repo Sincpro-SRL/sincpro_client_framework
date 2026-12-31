@@ -43,8 +43,8 @@ export type Execution = {
   readonly operation: RemoteOperation | undefined;
   /**
    * It writes nothing, and neither does anything it begins: its operation is a query, a preview or
-   * a dry run, its Command a `Query`, or the run above it only reads. A write asked inside it is
-   * refused.
+   * a dry run, its Command a `Query`, or the run above it only reads. A write asked of a server
+   * inside it is refused. It follows what an interceptor passes on.
    */
   readonly onlyReads: boolean;
   /**

@@ -14,6 +14,7 @@ export const operations = {
     query: false,
     entities: ["Sandbox"],
     targets: { Sandbox: "sandbox_id" },
+    dryRunnable: false,
     rest: { method: "POST", path: "/sandboxes" },
   }),
   CommandDeliver: operation<dto.CommandDeliver, dto.ResponseDeliver>({
@@ -31,6 +32,7 @@ export const operations = {
     query: false,
     entities: ["Sandbox"],
     targets: { Sandbox: "sandbox_id" },
+    dryRunnable: false,
     rest: { method: "POST", path: "/sandboxes/{sandbox_id}/deploy" },
   }),
   CommandDestroySandbox: operation<dto.CommandDestroySandbox, dto.ResponseDestroySandbox>({
@@ -88,6 +90,7 @@ export const operations = {
     query: false,
     entities: ["Sandbox"],
     targets: { Sandbox: "sandbox_id" },
+    dryRunnable: false,
     rest: { method: "POST", path: "/sandboxes/{sandbox_id}/reconcile" },
   }),
   CommandRecordInstrumentation: operation<dto.CommandRecordInstrumentation, dto.ResponseRecordInstrumentation>({
@@ -96,6 +99,7 @@ export const operations = {
     query: false,
     entities: ["Sandbox"],
     targets: { Sandbox: "sandbox_id" },
+    dryRunnable: false,
     rest: { method: "POST", path: "/sandboxes/{sandbox_id}/instrumentation" },
   }),
   CommandRefreshSandbox: operation<dto.CommandRefreshSandbox, dto.ResponseRefreshSandbox>({
@@ -104,6 +108,7 @@ export const operations = {
     query: false,
     entities: ["Sandbox"],
     targets: { Sandbox: "sandbox_id" },
+    dryRunnable: false,
     rest: { method: "POST", path: "/sandboxes/{sandbox_id}/refresh" },
   }),
 } as const;

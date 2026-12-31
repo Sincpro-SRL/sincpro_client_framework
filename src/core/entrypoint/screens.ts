@@ -2,10 +2,11 @@ import {
   type OperationOptions,
   type OperationTransport,
   type RemoteOperation,
+  writes,
 } from "@sincpro/client-framework/client/domain/operation";
 import { SCREENS } from "@sincpro/client-framework/client/domain/transport";
 import { bindableOperations } from "@sincpro/client-framework/client/services/propagation";
-import { Command } from "@sincpro/client-framework/core/domain/dto";
+import { Command, ONLY_READS } from "@sincpro/client-framework/core/domain/dto";
 import { Feature } from "@sincpro/client-framework/core/domain/services";
 import { BoundedContext } from "@sincpro/client-framework/core/entrypoint/bounded-context";
 
@@ -17,6 +18,11 @@ class CallOperation extends Command<unknown> {
     readonly options: Omit<OperationOptions, "signal">,
   ) {
     super();
+  }
+
+  /** Its run only reads when its operation does, asked with this. */
+  get [ONLY_READS](): boolean {
+    return !writes(this.operation, this.input);
   }
 }
 

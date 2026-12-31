@@ -29,8 +29,9 @@ export type RemoteOperation = {
   /** The field of its input the client mints when the caller names none — an `edit`'s `id`,
    *  minted as the server would (`newEntityId`). */
   readonly mints?: string;
-  /** It may be run dry: with `dry_run: true` it answers what it would do, and does nothing. */
-  readonly dryRunnable?: true;
+  /** Whether it may be run dry: with `dry_run: true` it answers what it would do, and does nothing.
+   *  `false` when its contract says it may not; missing when nobody said. */
+  readonly dryRunnable?: boolean;
   /** The process it is a step of (`BuyTicket`), when it is one: never offered by itself. */
   readonly interaction?: string;
   readonly rest?: { readonly method: string; readonly path: string };
@@ -84,12 +85,16 @@ export function operation(data: RemoteOperation): Operation {
  *
  *     writes(payOrder, { order_id: "O-7" })                  ->  true
  *     writes(payOrder, { order_id: "O-7", dry_run: true })   ->  false
+ *     writes(sendMail, { dry_run: true })                    ->  true: it is not `dryRunnable`
+ *
+ * Context: a server that does not know `dry_run` ignores it, and does the whole thing.
  */
 export function writes(
-  operation: Pick<RemoteOperation, "query" | "role">,
+  operation: Pick<RemoteOperation, "query" | "role" | "dryRunnable">,
   input: unknown,
 ): boolean {
   if (operation.query || operation.role === "preview") return false;
+  if (operation.dryRunnable === false) return true;
   return ((input ?? {}) as Readonly<Record<string, unknown>>)["dry_run"] !== true;
 }
 
