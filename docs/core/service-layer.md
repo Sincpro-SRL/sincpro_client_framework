@@ -49,8 +49,10 @@ place to put the rule.
   answers by itself, with no server). It takes the place of the server's, whichever module
   loads first; two services of the application for one operation are still refused.
 - **In sight.** Who answers is a class: `handlerOf(operations.X)` names it, and so does the span —
-  `payments/CommandChargeDue` when the server answers, `payments/ChargeDue` when the application
-  does. An operation nobody answers fails and says how to register it; no call finds another way.
+  `payments/CommandChargeDue`, as the contract calls the operation, when the server answers;
+  `payments/ChargeDue`, as the application calls its class, when it does. Where both call something
+  the same, the application's keeps the name and the server's reads `payments/ChargeDueByDefault`.
+  An operation nobody answers fails and says how to register it; no call finds another way.
 - **One door for whoever speaks operations.** `boundedContextOperations(paymentsBoundedContext)`
   is an `OperationTransport`: the generated client, an entity's list and form and an interaction
   are made over it as over any wire, and each call is a use case.

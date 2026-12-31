@@ -747,7 +747,7 @@ export class BoundedContext<
    *    the framework's to take, at registration: the class's name as the code wrote it (a standard
    *    decorator's `context.name`, which a minifier does not touch), else the class's `name` — a
    *    production build keeps class names (`keep_classnames`, `keepNames`) or names it. No other
-   *    service here has it; the same service may take N DTOs.
+   *    service here has it (`claimed`); the same service may take N DTOs.
    * 4. An event's wire name is given, and no other event here has it; a Command's identity, when
    *    it declares one, likewise: a name or an identity means one DTO.
    * 5. The same declaration evaluated again — a module the bundler re-runs on a hot reload: the
@@ -829,18 +829,11 @@ export class BoundedContext<
         );
       }
     }
-    if (this.eventHandlers.some((one) => one.name === name)) {
-      throw new Error(`Service name already registered: ${name}`);
-    }
-    for (const registration of this.registrations.values()) {
-      if (
-        registration !== current &&
-        registration.Service !== Service &&
-        registration.name === name
-      ) {
-        throw new Error(`Service name already registered: ${name}`);
-      }
-    }
+    const called = this.claimed(
+      name,
+      byDefault,
+      (one) => one === current || one.Service === Service,
+    );
     if (current?.byDefault && !byDefault && this.answeredByDefault.has(known.wire ?? "")) {
       // A rule that comes late was not there for who asked before: said, never in silence.
       this.logger.warn(
@@ -849,7 +842,7 @@ export class BoundedContext<
     }
     if (declared !== dto) this.registrations.delete(declared);
     this.registrations.set(dto, {
-      name,
+      name: called,
       layer,
       Service,
       ...(current && replaces ? { replaces: current.name } : {}),
@@ -857,6 +850,35 @@ export class BoundedContext<
       ...(isOperation(dto) ? { operation: dto } : {}),
     });
     this.revision++;
+  }
+
+  /**
+   * The name a service or a handler is registered with: no other here has it, since spans and logs
+   * say `<context>/<Name>`. A default leaves its name as it leaves its place: the application's is
+   * called what the application wrote, and the default `<Name>ByDefault`, whichever came first.
+   *
+   * Context: a contract may call an operation as the application calls a service of its own
+   * (`ApprovePayment`, that opens the review and approves it), and neither can be renamed for the
+   * other.
+   */
+  private claimed(
+    name: string,
+    byDefault: boolean,
+    isItself: (one: Registration) => boolean = () => false,
+  ): string {
+    const another = `${name}ByDefault`;
+    if (this.eventHandlers.some((one) => one.name === name)) {
+      if (byDefault) return another;
+      throw new Error(`Service name already registered: ${name}`);
+    }
+    for (const [dto, registration] of this.registrations) {
+      if (registration.name !== name || isItself(registration)) continue;
+      if (byDefault) return another;
+      if (registration.byDefault === undefined)
+        throw new Error(`Service name already registered: ${name}`);
+      this.registrations.set(dto, { ...registration, name: another });
+    }
+    return name;
   }
 
   /** The DTO registered now under that identity: itself, or another declaration of it. */
@@ -918,11 +940,7 @@ export class BoundedContext<
         ),
     );
     if (again >= 0) this.eventHandlers.splice(again, 1);
-    const taken =
-      this.eventHandlers.some((one) => one.name === name) ||
-      [...this.registrations.values()].some((one) => one.name === name);
-    if (taken) throw new Error(`Service name already registered: ${name}`);
-    this.eventHandlers.push({ name, Handler, events });
+    this.eventHandlers.push({ name: this.claimed(name, false), Handler, events });
     this.revision++;
   }
 
