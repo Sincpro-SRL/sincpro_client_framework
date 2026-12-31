@@ -178,7 +178,7 @@ export const projectClient = clientOf(boundedContextOperations(projectBoundedCon
 // services/issue/cancel.feature.ts — one's own code, around the server's answer
 @projectBoundedContext.feature(operations.CommandCancelIssue)
 export class CancelIssue extends AnsweredByServer<CommandCancelIssue, ResponseCancelIssue> {
-  async execute(command: RemoteCommand<CommandCancelIssue, ResponseCancelIssue>) {
+  async execute(command: RemoteCommand<CommandCancelIssue>) {
     if (!this.session.canCancel) throw new NotYours();
     return super.execute(command); // or ({ ...command, reason }): a changed copy is fine
   }
@@ -194,6 +194,11 @@ them is a class that extends it, and `of(operations)` on it. An entity's lists a
 same way when the platform's provider is given `boundedContextOperations(project…, sales…)`. The
 application's own Command and Feature are for what is not one operation: several calls, a decision
 between them, an event.
+
+A use case of several writes is repeated whole, and each step asks with the key it had
+(`this.execution.idempotencyKey`: its use case's, which step it is, what it is asked), so a retry
+writes only what was missing. Make once, in the Command, what would be new each time: the id of a
+new record (`newEntityId()`), the moment.
 
 ### Start a bounded context (as the backend's `dependencies.py` + `framework.py`)
 

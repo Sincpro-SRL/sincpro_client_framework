@@ -40,8 +40,9 @@ there. A retry after a timeout sends the message twice, and the trace stops at t
   `jsonRpcOperations({ endpoint })`, or a platform's adapter implement the same port.
 - **The run travels with the call.** Inside a Feature the client is bound to the run, so each
   request carries `traceparent`, `sincpro-context` and the run's abort signal.
-- **Writes are safe to retry.** `restTransport` sends an `Idempotency-Key` per gesture
-  (`retryKeys()`), and reads the server's `Problem` so `failureOf` classifies the failure.
+- **Writes are safe to retry.** A write goes with the `Idempotency-Key` it is given — a
+  gesture's (`retryKeys()`), its run's (`AnsweredByServer`) —, and the server's `Problem` is read
+  so `failureOf` classifies the failure.
 
 ```mermaid
 flowchart LR

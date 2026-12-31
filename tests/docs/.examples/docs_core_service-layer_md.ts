@@ -68,7 +68,7 @@ class CashIsClosed extends Error {
   static readonly failureKind = "domain";
 }
 class ChargeDue extends AnsweredByServer<CommandChargeDue, ResponseCharge> {
-  async execute(command: RemoteCommand<CommandChargeDue, ResponseCharge>) {
+  async execute(command: RemoteCommand<CommandChargeDue>) {
     if (!this.cash.isOpen) throw new CashIsClosed("Open the cash register first");
     return super.execute(command);
   }
@@ -84,3 +84,37 @@ assert.deepEqual(asked, ["payments.read_due"]); // the rule held: the server was
 
 cash.isOpen = true;
 assert.equal((await payments.due.charge({ due_id: "c-7", amount: 60 })).receipt, "R-1");
+
+import { ApplicationService, Command, commandOf } from "@sincpro/client-framework";
+
+class CommandChargeDues extends Command<void> {
+  constructor(readonly dueIds: readonly string[]) {
+    super();
+  }
+}
+class ChargeDues extends ApplicationService<CommandChargeDues, void> {
+  async execute({ dueIds }: CommandChargeDues) {
+    for (const due_id of dueIds)
+      await this.featureBus.execute(
+        commandOf(operations.CommandChargeDue, { due_id, amount: 60 }),
+      );
+  }
+}
+paymentsBoundedContext.appService(CommandChargeDues, ChargeDues);
+
+// the key each charge is sent with
+const keys: string[] = [];
+paymentsBoundedContext.interceptor(operations.CommandChargeDue, (command, next, run) => {
+  keys.push(run.execution.idempotencyKey);
+  return next(command);
+});
+
+const gesture = { idempotencyKey: "gesture-1" };
+await paymentsBoundedContext.execute(new CommandChargeDues(["c-7", "c-8"]), gesture);
+// tried again: c-7 was paid, and nobody heard whether c-8 was
+await paymentsBoundedContext.execute(new CommandChargeDues(["c-8"]), gesture);
+
+const [first, second, again] = keys;
+assert.ok(first?.startsWith("gesture-1/payments.ChargeDue/"));
+assert.notEqual(second, first);
+assert.equal(again, second); // the same charge: the server answers the one it already made

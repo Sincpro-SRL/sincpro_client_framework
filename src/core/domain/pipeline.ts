@@ -42,12 +42,12 @@ export type Cause = {
  * gesture's idempotency key, its headers —, and, for a delivered event, what caused it.
  *
  *     await salesBoundedContext.execute(new CommandQuote(3), { signal: screen.signal });
- *     await salesBoundedContext.execute(new CommandPay(3), { idempotencyKey: gesture.keyFor(3) });
+ *     await salesBoundedContext.execute(new CommandPay(3), { idempotencyKey: keys.keyFor(3) });
  *
  * Context: a screen that closes, a navigation that leaves, a user who gives up stop waiting; the
  * run ends `aborted` (not reported), its Features inherit the signal, and the requests its
  * transport sends are cancelled with it. The key is the run's (`this.execution.idempotencyKey`):
- * its service sends it with its write.
+ * its service sends it with its write (`retryKeys` keeps it the same while a person retries).
  */
 export type ExecuteOptions = Readonly<OperationOptions> & { readonly cause?: Cause };
 
