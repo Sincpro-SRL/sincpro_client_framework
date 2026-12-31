@@ -255,11 +255,6 @@ export class Subscriber<D extends object = Record<never, never>> implements Subs
    * Its name (`app/OnSaleChanged`) is the consumer the stored queue acknowledges: a build that
    * renames classes gives it one, `handler([SalePaid], { name: "OnSaleChanged" })`.
    */
-  handler<const K extends EventKey | readonly EventKey[], S extends HandlerFor<K>>(
-    events: K,
-    Handler: S,
-    options?: HandlerOptions,
-  ): this;
   handler<const K extends readonly EventKey[]>(
     events: K,
     options?: HandlerOptions,
@@ -272,6 +267,11 @@ export class Subscriber<D extends object = Record<never, never>> implements Subs
     event: EventDescriptor,
     options?: HandlerOptions,
   ): HandlerRegistrar<E>;
+  handler<const K extends EventKey | readonly EventKey[], S extends HandlerFor<K>>(
+    events: K,
+    Handler: S,
+    options?: HandlerOptions,
+  ): this;
   handler(
     events: EventKey | readonly EventKey[],
     given?: HandlerClass | HandlerOptions,

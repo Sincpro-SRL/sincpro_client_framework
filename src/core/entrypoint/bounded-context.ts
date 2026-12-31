@@ -113,6 +113,9 @@ type ServiceClass<C extends Executable, R> = new () => Executor<C, R>;
 /** What a registration is for when it names none: everything; else the DTOs it names. */
 type Of<K> = [K] extends [never] ? Executable : ExecutableOf<K>;
 
+/** How something is registered, told from a class given in its place: a class has a `name` too. */
+type Options<How> = How & { readonly prototype?: never };
+
 /** One DTO or a list of them: what a registration is for. */
 type DtoKeys = DtoKey | readonly DtoKey[];
 
@@ -221,6 +224,8 @@ export class BoundedContext<
     application_service: [],
   };
   private readonly expected: ErrorClass[] = [];
+  /** The identities a service `byDefault` has already answered. */
+  private readonly answeredByDefault = new Set<string>();
   private readonly interceptors: Hearing<Interceptor>[] = [];
   private readonly listeners = {
     started: new Set<Hearing<Listener<ExecutionStarted>>>(),
@@ -303,35 +308,35 @@ export class BoundedContext<
    *
    *     billingBoundedContext.feature(CommandIssueInvoice, IssueInvoice);
    */
+  feature<const K extends readonly DtoKey[]>(
+    dtos: K,
+    options?: Options<RegistrationOptions>,
+  ): Registrar<ExecutableOf<K[number]>>;
+  feature<T extends AnyCommand>(
+    command: CommandClass<T>,
+    options?: Options<RegistrationOptions>,
+  ): Registrar<T>;
+  feature<E extends DomainEvent>(
+    event: EventClass<E>,
+    options?: Options<RegistrationOptions>,
+  ): Registrar<E>;
+  feature<I, R>(
+    operation: Operation<I, R>,
+    options?: Options<RegistrationOptions>,
+  ): Registrar<RemoteCommand<Exclude<I, undefined>, R>>;
+  feature<I = unknown, R = unknown>(
+    command: CommandDescriptor,
+    options?: Options<RegistrationOptions>,
+  ): Registrar<RemoteCommand<I, R>>;
+  feature<E extends RemoteEvent = RemoteEvent>(
+    event: EventDescriptor,
+    options?: Options<RegistrationOptions>,
+  ): Registrar<E>;
   feature<const K extends DtoKeys, S extends ServiceFor<K>>(
     dto: K,
     Service: S,
     options?: RegistrationOptions,
   ): this;
-  feature<const K extends readonly DtoKey[]>(
-    dtos: K,
-    options?: RegistrationOptions,
-  ): Registrar<ExecutableOf<K[number]>>;
-  feature<T extends AnyCommand>(
-    command: CommandClass<T>,
-    options?: RegistrationOptions,
-  ): Registrar<T>;
-  feature<E extends DomainEvent>(
-    event: EventClass<E>,
-    options?: RegistrationOptions,
-  ): Registrar<E>;
-  feature<I, R>(
-    operation: Operation<I, R>,
-    options?: RegistrationOptions,
-  ): Registrar<RemoteCommand<Exclude<I, undefined>, R>>;
-  feature<I = unknown, R = unknown>(
-    command: CommandDescriptor,
-    options?: RegistrationOptions,
-  ): Registrar<RemoteCommand<I, R>>;
-  feature<E extends RemoteEvent = RemoteEvent>(
-    event: EventDescriptor,
-    options?: RegistrationOptions,
-  ): Registrar<E>;
   feature(
     dto: DtoKeys,
     given?: ServiceClass<Executable, unknown> | RegistrationOptions,
@@ -341,35 +346,35 @@ export class BoundedContext<
   }
 
   /** Registers the ApplicationService of a DTO or of each DTO listed; as `feature`. */
+  appService<const K extends readonly DtoKey[]>(
+    dtos: K,
+    options?: Options<RegistrationOptions>,
+  ): Registrar<ExecutableOf<K[number]>>;
+  appService<T extends AnyCommand>(
+    command: CommandClass<T>,
+    options?: Options<RegistrationOptions>,
+  ): Registrar<T>;
+  appService<E extends DomainEvent>(
+    event: EventClass<E>,
+    options?: Options<RegistrationOptions>,
+  ): Registrar<E>;
+  appService<I, R>(
+    operation: Operation<I, R>,
+    options?: Options<RegistrationOptions>,
+  ): Registrar<RemoteCommand<Exclude<I, undefined>, R>>;
+  appService<I = unknown, R = unknown>(
+    command: CommandDescriptor,
+    options?: Options<RegistrationOptions>,
+  ): Registrar<RemoteCommand<I, R>>;
+  appService<E extends RemoteEvent = RemoteEvent>(
+    event: EventDescriptor,
+    options?: Options<RegistrationOptions>,
+  ): Registrar<E>;
   appService<const K extends DtoKeys, S extends ServiceFor<K>>(
     dto: K,
     Service: S,
     options?: RegistrationOptions,
   ): this;
-  appService<const K extends readonly DtoKey[]>(
-    dtos: K,
-    options?: RegistrationOptions,
-  ): Registrar<ExecutableOf<K[number]>>;
-  appService<T extends AnyCommand>(
-    command: CommandClass<T>,
-    options?: RegistrationOptions,
-  ): Registrar<T>;
-  appService<E extends DomainEvent>(
-    event: EventClass<E>,
-    options?: RegistrationOptions,
-  ): Registrar<E>;
-  appService<I, R>(
-    operation: Operation<I, R>,
-    options?: RegistrationOptions,
-  ): Registrar<RemoteCommand<Exclude<I, undefined>, R>>;
-  appService<I = unknown, R = unknown>(
-    command: CommandDescriptor,
-    options?: RegistrationOptions,
-  ): Registrar<RemoteCommand<I, R>>;
-  appService<E extends RemoteEvent = RemoteEvent>(
-    event: EventDescriptor,
-    options?: RegistrationOptions,
-  ): Registrar<E>;
   appService(
     dto: DtoKeys,
     given?: ServiceClass<Executable, unknown> | RegistrationOptions,
@@ -393,23 +398,23 @@ export class BoundedContext<
    * (`sales/OnSaleChanged`), acknowledged apart by the queue — by that name, so a build that
    * renames classes gives it one: `handler([SalePaid], { name: "OnSaleChanged" })`.
    */
+  handler<const K extends readonly EventKey[]>(
+    events: K,
+    options?: Options<HandlerOptions>,
+  ): HandlerRegistrar<ExecutableOf<K[number]> & HandledEvent>;
+  handler<E extends DomainEvent>(
+    event: EventClass<E>,
+    options?: Options<HandlerOptions>,
+  ): HandlerRegistrar<E>;
+  handler<E extends RemoteEvent = RemoteEvent>(
+    event: EventDescriptor,
+    options?: Options<HandlerOptions>,
+  ): HandlerRegistrar<E>;
   handler<const K extends EventKey | readonly EventKey[], S extends HandlerFor<K>>(
     events: K,
     Handler: S,
     options?: HandlerOptions,
   ): this;
-  handler<const K extends readonly EventKey[]>(
-    events: K,
-    options?: HandlerOptions,
-  ): HandlerRegistrar<ExecutableOf<K[number]> & HandledEvent>;
-  handler<E extends DomainEvent>(
-    event: EventClass<E>,
-    options?: HandlerOptions,
-  ): HandlerRegistrar<E>;
-  handler<E extends RemoteEvent = RemoteEvent>(
-    event: EventDescriptor,
-    options?: HandlerOptions,
-  ): HandlerRegistrar<E>;
   handler(
     events: EventKey | readonly EventKey[],
     given?: HandlerClass | HandlerOptions,
@@ -836,6 +841,12 @@ export class BoundedContext<
         throw new Error(`Service name already registered: ${name}`);
       }
     }
+    if (current?.byDefault && !byDefault && this.answeredByDefault.has(known.wire ?? "")) {
+      // A rule that comes late was not there for who asked before: said, never in silence.
+      this.logger.warn(
+        `${name} was registered after ${known.wire} had been answered without it: load it with its bounded context (services/index)`,
+      );
+    }
     if (declared !== dto) this.registrations.delete(declared);
     this.registrations.set(dto, {
       name,
@@ -1000,6 +1011,7 @@ export class BoundedContext<
       if (!service) {
         throw new Error(`Registered service is unavailable: ${target.name}`);
       }
+      if (target.byDefault) this.answeredByDefault.add(known?.wire ?? "");
       const attributes: Attributes = {
         ...(known?.kind === "event" && known.wire ? { "sincpro.event": known.wire } : {}),
         ...(known?.kind === "command" && known.wire ? { "sincpro.command": known.wire } : {}),

@@ -23,8 +23,10 @@ import {
 } from "../support/forge-contract/project/adapters/generated/client";
 import type {
   CommandCancelIssue,
+  CommandGetIssue,
   CommandSendIssue,
   ResponseCancelIssue,
+  ResponseGetIssue,
   ResponseSendIssue,
 } from "../support/forge-contract/project/domain/generated";
 
@@ -136,6 +138,25 @@ test("a service of one's own answers in its place, registered before or after", 
       AnsweredByServer,
     );
   }
+});
+
+test("a service that arrives after its operation was answered without it says so", async () => {
+  const logger = memoryLogger();
+  configureProcess({ logger: { engine: logger } });
+  const projectBoundedContext = projectOver(serverWriting([]));
+  projectBoundedContext.extend(AnsweredByServer.of(operations));
+  const warnings = () => logger.records.filter((one) => one.level === "warn");
+
+  await projectBoundedContext.execute(commandOf(operations.CommandGetIssue, { id: "x" }));
+  projectBoundedContext.feature(operations.CommandCancelIssue, CancelIssue);
+  assert.equal(warnings().length, 0, "in time: nobody had cancelled one yet");
+
+  class GetIssue extends AnsweredByServer<CommandGetIssue, ResponseGetIssue> {}
+  projectBoundedContext.feature(operations.CommandGetIssue, GetIssue);
+  assert.match(
+    warnings()[0]?.message ?? "",
+    /GetIssue was registered after sincpro-forge-project\.CommandGetIssue had been answered without it/,
+  );
 });
 
 test("what one's own code refuses never reaches the server", async () => {

@@ -98,10 +98,11 @@ about — a rule, a cache, a second call, an answer with no server —, in the p
 ([the service layer](core/service-layer.md)):
 
 ```ts
-// domains/shop/services/answered_by_server.ts — `operations` of its generated client
-shopBoundedContext.extend(AnsweredByServer.of(operations));
+// domains/shop/services/client.ts — what «shop» can do, typed: shopClient.product.publish({ … })
+import { clientOf, operations } from "../adapters/generated/client";
+import "./index"; // its own services: loaded with it, so none is missing whoever asks
 
-// domains/shop/entrypoints/client.ts — typed: shopClient.product.publish({ … })
+shopBoundedContext.extend(AnsweredByServer.of(operations)); // the server answers the rest
 export const shopClient = clientOf(boundedContextOperations(shopBoundedContext));
 
 // entrypoints/main.tsx — what the framework draws asks through the same bounded contexts
