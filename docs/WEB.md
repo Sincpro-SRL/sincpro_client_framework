@@ -106,7 +106,7 @@ shopBoundedContext.extend(AnsweredByServer.of(operations)); // the server answer
 export const shopClient = clientOf(boundedContextOperations(shopBoundedContext));
 
 // entrypoints/main.tsx — what the framework draws asks through the same bounded contexts
-<FrameworkProvider operations={boundedContextOperations(shopBoundedContext, accountsBoundedContext)}>
+<GlobalContext operations={boundedContextOperations(shopBoundedContext, accountsBoundedContext)}>
 ```
 
 | The screen…                                            | Writes                                                                                                           |
@@ -119,8 +119,8 @@ A Feature that asks the server uses `this.client`, or extends `AnsweredByServer`
 `super.execute(command)`; never the client made over its own bounded context, which would run it
 again. Every operation the screens ask
 needs a bounded context that answers it among those given: `AnsweredByServer.of(operations)` for
-each contract is enough, and one missing is an error that names it. A provider given a wire instead
-(`restOperations(…)`) runs each call as a use case of `screens` (`screensOperations`).
+each contract is enough, and one missing is an error that names it. A `GlobalContext` given a wire
+instead (`restOperations(…)`) runs each call as a use case of `screens` (`screensOperations`).
 
 ## What a ref points at
 

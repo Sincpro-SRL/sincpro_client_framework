@@ -64,7 +64,7 @@ export const sandboxEvents = entity("sandbox:sandbox_event", {
 });
 
 /**
- * Every entity of «sandbox», for `FrameworkProvider entities`.
+ * Every entity of «sandbox», for `GlobalContext entities`.
  *
  * Without an entity here:
  * - `Delivery`: no `search`.

@@ -104,7 +104,7 @@ export const projects = entity("project:project", {
 });
 
 /**
- * Every entity of «project», for `FrameworkProvider entities`.
+ * Every entity of «project», for `GlobalContext entities`.
  *
  * Without an entity here:
  * - `ProjectEvent`: no `search`.

@@ -144,7 +144,7 @@ export const users = entity("auth:user", {
 });
 
 /**
- * Every entity of «auth», for `FrameworkProvider entities`.
+ * Every entity of «auth», for `GlobalContext entities`.
  *
  * Without an entity here:
  * - `AuthEvent`: no `search`.
