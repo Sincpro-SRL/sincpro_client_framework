@@ -23,6 +23,7 @@ Examples marked `ts runnable` run as tests (`tests/docs/examples.test.ts`).
 | Add a check, a spinner or an audit to every use case              | [Extending the pipeline](core/pipeline.md)                                                   |
 | Decide what a screen shows or retries after an error              | [Failures](core/failures.md)                                                                 |
 | Follow a click to the backend in one trace                        | [Observability](observability.md)                                                            |
+| Know if there is internet, tell a person, keep a preference       | [The device](device.md)                                                                      |
 | Run every use case for a tenant, a company or a time zone         | [Execution context](context.md)                                                              |
 | Handle money, decimals, days and ids without float or `Date` bugs | [Values on the wire](client/values-on-the-wire.md)                                           |
 | Know what this package is for, and which architecture it follows  | [Architecture](architecture.md)                                                              |
@@ -43,6 +44,7 @@ Examples marked `ts runnable` run as tests (`tests/docs/examples.test.ts`).
 | [Failures](core/failures.md)                       | What kind of failure is this, and what should happen next?                       |
 | [Observability](observability.md)                  | How is a run traced, logged and reported, joined to the backend?                 |
 | [Execution context](context.md)                    | Which tenant, company and time zone does a run use?                              |
+| [The device](device.md)                            | Is there internet, what is a person told, and what did they choose here?         |
 | [Talking to a server](client/server.md)            | How does a client call an operation over any wire?                               |
 | [Values on the wire](client/values-on-the-wire.md) | How do money, decimals, days and ids stay exact?                                 |
 | [Generated code](codegen/generated-code.md)        | What does the generator write from a contract, and why types?                    |

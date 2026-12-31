@@ -11,6 +11,7 @@ how a web application adopts it — a plan, not a claim that it is adopted.
 | Observability         | Tracer, ErrorReporter, Logger ports; console by default                                       | `browserTracer`, `sentryReporter` (web-framework), plugged in `main`                 |
 | Context               | levels, `ContextStore`, `memoryContexts()`                                                    | `useContextValues`; a store over `sessionStorage` if it must survive a reload        |
 | Events                | `Publisher`, `Subscriber`, `syncQueue`, the `MessageQueue` port                               | `syncQueue` by default; IndexedDB to work offline; `BroadcastChannel` for other tabs |
+| The device            | `Connectivity`, `Preferences`, `UserNotifier`, `FileSharing` ([the device](device.md))        | `navigator.onLine`, `localStorage`, a toast, a download                              |
 | Server                | `OperationTransport` and its REST / JSON-RPC adapters, generated clients, `screensOperations` | Choosing the wire, wiring the session's headers                                      |
 
 ## Startup

@@ -22,6 +22,7 @@ const RUNNABLE = [
   "docs/core/failures.md",
   "docs/observability.md",
   "docs/context.md",
+  "docs/device.md",
   "docs/client/server.md",
   "docs/codegen/generated-code.md",
   "docs/client/values-on-the-wire.md",

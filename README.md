@@ -9,9 +9,9 @@ platform storage: what a platform must give, it gives through a port.
 ## What it is for
 
 What every platform needs is written here once: a use case, how it runs and is traced, how an event travels,
-what a failure is, the client of a service. Where a platform has a technology of its own — SQLite on a
-phone, the browser's on the web — there is a **port** here, with its rules, and that platform gives the
-adapter.
+what a failure is, the client of a service. Where the platforms do the same with a technology each — a
+message kept in SQLite on a phone and in IndexedDB in a browser —, there is a **port** here, with its
+rules, and each gives its adapter. Where they are far apart, each has its own.
 
 | It is…                                                           | It is not…                                            |
 | ---------------------------------------------------------------- | ----------------------------------------------------- |

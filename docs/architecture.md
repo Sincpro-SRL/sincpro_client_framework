@@ -7,9 +7,11 @@ here once, and each one is free in what it does better:
 
 - **What works the same everywhere lives here, whole**: how a use case is written, run and traced, how
   an event travels, what a failure is, the client of a service.
-- **What a platform does with a technology of its own is a port here, with its rules**, and that
-  platform gives the adapter. A stored message is kept in SQLite on a phone; the rules of when it is
-  sent again are the same for all.
+- **What the platforms do near enough the same, each with a technology of its own, is a port here, with
+  its rules**, and each gives its adapter. A stored message is kept in SQLite on a phone and in IndexedDB
+  in a browser; the rules of when it is sent again are the same for both.
+- **What they do far apart is each one's, in its own repository.** A phone's local database has no
+  counterpart in a browser that asks its server, so nothing here joins them.
 
 So this package knows no platform: no DOM, no React, no Expo, no SQLite. The web and the phone know it.
 
@@ -61,6 +63,7 @@ src/
 | `observability` | 2                  | Spans, reports and lines                                                                       |
 | `use_cases`     | 2                  | Commands, Features, ApplicationServices, bounded contexts, the pipeline, the process           |
 | `event_driven`  | 2                  | Domain events and Commands that travel: publisher, subscriber, queues                          |
+| `device`        | 2                  | Whether there is internet, telling a person, their preferences, giving them a file             |
 | `server`        | 2                  | Who answers: the wires, the typed client, what changed, retries, the circuit breaker           |
 | `codegen`       | —                  | The generator and its CLI: it writes an application's files, and no application runs it        |
 
@@ -71,6 +74,7 @@ flowchart BT
     entities --> common
     context --> common
     observability --> context
+    device --> observability
     use_cases --> entities
     use_cases --> observability
     event_driven --> use_cases
@@ -94,15 +98,33 @@ layer knows one that stands on it, and nothing goes round in a circle.
 | `MessageStore` · `event_driven`   | Keeps a message until it is delivered | memory                                                 | the phone's, in SQLite                                 |
 | `OperationTransport` · `entities` | Answers an operation by who it is     | REST, JSON-RPC, a bounded context                      | another wire: gRPC                                     |
 | `Transport` · `server`            | Moves a page, a record, a file        | REST over `fetch`, memory                              | —                                                      |
+| `Network` · `device`              | Says whether there is a network       | memory                                                 | `navigator.onLine`; the system's                       |
+| `PreferenceStore` · `device`      | Keeps what a person chose here        | memory                                                 | `localStorage`; a table                                |
+| `UserNotifier` · `device`         | Tells a person something              | memory                                                 | a toast; the phone's notice                            |
+| `FileSharing` · `device`          | Gives a person a file                 | memory                                                 | a download; the share sheet                            |
 | `NoticeStream` · `server`         | Hears what changed on the server      | server-sent events, over the `EventSource` it is given | the `EventSource` of each one                          |
 
 ## Where a new piece goes
 
 1. **Does it work the same on every platform?** It lives here, whole, in the domain it is about.
-2. **Does each platform have a better technology for it?** The port, its rules and an adapter in memory
-   live here; each platform writes its own adapter.
-3. **Does only one platform need it?** It is that platform's.
+2. **Do the platforms do it near enough the same, each with a technology of its own?** The port, its
+   rules and an adapter in memory live here; each platform writes its adapter.
+3. **Are they far apart, or does only one need it?** Each has it in its own repository. A port that joins
+   what is not alike fits neither, and every use case pays for it.
 4. **Is it a business's?** It is the application's.
+
+Near or far is told by the use case: if it would be written with the same words on both, they are near.
+
+| What                                                           | Where            | Why                                                                          |
+| -------------------------------------------------------------- | ---------------- | ---------------------------------------------------------------------------- |
+| Whether there is internet, a notice, a preference, a file      | Here             | The same question and the same rule; only the last line changes              |
+| A local database: its transactions, its replica, its conflicts | The phone's      | It is SQLite, and a browser that asks its server has nothing like it         |
+| Work that wakes a closed application                           | The phone's      | A browser wakes nothing                                                      |
+| Printing                                                       | Each has its own | A phone sends an image to a device over Bluetooth; a browser prints the page |
+| Credentials, the device's permissions, its location            | The phone's      | Only the phone uses them                                                     |
+
+An application that needs one of those in both declares a port of its own, in its `domain/`, in the
+words of its business.
 
 A new domain says in `tests/architecture.test.ts` which ones it knows.
 

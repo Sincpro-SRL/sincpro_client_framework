@@ -35,6 +35,7 @@ one is for, its level, and which ports a platform implements.
 | `src/domains/observability/` | `Tracer`, `ErrorReporter`, `Logger`; console, memory, OpenTelemetry, Sentry; loggers, reporting  |
 | `src/domains/use_cases/`     | DTOs and events, `Execution`, services, handlers, the pipeline; `BoundedContext`; the process    |
 | `src/domains/event_driven/`  | `Envelope`, messages, `MessageQueue`/`MessageStore`; queues; `Publisher`, `Subscriber`           |
+| `src/domains/device/`        | `Network`, `PreferenceStore`, `UserNotifier`, `FileSharing`; `Connectivity`, `Preferences`       |
 | `src/domains/server/`        | `Transport`; REST, JSON-RPC, memory, Parquet; `apiOf`, reads, changes, notices, `CircuitBreaker` |
 | `src/domains/codegen/`       | The generator and its CLI (`sincpro-client generate`) — the only place Node is allowed           |
 | `src/entrypoints/`           | The package's entries: the main one, `core`, `codegen`, `testing`                                |
@@ -291,6 +292,10 @@ one is for, its level, and which ports a platform implements.
   an instant, a money with its currency) is the backend's contract, the same on every platform,
   so it lives in `src/domains/common/`. How a value is shown to a person, typed in an input, or kept in
   SQLite or IndexedDB is the platform's — @sincpro/web-framework's or @sincpro/mobile's.
+- **Far apart is not joined.** A port is for what the platforms do near enough the same: the use case
+  would be written with the same words on both. A local database, its replica and its conflicts are
+  SQLite's and the phone's; a printer is a device to a phone and the page to a browser. Each stays in its
+  repository ([where a new piece goes](docs/architecture.md#where-a-new-piece-goes)).
 - **A decimal never becomes a `number`.** It travels as text and is computed with `Decimal` or
   `Money` (exact, on `BigInt`); `Number(...)` or `parseFloat` on an amount is the float the
   backend sends text to avoid. And a day is never a `Date`: a `Date` is an instant.

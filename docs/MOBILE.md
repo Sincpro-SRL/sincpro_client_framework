@@ -5,19 +5,20 @@ SQLite and repositories, migrations, durable delivery, lifecycle, UI and exporte
 how mobile adopts it — a plan, not a claim that it is adopted or device-tested. Mobile keeps no
 second implementation of application execution.
 
-| Responsibility          | Shared core                                                                 | Mobile                                                              |
-| ----------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| Application execution   | BoundedContext, Command, Feature, ApplicationService                        | Compose contexts in the platform kernel/modules                     |
-| Dependencies            | Typed attributes registered with addDependency                              | Supply repositories, session adapters, generated clients            |
-| Composition             | this.featureBus.execute(command)                                            | No competing navigator/service bus                                  |
-| Context                 | Process/context/scope snapshot per execution                                | Implement/hydrate ContextStore before execution                     |
-| Traces/errors           | Tracer and ErrorReporter ports                                              | Build provider/client, buffers, exporters and native integration    |
-| Logs                    | Logger port, `this.logger`, `projectBoundedContext.logger`, console adapter | Adapt existing delivery to structured records; own buffering/export |
-| Error handling          | Global, feature and app-service handlers; `expectErrors`                    | Register handlers per bounded context; no try/catch in Features     |
-| Domain events           | `DomainEvent`; use cases registered for them; the `Subscriber`              | The queue: persist, deliver to everyone who hears, retry, DLQ       |
-| Replacing pieces        | `feature(dto, { replaces })`, `addDependency(…, { replaces })`              | An app's module declares what it replaces                           |
-| Remote operations       | Generated client and Transport contract                                     | Inject only where remote work is required                           |
-| Offline synchronization | Not supplied by command execution                                           | Explicit repository/sync/conflict policies                          |
+| Responsibility          | Shared core                                                                            | Mobile                                                              |
+| ----------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Application execution   | BoundedContext, Command, Feature, ApplicationService                                   | Compose contexts in the platform kernel/modules                     |
+| Dependencies            | Typed attributes registered with addDependency                                         | Supply repositories, session adapters, generated clients            |
+| Composition             | this.featureBus.execute(command)                                                       | No competing navigator/service bus                                  |
+| Context                 | Process/context/scope snapshot per execution                                           | Implement/hydrate ContextStore before execution                     |
+| Traces/errors           | Tracer and ErrorReporter ports                                                         | Build provider/client, buffers, exporters and native integration    |
+| Logs                    | Logger port, `this.logger`, `projectBoundedContext.logger`, console adapter            | Adapt existing delivery to structured records; own buffering/export |
+| Error handling          | Global, feature and app-service handlers; `expectErrors`                               | Register handlers per bounded context; no try/catch in Features     |
+| Domain events           | `DomainEvent`; use cases registered for them; the `Subscriber`                         | The queue: persist, deliver to everyone who hears, retry, DLQ       |
+| Replacing pieces        | `feature(dto, { replaces })`, `addDependency(…, { replaces })`                         | An app's module declares what it replaces                           |
+| Remote operations       | Generated client and Transport contract                                                | Inject only where remote work is required                           |
+| The device              | `Connectivity`, `Preferences`, `UserNotifier`, `FileSharing` ([the device](device.md)) | The system's connection, a table, its notices, the share sheet      |
+| Offline synchronization | Not supplied by command execution                                                      | Explicit repository/sync/conflict policies                          |
 
 A command may execute locally or delegate remotely; registration does not choose authority.
 A generated remote client and a local repository are different dependencies.

@@ -183,15 +183,16 @@ The same due, drawn and mounted level by level, is in
 What this package gives at its two levels. The domain each one is in, and who implements each port, are
 in [Architecture](architecture.md#the-domains):
 
-| Level | Piece                                             | What it is for                                                                                                          |
-| ----- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| 0     | `Money`, `Decimal`, days, ids, `failureOf`        | [Values on the wire](client/values-on-the-wire.md), [failures](core/failures.md)                                        |
-| 0     | `Operation<Input, Answer, OnlyReads>`, `clientOf` | What a server publishes, typed: what it takes, what it answers and whether it only reads                                |
-| 2     | `Command<Answer>`                                 | A request for work                                                                                                      |
-| 2     | `Query<Answer>`                                   | A Command that only reads: what a screen may ask by itself                                                              |
-| 2     | `execution.onlyReads`                             | Whether a run writes nothing: its operation is a query, a preview or a dry run, its Command a `Query`, or the run above |
-| 2     | `BoundedContext`, `Feature`, `ApplicationService` | [Where a use case lives](core/bounded-context.md)                                                                       |
-| 2     | `AnsweredByServer`, `boundedContextOperations`    | [Everything a client asks, through one place](core/service-layer.md)                                                    |
+| Level | Piece                                                        | What it is for                                                                                                          |
+| ----- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| 0     | `Money`, `Decimal`, days, ids, `failureOf`                   | [Values on the wire](client/values-on-the-wire.md), [failures](core/failures.md)                                        |
+| 0     | `Operation<Input, Answer, OnlyReads>`, `clientOf`            | What a server publishes, typed: what it takes, what it answers and whether it only reads                                |
+| 2     | `Command<Answer>`                                            | A request for work                                                                                                      |
+| 2     | `Query<Answer>`                                              | A Command that only reads: what a screen may ask by itself                                                              |
+| 2     | `execution.onlyReads`                                        | Whether a run writes nothing: its operation is a query, a preview or a dry run, its Command a `Query`, or the run above |
+| 2     | `BoundedContext`, `Feature`, `ApplicationService`            | [Where a use case lives](core/bounded-context.md)                                                                       |
+| 2     | `AnsweredByServer`, `boundedContextOperations`               | [Everything a client asks, through one place](core/service-layer.md)                                                    |
+| 2     | `Connectivity`, `Preferences`, `UserNotifier`, `FileSharing` | [What a use case asks of the device](device.md)                                                                         |
 
 Handing a write to what repeats a question is an error of the compiler:
 
