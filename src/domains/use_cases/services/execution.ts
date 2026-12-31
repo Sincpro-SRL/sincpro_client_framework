@@ -214,7 +214,8 @@ function serviceView(target: object, options: ExecutionOptions, execution: Execu
         }
         return dependencies.get(property);
       }
-      if (Reflect.has(held, property)) return Reflect.get(held, property, receiver);
+      if (Reflect.has(held, property))
+        return Reflect.get(held, property, receiver) as unknown;
       if (typeof property === "string") {
         throw new Error(
           `${options.boundedContext}: dependency or member is not registered: ${property}`,

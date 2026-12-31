@@ -65,7 +65,7 @@ export async function runBatch<I, R>(
       `concurrency must be a whole number of at least 1, not ${concurrency}`,
     );
 
-  const outcomes: (ItemOutcome<I, R> | undefined)[] = new Array(items.length);
+  const outcomes = new Array<ItemOutcome<I, R> | undefined>(items.length);
   let next = 0;
   let settled = 0;
   let stopped = false;

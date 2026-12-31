@@ -126,7 +126,7 @@ function consumersIn(bus: Bus, event: DomainEvent | RemoteEvent): readonly Event
     const known = identityOf(event);
     const hears =
       known?.type !== undefined
-        ? context.handlerOf(known.type as DtoKey) !== undefined
+        ? context.handlerOf(known.type) !== undefined
         : context.eventTypeOf(known?.wire ?? "") !== undefined;
     consumers = hears
       ? [{ key: context.name, consume: (heard, cause) => context.execute(heard, cause) }]

@@ -112,9 +112,7 @@ export function criteriaOf<T>(
     operator: "not in",
     value: [...selection.except],
   } as Expression<T>;
-  return selection.matching === undefined
-    ? except
-    : ({ all: [selection.matching, except] } as Expression<T>);
+  return selection.matching === undefined ? except : { all: [selection.matching, except] };
 }
 
 /**

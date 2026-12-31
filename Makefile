@@ -39,7 +39,7 @@ format:
 	@echo "🔤 Sorting imports + auto-fix (eslint)..."
 	@npx eslint . --fix
 	@echo "🎨 Formatting (prettier)..."
-	@npx prettier --experimental-cli --write "**/*.{ts,js,json,md}" ".github/**/*.{yaml,yml}" --ignore-path .prettierignore --ignore-unknown
+	@npx prettier --experimental-cli --write "**/*.{ts,tsx,js,json,md}" ".github/**/*.{yaml,yml}" --ignore-path .prettierignore --ignore-unknown
 	@echo "Checking types after formatting..."
 	@$(MAKE) typecheck
 
@@ -49,9 +49,11 @@ lint:
 # The rules `tsc` does not catch. This package runs on every platform — a browser, React Native,
 # Node — so what it needs from one it asks through a port, never by reaching for it. Comment
 # lines are skipped: an example inside a docstring is documentation, not an import.
-SCAN := grep -rnE --include=*.ts
+SCAN := grep -rnE --include=*.ts --include=*.tsx
 NOT_COMMENT := grep -vE ':[0-9]+: *(\*|//|/\*)'
 NOT_CODEGEN := grep -v '^src/domains/codegen/'
+# The one domain that knows React: what a screen holds, behind an entry of its own (./react).
+NOT_SCREENS := grep -v '^src/domains/screens/'
 # The optional entries over a vendor's SDK: each in the adapters/ of the domain it serves.
 VENDOR_ENTRIES := src/domains/(observability/adapters/(opentelemetry|sentry)|server/adapters/parquet)\.ts
 VENDOR_IMPORTS := domains/(observability/adapters/(opentelemetry|sentry)|server/adapters/parquet)
@@ -65,8 +67,14 @@ doctor:
 	if $(SCAN) 'from "[^"]+\.ts"' src | $(NOT_COMMENT); then \
 		echo >&2 "✘ .ts extension in an import — the build emits it as-is and breaks"; found=1; \
 	fi; \
-	if $(SCAN) 'from "(react|react-dom|react-native|@sincpro/web-ui|@sincpro/web-composer|@sincpro/criteria-react|@sincpro/mobile[^"]*)["/]' src | $(NOT_COMMENT); then \
-		echo >&2 "✘ a UI or a platform imported — this package holds no React and no screen"; found=1; \
+	if $(SCAN) 'from "(react-dom|react-native|@sincpro/web-ui|@sincpro/web-composer|@sincpro/criteria-react|@sincpro/mobile[^"]*)["/]' src | $(NOT_COMMENT); then \
+		echo >&2 "✘ a UI or a platform imported — this package draws nothing"; found=1; \
+	fi; \
+	if $(SCAN) 'from "react["/]' src | $(NOT_SCREENS) | $(NOT_COMMENT); then \
+		echo >&2 "✘ React outside domains/screens/ — a job, a queue and a test have none"; found=1; \
+	fi; \
+	if $(SCAN) 'from "$(PACKAGE)/domains/screens' src | $(NOT_SCREENS) | grep -v '^src/entrypoints/react' | $(NOT_COMMENT); then \
+		echo >&2 "✘ screens/ imported by the rest — it is an optional entry (./react)"; found=1; \
 	fi; \
 	if $(SCAN) '(^|[^.A-Za-z_])(document|window|localStorage|sessionStorage|navigator)\.' src | $(NOT_COMMENT); then \
 		echo >&2 "✘ a browser global — ask the platform through a port"; found=1; \

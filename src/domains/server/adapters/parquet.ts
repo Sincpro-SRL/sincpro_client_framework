@@ -69,7 +69,7 @@ type Decimal = { scale: number; scaled: boolean };
 /** The decimal columns at the top of the file's schema. */
 function decimalScales(metadata: FileMetaData): Map<string, Decimal> {
   const scales = new Map<string, Decimal>();
-  const [root, ...elements] = metadata.schema as SchemaElement[];
+  const [root, ...elements] = metadata.schema;
   let index = 0;
   const top = root?.num_children ?? 0;
   for (let column = 0; column < top && index < elements.length; column += 1) {
@@ -181,7 +181,7 @@ export async function readParquetAnswer(response: Response): Promise<Envelope & 
     count: footer?.count ?? null,
     model_version: footer?.model_version ?? "",
     dropped: footer?.dropped ?? [],
-  } as Envelope & AnyRecord;
+  };
 }
 
 /** What `restTransport({ decoders })` takes: the media type it reads, and how. */

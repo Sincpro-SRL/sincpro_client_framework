@@ -1,0 +1,157 @@
+"use client";
+
+import type {
+  Entity,
+  EntityOperations,
+  Selection,
+} from "@sincpro/client-framework/domains/entities/entrypoints";
+import {
+  keyFieldOf,
+  knownModelOf,
+} from "@sincpro/client-framework/domains/fields/entrypoints";
+import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
+import {
+  keysOf,
+  type RetryKeys,
+  retryKeys,
+} from "@sincpro/client-framework/domains/server/entrypoints";
+import {
+  type BatchResult,
+  runBatch,
+} from "@sincpro/client-framework/domains/use_cases/entrypoints";
+import type { AnyRecord } from "@sincpro/criteria";
+import { useCallback, useRef, useState } from "react";
+
+/** The most records a batch runs on at once from a screen, unless the screen says otherwise. */
+export const BATCH_LIMIT = 200;
+
+/** How many records a batch takes at most, and how many it writes at a time. */
+export type BatchOptions = { limit?: number | undefined; concurrency?: number | undefined };
+
+/**
+ * One write per record of a selection, as a screen follows it: how far it is, how each one
+ * ended, and how to retry what did not.
+ */
+export type BatchState<
+  Answer,
+  Body extends AnyRecord = AnyRecord,
+  T extends AnyRecord = AnyRecord,
+> = {
+  /** Runs once per chosen record. Without a body, an empty one. */
+  run: (
+    selection: Selection<T>,
+    body?: Body,
+  ) => Promise<BatchResult<string, Answer> | undefined>;
+  /** Run failed and unstarted records — each with the key it went with, so a record
+   *  the server did run after all is not run twice. */
+  retry: () => Promise<BatchResult<string, Answer> | undefined>;
+  /** What has not started does not; what runs finishes — the server may be doing it. */
+  stop: () => void;
+  running: boolean;
+  /** How far it is while it runs. */
+  progress: { settled: number; total: number } | null;
+  /** One outcome per record, once it ended. */
+  result: BatchResult<string, Answer> | null;
+  /** Why it did not start: too many chosen (`SelectionTooLarge`), the keys could not be read. */
+  error: unknown;
+  reset: () => void;
+};
+
+/**
+ * One write per record of a selection, one outcome per record: what `useBatchCommand` (a Command)
+ * and `useBatchEdit` (a change of its fields) share. Internal: `send` is the write, given the
+ * record's key, the body and the idempotency key it keeps while it goes unanswered. Memoise it.
+ */
+export function useBatch<
+  Answer,
+  Body extends AnyRecord,
+  T extends AnyRecord,
+  Operations extends EntityOperations,
+>(
+  entity: Entity<T, Operations>,
+  send: (key: string, body: AnyRecord, idempotencyKey: string) => Promise<Answer>,
+  { limit = BATCH_LIMIT, concurrency = 1 }: BatchOptions = {},
+): BatchState<Answer, Body, T> {
+  const { operations, metas } = useGlobalContext();
+  const [running, setRunning] = useState(false);
+  const [progress, setProgress] = useState<{ settled: number; total: number } | null>(null);
+  const [result, setResult] = useState<BatchResult<string, Answer> | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  /** One gesture per record, kept across a retry: what went unanswered keeps its key. */
+  const gestures = useRef(new Map<string, RetryKeys>());
+  const last = useRef<{ body: AnyRecord } | null>(null);
+  const stopping = useRef<AbortController | null>(null);
+
+  const execute = useCallback(
+    async (keys: readonly string[], body: AnyRecord) => {
+      const stopper = new AbortController();
+      stopping.current = stopper;
+      last.current = { body };
+      setRunning(true);
+      setResult(null);
+      setProgress({ settled: 0, total: keys.length });
+      const done = await runBatch(
+        keys,
+        async (key) => {
+          const gesture = gestures.current.get(key) ?? retryKeys();
+          gestures.current.set(key, gesture);
+          try {
+            const answer = await send(key, body, gesture.keyFor({ id: key, body }));
+            gesture.settle(null);
+            return answer;
+          } catch (failure) {
+            gesture.settle(failure);
+            throw failure;
+          }
+        },
+        {
+          concurrency,
+          // Never handed to the send: a Command sent is not taken back, only the next ones.
+          signal: stopper.signal,
+          onOutcome: (_, now) => setProgress(now),
+        },
+      );
+      setResult(done);
+      setRunning(false);
+      return done;
+    },
+    [send, concurrency],
+  );
+
+  return {
+    run: async (selection, body) => {
+      setError(null);
+      const meta = knownModelOf(metas, entity);
+      let keys: readonly string[];
+      try {
+        keys = await keysOf(selection, {
+          transport: operations,
+          entity,
+          identity: keyFieldOf(meta),
+          limit,
+        });
+      } catch (failure) {
+        setError(failure);
+        return undefined;
+      }
+      return execute(keys, body ?? {});
+    },
+    retry: async () => {
+      const remaining = (result?.outcomes ?? [])
+        .filter((one) => one.status !== "done")
+        .map((one) => one.item);
+      if (remaining.length === 0 || last.current === null) return undefined;
+      return execute(remaining, last.current.body);
+    },
+    stop: () => stopping.current?.abort(),
+    running,
+    progress,
+    result,
+    error,
+    reset: () => {
+      setResult(null);
+      setError(null);
+      setProgress(null);
+    },
+  };
+}

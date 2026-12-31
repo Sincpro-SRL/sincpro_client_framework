@@ -1,0 +1,116 @@
+"use client";
+
+import type { Entity } from "@sincpro/client-framework/domains/entities/entrypoints";
+import type {
+  AggregateReading,
+  AggregateRecords,
+} from "@sincpro/client-framework/domains/screens/services/aggregates/declaration";
+import type { Aggregates } from "@sincpro/client-framework/domains/screens/services/aggregates/use-aggregates";
+import type { RecordReading } from "@sincpro/client-framework/domains/screens/services/use-record";
+import type { AnyRecord } from "@sincpro/criteria";
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+} from "react";
+
+/** The aggregates around, or `null` where there are none — inside a screen about one record. */
+export const AggregatesContext = createContext<Aggregates | null>(null);
+
+/**
+ * What an `<AggregatesProvider>` takes: the aggregates of the screen, as `useAggregates`
+ * answers them.
+ */
+export type AggregatesProviderProps<Records extends AggregateRecords> = {
+  aggregates: Aggregates<Records>;
+  children?: ReactNode;
+};
+
+/**
+ * Shares the aggregates of a screen with everything under it, so that a section — the invoice's
+ * form, the delivery's card, the save button — is written once and placed anywhere: it asks for
+ * its aggregate by entity, and no screen hands it down.
+ *
+ *     const aggregates = useAggregates({ sale: {…}, invoice: {…} });
+ *     <AggregatesProvider aggregates={aggregates}>
+ *       <SaleForm />
+ *       <InvoiceForm />          // useAggregate(invoices), and useAggregate(sales) beside it
+ *       <SaveEverything />       // useAggregatesContext().save
+ *     </AggregatesProvider>
+ *
+ * It draws nothing. `AggregatesScreen` is this with a heading, a bar of actions and a save.
+ */
+export function AggregatesProvider<Records extends AggregateRecords>({
+  aggregates,
+  children,
+}: AggregatesProviderProps<Records>) {
+  return (
+    <AggregatesContext.Provider value={aggregates}>{children}</AggregatesContext.Provider>
+  );
+}
+
+/** What governs the aggregates around: what is unsaved, the save for all, what the last one left. */
+export function useAggregatesContext(): Aggregates {
+  const aggregates = useContext(AggregatesContext);
+  if (aggregates === null)
+    throw new Error("useAggregatesContext is read inside an AggregatesProvider.");
+  return aggregates;
+}
+
+/**
+ * One of the aggregates around, by its entity: its record, its edit, whether it is there.
+ *
+ *     const sale = useAggregate(sales);
+ *     if (sale.status === "ready") sale.record.customer_name;
+ *
+ * Two of one entity — who buys and who receives — are told apart by the name they were declared
+ * with: `useAggregate(contacts, "recipient")`. Without it, two are an error, never the first one.
+ */
+export function useAggregate<T extends AnyRecord>(
+  entity: Entity<T>,
+  name?: string,
+): AggregateReading<T> {
+  const { records } = useAggregatesContext();
+  const found = aggregateIn(records, entity, name);
+  if (found === undefined)
+    throw new Error(
+      `useAggregate: no "${name ?? entity.key}" among the aggregates around — ` +
+        `${Object.entries(records)
+          .map(([one, { entity: its }]) => `${one} (${its.key})`)
+          .join(", ")}.`,
+    );
+  return found;
+}
+
+/** The aggregate of an entity among several, or `undefined` when none is. */
+export function aggregateIn<T extends AnyRecord>(
+  records: Aggregates["records"],
+  entity: Entity<T>,
+  name?: string,
+): AggregateReading<T> | undefined {
+  const found = Object.entries(records).filter(
+    ([one, reading]) => reading.entity.key === entity.key && (name ?? one) === one,
+  );
+  if (found.length > 1)
+    throw new Error(
+      `Several aggregates of "${entity.key}": say which one — ` +
+        `${found.map(([one]) => `"${one}"`).join(" or ")}.`,
+    );
+  return found[0]?.[1] as AggregateReading<T> | undefined;
+}
+
+/**
+ * A record a block read by itself — each of the N deliveries of a sale — enters the save of the
+ * aggregates around while the block is on screen. Where there are none, it saves on its own.
+ */
+export function useJoinedAggregate<T extends AnyRecord>(reading: RecordReading<T>): void {
+  const aggregates = useContext(AggregatesContext);
+  const block = useId();
+  const { join, leave } = aggregates ?? {};
+  // On every drawing: what a save reads is what is on screen.
+  useLayoutEffect(() => join?.(block, reading));
+  useEffect(() => () => leave?.(block), [leave, block]);
+}

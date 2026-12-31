@@ -8,7 +8,7 @@
     "sourceMap": false,
     "declarationMap": false
   },
-  "include": ["src/**/*.ts"],
+  "include": ["src/**/*.ts", "src/**/*.tsx"],
   "exclude": ["node_modules", "dist", "tests", "**/*.test.ts"],
   "tsc-alias": {
     "resolveFullPaths": true

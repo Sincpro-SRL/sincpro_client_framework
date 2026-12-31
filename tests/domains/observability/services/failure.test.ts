@@ -245,7 +245,7 @@ test("a failure's type is the name the error gives itself — what survives a mi
     await import("@sincpro/client-framework");
   // As a production bundle leaves it: the class renamed, the name it sets kept.
   class l extends CircuitOpen {}
-  const open = new l("customer_cauor", 30);
+  const open = new l("billing", 30);
   assert.equal(open.constructor.name, "l");
   assert.equal(describeFailure(open, outcomeOf(open)).type, "CircuitOpen");
 

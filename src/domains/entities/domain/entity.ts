@@ -346,6 +346,7 @@ export function entity<O extends EntityOperations>(
         ...(name === undefined || name.trim() === "" ? {} : { [SCOPE_NAME_PARAM]: name }),
       },
     }),
+    // eslint-disable-next-line no-restricted-syntax -- the caller's own type, with the commands it left out
     operations: { commands: {}, ...operations } as unknown as O,
     drafts: drafts ?? false,
     summary: summary ?? {},

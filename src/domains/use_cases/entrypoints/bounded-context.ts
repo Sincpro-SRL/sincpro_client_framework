@@ -626,7 +626,7 @@ export class BoundedContext<
         if (property === "execute") return execute;
         if (property === "scoped") return scoped;
         const value: unknown = Reflect.get(target, property, target);
-        return typeof value === "function" ? value.bind(target) : value;
+        return typeof value === "function" ? (value.bind(target) as unknown) : value;
       },
     });
   }
@@ -1034,7 +1034,7 @@ export class BoundedContext<
         known === undefined
           ? undefined
           : known.type !== undefined
-            ? registrations.get(known.type as DtoKey)
+            ? registrations.get(known.type)
             : generated.get(`${known.kind}:${known.wire}`);
       if (!target) throw new Error(noExecutorFor(executable, this.name));
       if (featureOnly && target.layer !== "feature") {
@@ -1107,7 +1107,7 @@ export class BoundedContext<
       const consumers: EventConsumer[] = [];
       const useCase =
         known.type !== undefined
-          ? registrations.get(known.type as DtoKey)
+          ? registrations.get(known.type)
           : generated.get(`event:${known.wire}`);
       if (useCase) {
         consumers.push({
@@ -1126,7 +1126,7 @@ export class BoundedContext<
               dependencies,
               context,
               ...(cause ? { cause } : {}),
-              boundedContextOf: (execution) => bindDependency(this, execution) as object,
+              boundedContextOf: (execution) => bindDependency(this, execution),
               expected,
               interceptors: interceptors
                 .filter((one) => concerns(one.dtos, heard))

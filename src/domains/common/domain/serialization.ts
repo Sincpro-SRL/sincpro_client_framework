@@ -89,7 +89,7 @@ function written(value: unknown, where: string, seen: Set<object>): JsonValue | 
   if (typeof value === "function" || typeof value === "symbol")
     throw new TypeError(`${where}: a ${typeof value} cannot travel as JSON`);
   if (isBytes(value)) return { [BYTES]: base64Of(asBytes(value)) };
-  const object = value as object;
+  const object = value;
   if (seen.has(object)) throw new TypeError(`${where}: a cycle cannot travel as JSON`);
   seen.add(object);
   try {
