@@ -9,6 +9,7 @@
  */
 export * from "@sincpro/client-framework/domains/common";
 export * from "@sincpro/client-framework/domains/context/entrypoints";
+export * from "@sincpro/client-framework/domains/device/entrypoints";
 export * from "@sincpro/client-framework/domains/entities/entrypoints";
 export * from "@sincpro/client-framework/domains/event_driven/entrypoints";
 export * from "@sincpro/client-framework/domains/observability/entrypoints";

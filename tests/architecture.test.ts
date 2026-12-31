@@ -22,6 +22,8 @@ const KNOWS: Readonly<Record<string, readonly string[]>> = {
   // Level 2, use cases: what they run with, how they are observed, and themselves.
   context: ["common"],
   observability: ["common", "context"],
+  // What a device does near enough the same on every platform.
+  device: ["common", "observability"],
   use_cases: ["common", "entities", "context", "observability"],
   // Who carries a use case's facts, and who answers its questions: neither knows the other.
   event_driven: ["common", "context", "observability", "use_cases"],
