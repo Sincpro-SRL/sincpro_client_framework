@@ -6,27 +6,27 @@ import {
 
 export type ConnectivityOptions = {
   /**
-   * The application's own proof that there is internet: its server answers. Without it, a network
-   * the platform says is reachable is enough.
+   * Whether the application's server answers: its own proof that there is internet. Without it, a
+   * network the platform says is reachable is enough.
    *
-   *     check: async () => (await fetch(`${server}/health`)).ok
+   *     serverAnswers: async () => (await fetch(`${server}/health`)).ok
    */
-  readonly check?: () => Promise<boolean>;
-  /** How long the proof may take, in ms (10 s): one that does not answer in time is no internet. */
-  readonly checkLimit?: number;
-  /** How long until the proof is asked again while it fails, in ms (30 s). */
-  readonly checkAgainAfter?: number;
+  readonly serverAnswers?: () => Promise<boolean>;
+  /** How long it may take to answer, in ms (10 s): later is no internet. */
+  readonly answerLimit?: number;
+  /** How long until it is asked again while it does not answer, in ms (30 s). */
+  readonly askAgainAfter?: number;
 };
 
-const CHECK_LIMIT = 10_000;
-const CHECK_AGAIN_AFTER = 30_000;
+const ANSWER_LIMIT = 10_000;
+const ASK_AGAIN_AFTER = 30_000;
 
 /**
- * Whether there is internet, the same on every platform: what it says of its network, and the
- * application's own proof.
+ * Whether there is internet, the same on every platform: what it says of its network, and whether
+ * the application's server answers.
  *
  *     const connectivity = new Connectivity(browserNetwork(), {
- *       check: async () => (await fetch(`${server}/health`)).ok,
+ *       serverAnswers: async () => (await fetch(`${server}/health`)).ok,
  *     });
  *     const queue = storedQueue({ store, subscriber, ready: () => connectivity.online });
  *     connectivity.watch((online) => void (online && queue.drain()));
@@ -37,8 +37,8 @@ const CHECK_AGAIN_AFTER = 30_000;
  * a server came back.
  *
  * 1. The platform says there is no network: there is no internet, and nothing is asked.
- * 2. It says there is one, or cannot say: the proof decides. One that fails, or does not answer
- *    within `checkLimit`, is no internet, and is asked again after `checkAgainAfter`.
+ * 2. It says there is one, or cannot say: the server decides. One that fails, or does not answer
+ *    within `answerLimit`, is no internet, and is asked again after `askAgainAfter`.
  * 3. A change the platform tells while it is being asked is asked again before anything is told.
  * Final: whoever watches is told, once at each change.
  */
@@ -100,7 +100,7 @@ export class Connectivity {
     do {
       this.changedMeanwhile = false;
       connected = await this.isConnected();
-      online = connected && (await this.isProven());
+      online = connected && (await this.isAnswered());
     } while (this.changedMeanwhile);
     this.askAgainLater(connected && !online);
     this.tell(online);
@@ -118,29 +118,29 @@ export class Connectivity {
     }
   }
 
-  private async isProven(): Promise<boolean> {
-    const { check, checkLimit = CHECK_LIMIT } = this.options;
-    if (check === undefined) return true;
+  private async isAnswered(): Promise<boolean> {
+    const { serverAnswers, answerLimit = ANSWER_LIMIT } = this.options;
+    if (serverAnswers === undefined) return true;
     let limit: ReturnType<typeof setTimeout> | undefined;
     try {
       const late = new Promise<false>((resolve) => {
-        limit = setTimeout(() => resolve(false), checkLimit);
+        limit = setTimeout(() => resolve(false), answerLimit);
       });
-      return await Promise.race([check(), late]);
+      return await Promise.race([serverAnswers(), late]);
     } catch {
-      // A proof that fails is the answer: there is no internet.
+      // That it cannot be asked is the answer: there is no internet.
       return false;
     } finally {
       clearTimeout(limit);
     }
   }
 
-  private askAgainLater(unproven: boolean): void {
+  private askAgainLater(unanswered: boolean): void {
     clearTimeout(this.timer);
-    if (!unproven || this.listeners.size === 0) return;
+    if (!unanswered || this.listeners.size === 0) return;
     this.timer = setTimeout(
       () => void this.check(),
-      this.options.checkAgainAfter ?? CHECK_AGAIN_AFTER,
+      this.options.askAgainAfter ?? ASK_AGAIN_AFTER,
     );
     // It must not keep a process alive that has nothing else to do.
     (this.timer as { unref?: () => void }).unref?.();

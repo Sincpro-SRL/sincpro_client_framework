@@ -67,14 +67,14 @@ assert.deepEqual(notifier.notices, [
   { key: "statement:2026-12", title: "Statement ready", variant: "success" },
 ]);
 
-let serverAnswers = false;
+let isUp = false;
 const network = memoryNetwork({ connected: true, kind: "wifi" });
-const connectivity = new Connectivity(network, { check: async () => serverAnswers });
+const connectivity = new Connectivity(network, { serverAnswers: async () => isUp });
 const told: boolean[] = [];
 const stop = connectivity.watch((online) => told.push(online));
 
 assert.equal(await connectivity.check(), false);
-serverAnswers = true;
+isUp = true;
 assert.equal(await connectivity.check(), true);
 assert.deepEqual(told, [false, true]);
 stop();

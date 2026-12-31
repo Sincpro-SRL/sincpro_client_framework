@@ -17,7 +17,7 @@ afterEach(() => void vi.useRealTimers());
 /** A server that answers what the test says, and how many times it was asked. */
 function serverThat(answers: () => Promise<boolean>) {
   const asked = vi.fn(answers);
-  return { check: asked, asked };
+  return { serverAnswers: asked, asked };
 }
 
 /** What whoever watches was told, in order. */
@@ -30,9 +30,9 @@ const settled = () => vi.advanceTimersByTimeAsync(0);
 
 test("a network whose server does not answer is no internet, and it is told once", async () => {
   let answers = false;
-  const { check } = serverThat(async () => answers);
+  const { serverAnswers } = serverThat(async () => answers);
   const network = memoryNetwork();
-  const connectivity = new Connectivity(network, { check });
+  const connectivity = new Connectivity(network, { serverAnswers });
   assert.equal(connectivity.online, true, "until somebody asks, nobody is kept waiting");
 
   const { told, stop } = watching(connectivity);
@@ -50,13 +50,15 @@ test("a network whose server does not answer is no internet, and it is told once
 });
 
 test("without a network there is nothing to ask the server", async () => {
-  const { check, asked } = serverThat(async () => true);
-  const connectivity = new Connectivity(memoryNetwork({ connected: false }), { check });
+  const { serverAnswers, asked } = serverThat(async () => true);
+  const connectivity = new Connectivity(memoryNetwork({ connected: false }), {
+    serverAnswers,
+  });
   assert.equal(await connectivity.check(), false);
   assert.equal(asked.mock.calls.length, 0);
 });
 
-test("without a proof of the application's own, the platform's word is enough", async () => {
+test("with no server to ask, the platform's word is enough", async () => {
   const network = memoryNetwork();
   const connectivity = new Connectivity(network);
   assert.equal(await connectivity.check(), true);
@@ -64,16 +66,16 @@ test("without a proof of the application's own, the platform's word is enough", 
   assert.equal(await connectivity.check(), false);
 });
 
-test("a proof that fails, or does not answer in time, is no internet", async () => {
+test("a server that cannot be asked, or does not answer in time, is no internet", async () => {
   const refused = new Connectivity(memoryNetwork(), {
-    check: async () => {
+    serverAnswers: async () => {
       throw new Error("no route to host");
     },
   });
   assert.equal(await refused.check(), false);
 
   const silent = new Connectivity(memoryNetwork(), {
-    check: () => new Promise<boolean>(() => {}),
+    serverAnswers: () => new Promise<boolean>(() => {}),
   });
   const answer = silent.check();
   await vi.advanceTimersByTimeAsync(9_999);
@@ -84,8 +86,11 @@ test("a proof that fails, or does not answer in time, is no internet", async () 
 
 test("a server that comes back is found out by asking: no platform tells it", async () => {
   let answers = false;
-  const { check, asked } = serverThat(async () => answers);
-  const connectivity = new Connectivity(memoryNetwork(), { check, checkAgainAfter: 1_000 });
+  const { serverAnswers, asked } = serverThat(async () => answers);
+  const connectivity = new Connectivity(memoryNetwork(), {
+    serverAnswers,
+    askAgainAfter: 1_000,
+  });
   const { told, stop } = watching(connectivity);
   await settled();
   await vi.advanceTimersByTimeAsync(1_000);
@@ -103,7 +108,7 @@ test("a change while it is being asked is asked again, before anything is told",
   let answer: (online: boolean) => void = () => {};
   const network = memoryNetwork();
   const connectivity = new Connectivity(network, {
-    check: () => new Promise<boolean>((resolve) => (answer = resolve)),
+    serverAnswers: () => new Promise<boolean>((resolve) => (answer = resolve)),
   });
   const { told, stop } = watching(connectivity);
   await settled();
@@ -117,8 +122,8 @@ test("a change while it is being asked is asked again, before anything is told",
 });
 
 test("who asks while it is being asked shares the answer", async () => {
-  const { check, asked } = serverThat(async () => true);
-  const connectivity = new Connectivity(memoryNetwork(), { check });
+  const { serverAnswers, asked } = serverThat(async () => true);
+  const connectivity = new Connectivity(memoryNetwork(), { serverAnswers });
   const answers = await Promise.all([connectivity.check(), connectivity.check()]);
   assert.deepEqual(answers, [true, true]);
   assert.equal(asked.mock.calls.length, 1);
@@ -135,8 +140,8 @@ test("with nobody watching, the platform is left alone and the server is not ask
       return () => void listening.delete(listener);
     },
   };
-  const { check, asked } = serverThat(async () => false);
-  const connectivity = new Connectivity(network, { check, checkAgainAfter: 1_000 });
+  const { serverAnswers, asked } = serverThat(async () => false);
+  const connectivity = new Connectivity(network, { serverAnswers, askAgainAfter: 1_000 });
   const first = watching(connectivity);
   const second = watching(connectivity);
   await settled();
@@ -183,7 +188,7 @@ test("a listener that fails does not keep the others from hearing it", async () 
   );
 });
 
-test("a platform that cannot say whether there is a network leaves it to the proof", async () => {
+test("a platform that cannot say whether there is a network leaves it to the server", async () => {
   const lines = memoryLogger();
   configureProcess({ logger: { engine: lines } });
   const mute: Network = {
@@ -192,7 +197,10 @@ test("a platform that cannot say whether there is a network leaves it to the pro
     },
     watch: () => () => {},
   };
-  assert.equal(await new Connectivity(mute, { check: async () => false }).check(), false);
+  assert.equal(
+    await new Connectivity(mute, { serverAnswers: async () => false }).check(),
+    false,
+  );
   assert.equal(await new Connectivity(mute).check(), true);
   assert.equal(lines.records[0]?.level, "warn");
 });

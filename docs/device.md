@@ -39,8 +39,8 @@ nothing.
 ## How Sincpro does it, and why
 
 - **Internet is that the application's server answers.** `Connectivity` asks the platform first, and
-  then the application's own proof, with a limit. It asks again while the proof fails: no platform tells
-  that a server came back.
+  then the server, with a limit. It asks again while the server does not answer: no platform tells that
+  one came back.
 - **Told once, at each change.** Whoever watches hears a change, never a reading that says the same.
 - **A preference is in hand.** Everything a person chose is read when they are known; from then on
   `get` answers at once, so a screen is never drawn twice to find out its colours.
@@ -148,14 +148,14 @@ assert.deepEqual(notifier.notices, [
 And the hotel's network: connected, and with no internet until the server answers.
 
 ```ts runnable
-let serverAnswers = false;
+let isUp = false;
 const network = memoryNetwork({ connected: true, kind: "wifi" });
-const connectivity = new Connectivity(network, { check: async () => serverAnswers });
+const connectivity = new Connectivity(network, { serverAnswers: async () => isUp });
 const told: boolean[] = [];
 const stop = connectivity.watch((online) => told.push(online));
 
 assert.equal(await connectivity.check(), false);
-serverAnswers = true;
+isUp = true;
 assert.equal(await connectivity.check(), true);
 assert.deepEqual(told, [false, true]);
 stop();
@@ -165,16 +165,19 @@ stop();
 
 ### `Connectivity`
 
-`new Connectivity(network, { check, checkLimit, checkAgainAfter })`
+`new Connectivity(network, { serverAnswers, answerLimit, askAgainAfter })`
+
+| Option          | What it says                                                                 |
+| --------------- | ---------------------------------------------------------------------------- |
+| `serverAnswers` | Asks the application's own server. Without it, the platform's word is enough |
+| `answerLimit`   | How long it may take: 10 s. Later is no internet                             |
+| `askAgainAfter` | How long until it is asked again while it does not answer: 30 s              |
 
 | Member            | What it does                                                                                                              |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `online`          | The last answer, up to date while somebody watches. Until the first one, `true`: nobody waits for a network that is there |
 | `check()`         | Asks now. Who asks meanwhile shares the answer                                                                            |
 | `watch(listener)` | Calls `listener(online)` at each change; answers the way to stop. With nobody watching, nothing is asked                  |
-| `check`           | The application's own proof. Without it, the platform's word is enough                                                    |
-| `checkLimit`      | How long the proof may take: 10 s. One that does not answer in time is no internet                                        |
-| `checkAgainAfter` | How long until it is asked again while it fails: 30 s                                                                     |
 
 A stored queue waits for it, and delivers when it is back:
 
