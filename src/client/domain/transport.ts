@@ -237,7 +237,7 @@ export type Draft = {
   values?: Record<string, unknown>;
   version: number;
   origin_version?: number;
-  kept_at?: string;
+  saved_at?: string;
   stale?: boolean;
 };
 
