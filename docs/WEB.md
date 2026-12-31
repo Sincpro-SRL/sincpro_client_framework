@@ -1,12 +1,13 @@
 # Web on the client framework
 
-The application layer lives in `@sincpro/client-framework`; @sincpro/web-framework gives the
-browser's pieces: React, the screens, the browser's tracing and error reporting. This page is
+The application layer lives in `@sincpro/client-framework`, and so does what a screen holds: a record, a
+list and the hooks over them ([react](react.md)). @sincpro/web-framework gives what the browser draws,
+and its tracing and error reporting. This page is
 how a web application adopts it — a plan, not a claim that it is adopted.
 
 | Responsibility        | Here                                                                                          | Web                                                                                  |
 | --------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Application execution | `BoundedContext`, Commands, events, Features, AppServices                                     | Hooks that run a use case from a component — a reading, an action — with its state   |
+| Application execution | `BoundedContext`, Commands, events, Features, AppServices                                     | —                                                                                    |
 | Pipeline              | interceptors, `onStart` / `onCompletion` / `onFailure`                                        | What a screen shows of a run: busy, done, failed                                     |
 | Observability         | Tracer, ErrorReporter, Logger ports; console by default                                       | `browserTracer`, `sentryReporter` (web-framework), plugged in `main`                 |
 | Context               | levels, `ContextStore`, `memoryContexts()`                                                    | `useContextValues`; a store over `sessionStorage` if it must survive a reload        |
@@ -58,8 +59,8 @@ stand on the same operations: a generated entity is an index over them (`entity(
 ## Running a use case from a screen
 
 A screen executes a bounded context's Command; the pipeline traces it, reports it and answers
-through its handlers. What web-framework adds is the React side, one hook for each kind of call
-(web-framework 5):
+through its handlers. In React there is one hook for each kind of call
+(`@sincpro/client-framework/react`):
 
 - **A command** — what runs when a person presses — is `useServiceCommand(boundedContext,
 CommandX)`: it never runs on mount; `execute(new CommandX(…))` gives the pending state, the
@@ -179,9 +180,8 @@ own, a cron registry and a `Scheduler` port come to the client framework.
 1. Depend on a published release; never a local link or a version written by hand.
 2. Plug the tracer, the reporter and the logger once, in `main`.
 3. Write each bounded context's Commands and services; inject the generated client.
-4. Add the React hooks that run a use case — `useServiceQuery` for what a screen shows,
-   `useServiceCommand` for what a person presses (web-framework 5) —, and give the provider the
-   bounded contexts' operations, so what the framework draws takes the
+4. Run each use case from its screen — `useServiceQuery` for what it shows, `useServiceCommand`
+   for what a person presses —, and give the provider the bounded contexts' operations, so what the framework draws takes the
    [same way](#which-way-a-screen-reaches-the-backend).
 5. Start with `syncQueue`; add a durable or cross-tab queue when a screen needs it.
 

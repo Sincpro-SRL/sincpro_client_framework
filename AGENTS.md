@@ -312,6 +312,41 @@ one is for, its level, and which ports a platform implements.
 - **The in-memory server copies by the wire's rules** (`valuesOf` → `readValues`): what it receives
   and answers is what a real server would — a `Money` as `{ amount, currency }`, a `Date` as text.
 
+## Known traps of a record and a list
+
+- **Built for millions.** Never filter, order, count or group on the page; never grow a page without a
+  ceiling (`pages` is the default paging); never fetch a whole table to search it. A pivot is folded by
+  the server too.
+- **Each level of a grouping is its own question** (`levelQuestion`, sincpro_framework#391): a page of
+  groups of ONE level, `groups_count` beside it, no record (`pagination: { limit: 0 }`). The level below is
+  asked when its group opens, with the group's criteria. An open group is kept by the values of its path,
+  never its criteria: the criteria carries the search.
+- **The model definition is the contract's, never a read's.** An answer carries only `model_version`. A
+  screen reads `knownModelOf(metas, entity)` — the store's, else the entity's —, never `metas.get(entity.key)`
+  alone. No reading asks the server for one.
+- **A relation to one and its key are ONE field with two names** (`fieldAliasesOf`): the model asks for
+  `customer_id`, a screen writes `customer`, the server refuses either. Never compare names with `===`:
+  `isPlaceOf(meta, name, place)` answers it. A field's word is `fieldLabelOf`, never criteria's `labelOf`,
+  which knows no paths.
+- **A server's word points with a JSON pointer, `#/values/lines/1/qty`**: read it with `errorsByField` and
+  place it with `errorAt` / `adviceAt`. A fake server speaks the real contract, or its tests prove nothing.
+- **Lines travel whole and in order, and a new line has NO id.** Its key lives apart (`lineKey`, carried with
+  `sameLine`, matched by position with `linesAnswered`). A page of lines is never editable: written back
+  whole, it deletes what it did not bring (`editableLines`).
+- **A stored record's `Edit` carries what changed, never the record whole** (`editedOf`); a new one, keyed by
+  `id`, gets its id here (`newEntityId`), and its draft and its save go under it.
+- **An archived record is out of every reading but the trash** (`trashOf`), which is the entity's own list
+  asking `archived: "only"`; a read by identity finds it.
+- **A change of context reads again, never starts over.** The operations a screen is given stay the same
+  ones: another object starts every reading over, and a record being edited loses what was typed.
+- **`reload()` may be answered from a cache; the change feed never is.** A new hook that reads calls
+  `useWrites(entity)`: that is also how it joins the `ReadingsBoundary` around it.
+- **`useAggregates` saves each one by itself, in order.** All or nothing is one Command of the backend. What it
+  awaits, it asks after it whether the opening is still the same.
+- **A hook holds no rule.** It opens a session, follows it (`useSyncExternalStore`) and closes it; the rule is
+  tested with no React, in `records/` and `listings/`. A file with hooks or a context starts with
+  `"use client";`, and what is plain logic stays without it: a server that renders imports it.
+
 ## Before you hand it back
 
 ```bash
