@@ -16,6 +16,7 @@ import {
   BIND,
   type Execution,
   isBindable,
+  writeInside,
 } from "@sincpro/client-framework/context/domain/execution";
 import { traceparentOf } from "@sincpro/client-framework/observability/services/trace-context";
 import type { Criteria } from "@sincpro/criteria";
@@ -157,7 +158,7 @@ export function bindTransport(transport: Transport, execution: Execution): Trans
 /**
  * The operation transport, calling as `execution`: every call carries the run's trace and
  * context as headers and is cancelled with the run — the caller's own headers and signal still
- * win.
+ * win. In a run that only reads, a write is refused before it is sent (`writeInside`).
  */
 export function bindOperations(
   transport: OperationTransport,
@@ -165,14 +166,18 @@ export function bindOperations(
 ): OperationTransport {
   const own = headersOf(execution);
   const cancels = execution.signal;
-  if (Object.keys(own).length === 0 && cancels === undefined) return transport;
+  if (Object.keys(own).length === 0 && cancels === undefined && !execution.onlyReads)
+    return transport;
   return keeping(transport, {
-    call: <T>(operation: RemoteOperation, input: unknown, options?: OperationOptions) =>
-      transport.call<T>(operation, input, {
+    call: <T>(operation: RemoteOperation, input: unknown, options?: OperationOptions) => {
+      const refused = writeInside(execution, operation, input);
+      if (refused !== undefined) return Promise.reject<T>(refused);
+      return transport.call<T>(operation, input, {
         ...options,
         headers: withHeaders(own, options?.headers),
         ...((options?.signal ?? cancels) ? { signal: options?.signal ?? cancels } : {}),
-      }),
+      });
+    },
   });
 }
 

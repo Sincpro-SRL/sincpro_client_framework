@@ -1,4 +1,7 @@
-import type { RemoteOperation } from "@sincpro/client-framework/client/domain/operation";
+import {
+  type RemoteOperation,
+  writes,
+} from "@sincpro/client-framework/client/domain/operation";
 import type { Span } from "@sincpro/client-framework/observability/domain/tracing";
 
 /**
@@ -39,6 +42,12 @@ export type Execution = {
    */
   readonly operation: RemoteOperation | undefined;
   /**
+   * It writes nothing, and neither does anything it begins: its operation is a query, a preview or
+   * a dry run, its Command a `Query`, or the run above it only reads. A write asked inside it is
+   * refused.
+   */
+  readonly onlyReads: boolean;
+  /**
    * What makes its write harmless to repeat, sent as the `Idempotency-Key`: the key it was
    * executed with — a gesture's, the same while a person retries it —, the id of the delivered
    * message it executes (each consumer of an event adds which one it is), or its own id. A run
@@ -55,6 +64,26 @@ export type Execution = {
   /** What it runs with, read once where the gesture started and inherited by every child. */
   readonly context: Readonly<Record<string, unknown>>;
 };
+
+/**
+ * Why `operation` is refused inside `execution`, when that run only reads and the operation, asked
+ * with `input`, writes; `undefined` when it goes on.
+ *
+ * Context: what only reads is repeated by whoever asks it — a screen, a cache, a retry — without
+ * asking a person again, and a dry run says what would happen: a write inside either is a charge
+ * nobody made. It is refused where the write is asked, by the use case's name and the
+ * operation's, whatever is between the two.
+ */
+export function writeInside(
+  execution: Pick<Execution, "onlyReads" | "useCase">,
+  operation: RemoteOperation,
+  input: unknown,
+): TypeError | undefined {
+  if (!execution.onlyReads || !writes(operation, input)) return undefined;
+  return new TypeError(
+    `${execution.useCase} only reads, and it asked ${operation.identity}, which writes: what only reads is repeated without asking anyone. Execute the write on a gesture, as a Command of its own`,
+  );
+}
 
 /**
  * A dependency that has something to say about the execution it is used in: given that

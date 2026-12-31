@@ -29,6 +29,10 @@ export type RemoteOperation = {
   /** The field of its input the client mints when the caller names none — an `edit`'s `id`,
    *  minted as the server would (`newEntityId`). */
   readonly mints?: string;
+  /** It may be run dry: with `dry_run: true` it answers what it would do, and does nothing. */
+  readonly dryRunnable?: true;
+  /** The process it is a step of (`BuyTicket`), when it is one: never offered by itself. */
+  readonly interaction?: string;
   readonly rest?: { readonly method: string; readonly path: string };
   readonly rpc?: { readonly method: string };
   readonly grpc?: { readonly method: string };
@@ -41,16 +45,52 @@ export type RemoteOperation = {
  * Context: the contract is the one source of the client — a generated `operations` entry carries
  * its input and its answer as types (`operation<CommandSendIssue, ResponseSendIssue>({…})`), so
  * the API built over it (`apiOf`) is typed without a second, hand-kept interface. `I` includes
- * `undefined` when nothing of the input is required. The two fields are never set.
+ * `undefined` when nothing of the input is required. The two fields are never set. `OnlyReads` is
+ * what its `query` says, for the compiler: `true` for one that may be asked by itself.
  */
-export type Operation<I = unknown, O = unknown> = RemoteOperation & {
+export type Operation<
+  I = unknown,
+  O = unknown,
+  OnlyReads extends boolean = boolean,
+> = RemoteOperation & {
+  readonly query: OnlyReads;
   readonly _input?: I;
   readonly _output?: O;
 };
 
-/** The operation as it is, typed with its input and its answer. */
-export function operation<I, O>(data: RemoteOperation): Operation<I, O> {
+/**
+ * The operation as it is, typed with its input, its answer and whether it only reads:
+ *
+ *     operation<CommandReadDue, ResponseReadDue>({ …, query: true })
+ *       ->  Operation<CommandReadDue, ResponseReadDue, true>
+ *
+ * Context: what repeats a question by itself — a screen's hook, a cache — asks for one that only
+ * reads, so handing it a charge is an error of the compiler, not a charge per render.
+ */
+export function operation<I, O>(
+  data: RemoteOperation & { readonly query: true },
+): Operation<I, O, true>;
+export function operation<I, O>(
+  data: RemoteOperation & { readonly query: false },
+): Operation<I, O, false>;
+export function operation<I, O>(data: RemoteOperation): Operation<I, O>;
+export function operation(data: RemoteOperation): Operation {
   return data;
+}
+
+/**
+ * Whether `operation`, asked with `input`, writes: not a query, nor a preview, nor one run dry —
+ * those say what a write WOULD do.
+ *
+ *     writes(payOrder, { order_id: "O-7" })                  ->  true
+ *     writes(payOrder, { order_id: "O-7", dry_run: true })   ->  false
+ */
+export function writes(
+  operation: Pick<RemoteOperation, "query" | "role">,
+  input: unknown,
+): boolean {
+  if (operation.query || operation.role === "preview") return false;
+  return ((input ?? {}) as Readonly<Record<string, unknown>>)["dry_run"] !== true;
 }
 
 /**

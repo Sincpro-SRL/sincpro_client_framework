@@ -22,6 +22,7 @@ export const operations = {
     query: false,
     entities: ["Delivery"],
     targets: {},
+    dryRunnable: true,
     rest: { method: "POST", path: "/deliveries" },
   }),
   CommandDeploySandbox: operation<dto.CommandDeploySandbox, dto.ResponseDeploySandbox>({
@@ -38,6 +39,7 @@ export const operations = {
     query: false,
     entities: ["Sandbox"],
     targets: { Sandbox: "sandbox_id" },
+    dryRunnable: true,
     rest: { method: "POST", path: "/sandboxes/{sandbox_id}/destroy" },
   }),
   CommandGetDeliveryStatus: operation<dto.CommandGetDeliveryStatus, dto.ResponseGetDeliveryStatus>({

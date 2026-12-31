@@ -115,6 +115,9 @@ function dataOf(
   const many = manyOf(operation);
   if (many.length > 0) lines.push(`    many: ${JSON.stringify(many)},`);
   if (mintsKey(operation)) lines.push(`    mints: ${JSON.stringify(EDIT_KEY)},`);
+  if (operation.dry_run) lines.push("    dryRunnable: true,");
+  if (operation.interaction)
+    lines.push(`    interaction: ${JSON.stringify(operation.interaction)},`);
   if (rest !== undefined)
     lines.push(
       `    rest: { method: ${JSON.stringify(rest.method)}, path: ${JSON.stringify(rest.path)} },`,
@@ -282,8 +285,9 @@ function apiDescriptionOf(metamodel: Metamodel, members: readonly Member[]): str
  * The TypeScript of the client of `metamodel`, as the text of one file next to its `domain.ts`.
  *
  * 1. Every operation, by its local name, as typed data: identity, role, `query`, entities,
- *    targets, whether it answers bytes, the field an edit mints, the binding of each wire that
- *    publishes it, and — as types — its input and its answer.
+ *    targets, whether it answers bytes, the field an edit mints, whether it may be run dry, the
+ *    Interaction it is a step of, the binding of each wire that publishes it, and — as types —
+ *    its input and its answer.
  * 2. The API: a group per entity (`issue.cancel`), a group per Interaction
  *    (`buyTicketInteraction.validate`), the context's own operations at the top
  *    (`groupOf`, `interactionOf`, `membersOf`), each entry documented as the operation is.

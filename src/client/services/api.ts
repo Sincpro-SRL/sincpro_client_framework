@@ -15,21 +15,22 @@ import { bindable } from "@sincpro/client-framework/client/services/propagation"
 export type ApiDescription = { readonly [name: string]: Operation | ApiDescription };
 
 /** One method of an API: the operation's input — optional when nothing of it is required — and
- *  the call's options, answering the operation's answer. */
-export type Call<I, O> = (undefined extends I
+ *  the call's options, answering the operation's answer. `Call<I, O, true>` is one that only
+ *  reads: what may be asked by itself, as often as a screen needs. */
+export type Call<I, O, OnlyReads extends boolean = boolean> = (undefined extends I
   ? (input?: I, options?: OperationOptions) => Promise<O>
   : (input: I, options?: OperationOptions) => Promise<O>) & {
   /** Which operation it calls: what a screen's hook, handed the method, knows it by. Every method
    *  of `apiOf` says it; a function that stands in for one in a test need not. */
-  readonly operation?: Operation<I, O>;
+  readonly operation?: Operation<I, O, OnlyReads>;
   /** Who answers it, when its transport has a name: its bounded context. */
   readonly answeredBy?: string;
 };
 
 /** The methods a description implements: the same groups, each operation a `Call`. */
 export type ApiOf<D> = {
-  readonly [K in keyof D]: D[K] extends Operation<infer I, infer O>
-    ? Call<I, O>
+  readonly [K in keyof D]: D[K] extends Operation<infer I, infer O, infer OnlyReads>
+    ? Call<I, O, OnlyReads>
     : ApiOf<D[K]>;
 };
 

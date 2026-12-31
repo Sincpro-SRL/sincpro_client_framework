@@ -135,6 +135,7 @@ export const operations = {
     query: false,
     entities: ["Issue"],
     targets: { Issue: "issue_id" },
+    dryRunnable: true,
     rest: { method: "POST", path: "/issues/{issue_id}/sandbox/reset" },
   }),
   CommandSendIssue: operation<dto.CommandSendIssue, dto.ResponseSendIssue>({
