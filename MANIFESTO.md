@@ -169,10 +169,10 @@ the same way underneath and read the same way when something goes wrong.
 Dependencies point down only. This package knows nothing above it.
 
 **What goes where.** client-framework + web-framework is to a web application what
-sincpro_framework is to a backend; client-framework + @sincpro/mobile, the same for a phone. A
-piece web and mobile can both use, and that needs no platform, comes here — as a port, its rules
-and a memory adapter. A piece only one platform needs, or that needs a platform's technology, is
-that platform's — an adapter of a port. An application's business is the application's. Nothing
+sincpro_framework is to a backend; client-framework + @sincpro/mobile, the same for a phone. What
+works the same on every platform lives here, whole. What a platform does with a technology of its own
+is a port here, with its rules and an adapter in memory, and that platform gives the adapter. A piece
+only one platform needs is that platform's. An application's business is the application's. Nothing
 is replicated: what differs by nature (a phone's SQLite domain, a browser's entity screens) stays
 different, and the platforms meet here only through the ports.
 
@@ -196,8 +196,9 @@ operation by who it is, over the `OperationTransport` the application injects �
 a platform's gRPC —; the entities screens use. What is generated is types, never classes, and
 never names a wire: the contract's bindings are data, read by the adapter of each wire.
 
-**Each module is laid out as the backend's.** `domain/`, `adapters/`, `services/`,
-`infrastructure/`, `entrypoint/`, only those a module needs; `domain/` depends only on `domain/`.
+**The package is laid out as an application is.** `src/domains/<domain>/` with `domain/`, `adapters/`,
+`services/`, `infrastructure/` and `entrypoints/`, only those it needs; each domain knows only the ones
+below it, by their door, and the build holds it.
 
 **The pipeline is the core's, and open.** The flow of a run is defined once; interceptors,
 listeners and extensions change or hear it from outside, without touching a service.

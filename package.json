@@ -3,44 +3,44 @@
   "version": "3.15.1",
   "description": "The client side of sincpro_framework, for every platform: Feature and ApplicationService traced and reported by default, applications made of domains, and the typed client generated from a service's contract. No React, no DOM.",
   "type": "module",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
+  "main": "./dist/entrypoints/index.js",
+  "types": "./dist/entrypoints/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
+      "types": "./dist/entrypoints/index.d.ts",
+      "default": "./dist/entrypoints/index.js"
     },
     "./core": {
-      "types": "./dist/core/index.d.ts",
-      "default": "./dist/core/index.js"
+      "types": "./dist/entrypoints/core.d.ts",
+      "default": "./dist/entrypoints/core.js"
     },
     "./codegen": {
-      "types": "./dist/codegen/index.d.ts",
-      "default": "./dist/codegen/index.js"
+      "types": "./dist/entrypoints/codegen.d.ts",
+      "default": "./dist/entrypoints/codegen.js"
     },
     "./testing": {
-      "types": "./dist/testing/index.d.ts",
-      "default": "./dist/testing/index.js"
+      "types": "./dist/entrypoints/testing.d.ts",
+      "default": "./dist/entrypoints/testing.js"
     },
     "./console": {
-      "types": "./dist/observability/adapters/console.d.ts",
-      "default": "./dist/observability/adapters/console.js"
+      "types": "./dist/domains/observability/adapters/console.d.ts",
+      "default": "./dist/domains/observability/adapters/console.js"
     },
     "./opentelemetry": {
-      "types": "./dist/observability/adapters/opentelemetry.d.ts",
-      "default": "./dist/observability/adapters/opentelemetry.js"
+      "types": "./dist/domains/observability/adapters/opentelemetry.d.ts",
+      "default": "./dist/domains/observability/adapters/opentelemetry.js"
     },
     "./sentry": {
-      "types": "./dist/observability/adapters/sentry.d.ts",
-      "default": "./dist/observability/adapters/sentry.js"
+      "types": "./dist/domains/observability/adapters/sentry.d.ts",
+      "default": "./dist/domains/observability/adapters/sentry.js"
     },
     "./parquet": {
-      "types": "./dist/client/adapters/parquet.d.ts",
-      "default": "./dist/client/adapters/parquet.js"
+      "types": "./dist/domains/server/adapters/parquet.d.ts",
+      "default": "./dist/domains/server/adapters/parquet.js"
     }
   },
   "bin": {
-    "sincpro-client": "dist/codegen/entrypoint/cli.js"
+    "sincpro-client": "dist/domains/codegen/entrypoints/cli.js"
   },
   "files": [
     "dist",

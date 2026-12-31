@@ -25,7 +25,8 @@ Examples marked `ts runnable` run as tests (`tests/docs/examples.test.ts`).
 | Follow a click to the backend in one trace                        | [Observability](observability.md)                                                            |
 | Run every use case for a tenant, a company or a time zone         | [Execution context](context.md)                                                              |
 | Handle money, decimals, days and ids without float or `Date` bugs | [Values on the wire](client/values-on-the-wire.md)                                           |
-| Lay out an application's folders                                  | [Architecture](architecture.md)                                                              |
+| Know what this package is for, and which architecture it follows  | [Architecture](architecture.md)                                                              |
+| Lay out an application's folders                                  | [Architecture](architecture.md#an-applications-layout)                                       |
 | Adopt it in the web app or in mobile                              | [Web](WEB.md), [Mobile](MOBILE.md)                                                           |
 | Use the same words as the backend                                 | [Ubiquitous language](UBIQUITOUS_LANGUAGE.md)                                                |
 
@@ -45,7 +46,7 @@ Examples marked `ts runnable` run as tests (`tests/docs/examples.test.ts`).
 | [Talking to a server](client/server.md)            | How does a client call an operation over any wire?                               |
 | [Values on the wire](client/values-on-the-wire.md) | How do money, decimals, days and ids stay exact?                                 |
 | [Generated code](codegen/generated-code.md)        | What does the generator write from a contract, and why types?                    |
-| [Architecture](architecture.md)                    | How is an application and this package laid out?                                 |
+| [Architecture](architecture.md)                    | What is it for, what is each domain, and which ports does a platform implement?  |
 | [Web](WEB.md) · [Mobile](MOBILE.md)                | How does each platform adopt the package?                                        |
 | [Ubiquitous language](UBIQUITOUS_LANGUAGE.md)      | Which word means what, here and in the backend?                                  |
 | [Maintaining the documentation](documentation.md)  | How is a component page written and kept true?                                   |

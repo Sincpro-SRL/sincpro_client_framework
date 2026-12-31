@@ -6,6 +6,22 @@ Commands, Features, ApplicationServices and a bounded context that is their bus 
 the same way, and a typed client generated from a service's contract. No React, no DOM, no
 platform storage: what a platform must give, it gives through a port.
 
+## What it is for
+
+What every platform needs is written here once: a use case, how it runs and is traced, how an event travels,
+what a failure is, the client of a service. Where a platform has a technology of its own — SQLite on a
+phone, the browser's on the web — there is a **port** here, with its rules, and that platform gives the
+adapter.
+
+| It is…                                                           | It is not…                                            |
+| ---------------------------------------------------------------- | ----------------------------------------------------- |
+| The transversal pieces of a client, and the ports of what is not | A UI: the web's and the phone's frameworks draw       |
+| Hexagonal, with DDD's application layer, and event-driven        | Tied to a browser, to React, to Expo or to a database |
+
+[Architecture](docs/architecture.md) says what each domain is and who implements each port, and
+[the levels](docs/levels.md) how a frontend is built over it, from a contract to a product — with where
+MVC and MVVM are in it.
+
 ## Documentation
 
 Start at [docs/README.md](docs/README.md): where to start for what you came to do, and every
@@ -41,8 +57,9 @@ make codegen-fixtures   # after changing the generator on purpose; read the diff
 ```
 
 `make doctor` enforces what the compiler does not: self-imports, no platform (React, DOM, Node
-outside `codegen/`), a vendor's SDK only in its optional entry, and `domain/` importing only
-`domain/`. Tests run in Node, one folder per module; `tests/support/forge-contract/` holds real
+outside `codegen/`), a vendor's SDK only in its optional entry. `tests/architecture.test.ts` holds the
+layout: which domain and which layer may know which. Tests run in Node, each beside what it tests
+(`tests/domains/<domain>/<layer>/`); `tests/support/forge-contract/` holds real
 contracts and what the generator writes from them, compared byte for byte.
 
 The runtime uses `fetch`, `AbortSignal`, `URL`, `crypto.getRandomValues`, `Proxy`, `WeakMap` and

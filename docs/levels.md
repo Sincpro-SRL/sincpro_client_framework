@@ -180,7 +180,8 @@ The same due, drawn and mounted level by level, is in
 
 ## Reference
 
-What this package gives at its two levels:
+What this package gives at its two levels. The domain each one is in, and who implements each port, are
+in [Architecture](architecture.md#the-domains):
 
 | Level | Piece                                             | What it is for                                                                                                          |
 | ----- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |

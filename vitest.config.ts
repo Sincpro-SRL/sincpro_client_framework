@@ -14,15 +14,19 @@ const src = fileURLToPath(new URL("./src", import.meta.url));
 export default defineConfig({
   resolve: {
     alias: [
-      { find: /^@sincpro\/client-framework$/, replacement: `${src}/index.ts` },
-      // The optional entries live in their module's adapters/, as package.json's `exports` says.
+      { find: /^@sincpro\/client-framework$/, replacement: `${src}/entrypoints/index.ts` },
+      {
+        find: /^@sincpro\/client-framework\/(core|codegen|testing)$/,
+        replacement: `${src}/entrypoints/$1.ts`,
+      },
+      // A vendor's adapter is an entry of its own, as package.json's `exports` says.
       {
         find: /^@sincpro\/client-framework\/(console|opentelemetry|sentry)$/,
-        replacement: `${src}/observability/adapters/$1.ts`,
+        replacement: `${src}/domains/observability/adapters/$1.ts`,
       },
       {
         find: /^@sincpro\/client-framework\/parquet$/,
-        replacement: `${src}/client/adapters/parquet.ts`,
+        replacement: `${src}/domains/server/adapters/parquet.ts`,
       },
       { find: /^@sincpro\/client-framework\//, replacement: `${src}/` },
     ],
