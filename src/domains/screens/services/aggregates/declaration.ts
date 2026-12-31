@@ -61,9 +61,9 @@ export type AnyRecordReading = RecordReading<AnyRecord>;
 export type AnyDeclaration = AggregateDeclaration<AnyRecord, AggregateRecords>;
 
 /** What is declared and what is read of it, by name — in the order they are written. */
-export type Declared = Readonly<Record<string, AnyDeclaration>>;
+export type DeclaredAggregates = Readonly<Record<string, AnyDeclaration>>;
 /** What is read of each one, by name. */
-export type Readings = Readonly<Record<string, AnyReading>>;
+export type ReadingsByName = Readonly<Record<string, AnyReading>>;
 
 /** Whether leaving now would lose something typed in it. */
 export const isUnsaved = (one: AnyReading): boolean =>
@@ -83,8 +83,8 @@ export class NotSettled extends Error {
  */
 export function writtenBefore(
   name: string,
-  declared: Declared,
-  readings: Readings,
+  declared: DeclaredAggregates,
+  readings: ReadingsByName,
   onRead: (aggregate: string) => void,
 ): SettledAggregates<AggregateRecords> {
   const names = Object.keys(declared);
@@ -116,7 +116,11 @@ export function writtenBefore(
 export type Pointers = { values: AnyRecord; pointsAt: ReadonlySet<string> };
 
 /** What `name` takes of the others while it is new: nothing while one of them is on its way. */
-export function pointersOf(name: string, declared: Declared, readings: Readings): Pointers {
+export function pointersOf(
+  name: string,
+  declared: DeclaredAggregates,
+  readings: ReadingsByName,
+): Pointers {
   const pointsAt = new Set<string>();
   const { foreignKeys } = declared[name]!;
   if (foreignKeys === undefined || !readings[name]!.isNew) return { values: {}, pointsAt };
@@ -154,7 +158,10 @@ export function withPointers(
  * What a save stores, by name and in its order: what holds something unsaved, and the new ones they
  * point at — nothing typed in the sale is no reason to store its invoice without it.
  */
-export function pendingOf(declared: Declared, readings: Readings): string[] {
+export function pendingAggregatesOf(
+  declared: DeclaredAggregates,
+  readings: ReadingsByName,
+): string[] {
   const needed = new Set<string>();
   const pending = Object.keys(declared)
     .reverse()

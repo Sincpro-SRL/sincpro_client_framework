@@ -7,10 +7,10 @@ import {
 import {
   type AggregateResource,
   type AnyReading,
-  type Declared,
+  type DeclaredAggregates,
   NotSettled,
   pointersOf,
-  type Readings,
+  type ReadingsByName,
   withPointers,
   writtenBefore,
 } from "@sincpro/client-framework/domains/screens/services/aggregates/declaration";
@@ -49,8 +49,8 @@ type Asked = {
  *  over. */
 function askedOf(
   name: string,
-  declared: Declared,
-  readings: Readings,
+  declared: DeclaredAggregates,
+  readings: ReadingsByName,
   replaced: ReadonlySet<string>,
 ): Asked {
   const { resource } = declared[name]!;
@@ -97,9 +97,9 @@ function waitingFor(read: AnyReading, failed: Asked["failed"]): AnyReading {
  * number is another sale, or the same one opened again.
  */
 export function useOpenAggregates(
-  declared: Declared,
+  declared: DeclaredAggregates,
   saving: boolean,
-): { readings: Readings; opening: number } {
+): { readings: ReadingsByName; opening: number } {
   const names = Object.keys(declared);
   const [written] = useState(() => names.join(", "));
   if (written !== names.join(", "))

@@ -14,6 +14,7 @@ export {
 } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
 export { HydrationBoundary } from "@sincpro/client-framework/domains/screens/infrastructure/hydration";
 export {
+  type Readings,
   ReadingsBoundary,
   useOwnReadings,
   useReadingOf,
@@ -52,7 +53,6 @@ export type {
   AggregateReadings,
   AggregateRecords,
   AggregateResource,
-  Readings,
   SettledAggregate,
   SettledAggregates,
 } from "@sincpro/client-framework/domains/screens/services/aggregates/declaration";

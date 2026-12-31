@@ -7,9 +7,9 @@ import {
   type AggregateRecords,
   type AnyReading,
   type AnyRecordReading,
-  type Declared,
+  type DeclaredAggregates,
   isUnsaved,
-  pendingOf,
+  pendingAggregatesOf,
   pointersOf,
 } from "@sincpro/client-framework/domains/screens/services/aggregates/declaration";
 import {
@@ -151,7 +151,7 @@ export function useAggregates<Records extends AggregateRecords>(
   declarations: AggregateDeclarations<Records>,
   options: AggregatesOptions<Records> = {},
 ): Aggregates<Records> {
-  const declared = declarations as Declared;
+  const declared = declarations as DeclaredAggregates;
   const [saving, setSaving] = useState(false);
   const [left, setLeft] = useState<(Left & { opening: number }) | null>(null);
   const { readings, opening } = useOpenAggregates(declared, saving);
@@ -160,7 +160,9 @@ export function useAggregates<Records extends AggregateRecords>(
   const latest = useLatest({ declared, readings, options, left, opening });
 
   const pending = [
-    ...pendingOf(declared, readings).map((name) => readings[name] as AnyRecordReading),
+    ...pendingAggregatesOf(declared, readings).map(
+      (name) => readings[name] as AnyRecordReading,
+    ),
     ...[...drawn.values()].filter(isUnsaved),
   ];
   const unsaved = pending.some(({ edit }) => edit.unsaved);
@@ -184,7 +186,7 @@ export function useAggregates<Records extends AggregateRecords>(
   const onScreen = (asked: number): AggregatesOnScreen => ({
     at,
     pending: () => [
-      ...pendingOf(latest.current.declared, latest.current.readings),
+      ...pendingAggregatesOf(latest.current.declared, latest.current.readings),
       ...[...latestBlocks()].flatMap(([block, one]) => (isUnsaved(one) ? [block] : [])),
     ],
     pointers: (key) =>
