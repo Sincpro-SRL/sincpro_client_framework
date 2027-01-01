@@ -280,6 +280,7 @@ const REACT = [
   "useConversation",
   "useCount",
   "useCounts",
+  "useDefinition",
   "useEntityConversation",
   "useEntityFor",
   "useGlobalContext",

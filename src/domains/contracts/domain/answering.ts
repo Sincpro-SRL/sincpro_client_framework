@@ -76,9 +76,21 @@ export async function askOperation<Answer>(
   });
 }
 
-/** What a write is told by to whoever reads this: the name it was given, or what the server's operation
- *  that answers it says it is about. None: nobody tells of it, and it is read again when asked. */
-export function namesOf(name: string | undefined, answering: unknown): readonly string[] {
+/** What may be told that it changed: a collection or a record, by what it is called. */
+type Told = {
+  readonly key: string;
+  readonly name?: string | undefined;
+  readonly search?: unknown;
+  readonly get?: unknown;
+};
+
+/**
+ * What the news that something changed calls it: the name it was given, or what the server's operation
+ * that answers it says it is about. One that has neither is called by its key, which no write says: it
+ * is how whoever reads a screen again by itself reaches it too.
+ */
+export function changeNamesOf({ key, name, search, get }: Told): readonly string[] {
   if (name !== undefined) return [name];
-  return isOperation(answering) ? answering.entities : [];
+  const entities = [search, get].flatMap((one) => (isOperation(one) ? one.entities : []));
+  return entities.length === 0 ? [key] : entities;
 }

@@ -2,10 +2,10 @@
 
 import { definitionKey } from "@sincpro/client-framework/domains/common/domain/ids";
 import {
+  changeNamesOf,
   type Draft,
   metaOfRows,
 } from "@sincpro/client-framework/domains/contracts/entrypoints";
-import { namesOf } from "@sincpro/client-framework/domains/contracts/entrypoints/internal";
 import {
   keyTextOf,
   knownModelOf,
@@ -430,7 +430,7 @@ export function useRecord(
   // panel beside —: a record with nothing typed reads again; one being edited keeps what was
   // typed — losing it is never the framework's decision, and its save still meets the version
   // it read (a 409 when someone saved). Its own save reads it again by itself.
-  const names = namesOf(definition.name, definition.get);
+  const names = changeNamesOf(definition);
   const writes = useWrites(isNew || isAbsent ? undefined : names);
   const askedFor = useRef({ context, writes });
   useEffect(() => {

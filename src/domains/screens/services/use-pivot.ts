@@ -7,7 +7,7 @@ import {
   NotGrouped,
   sumsOf,
 } from "@sincpro/client-framework/domains/collections/entrypoints";
-import { namesOf } from "@sincpro/client-framework/domains/contracts/entrypoints/internal";
+import { changeNamesOf } from "@sincpro/client-framework/domains/contracts/entrypoints";
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
 import { useWrites } from "@sincpro/client-framework/domains/screens/infrastructure/use-writes";
 import type { Collection } from "@sincpro/client-framework/domains/screens/services/use-collection";
@@ -77,7 +77,7 @@ export function usePivot<T extends AnyRecord>(
   const waiting = axes !== null && axes.measures === undefined && collection.meta === null;
   // Written by anyone — a save, a use case, a panel beside: the crossing is counted again.
   const { definition, read } = collection;
-  const writes = useWrites(namesOf(definition.name, definition.search));
+  const writes = useWrites(changeNamesOf(definition));
   const { key } = definition;
 
   useEffect(() => {

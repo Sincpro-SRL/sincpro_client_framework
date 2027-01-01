@@ -11,6 +11,7 @@ export {
 export {
   type AnsweredBy,
   askOperation,
+  changeNamesOf,
   isOperation,
   NobodyAnswers,
   type UseCaseCall,

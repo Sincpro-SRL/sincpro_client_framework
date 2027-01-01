@@ -19,11 +19,11 @@ import {
   treeOf,
 } from "@sincpro/client-framework/domains/collections/entrypoints/internal";
 import { definitionKey } from "@sincpro/client-framework/domains/common/domain/ids";
-import type {
-  MetaOf,
-  SummaryFields,
+import {
+  changeNamesOf,
+  type MetaOf,
+  type SummaryFields,
 } from "@sincpro/client-framework/domains/contracts/entrypoints";
-import { namesOf } from "@sincpro/client-framework/domains/contracts/entrypoints/internal";
 import { knownModelOf } from "@sincpro/client-framework/domains/fields/entrypoints";
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
 import { useListScope } from "@sincpro/client-framework/domains/screens/infrastructure/scope";
@@ -187,10 +187,20 @@ const NO_ROWS: readonly never[] = [];
 const isRows = <T extends object>(given: CollectionFrom<T>): given is readonly T[] =>
   Array.isArray(given);
 
-/** One collection for as long as it is drawn, over rows or a source that another draw may bring. */
-function useDefined<T extends object>(
+/**
+ * What a collection is opened from, as a collection: itself when it is one, and over rows or a source
+ * — which another draw may bring — one and the same for as long as it is drawn.
+ *
+ *     const countries = useDefinition([{ id: "bo", name: "Bolivia" }, …]);
+ *     const name = useNameOf(countries, "bo");
+ */
+export function useDefinition<T extends object>(
   from: CollectionFrom<T>,
-  { meta, identity, summary }: CollectionOptions<T>,
+  {
+    meta,
+    identity,
+    summary,
+  }: Pick<CollectionOptions<T>, "meta" | "identity" | "summary"> = {},
 ): CollectionDefinition<T> {
   const [key] = useState(() => definitionKey("collection"));
   const rows = useSameRows(isRows(from) ? from : NO_ROWS);
@@ -255,7 +265,7 @@ export function useCollection<T extends object>(
   own: CollectionOptions<T> = {},
 ): Collection<T> {
   const { operations, locale, metas, context } = useGlobalContext();
-  const definition = useDefined(from, own);
+  const definition = useDefinition(from, own);
   const asked = definition as CollectionDefinition;
   const root = rootKeyOf(definition);
   // The cut the screen around gave for these (a chooser's), ANDed under their own.
@@ -297,7 +307,7 @@ export function useCollection<T extends object>(
   // Another company (the process's context changed), a session renewed (other operations), or a
   // write to what it lists — anyone's: a save, a use case, a panel beside —: the same question
   // read again, its filter, order and page kept, never a reading started over.
-  const writes = useWrites(namesOf(definition.name, definition.search));
+  const writes = useWrites(changeNamesOf(definition));
   const askedFor = useRef({ context, writes, operations });
   useEffect(() => {
     const last = askedFor.current;

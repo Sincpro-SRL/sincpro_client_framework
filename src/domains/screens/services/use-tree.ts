@@ -1,7 +1,7 @@
 "use client";
 
 import { branchQuestion } from "@sincpro/client-framework/domains/collections/entrypoints/internal";
-import { namesOf } from "@sincpro/client-framework/domains/contracts/entrypoints/internal";
+import { changeNamesOf } from "@sincpro/client-framework/domains/contracts/entrypoints";
 import { keyTextOf, recordKeyOf } from "@sincpro/client-framework/domains/fields/entrypoints";
 import { identityFieldOf } from "@sincpro/client-framework/domains/fields/entrypoints/internal";
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
@@ -78,7 +78,7 @@ export function useTree<T extends AnyRecord>(
 ): TreeBranches<T> {
   const { context } = useGlobalContext();
   const { definition, meta, read } = collection;
-  const writes = useWrites(namesOf(definition.name, definition.search));
+  const writes = useWrites(changeNamesOf(definition));
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const [branches, setBranches] = useState<ReadonlyMap<string, Branch<T>>>(new Map());
   const [error, setError] = useState<unknown>(null);

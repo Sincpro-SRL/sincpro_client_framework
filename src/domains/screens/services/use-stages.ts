@@ -6,7 +6,7 @@ import {
   levelQuestion,
   measuresOf,
 } from "@sincpro/client-framework/domains/collections/entrypoints";
-import { namesOf } from "@sincpro/client-framework/domains/contracts/entrypoints/internal";
+import { changeNamesOf } from "@sincpro/client-framework/domains/contracts/entrypoints";
 import {
   type RecordStage,
   type StagesAsked,
@@ -65,7 +65,7 @@ export function useStages<T extends AnyRecord>(
   // There were more groups than the answer brought: a stage that is not in it was not counted.
   const [isCut, setIsCut] = useState(false);
   const [loading, setLoading] = useState(true);
-  const writes = useWrites(namesOf(definition.name, definition.search));
+  const writes = useWrites(changeNamesOf(definition));
 
   const {
     pagination: _page,

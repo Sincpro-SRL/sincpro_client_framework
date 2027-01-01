@@ -75,6 +75,7 @@ export {
   type CollectionOptions,
   type ShownTree,
   useCollection,
+  useDefinition,
 } from "@sincpro/client-framework/domains/screens/services/use-collection";
 export {
   type CollectionCommandState,

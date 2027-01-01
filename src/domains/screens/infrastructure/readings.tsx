@@ -48,9 +48,17 @@ export function useOwnReadings(): Readings {
   );
 }
 
-/** Follows a reading of `name` in `readings` while it is on screen. */
-export function useReadingOf(readings: Readings | null, name: string | undefined): void {
-  useEffect(() => (name === undefined ? undefined : readings?.add(name)), [readings, name]);
+/** Follows in `readings` what is read while it is on screen: a name, or several. */
+export function useReadingOf(
+  readings: Readings | null,
+  name: string | readonly string[] | undefined,
+): void {
+  const names = (typeof name === "string" ? [name] : (name ?? [])).join("\u0000");
+  useEffect(() => {
+    if (readings === null || names === "") return;
+    const leaving = names.split("\u0000").map((one) => readings.add(one));
+    return () => leaving.forEach((leave) => leave());
+  }, [readings, names]);
 }
 
 /** What is drawn inside is read again with `readings`. */

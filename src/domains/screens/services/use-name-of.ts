@@ -1,7 +1,7 @@
 "use client";
 
 import type { CollectionDefinition } from "@sincpro/client-framework/domains/collections/entrypoints";
-import { namesOf } from "@sincpro/client-framework/domains/contracts/entrypoints/internal";
+import { changeNamesOf } from "@sincpro/client-framework/domains/contracts/entrypoints";
 import { entityFor } from "@sincpro/client-framework/domains/entities/entrypoints";
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
 import { useWrites } from "@sincpro/client-framework/domains/screens/infrastructure/use-writes";
@@ -26,7 +26,7 @@ export function useNameOf<T extends object>(
   const collection = of as CollectionDefinition | undefined;
   const { names, context } = useGlobalContext();
   const [named, setNamed] = useState<{ id: string; name: string } | undefined>(undefined);
-  const writes = useWrites(namesOf(collection?.name, collection?.search));
+  const writes = useWrites(collection && changeNamesOf(collection));
   useEffect(() => {
     if (collection === undefined || id === "") return;
     let current = true;

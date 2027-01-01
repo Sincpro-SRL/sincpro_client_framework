@@ -34,7 +34,7 @@ export function useWrites(names: string | readonly string[] | undefined): number
   const [writes, setWrites] = useState(0);
   const followed = typeof names === "string" ? names : (names ?? []).join(SEPARATOR);
   // Whoever reads this part of the screen again by itself reads this too (`useAutoReload`).
-  useReadingOf(useReadings(), followed === "" ? undefined : followed.split(SEPARATOR)[0]);
+  useReadingOf(useReadings(), names);
   useEffect(() => {
     if (followed === "") return;
     const all = followed.split(SEPARATOR);

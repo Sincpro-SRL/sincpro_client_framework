@@ -1,6 +1,6 @@
 "use client";
 
-import { namesOf } from "@sincpro/client-framework/domains/contracts/entrypoints/internal";
+import { changeNamesOf } from "@sincpro/client-framework/domains/contracts/entrypoints";
 import { knownModelOf } from "@sincpro/client-framework/domains/fields/entrypoints";
 import {
   type FactTone,
@@ -54,7 +54,7 @@ export function useHistory<T extends object>(
   const latest = useLatest(definition);
   const isAnswered = definition.history !== undefined;
   // A write to the entity — anyone's — may add a fact to its history: read it again.
-  const names = namesOf(definition.name, definition.get);
+  const names = changeNamesOf(definition);
   const writes = useWrites(!isAnswered || id === "" ? undefined : names);
 
   useEffect(() => {

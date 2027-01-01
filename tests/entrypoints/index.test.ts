@@ -14,6 +14,7 @@ const PUBLIC = [
   "ApplicationService",
   "BIND",
   "BoundedContext",
+  "changeNamesOf",
   "CHOOSE_MANY",
   "CONTEXT_HEADER",
   "COUNTED_KINDS",

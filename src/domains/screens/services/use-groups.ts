@@ -8,7 +8,7 @@ import {
   nextGroups,
   sumsOf,
 } from "@sincpro/client-framework/domains/collections/entrypoints";
-import { namesOf } from "@sincpro/client-framework/domains/contracts/entrypoints/internal";
+import { changeNamesOf } from "@sincpro/client-framework/domains/contracts/entrypoints";
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
 import { useWrites } from "@sincpro/client-framework/domains/screens/infrastructure/use-writes";
 import type { Collection } from "@sincpro/client-framework/domains/screens/services/use-collection";
@@ -167,7 +167,7 @@ export function useGroups<T extends AnyRecord>(
   }, [hold, isGrouped, records]);
 
   // Written by anyone — a save, a use case, a panel beside: the groups are counted again.
-  const writes = useWrites(namesOf(definition.name, definition.search));
+  const writes = useWrites(changeNamesOf(definition));
   // By their content: the screen writes them on every render.
   const asked = JSON.stringify([question, source.measures ?? null, groupPageSize]);
   useEffect(() => session.read(), [session, round, read, asked, context, writes]);
