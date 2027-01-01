@@ -112,21 +112,22 @@ layer knows one that stands on it, and nothing goes round in a circle.
 
 ## The ports, and who implements them
 
-| Port                              | What it asks                          | Comes with                                             | A platform's                                           |
-| --------------------------------- | ------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------ |
-| `ContextStore` · `context`        | Where the values of a run live        | memory                                                 | what survives a reload or a restart, when it is needed |
-| `Tracer` · `observability`        | Opens a span for each run             | memory, OpenTelemetry                                  | the web's `browserTracer`; the phone's exporter        |
-| `ErrorReporter` · `observability` | Tells what nobody expected            | memory, Sentry                                         | the client each one builds                             |
-| `Logger` · `observability`        | Takes the lines                       | console, memory                                        | the phone's, that sends them later                     |
-| `MessageQueue` · `event_driven`   | Carries an event or a Command         | `syncQueue`, in the call; `storedQueue`, stored first  | —                                                      |
-| `MessageStore` · `event_driven`   | Keeps a message until it is delivered | memory                                                 | the phone's, in SQLite                                 |
-| `OperationTransport` · `entities` | Answers an operation by who it is     | REST, JSON-RPC, a bounded context                      | another wire: gRPC                                     |
-| `Transport` · `server`            | Moves a page, a record, a file        | REST over `fetch`, memory                              | —                                                      |
-| `Network` · `device`              | Says whether there is a network       | memory                                                 | `navigator.onLine`; the system's                       |
-| `PreferenceStore` · `device`      | Keeps what a person chose here        | memory                                                 | `localStorage`; a table                                |
-| `UserNotifier` · `device`         | Tells a person something              | memory                                                 | a toast; the phone's notice                            |
-| `FileSharing` · `device`          | Gives a person a file                 | memory                                                 | a download; the share sheet                            |
-| `NoticeStream` · `server`         | Hears what changed on the server      | server-sent events, over the `EventSource` it is given | the `EventSource` of each one                          |
+| Port                              | What it asks                                            | Comes with                                             | A platform's                                           |
+| --------------------------------- | ------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------ |
+| `ContextStore` · `context`        | Where the values of a run live                          | memory                                                 | what survives a reload or a restart, when it is needed |
+| `Tracer` · `observability`        | Opens a span for each run                               | memory, OpenTelemetry                                  | the web's `browserTracer`; the phone's exporter        |
+| `ErrorReporter` · `observability` | Tells what nobody expected                              | memory, Sentry                                         | the client each one builds                             |
+| `Logger` · `observability`        | Takes the lines                                         | console, memory                                        | the phone's, that sends them later                     |
+| `MessageQueue` · `event_driven`   | Carries an event or a Command                           | `syncQueue`, in the call; `storedQueue`, stored first  | —                                                      |
+| `MessageStore` · `event_driven`   | Keeps a message until it is delivered                   | memory                                                 | the phone's, in SQLite                                 |
+| `OperationTransport` · `entities` | Answers an operation by who it is                       | REST, JSON-RPC, a bounded context                      | another wire: gRPC                                     |
+| `Transport` · `server`            | Moves a page, a record, a file                          | REST over `fetch`, memory                              | —                                                      |
+| `Network` · `device`              | Says whether there is a network                         | memory                                                 | `navigator.onLine`; the system's                       |
+| `PreferenceStore` · `device`      | Keeps what a person chose here                          | memory                                                 | `localStorage`; a table                                |
+| `RecordStore` · `entities`        | Keeps the records of an entity of the application's own | memory                                                 | another API; a table                                   |
+| `UserNotifier` · `device`         | Tells a person something                                | memory                                                 | a toast; the phone's notice                            |
+| `FileSharing` · `device`          | Gives a person a file                                   | memory                                                 | a download; the share sheet                            |
+| `NoticeStream` · `server`         | Hears what changed on the server                        | server-sent events, over the `EventSource` it is given | the `EventSource` of each one                          |
 
 ## Where a new piece goes
 

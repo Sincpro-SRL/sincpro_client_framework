@@ -27,28 +27,28 @@ to an application is in `entrypoints/index.ts`, and what only the other domains 
 `entrypoints/internal.ts` — exports only, never logic. [Architecture](docs/architecture.md) says what each
 one is for, its level, and which ports a platform implements.
 
-| Folder                       | What                                                                                             |
-| ---------------------------- | ------------------------------------------------------------------------------------------------ |
-| `src/domains/common/`        | The values of the wire: ids, a day and an instant, `Decimal`, `Money`, `valuesOf` / `rebuilt`    |
-| `src/domains/entities/`      | `entity()`, `operation()`, `OperationTransport`, the contract, a selection, `defineMeta`         |
-| `src/domains/context/`       | `ContextStore`, codec, `Run` (domain); memory and plain codec; `Context`; the process's          |
-| `src/domains/observability/` | `Tracer`, `ErrorReporter`, `Logger`; console, memory, OpenTelemetry, Sentry; loggers, reporting  |
-| `src/domains/use_cases/`     | DTOs and events, `Execution`, services, handlers, the pipeline; `BoundedContext`; the process    |
-| `src/domains/event_driven/`  | `Envelope`, messages, `MessageQueue`/`MessageStore`; queues; `Publisher`, `Subscriber`           |
-| `src/domains/device/`        | `Network`, `PreferenceStore`, `UserNotifier`, `FileSharing`; `Connectivity`, `Preferences`       |
-| `src/domains/server/`        | `Transport`; REST, JSON-RPC, memory, Parquet; `apiOf`, reads, changes, notices, `CircuitBreaker` |
-| `src/domains/fields/`        | What a field is, where it is and how it reads: `textOf`, `fieldKindOf`; the words, `clientCopy`  |
-| `src/domains/queries/`       | A question that is kept: `queryOf`, `QueryCache`, `cachedOperations`, `prefetchQueries`          |
-| `src/domains/files/`         | A file on its way: `sendFile`, `uploadRefusalOf`                                                 |
-| `src/domains/records/`       | One record: `RecordSession`, its lines, what is missing, what is refused, `explain`              |
-| `src/domains/listings/`      | Many: `ListingSession`, `GroupsSession`, `defineList`, totals, the spreadsheet                   |
-| `src/domains/conversations/` | What is said about a record, and a person's conversations                                        |
-| `src/domains/composition/`   | `ApplicationModule`, `extensionPoint`, `defineAction`, the application's routes                  |
-| `src/domains/screens/`       | The React hooks over all of it — the only place React is allowed                                 |
-| `src/domains/codegen/`       | The generator and its CLI (`sincpro-client generate`) — the only place Node is allowed           |
-| `src/entrypoints/`           | The package's entries: the main one, `core`, `records`, `react`, `codegen`, `testing`            |
-| `tests/domains/`             | vitest in Node, each test beside what it tests: `<domain>/<layer>/`                              |
-| `tests/support/`             | Fakes and forge's contracts; `tests/integration/` crosses domains; `tests/docs/`, the guides     |
+| Folder                       | What                                                                                                      |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `src/domains/common/`        | The values of the wire: ids, a day and an instant, `Decimal`, `Money`, `valuesOf` / `rebuilt`             |
+| `src/domains/entities/`      | `entity()`, `ownEntity()`, `operation()`, `OperationTransport`, `RecordStore`, the contract, `defineMeta` |
+| `src/domains/context/`       | `ContextStore`, codec, `Run` (domain); memory and plain codec; `Context`; the process's                   |
+| `src/domains/observability/` | `Tracer`, `ErrorReporter`, `Logger`; console, memory, OpenTelemetry, Sentry; loggers, reporting           |
+| `src/domains/use_cases/`     | DTOs and events, `Execution`, services, handlers, the pipeline; `BoundedContext`; the process             |
+| `src/domains/event_driven/`  | `Envelope`, messages, `MessageQueue`/`MessageStore`; queues; `Publisher`, `Subscriber`                    |
+| `src/domains/device/`        | `Network`, `PreferenceStore`, `UserNotifier`, `FileSharing`; `Connectivity`, `Preferences`                |
+| `src/domains/server/`        | `Transport`; REST, JSON-RPC, memory, Parquet; `apiOf`, reads, changes, notices, `CircuitBreaker`          |
+| `src/domains/fields/`        | What a field is, where it is and how it reads: `textOf`, `fieldKindOf`; the words, `clientCopy`           |
+| `src/domains/queries/`       | A question that is kept: `queryOf`, `QueryCache`, `cachedOperations`, `prefetchQueries`                   |
+| `src/domains/files/`         | A file on its way: `sendFile`, `uploadRefusalOf`                                                          |
+| `src/domains/records/`       | One record: `RecordSession`, its lines, what is missing, what is refused, `explain`                       |
+| `src/domains/listings/`      | Many: `ListingSession`, `GroupsSession`, `defineList`, totals, the spreadsheet                            |
+| `src/domains/conversations/` | What is said about a record, and a person's conversations                                                 |
+| `src/domains/composition/`   | `ApplicationModule`, `extensionPoint`, `defineAction`, the application's routes                           |
+| `src/domains/screens/`       | The React hooks over all of it — the only place React is allowed                                          |
+| `src/domains/codegen/`       | The generator and its CLI (`sincpro-client generate`) — the only place Node is allowed                    |
+| `src/entrypoints/`           | The package's entries: the main one, `core`, `records`, `react`, `codegen`, `testing`                     |
+| `tests/domains/`             | vitest in Node, each test beside what it tests: `<domain>/<layer>/`                                       |
+| `tests/support/`             | Fakes and forge's contracts; `tests/integration/` crosses domains; `tests/docs/`, the guides              |
 
 ## Hard rules (the build enforces them — `make doctor`)
 

@@ -59,6 +59,17 @@ export {
   type SendOptions,
 } from "@sincpro/client-framework/domains/entities/domain/operation";
 export {
+  ownEntity,
+  type OwnEntityOptions,
+  type OwnOperations,
+} from "@sincpro/client-framework/domains/entities/domain/own-entity";
+export {
+  type RecordChange,
+  RecordMovedOn,
+  RecordNotKept,
+  type RecordStore,
+} from "@sincpro/client-framework/domains/entities/domain/record-store";
+export {
   type AllMatching,
   allMatching,
   chosen,

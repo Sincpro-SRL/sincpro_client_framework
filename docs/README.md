@@ -25,6 +25,7 @@ Examples marked `ts runnable` or `tsx runnable` run as tests (`tests/docs/exampl
 | Follow a click to the backend in one trace                        | [Observability](observability.md)                                                            |
 | Edit a record, read a list, or show a value                       | [One record](records/records.md), [many](records/listings.md), [fields](records/fields.md)   |
 | Add to another module's screen, or publish an action              | [Modules, places and actions](records/composition.md)                                        |
+| Use a list and a form for records no server keeps                 | [Entities of your own](records/own-entities.md)                                              |
 | Hold any of it on a React screen                                  | [The hooks](react.md)                                                                        |
 | Know if there is internet, tell a person, keep a preference       | [The device](device.md)                                                                      |
 | Run every use case for a tenant, a company or a time zone         | [Execution context](context.md)                                                              |
@@ -51,6 +52,7 @@ Examples marked `ts runnable` or `tsx runnable` run as tests (`tests/docs/exampl
 | [Queries that are kept](records/queries.md)           | When is a question asked again, and by whom?                                     |
 | [One record](records/records.md)                      | What does a record being edited hold, with nobody drawing it?                    |
 | [Many records](records/listings.md)                   | How does a list ask, page, group and add up?                                     |
+| [Entities of your own](records/own-entities.md)       | How is a record kept by the phone, or by another API, one like any other?        |
 | [Modules, places and actions](records/composition.md) | How do the parts of an application join without importing each other?            |
 | [The hooks](react.md)                                 | How does a React screen hold all of it?                                          |
 | [The device](device.md)                               | Is there internet, what is a person told, and what did they choose here?         |

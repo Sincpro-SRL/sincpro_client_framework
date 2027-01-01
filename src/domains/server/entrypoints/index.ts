@@ -11,6 +11,10 @@ export {
   memoryTransport,
 } from "@sincpro/client-framework/domains/server/adapters/memory";
 export {
+  type MemoryStore,
+  memoryStore,
+} from "@sincpro/client-framework/domains/server/adapters/memory-store";
+export {
   type RestOptions,
   restTransport,
   urlOf,
@@ -79,6 +83,7 @@ export {
   bindTransport,
   headersOf,
 } from "@sincpro/client-framework/domains/server/infrastructure/propagation";
+export { answeredByStore } from "@sincpro/client-framework/domains/server/services/answered-by-store";
 export {
   type ApiDescription,
   type ApiOf,

@@ -187,13 +187,17 @@ export function carriedOf(meta: Meta | null | undefined, values: AnyRecord): Any
   );
 }
 
-/** Whether a new record is stored by `Edit` under a key minted here. sincpro_framework's `Edit`
- *  names a record by `id`; a model keyed by another field (an invoice's number, the server's to
- *  give) is still created through `create`. */
-export const isBornByEdit = (
+/** Whether a new record is stored by its edit under a key minted here: the field the edit mints is
+ *  the one its model is keyed by. sincpro_framework's `Edit` mints an `id`, so a model keyed by another
+ *  field (an invoice's number, the server's to give) is still created through `create`; an entity of
+ *  the application's own (`ownEntity`) mints its key, whatever it is called. */
+export function isBornByEdit(
   entity: { operations: { edit?: unknown } },
   meta: Meta | null | undefined,
-): boolean => entity.operations.edit !== undefined && keyFieldOf(meta) === "id";
+): boolean {
+  const edit = entity.operations.edit as { mints?: string } | undefined;
+  return edit !== undefined && keyFieldOf(meta) === (edit.mints ?? "id");
+}
 
 /**
  * Whether a new record of `entity` can be stored: by its `create`, or by sincpro_framework's

@@ -1,4 +1,5 @@
 import { isCollection } from "@sincpro/client-framework/domains/common/domain/collection";
+import { failureOf } from "@sincpro/client-framework/domains/common/domain/failures";
 import { newEntityId } from "@sincpro/client-framework/domains/common/domain/ids";
 import {
   type Draft,
@@ -56,7 +57,6 @@ import {
 import {
   readRecord,
   type RetryKeys,
-  TransportError,
 } from "@sincpro/client-framework/domains/server/entrypoints";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 
@@ -661,8 +661,12 @@ export class RecordSession<T extends AnyRecord> {
     changed: readonly string[],
   ): AnyRecord {
     const version = this.shown["version"];
+    const { model, operations } = this.source.entity;
+    const key = this.keyForWrite();
     return {
-      id: this.keyForWrite(),
+      // Named as its edit names it too: a key that is not called `id` is minted once, here.
+      [operations.edit?.targets[model] ?? "id"]: key,
+      id: key,
       // Never a field the framework writes (its id, its stamps, a line's version), which `Edit`
       // refuses: a new record carries what a person may write, a stored one what changed — the
       // server puts it over what it stored and the caller's draft.
@@ -692,7 +696,8 @@ export class RecordSession<T extends AnyRecord> {
 
   private refuse(error: unknown, since: readonly string[] = []): void {
     this.put(
-      error instanceof TransportError && error.problem?.kind === "conflict"
+      // Whoever refused it: a server, or the store of an entity of the application's own.
+      failureOf(error).kind === "conflict"
         ? { conflict: true }
         : // Written since it left: what was refused is not what the field holds.
           { failure: error, rewritten: new Set(since) },
