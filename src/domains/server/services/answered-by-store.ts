@@ -52,11 +52,16 @@ const answeredGroups = <Record>(
   groups_count: page.groupsCount ?? null,
 });
 
-/** The key as its records hold it: a reference carries a text, and a table may count them. */
-function keyIn(entity: Entity, key: string): string | number {
+/** The key as its records hold it: a reference carries a text, and a table may count them. One that is
+ *  no number among those that are is nobody's. */
+function keyIn<Key extends string | number>(entity: Entity, given: unknown): Key {
+  const key = String(given ?? "");
   const field = entity.meta?.get_id || entity.meta?.identity || "id";
   const type = entity.meta?.fields[field]?.type;
-  return type === "integer" || type === "number" ? Number(key) : key;
+  if (type !== "integer" && type !== "number") return key as Key;
+  if (key.trim() === "" || Number.isNaN(Number(key)))
+    throw new RecordNotKept(entity.key, key);
+  return Number(key) as Key;
 }
 
 /**
@@ -80,10 +85,10 @@ function keyIn(entity: Entity, key: string): string | number {
  * 3. `edit` and `delete`: what its store saves and takes away, and every screen hears it.
  * Final: its Commands are the application's own use cases; nothing answers them here.
  */
-export function answeredByStore<Record extends AnyRecord>(
-  entity: Entity<Record>,
-  store: RecordStore<Record>,
-): Extension<AnswersOperations> {
+export function answeredByStore<
+  Record extends AnyRecord,
+  Key extends string | number = string,
+>(entity: Entity<Record>, store: RecordStore<Record, Key>): Extension<AnswersOperations> {
   const { operations, model, key: name } = entity;
   const keyField = operations.get?.targets[model] ?? "id";
   const cannot = (does: string, needs: string) =>
@@ -101,14 +106,14 @@ export function answeredByStore<Record extends AnyRecord>(
     return answeredGroups(await store.group(question, signal));
   };
   const get = async (input: Input, signal?: AbortSignal) => {
-    const key = String(input[keyField] ?? "");
+    const key = keyIn<Key>(entity, input[keyField]);
     const field = entity.meta?.get_id || entity.meta?.identity || "id";
     const one = criteria<Record>()
-      .selection([field, "=", keyIn(entity, key)] as never)
+      .selection([field, "=", key] as never)
       .limit(1);
     const { rows } = await store.read(plain(one as never), signal);
     const [record] = rows;
-    if (record === undefined) throw new RecordNotKept(name, key);
+    if (record === undefined) throw new RecordNotKept(name, String(key));
     return { record, draft: null };
   };
   const edit = async ({ id, values, origin_version, action = "save", ...rest }: Input) => {
@@ -117,7 +122,7 @@ export function answeredByStore<Record extends AnyRecord>(
         `${name} keeps no drafts: its store only saves (asked to ${String(action)})`,
       );
     const record = await store.save?.({
-      key: String(rest[keyField] ?? id),
+      key: keyIn<Key>(entity, rest[keyField] ?? id),
       values: values ?? {},
       ...(typeof origin_version === "number" ? { version: origin_version } : {}),
     });
@@ -125,7 +130,7 @@ export function answeredByStore<Record extends AnyRecord>(
   };
   const remove = async (input: Input) => {
     if (store.delete === undefined) throw cannot("is deleted", "delete");
-    await store.delete(String(input[keyField] ?? ""));
+    await store.delete(keyIn<Key>(entity, input[keyField]));
     return null;
   };
 

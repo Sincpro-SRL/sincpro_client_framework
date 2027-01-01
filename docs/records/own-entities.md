@@ -41,7 +41,9 @@ the third list is written.
 - **It goes through the area's use cases.** Each operation is a Feature of the bounded context, with its trace and
   its interceptors, and a rule of one's own is a Feature registered for that operation.
 - **A new one takes its key here**, in the field its model is keyed by, called `uuid` or anything else: there is no
-  server to give it one.
+  server to give it one. One whose key somebody else gives — a number, a code it is opened by beside its identity —
+  is made by a Command of yours that answers it, as an invoice's whose number is the server's:
+  `commands: { create: createInstallment }`. Without it, no list offers «New».
 - **A conflict is a conflict, whoever says it.** A store that finds another version throws `RecordMovedOn`, and the
   form opens what it opens for a server's 409.
 
@@ -152,6 +154,8 @@ await assert.rejects(
 | `group(criteria, signal)`        | The groups it asks for                                                                                | Grouping it is an error that says so |
 | `save({ key, values, version })` | Stores what changed, or a new one, and answers the record; another version there is a `RecordMovedOn` | The entity is declared `readOnly`    |
 | `delete(key)`                    | Takes one away                                                                                        | It is not offered                    |
+
+Each key reaches it as its records hold it: the ones opened by a number are a `RecordStore<Installment, number>`.
 
 `answeredByStore(entity, store)` is a bounded context's extension, and each operation it answers is taken over by a
 Feature registered for it. Several entities are several extensions, and the ones of a contract stay beside them

@@ -45,6 +45,11 @@ export type OwnEntityOptions = Pick<EntityOptions, "summary" | "aggregate"> & {
  * case of one of them, whoever keeps it. A new one takes its key here, in the field its model says is
  * the key: nobody else gives it one.
  *
+ * One whose key somebody else gives — a number, a code it is opened by beside its identity — is made by
+ * a Command of the application's, which answers it, as an invoice's whose number is the server's:
+ *
+ *     ownEntity<Installment>("till:installment", { meta, commands: { create: createInstallment } });
+ *
  * Context: an entity is an index over operations, and they came from a server's contract. What a
  * phone keeps for itself had none, so its screens could not be the ones of the others.
  */
@@ -60,6 +65,8 @@ export function ownEntity<Record extends AnyRecord>(
 ): Entity<Record, OwnOperations<Record>> {
   const [domain = ""] = key.split(":");
   const field = meta.get_id || meta.identity;
+  const type = meta.fields[field]?.type;
+  const isBornHere = field === meta.identity && type !== "integer" && type !== "number";
   const named = (does: string, role: string) => ({
     identity: `${domain}.${does}${model}`,
     role,
@@ -72,7 +79,12 @@ export function ownEntity<Record extends AnyRecord>(
     ...(readOnly
       ? {}
       : {
-          edit: operation({ ...named("Edit", "edit"), query: false, targets, mints: field }),
+          edit: operation({
+            ...named("Edit", "edit"),
+            query: false,
+            targets,
+            mints: isBornHere ? field : "",
+          }),
           delete: operation({ ...named("Delete", "delete"), query: false, targets }),
         }),
     commands,

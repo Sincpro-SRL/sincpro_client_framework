@@ -235,3 +235,113 @@ test("it groups when its store does, and says what its store lacks", async () =>
     /is grouped and its store has no `group`/,
   );
 });
+
+/** Told apart by one key and opened by another, a number. */
+type Installment = { uuid: string; number: number; concept: string; version: number };
+const installmentMeta = {
+  ...defineMeta({
+    aggregate: "Installment",
+    identity: "uuid",
+    display: "concept",
+    fields: {
+      uuid: field.text({ readonly: true }),
+      number: field.integer({ readonly: true }),
+      concept: field.text({ label: "Concept" }),
+      version: field.integer({ readonly: true }),
+    },
+  }),
+  get_id: "number",
+};
+
+test("one opened by a number is handed to its store as a number", async () => {
+  const installments = ownEntity<Installment>("till:installment", { meta: installmentMeta });
+  let rows = [
+    { uuid: "u-0", number: 0, concept: "January", version: 1 },
+    { uuid: "u-2", number: 2, concept: "February", version: 1 },
+  ];
+  const taken: number[] = [];
+  const store: RecordStore<Installment, number> = {
+    read: (question, signal) =>
+      memoryStore<Installment>(installmentMeta, rows).read(question, signal),
+    save({ key, values, version }) {
+      const kept = rows.find((one) => one.number === key)!;
+      assert.equal(version, kept.version);
+      const next = { ...kept, ...values, version: kept.version + 1 };
+      rows = rows.map((one) => (one === kept ? next : one));
+      return next;
+    },
+    delete: (key) => void taken.push(key),
+  };
+  const till = new BoundedContext("till").extend(answeredByStore(installments, store));
+  const operations = boundedContextOperations(till);
+  let listing!: Listing<Installment>;
+  let reading!: RecordReading<Installment>;
+  function Screen() {
+    listing = useListing(installments);
+    reading = useRecord(installments, "0");
+    return null;
+  }
+  const leave = await mounted(operations, <Screen />);
+  assert.equal(reading.record?.uuid, "u-0");
+
+  await act(async () => reading.edit.set("concept", "First"));
+  await act(async () => assert.equal(await reading.edit.save(), true));
+  await settled();
+  assert.equal(reading.record?.concept, "First");
+  assert.equal(listing.rows[0]?.concept, "First");
+  await leave();
+
+  await operations.call(installments.operations.delete!, { number: "2" });
+  assert.deepEqual(taken, [2]);
+  await assert.rejects(operations.call(installments.operations.get, { number: "abc" }), {
+    name: "RecordNotKept",
+  });
+});
+
+test("a new one whose key somebody else gives is made by its Command, and opens under that key", async () => {
+  const createInstallment = operation<{ concept: string }, Installment>({
+    identity: "till.CreateInstallment",
+    role: "command",
+    query: false,
+    entities: ["Installment"],
+    targets: {},
+  });
+  const counted = ownEntity<Installment>("till:installment", { meta: installmentMeta });
+  assert.equal(canCreate(counted, installmentMeta), false, "no key is made up for it");
+  const installments = ownEntity<Installment>("till:installment", {
+    meta: installmentMeta,
+    commands: { create: createInstallment },
+  });
+  assert.equal(canCreate(installments, installmentMeta), true);
+
+  const rows: Installment[] = [{ uuid: "u-8", number: 8, concept: "Before", version: 1 }];
+  const store: RecordStore<Installment, number> = {
+    read: (question, signal) =>
+      memoryStore<Installment>(installmentMeta, rows).read(question, signal),
+    save: () => assert.fail("it is not its edit that makes it"),
+  };
+  const till = new BoundedContext("till").extend(answeredByStore(installments, store));
+  till.feature(
+    createInstallment,
+    class CreateInstallment extends Feature<RemoteCommand<{ concept: string }>, Installment> {
+      async execute({ concept }: RemoteCommand<{ concept: string }>) {
+        const made = { uuid: "u-9", number: 9, concept, version: 1 };
+        rows.push(made);
+        return made;
+      }
+    },
+    { name: "CreateInstallment" },
+  );
+  let reading!: RecordReading<Installment>;
+  function Screen() {
+    reading = useRecord(installments, "");
+    return null;
+  }
+  const leave = await mounted(boundedContextOperations(till), <Screen />);
+  await act(async () => reading.edit.set("concept", "New"));
+  await act(async () => assert.equal(await reading.edit.save(), true));
+  await settled();
+  assert.equal(reading.id, "9");
+  assert.equal(reading.record?.uuid, "u-9");
+  await leave();
+});

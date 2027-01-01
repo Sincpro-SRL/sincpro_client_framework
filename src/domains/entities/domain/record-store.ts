@@ -1,8 +1,11 @@
 import type { AnyRecord, Awaitable, Source } from "@sincpro/criteria";
 
 /** What is stored of one record: what changed of it, or a new one under the key it was born with. */
-export type RecordChange<Record extends AnyRecord = AnyRecord> = {
-  readonly key: string;
+export type RecordChange<
+  Record extends AnyRecord = AnyRecord,
+  Key extends string | number = string,
+> = {
+  readonly key: Key;
   readonly values: Partial<Record>;
   /** The version it was read at, when its records have one: another one there is somebody else's
    *  write, and is refused (`RecordMovedOn`). Absent on a new one. */
@@ -20,15 +23,21 @@ export type RecordChange<Record extends AnyRecord = AnyRecord> = {
  *     };
  *     registerBoundedContext.extend(answeredByStore(tickets, sqliteTickets));
  *
+ * It is handed each key as its records hold it: the ones opened by a number are a
+ * `RecordStore<Installment, number>`.
+ *
  * Context: a screen asks an entity's operations, and only a server answered them. An entity of the
  * application's own — a ticket of the till, that no server knows — wrote again the list, the form and
  * the conflict. Over a store it is an entity like any other.
  */
-export interface RecordStore<Record extends AnyRecord = AnyRecord> extends Source<Record> {
+export interface RecordStore<
+  Record extends AnyRecord = AnyRecord,
+  Key extends string | number = string,
+> extends Source<Record> {
   /** Stores what changed, or a new one, and answers the record as it is now. */
-  save?(change: RecordChange<Record>): Awaitable<Record>;
+  save?(change: RecordChange<Record, Key>): Awaitable<Record>;
   /** Takes one away. */
-  delete?(key: string): Awaitable<void>;
+  delete?(key: Key): Awaitable<void>;
 }
 
 /** Somebody else stored it since it was read: nothing was written over their work. A form opens the
