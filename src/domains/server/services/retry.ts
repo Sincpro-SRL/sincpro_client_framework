@@ -1,4 +1,5 @@
 import { digestOf } from "@sincpro/client-framework/domains/common/domain/digest";
+import { newEntityId } from "@sincpro/client-framework/domains/common/domain/ids";
 import { TransportError } from "@sincpro/client-framework/domains/server/domain/transport";
 
 /**
@@ -31,9 +32,9 @@ export function unanswered(error: unknown): boolean {
   return error.problem?.kind === "in_progress";
 }
 
-export function retryKeys(
-  make: () => string = () => globalThis.crypto.randomUUID(),
-): RetryKeys {
+/** `make` mints a key. Never `crypto.randomUUID`: a browser only offers it over https, and a
+ *  program served on a local network by its address has none. */
+export function retryKeys(make: () => string = newEntityId): RetryKeys {
   let pending: { asked: string; key: string } | null = null;
   return {
     keyFor: (body) => {
