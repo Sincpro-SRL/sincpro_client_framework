@@ -126,12 +126,16 @@ export type References = {
    * chosen here (`scopeOfRef`) —, on the records `archived` says: a picker over a trash, or over
    * «every one», offers them in the workspace too.
    */
-  chooserRef(query?: string, scope?: Expression, archived?: Archived): ResourceRef;
+  chooserRef<T extends object = AnyRecord>(
+    query?: string,
+    scope?: Expression<T>,
+    archived?: Archived,
+  ): ResourceRef;
   /**
    * Its list under a cut: «María's payments», «March's dues». Opened at the URL too, the cut with
    * it; the list ANDs it under everything, and `name` is what says whose it is.
    */
-  listRef(cut: Expression, name?: string): ResourceRef;
+  listRef<T extends object = AnyRecord>(cut: Expression<T>, name?: string): ResourceRef;
 };
 
 /** The references of what is opened as `kind` of `domain`. */
@@ -178,6 +182,10 @@ export function referencesOf(domain: string, kind: string): References {
  *     openedBy(dues.ref("c-7"))                       ->  "c-7"
  *     openedBy(dues.newRef({ state: "open" }))        ->  { new: { state: "open" } }
  */
-export function openedBy(ref: Pick<ResourceRef, "id" | "params">): string | NewRecord {
-  return ref.id === undefined || ref.id === "" ? { new: startingValuesOf(ref) } : ref.id;
+export function openedBy<T extends object = AnyRecord>(
+  ref: Pick<ResourceRef, "id" | "params">,
+): string | NewRecord<T> {
+  return ref.id === undefined || ref.id === ""
+    ? { new: startingValuesOf(ref) as Partial<T> }
+    : ref.id;
 }
