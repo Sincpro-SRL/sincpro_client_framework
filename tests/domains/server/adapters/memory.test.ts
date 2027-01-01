@@ -5,6 +5,7 @@ import {
   BoundedContext,
   Command,
   configureProcess,
+  CONTEXT_HEADER,
   defineMeta,
   Feature,
   field,
@@ -14,7 +15,6 @@ import {
   processContext,
   TransportError,
 } from "@sincpro/client-framework";
-import { CONTEXT_HEADER } from "@sincpro/client-framework/domains/context/domain/codec";
 import { memoryTracer } from "@sincpro/client-framework/testing";
 import {
   type Criteria,

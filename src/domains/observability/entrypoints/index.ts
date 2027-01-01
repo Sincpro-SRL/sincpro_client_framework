@@ -7,9 +7,14 @@ export {
   identityOf,
   type ProcessIdentity,
   RELEASE,
+  TENANT,
+  tenantOf,
+  USER_ID,
+  userOf,
 } from "@sincpro/client-framework/domains/observability/domain/identity";
 export {
   type FailureDescription,
+  isLogLevel,
   type LayerLogger,
   type LogFilter,
   type Logger,

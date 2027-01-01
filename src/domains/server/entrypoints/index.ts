@@ -13,6 +13,7 @@ export {
 export {
   type RestOptions,
   restTransport,
+  urlOf,
   type VersionDrift,
   type XhrConstructor,
 } from "@sincpro/client-framework/domains/server/adapters/rest";
@@ -53,6 +54,7 @@ export type {
 export {
   type Decoder,
   type Download,
+  downloadRoute,
   markedAs,
   type Method,
   readRoute,
@@ -73,6 +75,8 @@ export {
   bindable,
   bindableOperations,
   bindableTransport,
+  bindOperations,
+  bindTransport,
   headersOf,
 } from "@sincpro/client-framework/domains/server/infrastructure/propagation";
 export {

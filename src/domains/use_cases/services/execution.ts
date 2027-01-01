@@ -10,6 +10,8 @@ import {
   NO_TRACER,
   type Outcome,
   type Span,
+  tenantOf,
+  userOf,
 } from "@sincpro/client-framework/domains/observability/entrypoints";
 import {
   executionLogger,
@@ -18,8 +20,6 @@ import {
   logHandled,
   observabilityNow,
   remoteSpan,
-  tenantOf,
-  userOf,
 } from "@sincpro/client-framework/domains/observability/entrypoints/internal";
 import {
   type Executable,

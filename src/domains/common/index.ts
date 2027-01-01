@@ -35,6 +35,7 @@ export {
 } from "@sincpro/client-framework/domains/common/domain/ids";
 export { Money } from "@sincpro/client-framework/domains/common/domain/money";
 export {
+  BYTES,
   type JsonValue,
   pack,
   readValues,
