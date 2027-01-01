@@ -184,15 +184,27 @@ export function readFirstPage<T extends AnyRecord>(
  * Context: it is what a control that keeps its own list asks: the sheet of a phone, the hits of a
  * search box. A choice on screen is `useLookup`'s. What is chosen may hang from anywhere, so a tree is
  * looked for at every level; one that searches nothing finds nothing for a text.
+ *
+ * What is searched in them is their structure's to say. One that nobody said comes with their first
+ * answer, which is asked for before the text.
  */
-export function readMatching<T extends AnyRecord>(
+export async function readMatching<T extends AnyRecord>(
   definition: CollectionDefinition<T>,
   text: string,
   call: UseCaseCall = {},
 ): Promise<Page<T>> {
-  const meta = call.meta ?? definition.meta ?? rowsInHand(definition)?.meta;
+  const said = call.meta ?? definition.meta ?? rowsInHand(definition)?.meta;
+  const first =
+    said === undefined && text !== ""
+      ? await readFirstPage(definition, { pageSize: 1, tree: false }, call)
+      : undefined;
+  const meta = said ?? first?.meta;
   const { specification: _reference, ...criteria } = matching<T>(meta, text);
-  return readFirstPage(definition, { criteria, tree: false }, call);
+  return readFirstPage(
+    definition,
+    { criteria, tree: false },
+    { ...call, meta: meta ?? null },
+  );
 }
 
 /** A collection has more rows than whoever wants them all said it takes: nothing of it is answered,

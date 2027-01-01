@@ -131,19 +131,6 @@ test("«load more» read again keeps as many rows as there were, up to the ceili
   expect(session.snapshot().capped).toBe(true);
 });
 
-test("read again, it answers once it was read: what pulls a list down lets go of it then", async () => {
-  const { session, leave } = openImports();
-  await settled();
-  let isRead = false;
-  const reading = session.reload().then(() => {
-    isRead = true;
-  });
-  expect(isRead).toBe(false);
-  await reading;
-  expect(session.snapshot().status).toBe("ready");
-  leave();
-});
-
 test("held, it asks nothing whatever changes; let go, it asks once", async () => {
   const { session, askedNow } = openImports();
   await settled();

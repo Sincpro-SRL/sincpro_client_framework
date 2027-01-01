@@ -145,21 +145,31 @@ export function defaultFields(meta: Meta | null | undefined): string[] {
     .map(([name]) => name);
 }
 
-/** The bookkeeping every framework entity carries; shown on demand, never by default. */
-export const BOOKKEEPING: ReadonlySet<string> = new Set(["version", "updated_at"]);
+/** The bookkeeping every framework entity carries, as a service and as a device spell it; shown on
+ *  demand, never by default. */
+export const BOOKKEEPING: ReadonlySet<string> = new Set([
+  "version",
+  "updated_at",
+  "updatedAt",
+]);
 
 /**
- * What the framework writes on every record of its own: when and by whom it was made and last
- * changed, its version, when it went to the trash. A record's audit and its activity say these;
- * a form, a list inside a record and a record's facts never repeat them.
+ * What the framework writes on every record of its own, in a service and in a device's tables: when
+ * and by whom it was made and last changed, its version, when it went to the trash. A record's audit
+ * and its activity say these; a form, a list inside a record and a record's facts never repeat them.
  */
 export const STAMPS: ReadonlySet<string> = new Set([
   "version",
   "created_at",
+  "createdAt",
   "created_by",
+  "createdBy",
   "updated_at",
+  "updatedAt",
   "updated_by",
+  "updatedBy",
   "archived_at",
+  "archivedAt",
 ]);
 
 /**

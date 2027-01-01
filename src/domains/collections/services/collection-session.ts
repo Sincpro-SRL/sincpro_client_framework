@@ -445,26 +445,24 @@ export class CollectionSession<T extends AnyRecord> {
 
   /** The same question read again, its page kept: «load more», with as many rows as there were
    *  and `adding`. */
-  private async readAgain(adding = 0): Promise<void> {
+  private readAgain(adding = 0): void {
     const { paging, maxRows } = this.means;
     if (paging === "more") this.rowsAgain = Math.min(maxRows, this.now.rows.length + adding);
     // It leaves at once, with the rows asked again.
-    const read = this.reading.reload();
+    void this.reading.reload();
     this.rowsAgain = 0;
-    await read;
   }
 
-  /** Reads it again because the person asked, and answers once it was read: the gesture that pulls
-   *  a phone's list down lets go of it then. */
-  reload(): Promise<void> {
-    return this.readAgain();
+  /** Reads it again because the person asked. */
+  reload(): void {
+    this.readAgain();
   }
 
   /** Reads it again because what it shows may have changed: another company, a session renewed, a
    *  write to what it lists. */
   refresh(): void {
     if (this.isHeld) this.isStale = true;
-    else void this.readAgain();
+    else this.readAgain();
   }
 
   /** Stops reading its rows while another reading answers for the same set, and counts it. */
@@ -530,7 +528,7 @@ export class CollectionSession<T extends AnyRecord> {
     if (this.means.paging !== "more" || capped) return;
     // The rows on screen could not be read again: a page added under them would say `ready` over
     // rows that may be gone. They are read with it.
-    if (status === "failed") void this.readAgain(this.size);
+    if (status === "failed") this.readAgain(this.size);
     else void this.reading.more();
   }
 

@@ -146,3 +146,21 @@ test("what was typed is looked for among the ones it always asks for, at every l
   assert.deepEqual(await named("nothing of it"), []);
   assert.deepEqual(await named(""), ["Cash", "Cash in dollars", "Sales"]);
 });
+
+test("what is searched in them is asked of whoever has them when nobody said it", async () => {
+  const described = defineMeta({
+    identity: "id",
+    search: ["amount"],
+    fields: { id: field.text(), amount: field.text() },
+  });
+  const asked: Criteria<Due>[] = [];
+  const dues = defineCollection<Due>({
+    search: (question) => {
+      asked.push(question);
+      return { ...answer(DUES, question, described), meta: described };
+    },
+  });
+  const { rows } = await readMatching(dues, "20");
+  assert.deepEqual(rows, [DUES[1]]);
+  assert.equal(asked.length, 2);
+});

@@ -98,3 +98,17 @@ test("a file is one value among the fields; several are a page of their own", ()
   });
   assert.deepEqual(formOf(paper), { fields: ["scan"], pages: ["annexes"], sections: [] });
 });
+
+test("what the framework writes is no field of a form, as a service or as a device spells it", () => {
+  const visitMeta = defineMeta({
+    identity: "uuid",
+    fields: {
+      uuid: field.text({ readonly: true }),
+      place: field.text(),
+      createdAt: field.datetime(),
+      updatedAt: field.datetime(),
+      version: field.integer(),
+    },
+  });
+  assert.deepEqual(formOf(visitMeta).fields, ["place"]);
+});
