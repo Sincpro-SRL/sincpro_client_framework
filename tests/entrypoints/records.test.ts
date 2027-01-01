@@ -313,6 +313,7 @@ const REACT = [
   "useServiceCommand",
   "useServiceQuery",
   "useStages",
+  "useStored",
   "useSummaryOf",
   "useTextOf",
   "useTree",

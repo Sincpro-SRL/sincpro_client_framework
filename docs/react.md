@@ -90,20 +90,21 @@ assert.match(html, /Reading…/);
 
 ## Reference
 
-| Hook                                                             | What it holds                                                  |
-| ---------------------------------------------------------------- | -------------------------------------------------------------- |
-| `GlobalContext`, `useGlobalContext`, `ModelDefinitions`          | Who answers, the language, the models, how the business writes |
-| `useServiceQuery`, `useServiceCommand`                           | A use case's answer, and one that is executed on a gesture     |
-| `useRecord`, `useAggregate`, `useAggregates`                     | [One record](records/records.md), and several stored together  |
-| `useCollection`, `useGroups`, `usePivot`, `useTree`, `useStages` | [Many](records/collections.md): pages, groups, a pivot, levels |
-| `useSelection`, `useCount`, `useCounts`                          | Which were chosen, and how many answer a question              |
-| `useRecordCommand`, `useCollectionCommand`, `useRecordLifecycle` | What can be done to one, to the chosen, and with one's life    |
-| `useHistory`, `useRelated`, `useLookup`, `useNameOf`             | What hangs from a record                                       |
-| `useUpload`, `useUploads`                                        | A file on its way: its progress, its refusal, sending it again |
-| `useConversation`, `useEntityConversation`, `useInteraction`     | What is said about a record, and a process in steps            |
-| `useBatchCommand`, `useBatchEdit`                                | The same on many records, one by one                           |
-| `AdditionsProvider`, `useAdded`                                  | What [other modules](records/composition.md) add to a place    |
-| `HydrationBoundary`                                              | What the server read before drawing                            |
+| Hook                                                             | What it holds                                                                   |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `GlobalContext`, `useGlobalContext`, `ModelDefinitions`          | Who answers, the language, the models, how the business writes                  |
+| `useServiceQuery`, `useServiceCommand`                           | A use case's answer, and one that is executed on a gesture                      |
+| `useRecord`, `useAggregate`, `useAggregates`                     | [One record](records/records.md), and several stored together                   |
+| `useStored`                                                      | Stores [one](records/records.md), and tells what it became once it is read back |
+| `useCollection`, `useGroups`, `usePivot`, `useTree`, `useStages` | [Many](records/collections.md): pages, groups, a pivot, levels                  |
+| `useSelection`, `useCount`, `useCounts`                          | Which were chosen, and how many answer a question                               |
+| `useRecordCommand`, `useCollectionCommand`, `useRecordLifecycle` | What can be done to one, to the chosen, and with one's life                     |
+| `useHistory`, `useRelated`, `useLookup`, `useNameOf`             | What hangs from a record                                                        |
+| `useUpload`, `useUploads`                                        | A file on its way: its progress, its refusal, sending it again                  |
+| `useConversation`, `useEntityConversation`, `useInteraction`     | What is said about a record, and a process in steps                             |
+| `useBatchCommand`, `useBatchEdit`                                | The same on many records, one by one                                            |
+| `AdditionsProvider`, `useAdded`                                  | What [other modules](records/composition.md) add to a place                     |
+| `HydrationBoundary`                                              | What the server read before drawing                                             |
 
 ## What it does not do
 

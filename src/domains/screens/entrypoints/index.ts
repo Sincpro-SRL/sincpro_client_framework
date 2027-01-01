@@ -158,6 +158,7 @@ export {
   type StageCounts,
   useStages,
 } from "@sincpro/client-framework/domains/screens/services/use-stages";
+export { useStored } from "@sincpro/client-framework/domains/screens/services/use-stored";
 export { useSummaryOf } from "@sincpro/client-framework/domains/screens/services/use-summary";
 export {
   useTextOf,
