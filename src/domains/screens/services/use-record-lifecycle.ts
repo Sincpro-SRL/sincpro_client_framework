@@ -1,12 +1,15 @@
 "use client";
 
+import type { Rehearsal } from "@sincpro/client-framework/domains/entities/entrypoints";
+import { clientCopy, nameHeldBy } from "@sincpro/client-framework/domains/fields/entrypoints";
+import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
 import {
   type CommandState,
-  type Rehearsal,
   useOperationCommand,
 } from "@sincpro/client-framework/domains/screens/services/use-command";
 import type { RecordReading } from "@sincpro/client-framework/domains/screens/services/use-record";
 import type { AnyRecord } from "@sincpro/criteria";
+import { useState } from "react";
 
 /** An action on the record itself — what `RecordLifecycle` draws with `ActionButton`'s gesture:
  *  one that destroys can `rehearse` first; one that can be undone runs on the click. It answers
@@ -48,20 +51,24 @@ export type RecordLifecycleActions = {
  * Putting a record in the trash, or taking it out, can be undone: it runs on the click. A new
  * record, or one not read yet, has none. Over REST a `DELETE`'s fields travel in its query string
  * (client-framework 1.12): sent in a body, a dry run would run the real delete.
+ *
+ * Whoever cannot say what a deletion would do — a repository of one's own, a server with no dry run — is
+ * not asked: the person is told which record goes, and nothing is sent until they confirm.
  */
 export function useRecordLifecycle<T extends AnyRecord>(
   record: RecordReading<T>,
 ): RecordLifecycleActions {
+  const { operations } = useGlobalContext();
   const { entity } = record;
   const { delete: remove, archive, restore } = entity.operations;
   const deletion = useOperationCommand<null>(entity, remove);
+  const [told, tell] = useState<Rehearsal | null>(null);
   const archival = useOperationCommand<null>(entity, archive);
   const restoral = useOperationCommand<null>(entity, restore);
   const stored = !record.isNew && record.status === "ready";
   if (!stored) return {};
   const held = record.record;
-  const version = held["version"];
-  const checked: AnyRecord = typeof version === "number" ? { origin_version: version } : {};
+  const checked = entity.access(operations).seen(held);
   const archived = held["archived_at"] !== null && held["archived_at"] !== undefined;
   const action = (command: CommandState<null>, rehearsed: boolean): LifecycleAction => ({
     run: () => command.run(record.id, checked),
@@ -71,8 +78,25 @@ export function useRecordLifecycle<T extends AnyRecord>(
     rehearsal: command.rehearsal,
     reset: command.reset,
   });
+  const deleting: LifecycleAction =
+    remove?.dryRunnable === true
+      ? action(deletion, true)
+      : {
+          ...action(deletion, false),
+          rehearse: async () => {
+            const name = nameHeldBy(record.meta, held, record.locale);
+            const words = { text: clientCopy().record.deletes(name), data: {} };
+            tell(words);
+            return words;
+          },
+          rehearsal: told,
+          reset: () => {
+            tell(null);
+            deletion.reset();
+          },
+        };
   return {
-    ...(remove === undefined ? {} : { delete: action(deletion, true) }),
+    ...(remove === undefined ? {} : { delete: deleting }),
     ...(archive === undefined || archived ? {} : { archive: action(archival, false) }),
     ...(restore === undefined || !archived ? {} : { restore: action(restoral, false) }),
   };

@@ -14,6 +14,7 @@ import {
   generatedFilesOf,
   type Metamodel,
   type Operation,
+  recordsFileOf,
 } from "@sincpro/client-framework/codegen";
 import { test } from "vitest";
 
@@ -317,13 +318,11 @@ test("a model a caller sends is its Input: what the contract requires, the serve
 });
 
 test("a record's events (DomainEvents) are its entity's `events`, read by its key", () => {
-  const project = entitiesFileOf(forge("project"), options);
+  const project = recordsFileOf(forge("project"));
   assert.ok(project.includes("  events: operations.CommandListIssueEvents,"), project);
   assert.ok(project.includes("  events: operations.CommandListProjectEvents,"));
   assert.ok(
-    entitiesFileOf(forge("auth"), options).includes(
-      "  events: operations.CommandListTenantEvents,",
-    ),
+    recordsFileOf(forge("auth")).includes("  events: operations.CommandListTenantEvents,"),
   );
 });
 
@@ -456,9 +455,7 @@ test("a list under a record keeps its path as data; the entity lists it there", 
     ),
   );
   // The entity lists it by the operation: its keys are the screen's parameters, its path REST's.
-  assert.ok(
-    entitiesFileOf(members, options).includes("  search: operations.QueryListOrders,"),
-  );
+  assert.ok(recordsFileOf(members).includes("  search: operations.QueryListOrders,"));
 });
 
 test("an operation no wire publishes still has its method: the adapter says it is not there", () => {
@@ -486,7 +483,7 @@ test("a path outside the base is refused, never sent half-right", () => {
 });
 
 test("an entity's operations come from what each one is for it: never a route", () => {
-  const source = entitiesFileOf(shop, { ...options, domain: "tienda" });
+  const source = recordsFileOf(shop);
   assert.ok(
     source.includes(
       "export const orders = records(orderEntity, {\n  search: operations.QueryListOrders,\n  get: operations.QueryGetOrder,\n  edit: operations.CommandEditOrder,",
@@ -504,7 +501,7 @@ test("an entity's operations come from what each one is for it: never a route", 
 });
 
 test("a `Delete` is the entity's delete, never one of its Commands; it answers null", () => {
-  const entities = entitiesFileOf(shop, options);
+  const entities = recordsFileOf(shop);
   assert.ok(
     entities.includes(
       "  edit: operations.CommandEditOrder,\n  delete: operations.CommandDeleteOrder,",
@@ -533,9 +530,7 @@ test("a `Delete` is the entity's delete, never one of its Commands; it answers n
       },
     },
   };
-  assert.ok(
-    entitiesFileOf(keyed, options).includes("  delete: operations.CommandDeleteOrder,"),
-  );
+  assert.ok(recordsFileOf(keyed).includes("  delete: operations.CommandDeleteOrder,"));
   // The client still calls it by who it is; how a DELETE travels is the REST adapter's.
   assert.ok(
     clientFileOf(shop, options).includes(
@@ -562,10 +557,10 @@ test("an entity edited through `Edit` reads its record with the caller's draft; 
       ...over.operations,
     },
   });
-  assert.ok(entitiesFileOf(drafted({}), options).includes("{ drafts: true }"));
+  assert.ok(recordsFileOf(drafted({})).includes("{ drafts: true }"));
   // No `Edit`: no draft is kept, so none is asked for.
   const { "shop.CommandEditOrder": _edit, ...withoutEdit } = drafted({}).operations;
-  const source = entitiesFileOf({ ...drafted({}), operations: withoutEdit }, options);
+  const source = recordsFileOf({ ...drafted({}), operations: withoutEdit });
   assert.ok(source.includes("  get: operations.QueryGetOrder,"));
   assert.ok(!source.includes("drafts"));
 });
@@ -577,7 +572,9 @@ test("a value a record holds is a named type, never an entity nor a preloaded de
     domain.includes("export type Address = {\n  city: string;\n  street: string;\n};"),
   );
   const entities = entitiesFileOf(shop, options);
-  assert.ok(!entities.includes("addresses") && !entities.includes("`Address`"));
+  const held = recordsFileOf(shop);
+  assert.ok(!/address/i.test(entities.replace(/meta: {.*?\n {2}},/gs, "")), entities);
+  assert.ok(!held.includes("addresses") && !held.includes("`Address`"));
   assert.deepEqual(Object.keys(metasOf(shop as unknown as ClientContract, "shop")).sort(), [
     "shop:line",
     "shop:order",
@@ -612,11 +609,7 @@ test("a list of keys as a Command's target is the screen's to send: no `target`"
   };
   // A Command still: its operation says its target holds many keys, so a record's id goes as a
   // list of one (`targeted`).
-  assert.ok(
-    entitiesFileOf(archive, options).includes(
-      "    archive: operations.CommandArchiveOrders,",
-    ),
-  );
+  assert.ok(recordsFileOf(archive).includes("    archive: operations.CommandArchiveOrders,"));
   assert.ok(clientFileOf(archive, options).includes('    many: ["Order"],'));
 });
 
@@ -642,26 +635,25 @@ test("the context is named by its alias, else by its bounded context; a contract
 
 test("model names keep Query and Command, and a Record can export records", () => {
   const shape = shop.models["Order"]!;
-  const source = entitiesFileOf(
-    {
-      ...shop,
-      models: { Order: shape, QueryOrder: shape, CommandOrder: shape, Record: shape },
-      operations: { "shop.CommandPayRecord": operation({ entities: ["Record"] }) },
-    },
-    options,
-  );
-  assert.match(source, /import { entity, records as composeRecords }/);
+  const named: Metamodel = {
+    ...shop,
+    models: { Order: shape, QueryOrder: shape, CommandOrder: shape, Record: shape },
+    operations: { "shop.CommandPayRecord": operation({ entities: ["Record"] }) },
+  };
+  const entities = entitiesFileOf(named, options);
+  assert.match(entities, /export const orderEntity = entity<Models.Order>/);
+  assert.match(entities, /export const queryOrderEntity = entity<Models.QueryOrder>/);
+  assert.match(entities, /export const commandOrderEntity = entity<Models.CommandOrder>/);
+  const source = recordsFileOf(named);
+  assert.match(source, /import { records as composeRecords }/);
   assert.match(source, /export const records = composeRecords\(recordEntity,/);
-  assert.match(source, /export const orderEntity = entity<Models.Order>/);
-  assert.match(source, /export const queryOrderEntity = entity<Models.QueryOrder>/);
-  assert.match(source, /export const commandOrderEntity = entity<Models.CommandOrder>/);
   assert.doesNotMatch(source, /export const orders =/);
   assert.match(source, /export const entities = \[\] as const/);
 });
 
 test("two ambiguous searches still generate the model without guessing its list", () => {
   assert.ok(
-    entitiesFileOf(shop, options).includes(
+    recordsFileOf(shop).includes(
       "Line · Not declared: 2 of role `search` (`QueryListLines`, `QueryLookupLines`) and none `own`.",
     ),
   );
@@ -673,7 +665,7 @@ test("two ambiguous searches still generate the model without guessing its list"
     },
   };
   assert.ok(
-    entitiesFileOf(owned, options).includes(
+    recordsFileOf(owned).includes(
       "export const lines = records(lineEntity, {\n  search: operations.QueryListLines,",
     ),
   );
@@ -990,7 +982,7 @@ test("a relation published as a collection is an EntityCollection of its records
 test("an export answers a Download, says it streams, and is the entity's export", () => {
   const domain = domainOf(ledger);
   const client = clientFileOf(ledger, options);
-  const entities = entitiesFileOf(ledger, { domain: "ledger", base: "/v1" });
+  const entities = recordsFileOf(ledger);
 
   assert.ok(domain.includes("export type QueryExportEntriesAnswer = Download;"));
   // Each file imports what it names: the answer's bytes, the record's collection.
@@ -1213,7 +1205,7 @@ const trashed: Metamodel = {
 };
 
 test("a trash's Archive, Restore and Purge are the entity's own operations, never its Commands; they answer null", () => {
-  const entities = entitiesFileOf(trashed, options);
+  const entities = recordsFileOf(trashed);
   assert.ok(
     entities.includes(
       [
@@ -1297,7 +1289,7 @@ const discussed: Metamodel = {
 };
 
 test("a record's conversation is its entity's roles, never its Commands", () => {
-  const entities = entitiesFileOf(discussed, options);
+  const entities = recordsFileOf(discussed);
   assert.ok(
     entities.includes(
       [
@@ -1371,7 +1363,7 @@ const chatted: Metamodel = {
 };
 
 test("a chat is its entity's roles, and a message a channel brought one of its record's", () => {
-  const entities = entitiesFileOf(chatted, options);
+  const entities = recordsFileOf(chatted);
   assert.ok(
     entities.includes("  receive_message: operations.CommandReceiveOrderMessage,"),
     entities,
@@ -1414,7 +1406,7 @@ test("two archives of one entity and none `own`: no archive, and the file says w
       },
     },
   };
-  const entities = entitiesFileOf(twice, options);
+  const entities = recordsFileOf(twice);
   assert.ok(!entities.includes("  archive:"));
   assert.ok(
     entities.includes(

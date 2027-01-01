@@ -1,6 +1,7 @@
 import type {
   OperationTransport,
   Records,
+  RecordsWith,
   ResourceRef,
 } from "@sincpro/client-framework/domains/entities/entrypoints";
 import type { FieldName } from "@sincpro/client-framework/domains/fields/entrypoints";
@@ -44,7 +45,7 @@ export function choosesMany(question: unknown): boolean {
  * filters, facets and views.
  */
 export type ListDefinition<T extends AnyRecord = AnyRecord> = {
-  entity: Records<T>;
+  entity: RecordsWith<"search", T>;
   /** Unique within its entity: `"por-cobrar"`. */
   id: string;
   /** `domain:kind-id` — how the workspace and the definitions store refer to it. */
@@ -205,7 +206,7 @@ export type ListSpec<T extends AnyRecord> = Omit<ListDefinition<T>, "entity" | "
  *     });
  */
 export function defineList<T extends AnyRecord>(
-  entity: Records<T>,
+  entity: RecordsWith<"search", T>,
   spec: ListSpec<T>,
 ): ListDefinition<T> {
   if (!/^[a-z0-9][a-z0-9-]*$/.test(spec.id))
@@ -333,7 +334,7 @@ export function listingAsk<T extends AnyRecord>(
  */
 export function readListing<T extends AnyRecord>(
   transport: OperationTransport,
-  given: Records<T> | ListDefinition<T>,
+  given: RecordsWith<"search", T> | ListDefinition<T>,
   own: ListingQuestion<T> = {},
   options: { signal?: AbortSignal; meta?: Meta | null } = {},
 ): Promise<Page<T>> {
@@ -363,7 +364,7 @@ export function readListing<T extends AnyRecord>(
  * `archived`.
  */
 export function trashOf<T extends AnyRecord>(
-  entity: Records<T>,
+  entity: RecordsWith<"search", T>,
   options: { title?: string } = {},
 ): ListDefinition<T> {
   return {

@@ -1,4 +1,5 @@
 export {
+  type ActionCall,
   type ActionOperation,
   defineAction,
   holdsOn,

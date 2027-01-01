@@ -15,7 +15,6 @@ import {
   changesOf,
   editedOf,
   NotChangeable,
-  withTargetsOf,
 } from "@sincpro/client-framework/domains/records/entrypoints";
 import { notChangeableOf } from "@sincpro/client-framework/domains/records/entrypoints/internal";
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
@@ -54,9 +53,8 @@ export function useBatchEdit<
 ): BatchState<unknown, AnyRecord, T> {
   const { operations, metas, locale } = useGlobalContext();
   const send = useCallback(
-    async (key: string, values: AnyRecord, idempotencyKey: string): Promise<unknown> => {
-      const edit = entity.operations.edit;
-      if (edit === undefined) throw new Error(`${entity.key} has no edit`);
+    async (key: string, given: AnyRecord, idempotencyKey: string): Promise<unknown> => {
+      if (entity.operations.edit === undefined) throw new Error(`${entity.key} has no edit`);
       const copy = clientCopy();
       const read = await readRecord<T>(operations, entity, key, {
         meta: knownModelOf(metas, entity) ?? null,
@@ -65,7 +63,7 @@ export function useBatchEdit<
       const { record, meta } = read;
       // 1. What it already holds is not written.
       const asked = Object.fromEntries(
-        Object.entries(values).filter(
+        Object.entries(given).filter(
           ([name, value]) =>
             JSON.stringify(value) !== JSON.stringify(valueAt(meta, record, name)),
         ),
@@ -85,19 +83,13 @@ export function useBatchEdit<
         );
       }
       // 3. It is saved as its own form saves it, over the version just read.
-      const version = record["version"];
-      return operations.call(
-        edit,
-        withTargetsOf(edit, next, {
-          id: key,
-          values: editedOf(meta, next, changed),
-          changed,
-          version: 0,
-          ...(typeof version === "number" ? { origin_version: version } : {}),
-          action: "save",
-        }),
-        { idempotencyKey },
-      );
+      const values = editedOf(meta, next, changed);
+      return entity
+        .access(operations)
+        .save(
+          { id: key, original: record, form: next, values, changed, draft: null },
+          { idempotencyKey },
+        );
     },
     [operations, metas, locale, entity],
   );

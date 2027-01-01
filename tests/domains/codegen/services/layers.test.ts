@@ -98,8 +98,9 @@ test("each layer gets its own folder: the domain's types, then the adapters", ()
     "domain/generated/commands.ts",
     "domain/generated/events.ts",
     "domain/generated/index.ts",
+    "domain/generated/entities.ts",
     "adapters/generated/client.ts",
-    "adapters/generated/entities.ts",
+    "adapters/generated/records.ts",
     "adapters/generated/contract.ts",
   ]);
   // A bare metamodel is only a domain: nothing to call, no adapter.
@@ -108,7 +109,31 @@ test("each layer gets its own folder: the domain's types, then the adapters", ()
     "domain/generated/models.ts",
     "domain/generated/commands.ts",
     "domain/generated/index.ts",
+    "domain/generated/entities.ts",
   ]);
+});
+
+test("what an entity is belongs to the domain, and what may be done with its records to an adapter", () => {
+  const files = generatedFilesOf(shop, { base: "/v1" });
+  const entities = files["domain/generated/entities.ts"]!;
+  const held = files["adapters/generated/records.ts"]!;
+
+  // An application that keeps its records on the device has the entity, and no client of a server.
+  assert.ok(entities.includes('import { entity } from "@sincpro/client-framework";'));
+  assert.ok(entities.includes('import type * as Models from "./models";'));
+  assert.ok(
+    entities.includes('export const orderEntity = entity<Models.Order>("shop:order", {'),
+  );
+  assert.doesNotMatch(entities, /adapters|operations/);
+
+  assert.ok(held.includes('import { orderEntity } from "../../domain/generated/entities";'));
+  assert.ok(held.includes("export const orders = records(orderEntity, {"));
+  assert.doesNotMatch(held, /entity<|meta:/);
+
+  // With no entity there is nothing to say of one.
+  const { models: _, ...rest } = shop;
+  const without = { ...rest, models: {}, operations: {}, events: {} };
+  assert.ok(!("domain/generated/entities.ts" in generatedFilesOf(without)));
 });
 
 test("entities and value objects, Commands and Responses, and events are three files", () => {
@@ -162,12 +187,14 @@ test("index re-exports every file there is, and the adapters import the domain f
       'import type * as dto from "../../domain/generated/index";',
     ),
   );
-  // The entities name operations, not types: they import the client beside them.
+  // The records name operations, not types: they import the client beside them.
   assert.ok(
-    files["adapters/generated/entities.ts"]!.includes(
+    files["adapters/generated/records.ts"]!.includes(
       'import { operations } from "./client";',
     ),
   );
+  // The index is types alone: importing it adds nothing to a bundle, and the entities are data.
+  assert.doesNotMatch(files["domain/generated/index.ts"]!, /^export (?!type)|entities/m);
   const { events: _, ...quiet } = shop;
   assert.ok(!domainFilesOf(quiet)["index.ts"]!.includes("./events"));
 });

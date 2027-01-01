@@ -1,4 +1,8 @@
-import type { Records } from "@sincpro/client-framework/domains/entities/entrypoints";
+import {
+  hasRole,
+  type Records,
+  type RecordsWith,
+} from "@sincpro/client-framework/domains/entities/entrypoints";
 import { fieldMetaOf } from "@sincpro/client-framework/domains/fields/domain/field-place";
 import {
   type RelationField,
@@ -34,8 +38,8 @@ import type { FieldMeta, Meta } from "@sincpro/criteria";
 export type FieldKind =
   | { kind: "embedded"; parts: readonly string[] }
   | { kind: "lines"; field: FieldMeta }
-  | { kind: "related"; target: Records }
-  | { kind: "relation"; target: Records; relation: RelationField }
+  | { kind: "related"; target: RecordsWith<"search"> }
+  | { kind: "relation"; target: RecordsWith<"search">; relation: RelationField }
   | { kind: "file" | "files"; isImage: boolean }
   | { kind: "choices" | "boolean" | "richText" | "plain" | "whole" };
 
@@ -56,15 +60,16 @@ function embeddedKind(field: FieldMeta, isInside: boolean): FieldKind {
  * The kind of the field `name` — a field of the record, or one of a value it embeds
  * (`receipt.number`).
  *
- * `target` is the entity the application declared for what the field points at. Of one nobody
- * declared there is no list and no picker: its lines are edited in the record, and its key is the
- * text it is.
+ * `declared` is the entity the application declared for what the field points at. Of one nobody
+ * declared, or whose records nobody can search, there is no list and no picker: its lines are edited
+ * in the record, and its key is the text it is.
  */
 export function fieldKindOf(
   meta: Meta | null | undefined,
   name: string,
-  target?: Records,
+  declared?: Records,
 ): FieldKind {
+  const target = declared !== undefined && hasRole(declared, "search") ? declared : undefined;
   const field = fieldMetaOf(meta, name);
   if (field === undefined) return { kind: "plain" };
   if (holdsFile(field))

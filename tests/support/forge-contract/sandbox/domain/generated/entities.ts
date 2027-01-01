@@ -2,10 +2,9 @@
 // Version 838639fa62510d86c537a0188dc109e1b81f2f3944ca18a8fd5915e647a56250.
 // Do not edit: regenerate it (`sincpro-client generate`).
 
-import { entity, records } from "@sincpro/client-framework";
-import type * as Models from "../../domain/generated/index";
+import { entity } from "@sincpro/client-framework";
 
-import { operations } from "./client";
+import type * as Models from "./models";
 
 export const deliveryEntity = entity<Models.Delivery>("sandbox:delivery", {
   model: "Delivery",
@@ -31,13 +30,6 @@ export const deliveryEntity = entity<Models.Delivery>("sandbox:delivery", {
     "identity": "id",
     "name": {"default":"Delivery"},
     "search": {"selection":{"field":"title","operator":"like","value":{"$":"param","name":"text"}}},
-  },
-});
-/** Delivery · Not declared: no `search`. */
-export const deliveries = records(deliveryEntity, {
-  commands: {
-    deliver: operations.CommandDeliver,
-    getStatus: operations.CommandGetDeliveryStatus,
   },
 });
 
@@ -68,7 +60,6 @@ export const repositoryChangeEntity = entity<Models.RepositoryChange>("sandbox:r
     "name": {"default":"RepositoryChange"},
   },
 });
-/** RepositoryChange · Not declared: no `search`. */
 
 export const reservationEntity = entity<Models.Reservation>("sandbox:reservation", {
   model: "Reservation",
@@ -88,12 +79,6 @@ export const reservationEntity = entity<Models.Reservation>("sandbox:reservation
     "get_id": "id",
     "identity": "id",
     "name": {"default":"Reservation"},
-  },
-});
-export const reservations = records(reservationEntity, {
-  search: operations.CommandListReservations,
-  commands: {
-    listOccupiedSandboxes: operations.CommandListOccupiedSandboxes,
   },
 });
 
@@ -121,19 +106,6 @@ export const sandboxEntity = entity<Models.Sandbox>("sandbox:sandbox", {
     "name": {"default":"Sandbox"},
   },
 });
-/** Sandbox · Not declared: no `search`. */
-export const sandboxes = records(sandboxEntity, {
-  get: operations.CommandGetSandbox,
-  commands: {
-    create: operations.CommandCreateSandbox,
-    deploy: operations.CommandDeploySandbox,
-    destroy: operations.CommandDestroySandbox,
-    listOccupied: operations.CommandListOccupiedSandboxes,
-    reconcile: operations.CommandReconcileSandbox,
-    recordInstrumentation: operations.CommandRecordInstrumentation,
-    refresh: operations.CommandRefreshSandbox,
-  },
-});
 
 export const sandboxEventEntity = entity<Models.SandboxEvent>("sandbox:sandbox_event", {
   model: "SandboxEvent",
@@ -159,9 +131,3 @@ export const sandboxEventEntity = entity<Models.SandboxEvent>("sandbox:sandbox_e
     "name": {"default":"SandboxEvent"},
   },
 });
-export const sandboxEvents = records(sandboxEventEntity, {
-  search: operations.CommandListSandboxEvents,
-});
-
-/** The lists of «sandbox», for `GlobalContext entities`. */
-export const entities = [reservations, sandboxEvents] as const;

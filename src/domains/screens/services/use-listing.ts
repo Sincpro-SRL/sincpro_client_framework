@@ -2,6 +2,7 @@
 
 import type {
   EntityOperations,
+  OperationsWith,
   OperationTransport,
   Records,
 } from "@sincpro/client-framework/domains/entities/entrypoints";
@@ -38,7 +39,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 /** The records of an entity as a list has them now, and the gestures that ask for others. */
 export type Listing<T, O extends EntityOperations = EntityOperations> = {
   /** Its entity, with the Commands its operations type: what `useRowCommands` checks. */
-  entity: Records<T & AnyRecord, O>;
+  entity: Records<T & AnyRecord, O & OperationsWith<"search">>;
   /** The named list it reads, when it was handed one (`defineList`): what is drawn
    *  by default — its columns, filters, faces, title — and how `useGroups` starts. */
   definition?: ListDefinition<T & AnyRecord>;
@@ -202,7 +203,7 @@ function gesturesOf<T extends AnyRecord>(onScreen: () => ListingSession<T>) {
  */
 export function useListing<
   T extends AnyRecord,
-  O extends EntityOperations = EntityOperations,
+  O extends OperationsWith<"search"> = OperationsWith<"search">,
 >(given: Records<T, O> | ListDefinition<T>, own: ListingOptions<T> = {}): Listing<T, O> {
   const { operations, locale, metas, context } = useGlobalContext();
   // A named list is its entity under a fixed scope: the scope ANDs under the caller's own.

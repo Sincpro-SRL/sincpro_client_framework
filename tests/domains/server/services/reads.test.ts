@@ -21,7 +21,7 @@ import {
 import { criteria, resumingFrom } from "@sincpro/criteria";
 import { test } from "vitest";
 
-import { projects } from "../../../support/forge-contract/project/adapters/generated/entities";
+import { projects } from "../../../support/forge-contract/project/adapters/generated/records";
 import {
   type Factura,
   FACTURA_GRANDE,

@@ -11,7 +11,7 @@ import {
 import { choiceLabelOf, labelOf } from "@sincpro/criteria";
 import { test } from "vitest";
 
-import { entities } from "../../../support/forge-contract/project/adapters/generated/entities";
+import { entities } from "../../../support/forge-contract/project/adapters/generated/records";
 
 const project = JSON.parse(
   readFileSync(

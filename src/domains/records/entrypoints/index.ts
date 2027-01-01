@@ -8,7 +8,6 @@ export {
   creationOf,
   defaultsOf,
   editedOf,
-  withTargetsOf,
 } from "@sincpro/client-framework/domains/records/domain/edit";
 export {
   type FieldState,

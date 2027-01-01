@@ -26,8 +26,8 @@ export type RemoteOperation = {
   /** It answers bytes as they are produced (an export), not JSON. */
   readonly streamed?: boolean;
   /** The field of its input the client mints when the caller names none — an `edit`'s `id`,
-   *  minted as the server would (`newEntityId`). */
-  readonly mints?: string;
+   *  minted as the server would (`newEntityId`) —; `null` when whoever stores it gives the key. */
+  readonly mints?: string | null;
   /** Whether it may be run dry: with `dry_run: true` it answers what it would do, and does nothing.
    *  `false` when its contract says it may not; missing when nobody said. */
   readonly dryRunnable?: boolean;
@@ -110,7 +110,7 @@ export function mintedInput(
 ): Readonly<Record<string, unknown>> {
   const given = (input ?? {}) as Readonly<Record<string, unknown>>;
   const field = operation.mints;
-  return field === undefined ? given : { ...given, [field]: given[field] || newEntityId() };
+  return field ? { ...given, [field]: given[field] || newEntityId() } : given;
 }
 
 /**

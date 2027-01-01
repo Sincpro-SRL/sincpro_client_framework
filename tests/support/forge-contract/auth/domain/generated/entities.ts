@@ -2,10 +2,9 @@
 // Version 008a5966d192c1c3b1b6606ba3fb913c765f61ef732a74d49ba267333c71dbd2.
 // Do not edit: regenerate it (`sincpro-client generate`).
 
-import { entity, records } from "@sincpro/client-framework";
-import type * as Models from "../../domain/generated/index";
+import { entity } from "@sincpro/client-framework";
 
-import { operations } from "./client";
+import type * as Models from "./models";
 
 export const authEventEntity = entity<Models.AuthEvent>("auth:auth_event", {
   model: "AuthEvent",
@@ -30,7 +29,6 @@ export const authEventEntity = entity<Models.AuthEvent>("auth:auth_event", {
     "name": {"default":"AuthEvent"},
   },
 });
-/** AuthEvent · Not declared: no `search`. */
 
 export const groupEntity = entity<Models.Group>("auth:group", {
   model: "Group",
@@ -55,17 +53,6 @@ export const groupEntity = entity<Models.Group>("auth:group", {
     "search": {"selection":{"field":"display_name","operator":"like","value":{"$":"param","name":"text"}}},
   },
 });
-export const groups = records(groupEntity, {
-  search: operations.CommandListGroups,
-  get: operations.CommandGetGroup,
-  edit: operations.CommandEditGroup,
-  events: operations.CommandListGroupEvents,
-  commands: {
-    addMember: operations.CommandAddMember,
-    create: operations.CommandCreateGroup,
-    removeMember: operations.CommandRemoveMember,
-  },
-}, { drafts: true });
 
 export const membershipEntity = entity<Models.Membership>("auth:membership", {
   model: "Membership",
@@ -85,9 +72,6 @@ export const membershipEntity = entity<Models.Membership>("auth:membership", {
     "identity": "id",
     "name": {"default":"Membership"},
   },
-});
-export const memberships = records(membershipEntity, {
-  search: operations.CommandListTenantMembers,
 });
 
 export const tenantEntity = entity<Models.Tenant>("auth:tenant", {
@@ -113,17 +97,6 @@ export const tenantEntity = entity<Models.Tenant>("auth:tenant", {
     "search": {"selection":{"field":"display_name","operator":"like","value":{"$":"param","name":"text"}}},
   },
 });
-export const tenants = records(tenantEntity, {
-  search: operations.CommandListTenants,
-  get: operations.CommandGetTenant,
-  edit: operations.CommandEditTenant,
-  events: operations.CommandListTenantEvents,
-  commands: {
-    create: operations.CommandCreateTenant,
-    join: operations.CommandJoinTenant,
-    leave: operations.CommandLeaveTenant,
-  },
-}, { drafts: true });
 
 export const userEntity = entity<Models.User>("auth:user", {
   model: "User",
@@ -146,21 +119,3 @@ export const userEntity = entity<Models.User>("auth:user", {
     "search": {"selection":{"field":"display_name","operator":"like","value":{"$":"param","name":"text"}}},
   },
 });
-export const users = records(userEntity, {
-  search: operations.CommandListUsers,
-  get: operations.CommandGetUser,
-  edit: operations.CommandEditUser,
-  events: operations.CommandListUserEvents,
-  commands: {
-    addMember: operations.CommandAddMember,
-    add: operations.CommandAddUser,
-    getCaller: operations.CommandGetCaller,
-    issueToken: operations.CommandIssueToken,
-    joinTenant: operations.CommandJoinTenant,
-    leaveTenant: operations.CommandLeaveTenant,
-    removeMember: operations.CommandRemoveMember,
-  },
-}, { drafts: true });
-
-/** The lists of «auth», for `GlobalContext entities`. */
-export const entities = [groups, memberships, tenants, users] as const;

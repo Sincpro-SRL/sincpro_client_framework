@@ -1,7 +1,7 @@
 "use client";
 
 import type {
-  EntityOperations,
+  OperationsWith,
   Records,
 } from "@sincpro/client-framework/domains/entities/entrypoints";
 import type { ListDefinition } from "@sincpro/client-framework/domains/listings/entrypoints";
@@ -24,7 +24,7 @@ import type { AnyRecord, Count, Criteria } from "@sincpro/criteria";
  */
 export function useCount<
   T extends AnyRecord,
-  Operations extends EntityOperations = EntityOperations,
+  Operations extends OperationsWith<"search"> = OperationsWith<"search">,
 >(given: Records<T, Operations> | ListDefinition<T>, criteria?: Criteria<T>): Count | null {
   const listing = useListing(given, {
     pageSize: 1,

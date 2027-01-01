@@ -22,7 +22,7 @@ import { createRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { test } from "vitest";
 
-import { issues } from "../../../support/forge-contract/project/adapters/generated/entities";
+import { issues } from "../../../support/forge-contract/project/adapters/generated/records";
 import { installDocument } from "../../../support/screens/document";
 import { restEntity } from "../../../support/screens/entidad";
 

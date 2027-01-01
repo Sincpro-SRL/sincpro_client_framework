@@ -12,7 +12,7 @@ import {
  *
  *     domains/project/
  *       domain/generated/                  `sincpro-client generate` — regenerated, never edited:
- *       adapters/generated/                its types, and its client and entities
+ *       adapters/generated/                its types and entities, and its client and records
  *       infrastructure/dependencies.ts     what its services count on, and who supplies it
  *       infrastructure/framework.ts        its service bases — every dependency typed on `this`
  *                                          — and `projectBoundedContext`

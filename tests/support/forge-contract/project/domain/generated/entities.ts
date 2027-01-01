@@ -2,10 +2,9 @@
 // Version 5a9473783e7d83ade46ed4972746d65db20404a63a305d2f5308baa9fc22cf69.
 // Do not edit: regenerate it (`sincpro-client generate`).
 
-import { entity, records } from "@sincpro/client-framework";
-import type * as Models from "../../domain/generated/index";
+import { entity } from "@sincpro/client-framework";
 
-import { operations } from "./client";
+import type * as Models from "./models";
 
 export const issueEntity = entity<Models.Issue>("project:issue", {
   model: "Issue",
@@ -44,21 +43,6 @@ export const issueEntity = entity<Models.Issue>("project:issue", {
     "search": {"selection":{"field":"title","operator":"like","value":{"$":"param","name":"text"}}},
   },
 });
-export const issues = records(issueEntity, {
-  search: operations.CommandListIssues,
-  get: operations.CommandGetIssue,
-  events: operations.CommandListIssueEvents,
-  commands: {
-    assignSandbox: operations.CommandAssignIssueSandbox,
-    cancel: operations.CommandCancelIssue,
-    deliver: operations.CommandDeliverIssue,
-    open: operations.CommandOpenIssue,
-    queueRun: operations.CommandQueueIssueRun,
-    resetSandbox: operations.CommandResetIssueSandbox,
-    send: operations.CommandSendIssue,
-    stop: operations.CommandStopIssue,
-  },
-});
 
 export const projectEntity = entity<Models.Project>("project:project", {
   model: "Project",
@@ -87,19 +71,6 @@ export const projectEntity = entity<Models.Project>("project:project", {
     "search": {"selection":{"field":"display_name","operator":"like","value":{"$":"param","name":"text"}}},
   },
 });
-export const projects = records(projectEntity, {
-  search: operations.CommandListProjects,
-  get: operations.CommandGetProject,
-  edit: operations.CommandEditProject,
-  events: operations.CommandListProjectEvents,
-  commands: {
-    openIssue: operations.CommandOpenIssue,
-    register: operations.CommandRegisterProject,
-    setTenant: operations.CommandSetProjectTenant,
-    share: operations.CommandShareProject,
-    unshare: operations.CommandUnshareProject,
-  },
-}, { drafts: true });
 
 export const projectEventEntity = entity<Models.ProjectEvent>("project:project_event", {
   model: "ProjectEvent",
@@ -125,7 +96,6 @@ export const projectEventEntity = entity<Models.ProjectEvent>("project:project_e
     "name": {"default":"ProjectEvent"},
   },
 });
-/** ProjectEvent · Not declared: no `search`. */
 
 export const projectRepositoryEntity = entity<Models.ProjectRepository>("project:project_repository", {
   model: "ProjectRepository",
@@ -150,7 +120,6 @@ export const projectRepositoryEntity = entity<Models.ProjectRepository>("project
     "search": {"selection":{"field":"name","operator":"like","value":{"$":"param","name":"text"}}},
   },
 });
-/** ProjectRepository · Not declared: no `search`. */
 
 export const runEntity = entity<Models.Run>("project:run", {
   model: "Run",
@@ -175,14 +144,6 @@ export const runEntity = entity<Models.Run>("project:run", {
     "get_id": "id",
     "identity": "id",
     "name": {"default":"Run"},
-  },
-});
-/** Run · Not declared: no `search`. */
-export const runs = records(runEntity, {
-  get: operations.CommandGetRun,
-  commands: {
-    getIssueSandboxReady: operations.CommandGetIssueSandboxReady,
-    queueIssue: operations.CommandQueueIssueRun,
   },
 });
 
@@ -210,7 +171,3 @@ export const runStepEntity = entity<Models.RunStep>("project:run_step", {
     "search": {"selection":{"field":"name","operator":"like","value":{"$":"param","name":"text"}}},
   },
 });
-/** RunStep · Not declared: no `search`. */
-
-/** The lists of «project», for `GlobalContext entities`. */
-export const entities = [issues, projects] as const;

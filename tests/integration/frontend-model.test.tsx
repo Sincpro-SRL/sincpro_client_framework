@@ -36,10 +36,7 @@ import { act } from "react";
 import { beforeEach, test } from "vitest";
 
 import { operations } from "../support/forge-contract/auth/adapters/generated/client";
-import {
-  tenantEntity,
-  tenants,
-} from "../support/forge-contract/auth/adapters/generated/entities";
+import { tenants } from "../support/forge-contract/auth/adapters/generated/records";
 import type {
   CommandGetTenant,
   CommandListTenants,
@@ -47,6 +44,7 @@ import type {
   ResponseListTenants,
   Tenant,
 } from "../support/forge-contract/auth/domain/generated";
+import { tenantEntity } from "../support/forge-contract/auth/domain/generated/entities";
 import { installDocument } from "../support/screens/document";
 
 beforeEach(() => configureProcess({ logger: { engine: false } }));

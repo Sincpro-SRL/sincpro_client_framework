@@ -29,6 +29,9 @@ export type ClientCopy = {
   record: {
     /** What is missing before it can be saved. */
     missing: (fields: readonly string[]) => string;
+    /** What a deletion does, when nobody is asked what it would do: which one goes. `null`: it has no
+     *  name of its own. */
+    deletes: (name: string | null) => string;
   };
   summary: {
     /** A fact of a record's history that carries no label of its own. */
@@ -100,7 +103,11 @@ export const ENGLISH_CLIENT_COPY: ClientCopy = {
     noValue: "No value",
     notGrouped: "The server did not answer with groups: this list cannot be grouped there.",
   },
-  record: { missing: (fields) => `Missing: ${fields.join(", ")}.` },
+  record: {
+    missing: (fields) => `Missing: ${fields.join(", ")}.`,
+    deletes: (name) =>
+      name === null ? "This record will be deleted." : `«${name}» will be deleted.`,
+  },
   summary: { recorded: "Change recorded" },
   batch: {
     readonlyThere: (fields) => `It cannot be changed here: ${fields.join(", ")}.`,
@@ -169,7 +176,11 @@ export const SPANISH_CLIENT_COPY: ClientCopy = {
     noValue: "Sin valor",
     notGrouped: "El servidor no contestó con grupos: esta lista no se puede agrupar ahí.",
   },
-  record: { missing: (fields) => `Falta: ${fields.join(", ")}.` },
+  record: {
+    missing: (fields) => `Falta: ${fields.join(", ")}.`,
+    deletes: (name) =>
+      name === null ? "Este registro se elimina." : `«${name}» se elimina.`,
+  },
   summary: { recorded: "Cambio registrado" },
   batch: {
     readonlyThere: (fields) => `Acá no se puede cambiar: ${fields.join(", ")}.`,

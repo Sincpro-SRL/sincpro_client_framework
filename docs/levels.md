@@ -196,6 +196,8 @@ in [Architecture](architecture.md#the-domains):
 | 2     | `AnsweredByServer`, `boundedContextOperations`               | [Everything a client asks, through one place](core/service-layer.md)                                                    |
 | 2     | `Connectivity`, `Preferences`, `UserNotifier`, `FileSharing` | [What a use case asks of the device](device.md)                                                                         |
 | 2     | `queryOf`, `QueryCache`, `cachedOperations`                  | [A question that is kept](records/queries.md)                                                                           |
+| 3     | `entity`, `records`                                          | [One entity, several uses](records/entity-and-records.md): what it is, and what may be done with its records            |
+| 3     | `RecordRepository`, `MemoryRepository`                       | [Records of your own](records/repositories.md): a table, another company's API, memory                                  |
 | 3     | `RecordSession`, `explain`, `formOf`                         | [One record](records/records.md): its draft, its conflict, what is refused                                              |
 | 3     | `ListingSession`, `GroupsSession`, `defineList`              | [Many](records/listings.md): pages, groups, totals                                                                      |
 | 5     | `ApplicationModule`, `extensionPoint`, `defineAction`        | [How the parts of an application join](records/composition.md)                                                          |

@@ -1,5 +1,9 @@
 import type { Entity } from "@sincpro/client-framework/domains/entities/domain/entity";
-import type { Operation } from "@sincpro/client-framework/domains/entities/domain/operation";
+import type {
+  Operation,
+  OperationTransport,
+} from "@sincpro/client-framework/domains/entities/domain/operation";
+import type { RecordAccess } from "@sincpro/client-framework/domains/entities/domain/record-access";
 import {
   type AnyRecord,
   ARCHIVED,
@@ -55,6 +59,11 @@ export type EntityOperations = {
   readonly [R in EntityRole]?: Operation;
 } & { readonly commands?: Readonly<Record<string, Operation>> };
 
+/** Operations among which those roles are, whatever else there is. */
+export type OperationsWith<Role extends EntityRole> = EntityOperations & {
+  readonly [R in Role]: Operation;
+};
+
 /** A use of a model with its application operations and workspace references. */
 export type Records<
   T extends object = AnyRecord,
@@ -74,11 +83,40 @@ export type Records<
   /** Its list opened under a cut — «this member's payments». With `name`, the list says whose it
    *  is («Payments · María»). A method, so a `Records<Invoice>` is still a `Records`. */
   listRef(cut: Expression<T>, name?: string): ResourceRef;
-  /** Its operations by role, and its Commands by name. */
+  /** Its operations by role, and its Commands by name: what it has is what may be done with it. */
   operations: O;
+  /** How its records are asked for and written. `operations` is who answers the screen it is drawn
+   *  in: an entity of a contract asks them, one with a repository of its own asks itself. */
+  access(operations: OperationTransport): RecordAccess<T>;
   /** Its record is read with the caller's draft. */
   drafts: boolean;
 };
+
+/**
+ * Records that can do `Role`: what a piece asks of the ones it is handed.
+ *
+ *     function DueCalendar({ dues }: { dues: RecordsWith<"search" | "get", Due> }) { … }
+ *
+ * Context: an entity with a repository of one's own has what that one answers, and a list over records
+ * nobody can search was found out on the screen. Said in the type, it does not compile.
+ */
+export type RecordsWith<Role extends EntityRole, T extends object = AnyRecord> = Records<
+  T,
+  OperationsWith<Role>
+>;
+
+/**
+ * Whether `entity` has that role: what a piece handed any entity asks before it draws a list of it.
+ *
+ *     hasRole(paidAtTheBank, "search")   ->  true, and it is typed so from there on
+ */
+export function hasRole<
+  T extends object,
+  O extends EntityOperations,
+  Role extends EntityRole,
+>(entity: Records<T, O>, role: Role): entity is Records<T, O & OperationsWith<Role>> {
+  return entity.operations[role] !== undefined;
+}
 
 /**
  * The input that names one record of `entity` to `operation`: its id in the field the operation's
@@ -97,6 +135,24 @@ export function targeted(
   const field = operation.targets[entity.model];
   if (field === undefined || id === undefined || id === "") return input;
   return { ...input, [field]: operation.many?.includes(entity.model) ? [id] : id };
+}
+
+/**
+ * `input` with what `operation` names besides it taken from the record on screen — the record
+ * it lives under (`tenant_id`), a key a REST path holds —: the form has it, the caller does not.
+ *
+ *     withTargetsOf(previewMember, { tenant_id: "acme", name: "Ana" }, { values })
+ *       ->  { values, tenant_id: "acme" }
+ */
+export function withTargetsOf(
+  operation: { targets: Readonly<Record<string, string>> },
+  record: AnyRecord,
+  input: AnyRecord,
+): AnyRecord {
+  const taken = Object.values(operation.targets).filter(
+    (field) => input[field] === undefined && record[field] !== undefined,
+  );
+  return { ...Object.fromEntries(taken.map((field) => [field, record[field]])), ...input };
 }
 
 /**
@@ -208,27 +264,19 @@ export function scopeNameOf(ref: Pick<ResourceRef, "params">): string | undefine
 }
 
 /**
- * Compose a model with exactly the operations this application makes available.
- * The same definition can back a read-only picker and an editor. Neither mutates the model.
- * The mapped type exposes the public fields of interfaces and classes without requiring
- * a string index signature or copying any instance at runtime.
+ * An entity with its operations, its links and how its records are asked for: what `records`
+ * answers, whoever has them. `access` is asked of the object it is called on, so a copy with other
+ * operations (`{ ...dues, operations }`) asks those.
  */
-export function records<T extends object, O extends EntityOperations>(
+export function composedRecords<T extends object, O extends EntityOperations>(
   definition: Entity<T>,
-  declared: O & {
-    readonly [K in keyof O]: K extends keyof EntityOperations
-      ? K extends "get" | "search"
-        ? O[K] extends { query: false }
-          ? never
-          : O[K]
-        : O[K]
-      : never;
-  },
-  options: { drafts?: boolean } = {},
-): Records<{ [K in keyof T]: T[K] }, O> {
+  operations: O,
+  access: (this: Records<T>, operations: OperationTransport) => RecordAccess<T>,
+  drafts = false,
+): Records<T, O> {
   const { domain, kind } = definition;
   for (const role of ["search", "get"] as const) {
-    const operation = declared[role];
+    const operation = operations[role];
     if (operation !== undefined && !operation.query)
       throw new TypeError(`${definition.key}: ${role} must be a query`);
   }
@@ -265,7 +313,8 @@ export function records<T extends object, O extends EntityOperations>(
         ...(name === undefined || name.trim() === "" ? {} : { [SCOPE_NAME_PARAM]: name }),
       },
     }),
-    operations: { commands: {}, ...declared },
-    drafts: options.drafts ?? false,
+    operations: { commands: {}, ...operations },
+    access,
+    drafts,
   };
 }
