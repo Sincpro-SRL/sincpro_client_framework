@@ -10,6 +10,7 @@ import {
   defineCollection,
   exportCollection,
   readEveryRow,
+  readMatching,
   TooManyRows,
 } from "@sincpro/client-framework/records";
 import type { Criteria } from "@sincpro/criteria";
@@ -124,4 +125,24 @@ test("a part of them is never answered: past the limit it says so", async () => 
     criteria: { selection: { field: "isOld", operator: "=", value: true } },
   });
   assert.equal(old.length, 5);
+});
+
+test("what was typed is looked for among the ones it always asks for, at every level of a tree", async () => {
+  type Account = { id: string; name: string; active: boolean; parent_id: string | null };
+  const accounts = defineCollection<Account>({
+    rows: [
+      { id: "1", name: "Cash", active: true, parent_id: null },
+      { id: "2", name: "Cash in dollars", active: true, parent_id: "1" },
+      { id: "3", name: "Cash of before", active: false, parent_id: "1" },
+      { id: "4", name: "Sales", active: true, parent_id: null },
+    ],
+    tree: "parent_id",
+    order: [{ field: "name" }],
+    criteria: { selection: { field: "active", operator: "=", value: true } },
+  });
+  const named = async (text: string) =>
+    (await readMatching(accounts, text)).rows.map(({ name }) => name);
+  assert.deepEqual(await named("cash"), ["Cash", "Cash in dollars"]);
+  assert.deepEqual(await named("nothing of it"), []);
+  assert.deepEqual(await named(""), ["Cash", "Cash in dollars", "Sales"]);
 });

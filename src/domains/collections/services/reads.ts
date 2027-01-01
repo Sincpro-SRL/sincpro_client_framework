@@ -33,6 +33,7 @@ import {
   type CriteriaLike,
   type Expression,
   fromRows,
+  matching,
   type Meta,
   type Page,
   plain,
@@ -172,6 +173,26 @@ export function readFirstPage<T extends AnyRecord>(
     // Traced as the browser's reads are, with the process's context.
     ...(operations === undefined ? {} : { operations: screensOperations(operations) }),
   });
+}
+
+/**
+ * The ones of a collection that match what was typed — «andres» —, each whole: its structure's literal
+ * search and its short page (`matching`), among the ones it always asks for.
+ *
+ *     const { rows } = await readMatching(customers, "andres", { meta, operations });
+ *
+ * Context: it is what a control that keeps its own list asks: the sheet of a phone, the hits of a
+ * search box. A choice on screen is `useLookup`'s. What is chosen may hang from anywhere, so a tree is
+ * looked for at every level; one that searches nothing finds nothing for a text.
+ */
+export function readMatching<T extends AnyRecord>(
+  definition: CollectionDefinition<T>,
+  text: string,
+  call: UseCaseCall = {},
+): Promise<Page<T>> {
+  const meta = call.meta ?? definition.meta ?? rowsInHand(definition)?.meta;
+  const { specification: _reference, ...criteria } = matching<T>(meta, text);
+  return readFirstPage(definition, { criteria, tree: false }, call);
 }
 
 /** A collection has more rows than whoever wants them all said it takes: nothing of it is answered,

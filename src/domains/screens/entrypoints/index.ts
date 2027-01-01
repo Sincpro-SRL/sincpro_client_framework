@@ -63,6 +63,12 @@ export {
   useAggregates,
 } from "@sincpro/client-framework/domains/screens/services/aggregates/use-aggregates";
 export {
+  type FieldReading,
+  type FieldsHolder,
+  fieldsOfRecord,
+  readField,
+} from "@sincpro/client-framework/domains/screens/services/field-reading";
+export {
   BATCH_LIMIT,
   type BatchOptions,
   type BatchState,

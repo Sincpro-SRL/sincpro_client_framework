@@ -80,7 +80,8 @@ export type Collection<T extends object = AnyRecord> = {
   hasMore: boolean;
   locale: string | undefined;
   more: () => void;
-  reload: () => void;
+  /** Reads it again, and answers once it was read — refused too: `status` says how it went. */
+  reload: () => Promise<void>;
   /** Asks it something else, apart from what is on screen: a page of its rows, or of the groups a
    *  grouped question makes. It is another function when what it reads of is another. */
   read: <Row = T>(criteria: CriteriaLike<Row>, signal?: AbortSignal) => Promise<Page<Row>>;

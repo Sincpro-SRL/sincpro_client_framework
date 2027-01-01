@@ -79,12 +79,45 @@ installCurrency(undefined);
 installClientCopy({});
 ```
 
+### A field drawn with controls of your own
+
+A browser and a phone have no control in common, and ask the same of a field before drawing it: whether it
+shows, its value, whether it may be written, what was refused of it, and what it is. A field of a form is
+four calls, whatever draws it:
+
+```tsx
+function PhoneField({ record, name }: { record: RecordReading<Ticket>; name: string }) {
+  const { isVisible, ...field } = readField(fieldsOfRecord(record), name);
+  if (!isVisible) return null;
+  const said = valueModelOf(field.meta, name, field.locale); // its type, its widget, its choices
+  const write = (value: unknown) => field.set(name, value);
+  switch (valueKindOf(said)) {
+    case "boolean":
+      return <Switch value={field.value === true} onValueChange={write} />;
+    case "number":
+      return (
+        <NumberPad
+          value={numberHeldBy(field.value)}
+          onChange={(typed) => write(typedNumber(field.value, typed, said))}
+        />
+      );
+    default:
+      return <TextInput value={keyTextOf(field.value)} onChangeText={write} />;
+  }
+}
+```
+
+`typedNumber` writes a number in the shape its value travels: a money keeps its currency and its amount is a
+text, as every exact number is, so no digit goes through a float.
+
 ## Reference
 
 | Piece                                                       | What it says                                                                         |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | `fieldAt`, `valueAt`, `changeAt`                            | Where a field is, also inside a value (`receipt.number`), and its value              |
 | `fieldKindOf`, `valueModelOf`                               | What a field is, and what its control takes: its type, its choices, its currency     |
+| `valueKindOf`, `numberHeldBy`, `typedNumber`                | Which control a value asks for, the number to type over, and how it is written back  |
+| `fieldsOfRecord`, `readField` (`/react`)                    | What a field of a [record being edited](records.md) says now                         |
 | `relationFieldOf`, `relatedOf`, `entityFor`                 | The record a relation points at, and the page of them it brought                     |
 | `textOf`, `shortTextOf`, `recordNameOf`                     | The text of a value, the short one of a chart, and the name of a record              |
 | `moneyTextOf`, `dayTextOf`, `instantTextOf`, `numberTextOf` | A value with no model                                                                |

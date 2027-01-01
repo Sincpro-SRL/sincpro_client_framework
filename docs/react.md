@@ -96,6 +96,7 @@ assert.match(html, /Reading…/);
 | `useServiceQuery`, `useServiceCommand`                           | A use case's answer, and one that is executed on a gesture                      |
 | `useRecord`, `useAggregate`, `useAggregates`                     | [One record](records/records.md), and several stored together                   |
 | `useStored`                                                      | Stores [one](records/records.md), and tells what it became once it is read back |
+| `fieldsOfRecord`, `readField`                                    | What [each of its fields](records/fields.md) says now, for whoever draws it     |
 | `useCollection`, `useGroups`, `usePivot`, `useTree`, `useStages` | [Many](records/collections.md): pages, groups, a pivot, levels                  |
 | `useSelection`, `useCount`, `useCounts`                          | Which were chosen, and how many answer a question                               |
 | `useRecordCommand`, `useCollectionCommand`, `useRecordLifecycle` | What can be done to one, to the chosen, and with one's life                     |

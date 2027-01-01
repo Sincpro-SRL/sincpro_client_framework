@@ -92,6 +92,13 @@ export {
   viewOf,
 } from "@sincpro/client-framework/domains/fields/services/present";
 export {
+  numberHeldBy,
+  typedNumber,
+  type ValueKind,
+  valueKindOf,
+  type ValueSaid,
+} from "@sincpro/client-framework/domains/fields/services/value-kind";
+export {
   type ValueChoice,
   type ValueModel,
   valueModelOf,

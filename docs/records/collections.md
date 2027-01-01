@@ -166,6 +166,7 @@ each source works, what it was measured with and when to hand them to an engine 
 | `useSelection`, `useCollectionCommand`          | The ones chosen, and what is done with them at once                                   |
 | `useLookup`, `useRelated`, `useCount`           | Its rows as choices, the ones a record points to, how many                            |
 | `readCollection`, `readFirstPage`, `keysOf`     | Asked with nobody drawing: a script, a server that draws                              |
+| `readMatching`                                  | The ones that match a typed text, for a control that keeps its own list               |
 | `readEveryRow`                                  | Every row, whoever has them, to make [another collection](sources.md) of them         |
 | `CollectionSession`, `GroupsSession`            | What the hooks follow, without React                                                  |
 | `measuresOf`, `sumsOf`, `fieldTotalOf`          | What a group adds up to, by what the structure says                                   |
