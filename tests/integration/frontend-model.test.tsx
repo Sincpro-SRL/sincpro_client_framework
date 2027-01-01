@@ -8,6 +8,7 @@ import {
   entity,
   Feature,
   memoryTransport,
+  operation,
   type OperationTransport,
   readPage,
   readRecord,
@@ -46,7 +47,19 @@ test("a model and its type exist before any query or workspace", () => {
     identity: "number",
   });
   const zero: RecordOf<typeof installment> = { number: 0, concept: "January" };
-  assert.equal(zero.number, 0);
+  const list = records(installment, {
+    search: operation<undefined, { installments: Installment[] }>({
+      identity: "payments.SearchInstallments",
+      role: "search",
+      query: true,
+      entities: ["Installment"],
+      targets: {},
+    }),
+  });
+  const item: RecordOf<typeof list> = zero;
+  assert.equal(item.number, 0);
+  // @ts-expect-error An interface does not allow arbitrary field names.
+  list.listRef({ field: "missing", operator: "=", value: 1 });
   assert.equal(installment.identity, "number");
   assert.equal("operations" in installment, false);
   assert.equal("ref" in installment, false);

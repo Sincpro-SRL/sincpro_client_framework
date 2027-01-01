@@ -38,7 +38,7 @@ function split(options: ReadOptions): {
 }
 
 /** A page through `operation`, under `criteria` and beside `input`. */
-async function pageThrough<T extends AnyRecord>(
+async function pageThrough<T extends object>(
   transport: OperationTransport,
   operation: Operation,
   criteria: CriteriaLike<T>,
@@ -81,7 +81,7 @@ async function pageThrough<T extends AnyRecord>(
  * else it takes (`input`: a list under a record). Its answer is read as `pageFrom` reads any page
  * — its one field of records, beside the envelope.
  */
-export async function readPage<T extends AnyRecord>(
+export async function readPage<T extends object>(
   transport: OperationTransport,
   entity: Records<T>,
   criteria: CriteriaLike<T>,
@@ -90,7 +90,7 @@ export async function readPage<T extends AnyRecord>(
   const { meta, input, call } = split(options);
   const { search } = entity.operations;
   if (!search) throw new TypeError(`${entity.key} has no search: no list is opened`);
-  return pageThrough(transport, search, criteria, input, meta, call);
+  return pageThrough(transport, search, criteria, input, meta ?? entity.meta ?? null, call);
 }
 
 /**
@@ -105,7 +105,7 @@ export async function readPage<T extends AnyRecord>(
  *    through `Edit` (sincpro_framework answers the caller's draft only when asked).
  * Final: the one field of its own the answer has (`recordOf`), with its envelope.
  */
-export async function readRecord<T extends AnyRecord>(
+export async function readRecord<T extends object>(
   transport: OperationTransport,
   entity: Records<T>,
   id: string,
@@ -116,7 +116,7 @@ export async function readRecord<T extends AnyRecord>(
   const { meta, input: given, call } = split(options);
   const input = targeted(entity, get, id, entity.drafts ? { ...given, draft: true } : given);
   const answer = await transport.call<unknown>(get, input, call);
-  return recordOf<T>(answer, meta, get.identity);
+  return recordOf<T>(answer, meta ?? entity.meta ?? null, get.identity);
 }
 
 /**
