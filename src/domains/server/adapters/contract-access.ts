@@ -10,6 +10,7 @@ import {
   recordOf,
   type RecordPreview,
   type Records,
+  type Rehearsal,
   targeted,
   withTargetsOf,
 } from "@sincpro/client-framework/domains/entities/entrypoints";
@@ -26,6 +27,23 @@ type Edited = { draft?: Draft | null };
 
 /** What an edit is for: kept as the caller's draft, stored, or its draft forgotten. */
 type EditAction = "save_draft" | "save" | "discard";
+
+/**
+ * What `operation` would do with `input`, asked of a server (`DryRunnable`, `dry_run: true`).
+ *
+ * Context: a server that does not know `dry_run` ignores it, and does the whole thing: an operation
+ * that does not declare it is never sent.
+ */
+export function rehearsed(
+  transport: OperationTransport,
+  operation: Operation,
+  input: Readonly<AnyRecord>,
+  options?: OperationOptions,
+): Promise<Rehearsal> {
+  if (operation.dryRunnable !== true)
+    throw new TypeError(`${operation.identity} does not declare dry-run support`);
+  return transport.call<Rehearsal>(operation, { ...input, dry_run: true }, options);
+}
 
 /** Separated from the call's options: the definition and the input never travel as options. */
 function split({ meta = null, input = {}, ...call }: ReadOptions): {
@@ -195,5 +213,13 @@ export class ContractAccess<T extends object> implements RecordAccess<T> {
     options?: OperationOptions,
   ): Promise<Answer> {
     return this.transport.call<Answer>(operation, input, options);
+  }
+
+  async rehearse(
+    operation: Operation,
+    input: Readonly<AnyRecord>,
+    options?: OperationOptions,
+  ): Promise<Rehearsal> {
+    return rehearsed(this.transport, operation, input, options);
   }
 }

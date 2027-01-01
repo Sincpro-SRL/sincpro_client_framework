@@ -10,8 +10,10 @@ import {
   RecordNotFound,
   type RecordPage,
   type Records,
+  type Rehearsal,
 } from "@sincpro/client-framework/domains/entities/entrypoints";
 import { recordKeyFrom } from "@sincpro/client-framework/domains/entities/entrypoints/internal";
+import { rehearsed } from "@sincpro/client-framework/domains/server/adapters/contract-access";
 import type { AnyRecord, Criteria, Page } from "@sincpro/criteria";
 
 /**
@@ -105,20 +107,31 @@ export class RepositoryAccess<T extends object> implements RecordAccess<T> {
     return {};
   }
 
+  /** Whether its repository answers `operation`: what is not its own is asked of the screen's. */
+  private isOwn(operation: Operation): boolean {
+    const { commands = {}, ...roles } = this.entity.operations;
+    return Object.values(roles).includes(operation) || operation === commands["create"];
+  }
+
   async run<Answer>(
     operation: Operation,
     input: Readonly<AnyRecord>,
     options?: OperationOptions,
   ): Promise<Answer> {
-    const { commands = {}, ...roles } = this.entity.operations;
-    const isOwn =
-      Object.values(roles).includes(operation) || operation === commands["create"];
-    if (!isOwn) return this.screen.call<Answer>(operation, input, options);
+    if (!this.isOwn(operation)) return this.screen.call<Answer>(operation, input, options);
     const { key, ...rest } = input;
     return this.own.call<Answer>(
       operation,
       key === undefined ? rest : { ...rest, key: recordKeyFrom(this.entity, String(key)) },
       options,
     );
+  }
+
+  async rehearse(
+    operation: Operation,
+    input: Readonly<AnyRecord>,
+    options?: OperationOptions,
+  ): Promise<Rehearsal> {
+    return rehearsed(this.screen, operation, input, options);
   }
 }

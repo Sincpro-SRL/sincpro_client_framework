@@ -1,6 +1,6 @@
 "use client";
 
-import type { Records } from "@sincpro/client-framework/domains/entities/entrypoints";
+import type { RecordsWith } from "@sincpro/client-framework/domains/entities/entrypoints";
 import {
   keyFieldOf,
   knownModelOf,
@@ -86,7 +86,7 @@ export function excluding<T extends AnyRecord>(
  */
 export function useLookup<T extends AnyRecord>(
   /** The entity, or a named list of it: «active customers» chooses only those. */
-  entity: Records<T> | ListDefinition<T>,
+  entity: RecordsWith<"search", T> | ListDefinition<T>,
   options: {
     pageSize?: number;
     /**

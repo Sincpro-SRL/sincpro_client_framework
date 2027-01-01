@@ -183,6 +183,8 @@ test("a repository is offered for what it has: one that only reads gives a form 
   assert.deepEqual(Object.keys(dues.operations).sort(), ["commands", "get"]);
   // @ts-expect-error It has no `search`, and its type says so.
   void dues.operations.search;
+  // @ts-expect-error A list needs records that are searched: nobody finds it out on the screen.
+  void (() => useListing(dues));
   let due!: RecordReading<RecordOf<typeof dues>>;
   let nobody!: RecordReading<RecordOf<typeof dues>>;
   const screen = await mounted(() => {

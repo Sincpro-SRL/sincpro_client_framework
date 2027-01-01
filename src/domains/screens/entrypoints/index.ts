@@ -73,7 +73,6 @@ export {
 export { useBatchEdit } from "@sincpro/client-framework/domains/screens/services/use-batch-edit";
 export {
   type CommandState,
-  type Rehearsal,
   useCommand,
   useOperationCommand,
 } from "@sincpro/client-framework/domains/screens/services/use-command";

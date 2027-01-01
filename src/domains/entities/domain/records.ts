@@ -59,6 +59,11 @@ export type EntityOperations = {
   readonly [R in EntityRole]?: Operation;
 } & { readonly commands?: Readonly<Record<string, Operation>> };
 
+/** Operations among which those roles are, whatever else there is. */
+export type OperationsWith<Role extends EntityRole> = EntityOperations & {
+  readonly [R in Role]: Operation;
+};
+
 /** A use of a model with its application operations and workspace references. */
 export type Records<
   T extends object = AnyRecord,
@@ -86,6 +91,19 @@ export type Records<
   /** Its record is read with the caller's draft. */
   drafts: boolean;
 };
+
+/**
+ * Records that can do `Role`: what a piece asks of the ones it is handed.
+ *
+ *     function DueCalendar({ dues }: { dues: RecordsWith<"search" | "get", Due> }) { … }
+ *
+ * Context: an entity with a repository of one's own has what that one answers, and a list over records
+ * nobody can search was found out on the screen. Said in the type, it does not compile.
+ */
+export type RecordsWith<Role extends EntityRole, T extends object = AnyRecord> = Records<
+  T,
+  OperationsWith<Role>
+>;
 
 /**
  * The input that names one record of `entity` to `operation`: its id in the field the operation's

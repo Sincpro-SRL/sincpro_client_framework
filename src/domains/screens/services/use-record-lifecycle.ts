@@ -1,9 +1,9 @@
 "use client";
 
+import type { Rehearsal } from "@sincpro/client-framework/domains/entities/entrypoints";
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
 import {
   type CommandState,
-  type Rehearsal,
   useOperationCommand,
 } from "@sincpro/client-framework/domains/screens/services/use-command";
 import type { RecordReading } from "@sincpro/client-framework/domains/screens/services/use-record";

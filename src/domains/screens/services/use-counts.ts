@@ -1,6 +1,6 @@
 "use client";
 
-import type { Records } from "@sincpro/client-framework/domains/entities/entrypoints";
+import type { RecordsWith } from "@sincpro/client-framework/domains/entities/entrypoints";
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
 import { useLatest } from "@sincpro/client-framework/domains/screens/infrastructure/use-latest";
 import { readPage } from "@sincpro/client-framework/domains/server/entrypoints";
@@ -8,7 +8,7 @@ import type { Expression } from "@sincpro/criteria";
 import { useEffect, useState } from "react";
 
 /** One question to count: the records of `entity` that `where` keeps. */
-export type CountAsked = { entity: Records; where: Expression };
+export type CountAsked = { entity: RecordsWith<"search">; where: Expression };
 
 /**
  * How many records each question keeps, asked together — a record's smart buttons («Sus pagos 4»,

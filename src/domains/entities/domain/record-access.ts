@@ -39,6 +39,9 @@ export type RecordPreview = Pick<RecordEdit, "form" | "values" | "changed"> & {
   readonly id: string | null;
 };
 
+/** What a use case would do, in the words of whoever would do it: nothing was touched. */
+export type Rehearsal = { text: string; data: Record<string, unknown> };
+
 /**
  * How the records of an entity are asked for and written, in the words of a screen: the port that
  * every list, form and picker speaks, whoever has the records.
@@ -86,4 +89,10 @@ export interface RecordAccess<T extends object = AnyRecord> {
     input: Readonly<AnyRecord>,
     options?: OperationOptions,
   ): Promise<Answer>;
+  /** What the same would do, and nothing is touched. One that cannot say it is refused, never run. */
+  rehearse(
+    operation: Operation,
+    input: Readonly<AnyRecord>,
+    options?: OperationOptions,
+  ): Promise<Rehearsal>;
 }

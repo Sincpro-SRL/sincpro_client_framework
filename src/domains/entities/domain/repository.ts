@@ -32,9 +32,8 @@ export type RecordChange<T extends object = AnyRecord, Key extends RecordKey = s
  *
  *     class BankDues implements RecordRepository<Due> {
  *       constructor(private readonly bank: Bank) {}
- *       async search({ pagination }: Criteria<Due>) {
- *         const { movements, total } = await this.bank.movements(pagination?.limit);
- *         return { rows: movements.map(dueOf), count: { value: total, exact: true } };
+ *       async search(criteria: Criteria<Due>) {
+ *         return answer((await this.bank.movements()).map(dueOf), criteria, dueMeta);
  *       }
  *       async get(id: string) {
  *         return dueOf(await this.bank.movement(id));

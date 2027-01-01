@@ -46,6 +46,7 @@ export type {
   RecordAccess,
   RecordEdit,
   RecordPreview,
+  Rehearsal,
 } from "@sincpro/client-framework/domains/entities/domain/record-access";
 export {
   ARCHIVED_PARAM,
@@ -54,9 +55,11 @@ export {
   type EntityOperations,
   type EntityRole,
   NEW_PARAM,
+  type OperationsWith,
   PICK_PARAM,
   QUERY_PARAM,
   type Records,
+  type RecordsWith,
   type ResourceRef,
   SCOPE_NAME_PARAM,
   SCOPE_PARAM,
