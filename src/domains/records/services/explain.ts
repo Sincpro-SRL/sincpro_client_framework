@@ -5,6 +5,7 @@ import {
   WordedError,
 } from "@sincpro/client-framework/domains/fields/entrypoints";
 import { FileNotSent } from "@sincpro/client-framework/domains/files/entrypoints";
+import { fileRefusalOf } from "@sincpro/client-framework/domains/files/entrypoints/internal";
 import { errorsByField } from "@sincpro/client-framework/domains/records/domain/refusals";
 import { TransportError } from "@sincpro/client-framework/domains/server/entrypoints";
 
@@ -38,6 +39,10 @@ const TOLD_TO_PROGRAMS: ReadonlySet<string> = new Set([
  * server's words are kept where only it knows them: what happened, and how to fix a refusal of
  * its own. An application drew its own box because the server's English headed every refusal.
  *
+ * A file the service did not take is said in the copy's words too (`fileRefusalOf`), as something
+ * to correct — another file, or the same one chosen again —: whoever paid with a photo of 8 MB
+ * read «a file is taken up to 5242880 bytes».
+ *
  * A request that got no answer (client-framework fails it as a `TransportError` with no status:
  * `unknown_outcome`) is said in the copy's words for its kind — it may have run, so the next step
  * is to read again before repeating it —, never with the transport's own message. A reading
@@ -69,6 +74,9 @@ export function explain(error: unknown): {
   const failure = failureOf(error);
   if (error instanceof TransportError && error.problem !== null) {
     const { kind, title, detail } = error.problem;
+    const notTaken = fileRefusalOf(error);
+    if (notTaken !== undefined)
+      return { heading: copy.kind.invalid, sentence: notTaken, retryable: false };
     const guidance = TOLD_TO_PROGRAMS.has(error.problem.guidance ?? "")
       ? undefined
       : error.problem.guidance;

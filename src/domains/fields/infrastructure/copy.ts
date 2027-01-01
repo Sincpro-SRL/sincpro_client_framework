@@ -71,6 +71,23 @@ export type ClientCopy = {
   };
 };
 
+/** Kinds of file as a person names them, where the MIME type says little. */
+const KINDS_OF_FILE: Readonly<Record<string, string>> = {
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "Excel (.xlsx)",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "Word (.docx)",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation":
+    "PowerPoint (.pptx)",
+};
+
+/** MIME types as a person reads them: «PDF, PNG, JPEG». */
+const kindsOfFile = (mimeTypes: readonly string[]): string =>
+  mimeTypes
+    .map(
+      (mimeType) =>
+        KINDS_OF_FILE[mimeType] ?? mimeType.slice(mimeType.indexOf("/") + 1).toUpperCase(),
+    )
+    .join(", ");
+
 /** The words in English: what is written unless the application installs others. */
 export const ENGLISH_CLIENT_COPY: ClientCopy = {
   value: {
@@ -127,7 +144,7 @@ export const ENGLISH_CLIENT_COPY: ClientCopy = {
     typeNotAllowed: (allowed) =>
       allowed.length === 0
         ? "This kind of file is not taken."
-        : `This kind of file is not taken (it takes ${allowed.join(", ")}).`,
+        : `This kind of file is not taken (it takes ${kindsOfFile(allowed)}).`,
     empty: "The file is empty.",
     expired: "The upload took too long. Choose the file again.",
     failed: "The file could not be sent.",
@@ -197,7 +214,7 @@ export const SPANISH_CLIENT_COPY: ClientCopy = {
     typeNotAllowed: (allowed) =>
       allowed.length === 0
         ? "Este tipo de archivo no se acepta."
-        : `Este tipo de archivo no se acepta (se acepta ${allowed.join(", ")}).`,
+        : `Este tipo de archivo no se acepta (se acepta ${kindsOfFile(allowed)}).`,
     empty: "El archivo está vacío.",
     expired: "La subida tardó demasiado. Elegí el archivo de nuevo.",
     failed: "No se pudo enviar el archivo.",
