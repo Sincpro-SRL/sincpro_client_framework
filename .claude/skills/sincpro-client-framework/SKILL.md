@@ -81,9 +81,9 @@ src/
     common/infrastructure/operations.ts  export const operations — the wire every client uses
     <bounded context>/
       domain/                            local Commands, Responses, DomainEvents, value rules
-        generated/                         sincpro-client generate: models, commands, events — never edited
+        generated/                         sincpro-client generate: models, commands, events, entities — never edited
       adapters/                          repositories, printers, other systems — ports' adapters
-        generated/                         sincpro-client generate: the client and the entities
+        generated/                         sincpro-client generate: the client and the records
       services/                          the use cases, one folder per aggregate or entity
         <aggregate>/                       sale_order/: Features and ApplicationServices of it
           <entity of the aggregate>/       payments/: a related entity with use cases of its own

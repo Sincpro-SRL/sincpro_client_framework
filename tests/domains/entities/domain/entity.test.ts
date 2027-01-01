@@ -25,7 +25,7 @@ import contract from "../../../support/forge-contract/project.contract.json";
 import {
   issues,
   projects,
-} from "../../../support/forge-contract/project/adapters/generated/entities";
+} from "../../../support/forge-contract/project/adapters/generated/records";
 
 type Payment = { id: string; member_id: string; amount: string };
 
