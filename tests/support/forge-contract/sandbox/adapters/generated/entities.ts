@@ -2,19 +2,76 @@
 // Version 838639fa62510d86c537a0188dc109e1b81f2f3944ca18a8fd5915e647a56250.
 // Do not edit: regenerate it (`sincpro-client generate`).
 
-import { entity } from "@sincpro/client-framework";
+import { entity, records } from "@sincpro/client-framework";
+import type * as Models from "../../domain/generated/index";
 
 import { operations } from "./client";
 
-/**
- * `Reservation`: its list, its record and the Commands that run on it or create it.
- */
-export const reservations = entity("sandbox:reservation", {
-  model: "Reservation",
-  search: operations.CommandListReservations,
-  commands: {
-    listOccupiedSandboxes: operations.CommandListOccupiedSandboxes,
+export const deliveryEntity = entity<Models.Delivery>("sandbox:delivery", {
+  model: "Delivery",
+  meta: {
+    "aggregate": "Delivery",
+    "default_order": "-created_at",
+    "detail": {"specification":{"branch":{},"changes":{},"created_at":{},"evidence_ref":{},"id":{},"review_cli":{},"review_host":{},"title":{},"updated_at":{},"version":{},"workspace_id":{}}},
+    "display": "title",
+    "fields": {
+      "branch": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},
+      "changes": {"definition":{"aggregate":"RepositoryChange","default_order":"id","fields":{"base_branch":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},"branch":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},"commit":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},"created_at":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Created at","es":"Creado el"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between"],"readonly":true,"sortable":true,"type":"datetime","widget":"datetime"},"delivery_ref":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},"draft":{"aggregates":["bool_and","bool_or","count"],"default":true,"groupable":true,"kind":"scalar","nullable":false,"ops":["="],"sortable":true,"type":"boolean","widget":"checkbox"},"id":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"ID","es":"ID"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"readonly":true,"sortable":true,"type":"text","widget":"text"},"remote":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},"repository":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},"review_number":{"aggregates":["sum","avg","min","max","count","count_distinct","percentile","median"],"groupable":true,"kind":"scalar","nullable":true,"ops":["=","!=",">",">=","<","<=","between","in","not in","is null"],"sortable":false,"type":"integer","widget":"number"},"review_state":{"aggregates":["min","max","count","count_distinct"],"default":"none","groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},"review_url":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":true,"ops":["=","!=","like","starts with","in","not in","is null"],"sortable":false,"type":"text","widget":"text"},"updated_at":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Updated at","es":"Actualizado el"},"nullable":true,"ops":["=","!=",">",">=","<","<=","between","is null"],"readonly":true,"sortable":false,"type":"datetime","widget":"datetime"},"verdict":{"aggregates":["min","max","count","count_distinct"],"default":"none","groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},"version":{"aggregates":["sum","avg","min","max","count","count_distinct","percentile","median"],"groupable":true,"kind":"scalar","label":{"default":"Version","es":"Versión"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between","in","not in"],"readonly":true,"sortable":true,"type":"integer","widget":"number"}},"get_id":"id","identity":"id","name":{"default":"RepositoryChange"}},"identified_by":"delivery_ref","kind":"relation","many":true,"navigable":true,"nullable":false,"ops":[],"parent_field":"id","related_field":"delivery_ref","relation":"RepositoryChange","sortable":false,"type":"one2many","widget":"lines"},
+      "created_at": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Created at","es":"Creado el"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between"],"readonly":true,"sortable":true,"type":"datetime","widget":"datetime"},
+      "evidence_ref": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},
+      "id": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"ID","es":"ID"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"readonly":true,"sortable":true,"type":"text","widget":"text"},
+      "review_cli": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},
+      "review_host": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},
+      "title": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},
+      "updated_at": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Updated at","es":"Actualizado el"},"nullable":true,"ops":["=","!=",">",">=","<","<=","between","is null"],"readonly":true,"sortable":false,"type":"datetime","widget":"datetime"},
+      "version": {"aggregates":["sum","avg","min","max","count","count_distinct","percentile","median"],"groupable":true,"kind":"scalar","label":{"default":"Version","es":"Versión"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between","in","not in"],"readonly":true,"sortable":true,"type":"integer","widget":"number"},
+      "workspace_id": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},
+    },
+    "get_id": "id",
+    "identity": "id",
+    "name": {"default":"Delivery"},
+    "search": {"selection":{"field":"title","operator":"like","value":{"$":"param","name":"text"}}},
   },
+});
+/** Delivery · Not declared: no `search`. */
+export const deliveries = records(deliveryEntity, {
+  commands: {
+    deliver: operations.CommandDeliver,
+    getStatus: operations.CommandGetDeliveryStatus,
+  },
+});
+
+export const repositoryChangeEntity = entity<Models.RepositoryChange>("sandbox:repository_change", {
+  model: "RepositoryChange",
+  meta: {
+    "aggregate": "RepositoryChange",
+    "default_order": "id",
+    "fields": {
+      "base_branch": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},
+      "branch": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},
+      "commit": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},
+      "created_at": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Created at","es":"Creado el"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between"],"readonly":true,"sortable":true,"type":"datetime","widget":"datetime"},
+      "delivery_ref": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},
+      "draft": {"aggregates":["bool_and","bool_or","count"],"default":true,"groupable":true,"kind":"scalar","nullable":false,"ops":["="],"sortable":true,"type":"boolean","widget":"checkbox"},
+      "id": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"ID","es":"ID"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"readonly":true,"sortable":true,"type":"text","widget":"text"},
+      "remote": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},
+      "repository": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},
+      "review_number": {"aggregates":["sum","avg","min","max","count","count_distinct","percentile","median"],"groupable":true,"kind":"scalar","nullable":true,"ops":["=","!=",">",">=","<","<=","between","in","not in","is null"],"sortable":false,"type":"integer","widget":"number"},
+      "review_state": {"aggregates":["min","max","count","count_distinct"],"default":"none","groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},
+      "review_url": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":true,"ops":["=","!=","like","starts with","in","not in","is null"],"sortable":false,"type":"text","widget":"text"},
+      "updated_at": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Updated at","es":"Actualizado el"},"nullable":true,"ops":["=","!=",">",">=","<","<=","between","is null"],"readonly":true,"sortable":false,"type":"datetime","widget":"datetime"},
+      "verdict": {"aggregates":["min","max","count","count_distinct"],"default":"none","groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},
+      "version": {"aggregates":["sum","avg","min","max","count","count_distinct","percentile","median"],"groupable":true,"kind":"scalar","label":{"default":"Version","es":"Versión"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between","in","not in"],"readonly":true,"sortable":true,"type":"integer","widget":"number"},
+    },
+    "get_id": "id",
+    "identity": "id",
+    "name": {"default":"RepositoryChange"},
+  },
+});
+/** RepositoryChange · Not declared: no `search`. */
+
+export const reservationEntity = entity<Models.Reservation>("sandbox:reservation", {
+  model: "Reservation",
   meta: {
     "aggregate": "Reservation",
     "default_order": "-id",
@@ -33,13 +90,53 @@ export const reservations = entity("sandbox:reservation", {
     "name": {"default":"Reservation"},
   },
 });
+export const reservations = records(reservationEntity, {
+  search: operations.CommandListReservations,
+  commands: {
+    listOccupiedSandboxes: operations.CommandListOccupiedSandboxes,
+  },
+});
 
-/**
- * `SandboxEvent`: its list, its record and the Commands that run on it or create it.
- */
-export const sandboxEvents = entity("sandbox:sandbox_event", {
+export const sandboxEntity = entity<Models.Sandbox>("sandbox:sandbox", {
+  model: "Sandbox",
+  meta: {
+    "aggregate": "Sandbox",
+    "default_order": "-created_at",
+    "fields": {
+      "created_at": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Created at","es":"Creado el"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between"],"readonly":true,"sortable":true,"type":"datetime","widget":"datetime"},
+      "deployment": {"aggregates":["min","max","count","count_distinct"],"choice_labels":{"deployed":{"default":"Deployed","es":"Desplegado"},"deploying":{"default":"Deploying","es":"Desplegando"},"destroyed":{"default":"Destroyed","es":"Destruido"},"failed":{"default":"Failed","es":"Fallido"},"new":{"default":"New","es":"Nuevo"}},"choices":["new","deploying","deployed","failed","destroyed"],"default":"new","groupable":true,"kind":"scalar","label":{"default":"Deployment","es":"Despliegue"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"readonly":true,"sortable":true,"type":"text","widget":"select"},
+      "id": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"ID","es":"ID"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"readonly":true,"sortable":true,"type":"text","widget":"text"},
+      "instrumentation": {"aggregates":["min","max","count","count_distinct"],"choice_labels":{"complete":{"default":"Complete","es":"Completa"},"failed":{"default":"Failed","es":"Fallida"},"pending":{"default":"Pending","es":"Pendiente"},"running":{"default":"Running","es":"En curso"}},"choices":["pending","running","complete","failed"],"default":"pending","groupable":true,"kind":"scalar","label":{"default":"Instrumentation","es":"Instrumentación"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"readonly":true,"sortable":true,"type":"text","widget":"select"},
+      "instrumentation_metadata": {"kind":"scalar","nullable":false,"ops":[],"sortable":true,"type":"unknown","widget":"text"},
+      "metadata": {"kind":"scalar","nullable":false,"ops":[],"sortable":true,"type":"unknown","widget":"text"},
+      "provider": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"readonly":true,"sortable":true,"type":"text","widget":"text"},
+      "provision": {"definition":{"aggregate":"SandboxProvision","default_order":"","fields":{"detail":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},"reference":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},"state":{"kind":"scalar","nullable":false,"ops":[],"sortable":true,"type":"unknown","widget":"text"},"url":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},"variables":{"kind":"scalar","nullable":false,"ops":["like"],"sortable":false,"type":"translated","widget":"translated"}},"identity":"","name":{"default":"SandboxProvision"}},"kind":"embedded","nullable":true,"ops":[],"sortable":false,"type":"embedded","widget":"embedded"},
+      "source": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},
+      "updated_at": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Updated at","es":"Actualizado el"},"nullable":true,"ops":["=","!=",">",">=","<","<=","between","is null"],"readonly":true,"sortable":false,"type":"datetime","widget":"datetime"},
+      "version": {"aggregates":["sum","avg","min","max","count","count_distinct","percentile","median"],"groupable":true,"kind":"scalar","label":{"default":"Version","es":"Versión"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between","in","not in"],"readonly":true,"sortable":true,"type":"integer","widget":"number"},
+      "workspace_id": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},
+    },
+    "get_id": "id",
+    "identity": "id",
+    "name": {"default":"Sandbox"},
+  },
+});
+/** Sandbox · Not declared: no `search`. */
+export const sandboxes = records(sandboxEntity, {
+  get: operations.CommandGetSandbox,
+  commands: {
+    create: operations.CommandCreateSandbox,
+    deploy: operations.CommandDeploySandbox,
+    destroy: operations.CommandDestroySandbox,
+    listOccupied: operations.CommandListOccupiedSandboxes,
+    reconcile: operations.CommandReconcileSandbox,
+    recordInstrumentation: operations.CommandRecordInstrumentation,
+    refresh: operations.CommandRefreshSandbox,
+  },
+});
+
+export const sandboxEventEntity = entity<Models.SandboxEvent>("sandbox:sandbox_event", {
   model: "SandboxEvent",
-  search: operations.CommandListSandboxEvents,
   meta: {
     "aggregate": "SandboxEvent",
     "default_order": "-id",
@@ -62,13 +159,9 @@ export const sandboxEvents = entity("sandbox:sandbox_event", {
     "name": {"default":"SandboxEvent"},
   },
 });
+export const sandboxEvents = records(sandboxEventEntity, {
+  search: operations.CommandListSandboxEvents,
+});
 
-/**
- * Every entity of «sandbox», for `GlobalContext entities`.
- *
- * Without an entity here:
- * - `Delivery`: no `search`.
- * - `RepositoryChange`: no `search`.
- * - `Sandbox`: no `search`.
- */
+/** The lists of «sandbox», for `GlobalContext entities`. */
 export const entities = [reservations, sandboxEvents] as const;

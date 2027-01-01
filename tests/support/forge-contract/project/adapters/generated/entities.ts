@@ -2,28 +2,13 @@
 // Version 5a9473783e7d83ade46ed4972746d65db20404a63a305d2f5308baa9fc22cf69.
 // Do not edit: regenerate it (`sincpro-client generate`).
 
-import { entity } from "@sincpro/client-framework";
+import { entity, records } from "@sincpro/client-framework";
+import type * as Models from "../../domain/generated/index";
 
 import { operations } from "./client";
 
-/**
- * `Issue`: its list, its record and the Commands that run on it or create it.
- */
-export const issues = entity("project:issue", {
+export const issueEntity = entity<Models.Issue>("project:issue", {
   model: "Issue",
-  search: operations.CommandListIssues,
-  get: operations.CommandGetIssue,
-  events: operations.CommandListIssueEvents,
-  commands: {
-    assignSandbox: operations.CommandAssignIssueSandbox,
-    cancel: operations.CommandCancelIssue,
-    deliver: operations.CommandDeliverIssue,
-    open: operations.CommandOpenIssue,
-    queueRun: operations.CommandQueueIssueRun,
-    resetSandbox: operations.CommandResetIssueSandbox,
-    send: operations.CommandSendIssue,
-    stop: operations.CommandStopIssue,
-  },
   meta: {
     "aggregate": "Issue",
     "default_order": "-created_at",
@@ -59,24 +44,24 @@ export const issues = entity("project:issue", {
     "search": {"selection":{"field":"title","operator":"like","value":{"$":"param","name":"text"}}},
   },
 });
-
-/**
- * `Project`: its list, its record and the Commands that run on it or create it.
- */
-export const projects = entity("project:project", {
-  model: "Project",
-  search: operations.CommandListProjects,
-  get: operations.CommandGetProject,
-  edit: operations.CommandEditProject,
-  events: operations.CommandListProjectEvents,
-  drafts: true,
+export const issues = records(issueEntity, {
+  search: operations.CommandListIssues,
+  get: operations.CommandGetIssue,
+  events: operations.CommandListIssueEvents,
   commands: {
-    openIssue: operations.CommandOpenIssue,
-    register: operations.CommandRegisterProject,
-    setTenant: operations.CommandSetProjectTenant,
-    share: operations.CommandShareProject,
-    unshare: operations.CommandUnshareProject,
+    assignSandbox: operations.CommandAssignIssueSandbox,
+    cancel: operations.CommandCancelIssue,
+    deliver: operations.CommandDeliverIssue,
+    open: operations.CommandOpenIssue,
+    queueRun: operations.CommandQueueIssueRun,
+    resetSandbox: operations.CommandResetIssueSandbox,
+    send: operations.CommandSendIssue,
+    stop: operations.CommandStopIssue,
   },
+});
+
+export const projectEntity = entity<Models.Project>("project:project", {
+  model: "Project",
   meta: {
     "aggregate": "Project",
     "default_order": "-created_at",
@@ -102,14 +87,130 @@ export const projects = entity("project:project", {
     "search": {"selection":{"field":"display_name","operator":"like","value":{"$":"param","name":"text"}}},
   },
 });
+export const projects = records(projectEntity, {
+  search: operations.CommandListProjects,
+  get: operations.CommandGetProject,
+  edit: operations.CommandEditProject,
+  events: operations.CommandListProjectEvents,
+  commands: {
+    openIssue: operations.CommandOpenIssue,
+    register: operations.CommandRegisterProject,
+    setTenant: operations.CommandSetProjectTenant,
+    share: operations.CommandShareProject,
+    unshare: operations.CommandUnshareProject,
+  },
+}, { drafts: true });
 
-/**
- * Every entity of «project», for `GlobalContext entities`.
- *
- * Without an entity here:
- * - `ProjectEvent`: no `search`.
- * - `ProjectRepository`: no `search`.
- * - `Run`: no `search`.
- * - `RunStep`: no `search`.
- */
+export const projectEventEntity = entity<Models.ProjectEvent>("project:project_event", {
+  model: "ProjectEvent",
+  meta: {
+    "aggregate": "ProjectEvent",
+    "default_order": "-id",
+    "fields": {
+      "causation_id": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":true,"ops":["=","!=","like","starts with","in","not in","is null"],"readonly":true,"sortable":false,"type":"text","widget":"text"},
+      "correlation_id": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":true,"ops":["=","!=","like","starts with","in","not in","is null"],"readonly":true,"sortable":false,"type":"text","widget":"text"},
+      "created_at": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=",">",">=","<","<=","between"],"readonly":true,"sortable":true,"type":"datetime","widget":"datetime"},
+      "entity_id": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"readonly":true,"sortable":true,"type":"text","widget":"text"},
+      "entity_type": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"readonly":true,"sortable":true,"type":"text","widget":"text"},
+      "entity_version": {"aggregates":["sum","avg","min","max","count","count_distinct","percentile","median"],"groupable":true,"kind":"scalar","nullable":true,"ops":["=","!=",">",">=","<","<=","between","in","not in","is null"],"readonly":true,"sortable":false,"type":"integer","widget":"number"},
+      "id": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"readonly":true,"sortable":true,"type":"text","widget":"text"},
+      "label": {"kind":"scalar","nullable":false,"ops":["like"],"readonly":true,"sortable":false,"type":"translated","widget":"translated"},
+      "name": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},
+      "project_id": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},
+      "updated_at": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Updated at","es":"Actualizado el"},"nullable":true,"ops":["=","!=",">",">=","<","<=","between","is null"],"readonly":true,"sortable":false,"type":"datetime","widget":"datetime"},
+      "version": {"aggregates":["sum","avg","min","max","count","count_distinct","percentile","median"],"groupable":true,"kind":"scalar","label":{"default":"Version","es":"Versión"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between","in","not in"],"readonly":true,"sortable":true,"type":"integer","widget":"number"},
+    },
+    "get_id": "id",
+    "identity": "id",
+    "name": {"default":"ProjectEvent"},
+  },
+});
+/** ProjectEvent · Not declared: no `search`. */
+
+export const projectRepositoryEntity = entity<Models.ProjectRepository>("project:project_repository", {
+  model: "ProjectRepository",
+  meta: {
+    "aggregate": "ProjectRepository",
+    "default_order": "id",
+    "display": "name",
+    "fields": {
+      "base_branch": {"aggregates":["min","max","count","count_distinct"],"default":"main","groupable":true,"kind":"scalar","label":{"default":"Base branch","es":"Rama base"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},
+      "created_at": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Created at","es":"Creado el"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between"],"readonly":true,"sortable":true,"type":"datetime","widget":"datetime"},
+      "id": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"ID","es":"ID"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"readonly":true,"sortable":true,"type":"text","widget":"text"},
+      "name": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Name","es":"Nombre"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},
+      "project_ref": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Project","es":"Proyecto"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},
+      "updated_at": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Updated at","es":"Actualizado el"},"nullable":true,"ops":["=","!=",">",">=","<","<=","between","is null"],"readonly":true,"sortable":false,"type":"datetime","widget":"datetime"},
+      "url": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"URL","es":"URL"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},
+      "version": {"aggregates":["sum","avg","min","max","count","count_distinct","percentile","median"],"groupable":true,"kind":"scalar","label":{"default":"Version","es":"Versión"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between","in","not in"],"readonly":true,"sortable":true,"type":"integer","widget":"number"},
+      "writable": {"aggregates":["bool_and","bool_or","count"],"default":true,"groupable":true,"kind":"scalar","label":{"default":"Writable","es":"Escribe"},"nullable":false,"ops":["="],"sortable":true,"type":"boolean","widget":"checkbox"},
+    },
+    "get_id": "id",
+    "identity": "id",
+    "name": {"default":"ProjectRepository"},
+    "search": {"selection":{"field":"name","operator":"like","value":{"$":"param","name":"text"}}},
+  },
+});
+/** ProjectRepository · Not declared: no `search`. */
+
+export const runEntity = entity<Models.Run>("project:run", {
+  model: "Run",
+  meta: {
+    "aggregate": "Run",
+    "default_order": "created_at",
+    "detail": {"specification":{"created_at":{},"heartbeat_at":{},"id":{},"issue_id":{},"sandbox_id":{},"status":{},"steps":{},"summary":{},"updated_at":{},"version":{},"worker":{},"workspace_id":{}}},
+    "fields": {
+      "created_at": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Created at","es":"Creado el"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between"],"readonly":true,"sortable":true,"type":"datetime","widget":"datetime"},
+      "heartbeat_at": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Last heartbeat","es":"Último latido"},"nullable":true,"ops":["=","!=",">",">=","<","<=","between","is null"],"readonly":true,"sortable":false,"type":"datetime","widget":"datetime"},
+      "id": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"ID","es":"ID"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"readonly":true,"sortable":true,"type":"text","widget":"text"},
+      "issue_id": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Issue","es":"Issue"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"readonly":true,"sortable":true,"type":"text","widget":"text"},
+      "sandbox_id": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Sandbox","es":"Sandbox"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},
+      "status": {"aggregates":["min","max","count","count_distinct"],"choice_labels":{"cancelled":{"default":"Cancelled","es":"Cancelada"},"failed":{"default":"Failed","es":"Fallida"},"queued":{"default":"Queued","es":"En cola"},"running":{"default":"Running","es":"En curso"},"succeeded":{"default":"Succeeded","es":"Exitosa"}},"choices":["queued","running","succeeded","failed","cancelled"],"default":"running","groupable":true,"kind":"scalar","label":{"default":"Status","es":"Estado"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"readonly":true,"sortable":true,"type":"text","widget":"select"},
+      "steps": {"definition":{"aggregate":"RunStep","default_order":"id","display":"name","fields":{"created_at":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Created at","es":"Creado el"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between"],"readonly":true,"sortable":true,"type":"datetime","widget":"datetime"},"data":{"kind":"scalar","nullable":false,"ops":[],"sortable":true,"type":"unknown","widget":"text"},"execution":{"kind":"embedded","nullable":true,"ops":[],"sortable":false,"type":"embedded","widget":"embedded"},"id":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"ID","es":"ID"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"readonly":true,"sortable":true,"type":"text","widget":"text"},"name":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},"run_ref":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},"status":{"aggregates":["min","max","count","count_distinct"],"choice_labels":{"failed":{"default":"Failed","es":"Fallido"},"running":{"default":"Running","es":"En curso"},"succeeded":{"default":"Succeeded","es":"Exitoso"}},"choices":["running","succeeded","failed"],"default":"running","groupable":true,"kind":"scalar","label":{"default":"Step state","es":"Estado del paso"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"select"},"summary":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},"updated_at":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Updated at","es":"Actualizado el"},"nullable":true,"ops":["=","!=",">",">=","<","<=","between","is null"],"readonly":true,"sortable":false,"type":"datetime","widget":"datetime"},"version":{"aggregates":["sum","avg","min","max","count","count_distinct","percentile","median"],"groupable":true,"kind":"scalar","label":{"default":"Version","es":"Versión"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between","in","not in"],"readonly":true,"sortable":true,"type":"integer","widget":"number"}},"get_id":"id","identity":"id","name":{"default":"RunStep"},"search":{"selection":{"field":"name","operator":"like","value":{"$":"param","name":"text"}}}},"identified_by":"run_ref","kind":"relation","label":{"default":"Steps","es":"Pasos"},"many":true,"navigable":true,"nullable":false,"ops":[],"parent_field":"id","related_field":"run_ref","relation":"RunStep","sortable":false,"type":"one2many","widget":"lines"},
+      "summary": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Summary","es":"Resumen"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},
+      "updated_at": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Updated at","es":"Actualizado el"},"nullable":true,"ops":["=","!=",">",">=","<","<=","between","is null"],"readonly":true,"sortable":false,"type":"datetime","widget":"datetime"},
+      "version": {"aggregates":["sum","avg","min","max","count","count_distinct","percentile","median"],"groupable":true,"kind":"scalar","label":{"default":"Version","es":"Versión"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between","in","not in"],"readonly":true,"sortable":true,"type":"integer","widget":"number"},
+      "worker": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Worker","es":"Worker"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"readonly":true,"sortable":true,"type":"text","widget":"text"},
+      "workspace_id": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Workspace","es":"Workspace"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},
+    },
+    "get_id": "id",
+    "identity": "id",
+    "name": {"default":"Run"},
+  },
+});
+/** Run · Not declared: no `search`. */
+export const runs = records(runEntity, {
+  get: operations.CommandGetRun,
+  commands: {
+    getIssueSandboxReady: operations.CommandGetIssueSandboxReady,
+    queueIssue: operations.CommandQueueIssueRun,
+  },
+});
+
+export const runStepEntity = entity<Models.RunStep>("project:run_step", {
+  model: "RunStep",
+  meta: {
+    "aggregate": "RunStep",
+    "default_order": "id",
+    "display": "name",
+    "fields": {
+      "created_at": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Created at","es":"Creado el"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between"],"readonly":true,"sortable":true,"type":"datetime","widget":"datetime"},
+      "data": {"kind":"scalar","nullable":false,"ops":[],"sortable":true,"type":"unknown","widget":"text"},
+      "execution": {"definition":{"aggregate":"StepExecution","default_order":"","fields":{"command":{"definition":{"aggregate":"UseCaseTrace","default_order":"","fields":{"payload":{"kind":"scalar","nullable":false,"ops":[],"sortable":true,"type":"unknown","widget":"text"},"type":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"}},"identity":"","name":{"default":"UseCaseTrace"}},"kind":"embedded","nullable":false,"ops":[],"sortable":false,"type":"embedded","widget":"embedded"},"error":{"definition":{"aggregate":"ExecutionFailure","default_order":"","fields":{"message":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},"type":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"}},"identity":"","name":{"default":"ExecutionFailure"}},"kind":"embedded","nullable":true,"ops":[],"sortable":false,"type":"embedded","widget":"embedded"},"response":{"definition":{"aggregate":"UseCaseTrace","default_order":"","fields":{"payload":{"kind":"scalar","nullable":false,"ops":[],"sortable":true,"type":"unknown","widget":"text"},"type":{"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"}},"identity":"","name":{"default":"UseCaseTrace"}},"kind":"embedded","nullable":true,"ops":[],"sortable":false,"type":"embedded","widget":"embedded"}},"identity":"","name":{"default":"StepExecution"}},"kind":"embedded","nullable":true,"ops":[],"sortable":false,"type":"embedded","widget":"embedded"},
+      "id": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"ID","es":"ID"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"readonly":true,"sortable":true,"type":"text","widget":"text"},
+      "name": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},
+      "run_ref": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},
+      "status": {"aggregates":["min","max","count","count_distinct"],"choice_labels":{"failed":{"default":"Failed","es":"Fallido"},"running":{"default":"Running","es":"En curso"},"succeeded":{"default":"Succeeded","es":"Exitoso"}},"choices":["running","succeeded","failed"],"default":"running","groupable":true,"kind":"scalar","label":{"default":"Step state","es":"Estado del paso"},"nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"select"},
+      "summary": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},
+      "updated_at": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Updated at","es":"Actualizado el"},"nullable":true,"ops":["=","!=",">",">=","<","<=","between","is null"],"readonly":true,"sortable":false,"type":"datetime","widget":"datetime"},
+      "version": {"aggregates":["sum","avg","min","max","count","count_distinct","percentile","median"],"groupable":true,"kind":"scalar","label":{"default":"Version","es":"Versión"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between","in","not in"],"readonly":true,"sortable":true,"type":"integer","widget":"number"},
+    },
+    "get_id": "id",
+    "identity": "id",
+    "name": {"default":"RunStep"},
+    "search": {"selection":{"field":"name","operator":"like","value":{"$":"param","name":"text"}}},
+  },
+});
+/** RunStep · Not declared: no `search`. */
+
+/** The lists of «project», for `GlobalContext entities`. */
 export const entities = [issues, projects] as const;

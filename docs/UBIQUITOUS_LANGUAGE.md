@@ -78,7 +78,8 @@ Entrypoint -> BoundedContext.execute(Command | event) -> Feature or ApplicationS
 | Recorded event      | One of the context's own events: its aggregates record it                                                                                                             |
 | Handled event       | An event the context has a use case of (a Feature registered for its class)                                                                                           |
 | `DomainEvent`       | The generated union of a contract's events, narrowed by `name`                                                                                                        |
-| Mapping Entity      | The remote descriptor exported as `Entity`: an index over its operations by role, and its Commands                                                                    |
+| Entity              | The frontend model, identity and metadata, shared by generated and hand-written consumers                                                                             |
+| Records             | An entity composed with application operations by role for a particular use                                                                                           |
 | Resource ref        | Where the workspace opens an entity: composer's `ResourceRef`, `{domain, kind, id?, params?}` — `ref`, `newRef`, `chooserRef`, `listRef`; never «entity ref»          |
 | Entity ref          | A record of any bounded context named by one text, `bounded_context.Entity:key` — the backend's `EntityRef`; read by its own `Get` (`Resolve`)                        |
 | Trash               | Where an archived record waits, out of every reading: `archive` puts it there, `restore` brings it back, `purge` deletes the long archived — entity routes            |

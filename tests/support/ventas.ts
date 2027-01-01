@@ -1,4 +1,4 @@
-import { defineMeta, entity, field, operation } from "@sincpro/client-framework";
+import { defineMeta, entity, field, operation, records } from "@sincpro/client-framework";
 
 /**
  * A sales domain DECLARED BY HAND — no sincpro_framework behind it. The same thing an app does
@@ -240,8 +240,7 @@ export const VENTAS = {
 };
 
 /** Facturas as a contract would publish them: searched, opened and confirmed by operation. */
-export const facturas = entity("ventas:factura", {
-  model: "Factura",
+export const facturas = records(entity<Factura>("ventas:factura", { model: "Factura" }), {
   search: operation<{ criteria?: unknown }, { facturas: Factura[] }>({
     identity: "ventas.QueryListFacturas",
     role: "search",

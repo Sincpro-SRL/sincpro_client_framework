@@ -4,10 +4,10 @@ import type {
   ConversationSource,
 } from "@sincpro/client-framework/domains/conversations/domain/conversation";
 import {
-  type Entity,
   type EntityOperations,
   type Operation,
   type OperationTransport,
+  type Records,
   targeted,
 } from "@sincpro/client-framework/domains/entities/entrypoints";
 import { sendFile, type Uploads } from "@sincpro/client-framework/domains/files/entrypoints";
@@ -45,7 +45,7 @@ export type ConversationRoles = {
 /** An entity whose conversation is read and written — any entity: one without a `timeline`
  *  has none. */
 export type ConversedEntity = Pick<
-  Entity<AnyRecord, EntityOperations & ConversationRoles>,
+  Records<AnyRecord, EntityOperations & ConversationRoles>,
   "model" | "operations"
 >;
 

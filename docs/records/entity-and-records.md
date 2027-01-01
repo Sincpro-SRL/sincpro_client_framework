@@ -4,6 +4,14 @@ An entity describes a frontend model. It can exist before the application has a 
 list, read or change its records. The model may come from code generation or be written
 by hand. Both use the same declaration.
 
+## MVC and MVVM
+
+`Entity<Row>` describes the **frontend model** in both MVC and MVVM. One row is a record.
+The application maps a Python response, an instance from the Mobile ORM or an external DTO
+into that shape. When the instance already satisfies the model, pass it through unchanged.
+A session holds presentation state (the view model in MVVM). A view or controller uses
+the session to invoke a use case. Storage and transport belong behind that use case.
+
 ## Boundaries
 
 - **Entity** describes the model and its identity. A row can be a TypeScript object or

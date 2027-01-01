@@ -1,6 +1,6 @@
 "use client";
 
-import type { Entity } from "@sincpro/client-framework/domains/entities/entrypoints";
+import type { Records } from "@sincpro/client-framework/domains/entities/entrypoints";
 import { knownModelOf } from "@sincpro/client-framework/domains/fields/entrypoints";
 import {
   type FactTone,
@@ -32,7 +32,7 @@ const SHOWN = 100;
  * Named after sincpro_framework's `history_of`.
  */
 export function useHistory<T extends AnyRecord>(
-  entity: Entity<T>,
+  entity: Records<T>,
   id: string,
   dependencies: DependencyList = [],
   options: { tones?: Readonly<Record<string, FactTone>> | undefined } = {},

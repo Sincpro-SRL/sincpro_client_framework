@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 
-import { entity, operation, type OperationTransport } from "@sincpro/client-framework";
+import {
+  entity,
+  operation,
+  type OperationTransport,
+  records,
+} from "@sincpro/client-framework";
 import {
   chatOf,
   chatsSource,
@@ -24,8 +29,7 @@ const of = (identity: string, role: string, query = false, targets = true) =>
     rest: { method: query ? "GET" : "POST", path: `/${identity}` },
   });
 
-const chats = entity("chat:chat", {
-  model: "Chat",
+const chats = records(entity("chat:chat", { model: "Chat" }), {
   search: of("chat.QuerySearchChats", "search", true, false),
   chat_list: of("chat.QueryMyChats", "chat_list", true, false),
   open_chat: of("chat.CommandOpenChat", "open_chat", false, false),
@@ -144,8 +148,7 @@ test("the list asks chat_list by page and kind, and each gesture is its role", a
 });
 
 test("without chat_list there are no chats", () => {
-  const plain = entity("chat:plain", {
-    model: "Chat",
+  const plain = records(entity("chat:plain", { model: "Chat" }), {
     search: of("chat.QuerySearchChats", "search", true, false),
   });
   assert.equal(chatsSource(transport().operations, plain), undefined);

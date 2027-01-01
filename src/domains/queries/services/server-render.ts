@@ -1,7 +1,7 @@
 import type {
   Draft,
-  Entity,
   OperationTransport,
+  Records,
   ResourceRef,
 } from "@sincpro/client-framework/domains/entities/entrypoints";
 import {
@@ -137,7 +137,7 @@ export type RecordRead<T> = {
  */
 export async function readRecordOnServer<T extends AnyRecord>(
   transport: OperationTransport,
-  entity: Entity<T>,
+  entity: Records<T>,
   opened: string | ResourceRef,
   options: { what?: string; signal?: AbortSignal; meta?: Meta | null } = {},
 ): Promise<RecordRead<T> | undefined> {

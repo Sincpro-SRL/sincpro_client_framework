@@ -95,6 +95,7 @@ const PUBLIC = [
   "describeFailure",
   "downloadRoute",
   "entity",
+  "records",
   "entityKeyOf",
   "entityRefOf",
   "envelopeFrom",

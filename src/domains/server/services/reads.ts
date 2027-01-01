@@ -1,10 +1,10 @@
 import {
-  type Entity,
   type One,
   type Operation,
   type OperationOptions,
   type OperationTransport,
   recordOf,
+  type Records,
   targeted,
 } from "@sincpro/client-framework/domains/entities/entrypoints";
 import {
@@ -83,12 +83,14 @@ async function pageThrough<T extends AnyRecord>(
  */
 export async function readPage<T extends AnyRecord>(
   transport: OperationTransport,
-  entity: Entity<T>,
+  entity: Records<T>,
   criteria: CriteriaLike<T>,
   options: ReadOptions = {},
 ): Promise<Page<T>> {
   const { meta, input, call } = split(options);
-  return pageThrough(transport, entity.operations.search, criteria, input, meta, call);
+  const { search } = entity.operations;
+  if (!search) throw new TypeError(`${entity.key} has no search: no list is opened`);
+  return pageThrough(transport, search, criteria, input, meta, call);
 }
 
 /**
@@ -105,7 +107,7 @@ export async function readPage<T extends AnyRecord>(
  */
 export async function readRecord<T extends AnyRecord>(
   transport: OperationTransport,
-  entity: Entity<T>,
+  entity: Records<T>,
   id: string,
   options: ReadOptions = {},
 ): Promise<One<T>> {
@@ -127,7 +129,7 @@ export async function readRecord<T extends AnyRecord>(
  */
 export async function readHistory<T extends AnyRecord = AnyRecord>(
   transport: OperationTransport,
-  entity: Entity,
+  entity: Records,
   id: string,
   criteria: CriteriaLike<T>,
   options: ReadOptions = {},

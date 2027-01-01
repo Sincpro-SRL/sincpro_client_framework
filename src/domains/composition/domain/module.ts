@@ -4,7 +4,7 @@ import {
   joinedAdditions,
   withoutNeighbour,
 } from "@sincpro/client-framework/domains/composition/domain/extension";
-import type { Entity } from "@sincpro/client-framework/domains/entities/entrypoints";
+import type { Records } from "@sincpro/client-framework/domains/entities/entrypoints";
 import { logger } from "@sincpro/client-framework/domains/observability/entrypoints";
 import type { BoundedContext } from "@sincpro/client-framework/domains/use_cases/entrypoints";
 import type { Meta } from "@sincpro/criteria";
@@ -38,7 +38,7 @@ export type ApplicationModule<View = unknown> = {
   /** What it shows, as its platform draws it. */
   views?: readonly View[] | undefined;
   /** Its entities: a relation to one of them is drawn with it, in anybody's screen. */
-  entities?: readonly Entity[] | undefined;
+  entities?: readonly Records[] | undefined;
   /** Its models by entity key (`metasOf(contract)`), when its entities do not carry them. */
   metas?: Readonly<Record<string, Meta>> | undefined;
   /** Its domain events' definitions (`eventMetasOf(contract)`). */
@@ -53,7 +53,7 @@ export type ApplicationModule<View = unknown> = {
 export type JoinedModules<View = unknown> = {
   readonly boundedContexts: readonly BoundedContext[];
   readonly views: readonly View[];
-  readonly entities: readonly Entity[];
+  readonly entities: readonly Records[];
   readonly metas: Readonly<Record<string, Meta>>;
   readonly events: Readonly<Record<string, Meta>>;
   readonly actions: readonly RecordAction[];

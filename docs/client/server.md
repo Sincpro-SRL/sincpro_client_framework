@@ -139,7 +139,8 @@ const forge = clientOf(transport, {
 | `restTransport({ base })`         | REST over `fetch`: `Idempotency-Key`, the server's `Problem`, model versions, Parquet                                                    |
 | `memoryTransport(tables)`         | the same REST server in memory, copying by the wire's rules — for tests and demos                                                        |
 | `assignableValues(route, values)` | an `Edit`'s values as the server reads them, for a memory `handle`                                                                       |
-| `entity(key, operations)`         | an index over a model's operations by role, and its Commands — a generated `entities.ts`                                                 |
+| `entity(key, definition)`         | A model defined independently of its operations                                                                                          |
+| `records(model, operations)`      | The operations a consumer uses for that model                                                                                            |
 | `readPage(t, entity, criteria)`   | a page of an entity through its `search`, grouped or not, over any wire                                                                  |
 | `readRecord(t, entity, id)`       | one record through its `get`, with the caller's draft when the entity keeps them                                                         |
 | `retryKeys()`                     | one `Idempotency-Key` per gesture, kept while a retry may repeat it                                                                      |

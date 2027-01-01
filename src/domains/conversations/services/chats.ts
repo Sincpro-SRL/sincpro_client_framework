@@ -1,8 +1,8 @@
 import {
-  type Entity,
   type EntityOperations,
   type Operation,
   type OperationTransport,
+  type Records,
   targeted,
 } from "@sincpro/client-framework/domains/entities/entrypoints";
 import type { AnyRecord } from "@sincpro/criteria";
@@ -32,7 +32,7 @@ export type ChatRoles = {
 
 /** The chat entity — any entity whose roles include `chat_list`. */
 export type ChatEntity = Pick<
-  Entity<AnyRecord, EntityOperations & ChatRoles>,
+  Records<AnyRecord, EntityOperations & ChatRoles>,
   "model" | "operations"
 >;
 
@@ -98,7 +98,7 @@ export type ChatsSource = {
       ) => Promise<unknown>)
     | undefined;
   /** The entity whose writes may change it — read again when anyone writes one. */
-  follows: Pick<Entity, "model">;
+  follows: Pick<Records, "model">;
 };
 
 /** A chat as sincpro_framework answers it. */

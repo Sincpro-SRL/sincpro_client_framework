@@ -1,9 +1,9 @@
 "use client";
 
 import type {
-  Entity,
   EntityOperations,
   Operation,
+  Records,
 } from "@sincpro/client-framework/domains/entities/entrypoints";
 import {
   type BodyOf,
@@ -61,7 +61,7 @@ export function useCommand<
   Operations extends EntityOperations = EntityOperations,
   Name extends CommandName<Operations> = CommandName<Operations>,
 >(
-  entity: Entity<T, Operations>,
+  entity: Records<T, Operations>,
   name: Name,
 ): CommandState<CommandAnswer<Answer, Operations, Name>, BodyOf<Operations, Name>> {
   // A name outside the declared ones still reaches here from untyped code: say which.
@@ -79,7 +79,7 @@ export function useCommand<
  * entity that has none): the hook is still called, and running it is refused naming the entity.
  */
 export function useOperationCommand<Answer, Body extends AnyRecord = AnyRecord>(
-  entity: Pick<Entity, "key" | "model">,
+  entity: Pick<Records, "key" | "model">,
   operation: Operation | undefined,
 ): CommandState<Answer, Body> {
   const { operations } = useGlobalContext();

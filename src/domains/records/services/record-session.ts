@@ -2,9 +2,9 @@ import { isCollection } from "@sincpro/client-framework/domains/common/domain/co
 import { newEntityId } from "@sincpro/client-framework/domains/common/domain/ids";
 import {
   type Draft,
-  type Entity,
   type MetaStore,
   type OperationTransport,
+  type Records,
   startingValuesOf,
   WITH_PARAM,
 } from "@sincpro/client-framework/domains/entities/entrypoints";
@@ -69,7 +69,7 @@ export type RecordState<T> =
 /** Where a record is read and written: it may change under it — another transport —, and the
  *  record stays open. */
 export type RecordSource<T extends AnyRecord> = {
-  entity: Entity<T>;
+  entity: Records<T>;
   operations: OperationTransport;
   metas: MetaStore;
 };
@@ -120,7 +120,7 @@ type Sent = { values: AnyRecord; stored: boolean; answer: AnyRecord | null };
 /** Where the screen goes once a new record is stored: `key` is its identity, when it is known. */
 type Landing = (own: Sent, key: string | null, answer: unknown) => void;
 
-type EditRoute = NonNullable<Entity["operations"]["edit"]>;
+type EditRoute = NonNullable<Records["operations"]["edit"]>;
 
 type Opened<T extends AnyRecord> = {
   source: RecordSource<T>;

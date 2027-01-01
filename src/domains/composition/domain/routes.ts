@@ -1,12 +1,12 @@
 import {
-  type Entity,
   NEW_PARAM,
+  type Records,
   type ResourceRef,
 } from "@sincpro/client-framework/domains/entities/entrypoints";
 
 /** The pages of the application that show one entity: what is left out, nothing offers to open. */
 export type EntityPages = {
-  entity: Entity;
+  entity: Records;
   /** What its list is called: the crumb that leads back to it from a record. */
   name?: string;
   /** The path of its list: `"/dues"`. */

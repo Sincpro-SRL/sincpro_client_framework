@@ -1,7 +1,7 @@
 import {
   criteriaOf,
-  type Entity,
   type OperationTransport,
+  type Records,
   type Selection,
   SelectionTooLarge,
   sizeOf,
@@ -34,7 +34,7 @@ export async function keysOf<T>(
   options: {
     transport: OperationTransport;
     /** Whose records they are: read through its `search`. */
-    entity: Entity;
+    entity: Records;
     /** The field the keys are of: the model's `get_id`, else its `identity`. */
     identity: string;
     /** The most keys the caller takes at once. */

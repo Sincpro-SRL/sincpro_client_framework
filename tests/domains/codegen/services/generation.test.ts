@@ -489,7 +489,7 @@ test("an entity's operations come from what each one is for it: never a route", 
   const source = entitiesFileOf(shop, { ...options, domain: "tienda" });
   assert.ok(
     source.includes(
-      'export const orders = entity("tienda:order", {\n  model: "Order",\n  search: operations.QueryListOrders,\n  get: operations.QueryGetOrder,\n  edit: operations.CommandEditOrder,',
+      "export const orders = records(orderEntity, {\n  search: operations.QueryListOrders,\n  get: operations.QueryGetOrder,\n  edit: operations.CommandEditOrder,",
     ),
     source,
   );
@@ -562,7 +562,7 @@ test("an entity edited through `Edit` reads its record with the caller's draft; 
       ...over.operations,
     },
   });
-  assert.ok(entitiesFileOf(drafted({}), options).includes("  drafts: true,"));
+  assert.ok(entitiesFileOf(drafted({}), options).includes("{ drafts: true }"));
   // No `Edit`: no draft is kept, so none is asked for.
   const { "shop.CommandEditOrder": _edit, ...withoutEdit } = drafted({}).operations;
   const source = entitiesFileOf({ ...drafted({}), operations: withoutEdit }, options);
@@ -627,7 +627,9 @@ test("the context is named by its alias, else by its bounded context; a contract
       "// The entities and value objects of «ventas» (shop), generated",
     ),
   );
-  assert.ok(entitiesFileOf(aliased, options).includes('entity("ventas:order", {'));
+  assert.ok(
+    entitiesFileOf(aliased, options).includes('entity<Models.Order>("ventas:order", {'),
+  );
   const { alias: _, ...own } = shop;
   assert.ok(
     domainFilesOf(own)["commands.ts"]!.startsWith(
@@ -638,10 +640,10 @@ test("the context is named by its alias, else by its bounded context; a contract
   assert.throws(() => domainOf(nameless), /names no bounded context/);
 });
 
-test("two searches for one model and none `own`: no entity, and the file says which", () => {
+test("two ambiguous searches still generate the model without guessing its list", () => {
   assert.ok(
     entitiesFileOf(shop, options).includes(
-      " * - `Line`: 2 of role `search` (`QueryListLines`, `QueryLookupLines`) and none `own`.",
+      "Line · Not declared: 2 of role `search` (`QueryListLines`, `QueryLookupLines`) and none `own`.",
     ),
   );
   const owned: Metamodel = {
@@ -653,7 +655,7 @@ test("two searches for one model and none `own`: no entity, and the file says wh
   };
   assert.ok(
     entitiesFileOf(owned, options).includes(
-      'export const lines = entity("shop:line", {\n  model: "Line",\n  search: operations.QueryListLines,\n  meta: {',
+      "export const lines = records(lineEntity, {\n  search: operations.QueryListLines,",
     ),
   );
 });
@@ -1397,7 +1399,7 @@ test("two archives of one entity and none `own`: no archive, and the file says w
   assert.ok(!entities.includes("  archive:"));
   assert.ok(
     entities.includes(
-      " * - archive: 2 of role `archive` (`CommandArchiveOrder`, `CommandShelveOrder`) and none `own`.",
+      "archive: 2 of role `archive` (`CommandArchiveOrder`, `CommandShelveOrder`) and none `own`.",
     ),
     entities,
   );

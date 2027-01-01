@@ -1,9 +1,9 @@
 import { newEntityId } from "@sincpro/client-framework/domains/common/domain/ids";
 import { timeZoneNow } from "@sincpro/client-framework/domains/common/infrastructure/time";
 import type {
-  Entity,
   MetaStore,
   OperationTransport,
+  Records,
 } from "@sincpro/client-framework/domains/entities/entrypoints";
 import { knownModelOf } from "@sincpro/client-framework/domains/fields/entrypoints";
 import {
@@ -109,7 +109,7 @@ export async function storeNew<T extends AnyRecord>(
     entity,
     operations,
     metas,
-  }: { entity: Entity<T>; operations: OperationTransport; metas: MetaStore },
+  }: { entity: Records<T>; operations: OperationTransport; metas: MetaStore },
   values: AnyRecord,
 ): Promise<string | null> {
   const meta = knownModelOf(metas, entity) ?? null;

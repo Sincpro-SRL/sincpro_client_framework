@@ -53,7 +53,7 @@ export const operations = restOperations(
 
 Every generated client of the application is made over it; changing to JSON-RPC is changing this
 line (`jsonRpcOperations({ endpoint: "/rpc", headers })`). Screens that list and edit entities
-stand on the same operations: a generated entity is an index over them (`entity()`), read with
+stand on the same operations: generated records compose them with their model (`records()`), read with
 `readPage` and `readRecord` through `screensOperations`, so they change wire with that line too.
 
 ## Running a use case from a screen

@@ -1,4 +1,4 @@
-import type { Entity } from "@sincpro/client-framework/domains/entities/entrypoints";
+import type { Records } from "@sincpro/client-framework/domains/entities/entrypoints";
 import { fieldMetaOf } from "@sincpro/client-framework/domains/fields/domain/field-place";
 import {
   type RelationField,
@@ -34,8 +34,8 @@ import type { FieldMeta, Meta } from "@sincpro/criteria";
 export type FieldKind =
   | { kind: "embedded"; parts: readonly string[] }
   | { kind: "lines"; field: FieldMeta }
-  | { kind: "related"; target: Entity }
-  | { kind: "relation"; target: Entity; relation: RelationField }
+  | { kind: "related"; target: Records }
+  | { kind: "relation"; target: Records; relation: RelationField }
   | { kind: "file" | "files"; isImage: boolean }
   | { kind: "choices" | "boolean" | "richText" | "plain" | "whole" };
 
@@ -63,7 +63,7 @@ function embeddedKind(field: FieldMeta, isInside: boolean): FieldKind {
 export function fieldKindOf(
   meta: Meta | null | undefined,
   name: string,
-  target?: Entity,
+  target?: Records,
 ): FieldKind {
   const field = fieldMetaOf(meta, name);
   if (field === undefined) return { kind: "plain" };

@@ -1,8 +1,8 @@
 "use client";
 
 import type {
-  Entity,
   EntityOperations,
+  Records,
 } from "@sincpro/client-framework/domains/entities/entrypoints";
 import type { ListDefinition } from "@sincpro/client-framework/domains/listings/entrypoints";
 import { useListing } from "@sincpro/client-framework/domains/screens/services/use-listing";
@@ -25,7 +25,7 @@ import type { AnyRecord, Count, Criteria } from "@sincpro/criteria";
 export function useCount<
   T extends AnyRecord,
   Operations extends EntityOperations = EntityOperations,
->(given: Entity<T, Operations> | ListDefinition<T>, criteria?: Criteria<T>): Count | null {
+>(given: Records<T, Operations> | ListDefinition<T>, criteria?: Criteria<T>): Count | null {
   const listing = useListing(given, {
     pageSize: 1,
     // How many there are, not how many hang from none.

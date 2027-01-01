@@ -1,8 +1,8 @@
 "use client";
 
 import type {
-  Entity,
   EntityOperations,
+  Records,
 } from "@sincpro/client-framework/domains/entities/entrypoints";
 import {
   clientCopy,
@@ -49,7 +49,7 @@ export function useBatchEdit<
   T extends AnyRecord,
   Operations extends EntityOperations = EntityOperations,
 >(
-  entity: Entity<T, Operations>,
+  entity: Records<T, Operations>,
   options: BatchOptions = {},
 ): BatchState<unknown, AnyRecord, T> {
   const { operations, metas, locale } = useGlobalContext();

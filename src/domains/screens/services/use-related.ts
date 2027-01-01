@@ -1,6 +1,6 @@
 "use client";
 
-import type { Entity } from "@sincpro/client-framework/domains/entities/entrypoints";
+import type { Records } from "@sincpro/client-framework/domains/entities/entrypoints";
 import {
   keyFieldOf,
   relatedScope,
@@ -30,7 +30,7 @@ import type { AnyRecord, Criteria } from "@sincpro/criteria";
 export function useRelated<Parent extends AnyRecord, T extends AnyRecord>(
   record: Pick<RecordReading<Parent>, "record" | "meta">,
   name: string,
-  related: Entity<T>,
+  related: Records<T>,
   options: Omit<ListingOptions<T>, "criteria"> & { criteria?: Criteria<T> } = {},
 ): Listing<T> {
   const field = record.meta?.fields[name];

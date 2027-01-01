@@ -1,7 +1,7 @@
 import { timeZoneNow } from "@sincpro/client-framework/domains/common/infrastructure/time";
 import {
-  type Entity,
   type Operation,
+  type Records,
   targeted,
 } from "@sincpro/client-framework/domains/entities/entrypoints";
 import { recordKeyOf } from "@sincpro/client-framework/domains/fields/entrypoints";
@@ -53,7 +53,7 @@ export type RecordActionSpec<Record extends AnyRecord, Look = unknown> = {
 
 /** An action on the records of one entity, as a module publishes it (`ApplicationModule.actions`). */
 export type RecordAction<Look = unknown> = {
-  readonly entity: Entity;
+  readonly entity: Records;
   readonly id: string;
   readonly operation: Operation;
   readonly primary: boolean;
@@ -89,7 +89,7 @@ export type RecordAction<Look = unknown> = {
  * owns the record imports nobody.
  */
 export function defineAction<Record extends AnyRecord, Look = unknown>(
-  entity: Entity<Record>,
+  entity: Records<Record>,
   spec: RecordActionSpec<Record, Look>,
 ): RecordAction<Look> {
   const { id, label, command, body, when, disabled } = spec;

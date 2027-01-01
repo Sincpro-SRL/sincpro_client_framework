@@ -6,6 +6,7 @@ import {
   aliasOf,
   claimed,
   CLIENT_MODULE,
+  DOMAIN_MODULE,
   FRAMEWORK,
   headerOf,
   identifierOf,
@@ -26,19 +27,9 @@ import {
 import type { Meta } from "@sincpro/criteria";
 
 /**
- * The entities of a bounded context as TypeScript: one `entity()` per model a client can list —
- * which operation is its list, its record, its edit, its trash, its history, its export, its
- * conversation and its Commands —, read off the contract: what a screen used to declare by hand, and what drifted from
- * the server when it did.
- *
- * Context: an entity is an index over the client's `operations`, never a second description of
- * them: no route, no verb, so its screens run over whatever wire the client does. Each role comes
- * from what the operation IS for its entity (`role`), never from its path. A role with more than
- * one operation for an entity takes the one the server marks `own`; with none marked, the
- * generator chooses nothing and says so — a guess here would send a screen to the wrong list. A
- * Command's record is the field its `targets` name for the model (`targeted`). Its model's
- * definition goes with it (`meta`, as `metasOf` reads it): a face that imports an entity draws it
- * with no contract to import and nothing to declare — only the models it uses travel.
+ * Every identified model gets a declaration, including models with no list.
+ * The generated records compose that same model with the unambiguous operations
+ * of the contract. A consumer can reuse the declaration with other use cases.
  */
 
 type Chosen<T> = { found: T } | { missing: string };
@@ -116,7 +107,7 @@ function commandsOf(candidates: readonly Candidate[], model: string): [string, s
   ]);
 }
 
-type Declared = { name: string; source: string; missing: string[] };
+type Declared = { name: string; source: string; listed: boolean; hasOperations: boolean };
 
 /** The maps whose order is the model's own — how its record is drawn —, never sorted. */
 const IN_ITS_ORDER = new Set(["fields"]);
@@ -158,7 +149,7 @@ function entitySourceOf(
   domain: string,
   claim: (name: string, by: string) => void,
   meta: Meta | undefined,
-): Declared | { missing: string } {
+): Declared {
   const all = sorted(metamodel.operations).map(([identity, operation]): Candidate => ({
     local: localOf(metamodel, identity),
     operation,
@@ -169,14 +160,12 @@ function entitySourceOf(
     );
 
   const search = oneOf(owned("search"), "search");
-  if (search === undefined) return { missing: "no `search`" };
-  if ("missing" in search) return { missing: search.missing };
-
+  const listed = search !== undefined && "found" in search;
   const missing: string[] = [];
-  const lines = [
-    `  model: ${JSON.stringify(model)},`,
-    `  search: operations.${search.found.local},`,
-  ];
+  const lines: string[] = [];
+  if (search !== undefined && "found" in search)
+    lines.push(`  search: operations.${search.found.local},`);
+  else missing.push(search?.missing ?? "no `search`");
   const chosen = new Map<string, Candidate>();
   for (const role of ROLES) {
     const one = oneOf(owned(role), role);
@@ -193,8 +182,8 @@ function entitySourceOf(
   // entity edited through `Edit` keeps its drafts there: its record is read with them, or a draft
   // kept on one visit never comes back on the next.
   const get = chosen.get("get");
-  if (chosen.has("edit") && get?.operation.input.properties?.["draft"]?.type === "boolean")
-    lines.push("  drafts: true,");
+  const drafts =
+    chosen.has("edit") && get?.operation.input.properties?.["draft"]?.type === "boolean";
 
   const commands = commandsOf(
     all.filter(
@@ -210,45 +199,37 @@ function entitySourceOf(
     );
   }
 
-  if (meta !== undefined) lines.push(metaSourceOf(meta));
-
-  const name = pluralOf(identifierOf(model));
-  claim(name, `the entity of ${model}`);
-  const doc = [
-    "/**",
-    ` * \`${model}\`: its list, its record and the Commands that run on it or create it.`,
-    ...(missing.length === 0
-      ? []
-      : [" *", " * Not declared:", ...missing.map((one) => ` * - ${one}.`)]),
-    " */",
-  ].join("\n");
+  const type = identifierOf(model);
+  const definition = `${methodOf(type)}Entity`;
+  claim(definition, `the definition of ${model}`);
   const key = JSON.stringify(entityKeyOf(domain, model));
-  return {
-    name,
-    missing,
-    source: `${doc}\nexport const ${name} = entity(${key}, {\n${lines.join("\n")}\n});`,
-  };
+  const fields = [`  model: ${JSON.stringify(model)},`];
+  if (meta !== undefined) fields.push(metaSourceOf(meta));
+  const name = pluralOf(type);
+  const parts = [
+    `export const ${definition} = entity<Models.${type}>(${key}, {\n${fields.join("\n")}\n});`,
+  ];
+  if (missing.length > 0)
+    parts.push(`/** ${model} · Not declared: ${missing.join(", ")}. */`);
+  if (lines.length > 0) {
+    claim(name, `the records of ${model}`);
+    const options = drafts ? ", { drafts: true }" : "";
+    parts.push(
+      `export const ${name} = records(${definition}, {\n${lines.join("\n")}\n}${options});`,
+    );
+  }
+  return { name, source: parts.join("\n"), listed, hasOperations: lines.length > 0 };
 }
 
-/**
- * The TypeScript of the entities of `metamodel`, as the text of one file next to its `client.ts`.
- *
- * 1. Per model, by name: the one `search` for it (`own` when there are several) — none, and the
- *    model gets no entity, said in the file's own doc.
- * 2. Each other role the same way — `get` and `events` only when they name the record —, and
- *    `drafts` when its record is edited through `Edit` and read with the caller's draft.
- * 3. Every operation of role `command` that concerns it, by its name without the entity's.
- * 4. Its model's definition (`meta`), as `metasOf` reads it from the contract.
- * Final: an `entity()` per model listed, keyed `<domain>:<kind>`, over the client's
- *    `operations`, and `entities`, all of them, for `GlobalContext entities`.
- */
+/** The workspace catalog includes only records with an unambiguous list operation. */
 export function entitiesFileOf(metamodel: Metamodel, options: GenerateOptions = {}): string {
   const domain = options.domain ?? aliasOf(metamodel);
   const claim = claimed();
   claim("entities", "the list of every entity");
   claim("operations", "the client's operations");
   const declared: Declared[] = [];
-  const left: string[] = [];
+  claim("entity", "the entity factory");
+  claim("records", "the records factory");
   // eslint-disable-next-line no-restricted-syntax -- it reads of a contract only what a metamodel has
   const metas = metasOf(metamodel as unknown as ClientContract, domain);
   // A value a record holds (no identity) is no entity: it is never listed nor opened alone.
@@ -262,22 +243,23 @@ export function entitiesFileOf(metamodel: Metamodel, options: GenerateOptions = 
       claim,
       metas[entityKeyOf(domain, model)],
     );
-    if ("source" in one) declared.push(one);
-    else left.push(`\`${model}\`: ${one.missing}`);
+    declared.push(one);
   }
-  const imports = [
-    `import { entity } from "${FRAMEWORK}";`,
-    "",
-    `import { operations } from "${CLIENT_MODULE}";`,
-  ].join("\n");
+  const hasOperations = declared.some((item) => item.hasOperations);
+  const imports =
+    declared.length === 0
+      ? ""
+      : [
+          `import { entity${hasOperations ? ", records" : ""} } from "${FRAMEWORK}";`,
+          `import type * as Models from "${DOMAIN_MODULE}";`,
+          ...(hasOperations ? ["", `import { operations } from "${CLIENT_MODULE}";`] : []),
+        ].join("\n");
   const all = [
-    "/**",
-    ` * Every entity of «${aliasOf(metamodel)}», for \`GlobalContext entities\`.`,
-    ...(left.length === 0
-      ? []
-      : [" *", " * Without an entity here:", ...left.map((one) => ` * - ${one}.`)]),
-    " */",
-    `export const entities = [${declared.map((one) => one.name).join(", ")}] as const;`,
+    `/** The lists of «${aliasOf(metamodel)}», for \`GlobalContext entities\`. */`,
+    `export const entities = [${declared
+      .filter((one) => one.listed)
+      .map((one) => one.name)
+      .join(", ")}] as const;`,
   ].join("\n");
   return `${[headerOf("The entities", metamodel), imports, ...declared.map((one) => one.source), all].join("\n\n")}\n`;
 }

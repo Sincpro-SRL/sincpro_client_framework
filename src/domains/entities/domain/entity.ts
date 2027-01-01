@@ -1,4 +1,3 @@
-import type { EnvelopeKey } from "@sincpro/client-framework/domains/entities/domain/answer";
 import type { Operation } from "@sincpro/client-framework/domains/entities/domain/operation";
 import {
   type AnyRecord,
@@ -73,40 +72,20 @@ export const ENTITY_ROLES = [
 export type EntityRole = (typeof ENTITY_ROLES)[number];
 
 /**
- * An entity's operations: the one of each role it has — `search` always —, and its Commands by
+ * An entity's operations: the one of each role it has, and its Commands by
  * name. Operations, never routes: how each travels is the wire's (`OperationTransport`).
  */
-export type EntityOperations = { readonly search: Operation } & {
-  readonly [R in Exclude<EntityRole, "search">]?: Operation;
+export type EntityOperations = {
+  readonly [R in EntityRole]?: Operation;
 } & { readonly commands?: Readonly<Record<string, Operation>> };
 
-/** What a `Search` answers beside its records when its criteria groups (sincpro_framework
- *  3.37.1): its groups and how many the first level makes — never the records. */
-type GroupingKey = "groups" | "groups_count";
+/** The frontend row type, whether or not a list exists. */
+export type RecordOf<Model extends Entity> = Model extends Entity<infer T> ? T : never;
 
-/**
- * The record an entity's operations answer: the one field of its `search` answer that is not
- * the envelope nor its groups (`issues: Issue[]` → `Issue`), as sincpro_framework names it after
- * its model. A search's answer declares `groups` and `groups_count` beside its records; counted
- * as fields of its own, they turned every generated entity's record into `AnyRecord`.
- */
-export type RecordOf<O extends EntityOperations> =
-  O["search"] extends Operation<unknown, infer A>
-    ? A extends AnyRecord
-      ? A[Exclude<keyof A, EnvelopeKey | GroupingKey>] extends readonly (infer R extends
-          AnyRecord)[]
-        ? R
-        : AnyRecord
-      : AnyRecord
-    : AnyRecord;
-
-/** What an entity is besides its operations — declared once, for every screen. */
+/** The model shared by every use of its records. */
 export type EntityOptions = {
   /** The model's name in the contract (`Issue`): what each operation's `targets` keys. */
   model: string;
-  /** Its record is read with the caller's draft (`get` with `draft: true`): it is edited through
-   *  sincpro_framework's `Edit`, which keeps drafts. */
-  drafts?: boolean;
   /** Which fields are its description, state, picture… when they are not the conventional ones. */
   summary?: SummaryFields;
   /** `"Cliente"`: what a many2one of another model calls it, so a form resolves it alone. */
@@ -116,36 +95,25 @@ export type EntityOptions = {
   meta?: Meta;
 };
 
-/**
- * Everything a screen needs to know about an entity, declared once: who it is for the workspace
- * (`key`, its references), and which operation does each thing to it — list it, read one, edit,
- * delete, archive, run each Command. A screen names the entity and calls the operation through
- * an `OperationTransport`; it never knows a route, a verb or an RPC method.
- *
- *     export const issues = entity("project:issue", {
- *       model: "Issue",
- *       search: operations.CommandListIssues,
- *       get: operations.CommandGetIssue,
- *       events: operations.CommandListIssueEvents,
- *       commands: { cancel: operations.CommandCancelIssue, send: operations.CommandSendIssue },
- *     });
- *
- * Context: the contract publishes each operation once, with what it is for its entity (`role`),
- * which input field names the record (`targets`) and how every wire reaches it. An entity used to
- * be a second description of the same operations as REST routes, so its screens spoke only REST
- * and drifted from the client; now it is an index over the operations themselves. Its record type
- * comes from its `search` (`RecordOf`); each Command is typed by its operation.
- */
-export type Entity<
-  T extends AnyRecord = AnyRecord,
+/** A frontend model. Its type and identity are independent of the operations a caller needs. */
+export type Entity<T extends object = object> = {
+  readonly key: string;
+  readonly domain: string;
+  readonly kind: string;
+  readonly model: string;
+  readonly identity: string;
+  readonly summary: SummaryFields;
+  readonly aggregate?: string;
+  readonly meta?: Meta;
+  /** Carries the row type across composition without constructing a row. */
+  readonly _record?: T;
+};
+
+/** A use of a model with its application operations and workspace references. */
+export type Records<
+  T extends object = AnyRecord,
   O extends EntityOperations = EntityOperations,
-> = {
-  /** `domain:kind`, e.g. `"billing:invoice"`. */
-  key: string;
-  domain: string;
-  kind: string;
-  /** The model's name in the contract: `targets[model]` is the input field naming its record. */
-  model: string;
+> = Entity<T> & {
   /** Where the workspace finds it: the list without an id, one record with it — the shape of a
    *  composer `ResourceRef`, built here so no screen writes `{ domain, kind, id }` by hand. */
   ref: (id?: string) => ResourceRef;
@@ -158,20 +126,12 @@ export type Entity<
    *  it offers (`archivedOfRef`) — a picker over a named list whose scope asks for them. */
   chooserRef: (query?: string, scope?: Expression, archived?: Archived) => ResourceRef;
   /** Its list opened under a cut — «this member's payments». With `name`, the list says whose it
-   *  is («Payments · María»). A method, so an `Entity<Invoice>` is still an `Entity`. */
+   *  is («Payments · María»). A method, so a `Records<Invoice>` is still a `Records`. */
   listRef(cut: Expression<T>, name?: string): ResourceRef;
   /** Its operations by role, and its Commands by name. */
   operations: O;
   /** Its record is read with the caller's draft. */
   drafts: boolean;
-  /** Which fields are its description, state, picture… Empty: the convention decides. */
-  summary: SummaryFields;
-  /** The aggregate it is, as a relation of another model names it. */
-  aggregate?: string;
-  /** Its model's definition, when it was declared with it (a generated entity always is). */
-  meta?: Meta;
-  /** Only carries the record type; never read. */
-  readonly _record?: T;
 };
 
 /**
@@ -301,20 +261,46 @@ export function scopeNameOf(ref: Pick<ResourceRef, "params">): string | undefine
   return name === undefined || name === "" ? undefined : name;
 }
 
-/** An entity over its operations, its record typed by its `search` (`RecordOf`). */
-export function entity<O extends EntityOperations>(
+/** Declare a model once, with or without a generated contract. */
+export function entity<T extends object = AnyRecord>(
   key: string,
-  declared: O & EntityOptions,
-): Entity<RecordOf<O>, O> {
+  {
+    model,
+    summary,
+    aggregate,
+    meta,
+    identity,
+  }: EntityOptions & { identity?: Extract<keyof T, string> },
+): Entity<T> {
   if (!/^[^:\s]+:[^:\s]+$/.test(key))
     throw new Error(`entity key "${key}" is not domain:kind`);
   const [domain = "", kind = ""] = key.split(":");
-  const { model, drafts, summary, aggregate, meta, ...operations } = declared;
+  if (identity !== undefined && meta !== undefined && identity !== meta.identity)
+    throw new TypeError(`${key}: identity disagrees with its metadata`);
   return {
     key,
     domain,
     kind,
     model,
+    identity: identity ?? meta?.identity ?? "id",
+    summary: summary ?? {},
+    ...(aggregate === undefined ? {} : { aggregate }),
+    ...(meta === undefined ? {} : { meta }),
+  };
+}
+
+/**
+ * Compose a model with exactly the operations this application makes available.
+ * The same definition can back a read-only picker and an editor. Neither mutates the model.
+ */
+export function records<T extends object, O extends EntityOperations>(
+  definition: Entity<T>,
+  declared: O,
+  options: { drafts?: boolean } = {},
+): Records<T, O> {
+  const { domain, kind } = definition;
+  return {
+    ...definition,
     ref: (id) => ({ domain, kind, ...(id === undefined || id === "" ? {} : { id }) }),
     newRef: (values) => ({
       domain,
@@ -346,11 +332,7 @@ export function entity<O extends EntityOperations>(
         ...(name === undefined || name.trim() === "" ? {} : { [SCOPE_NAME_PARAM]: name }),
       },
     }),
-    // eslint-disable-next-line no-restricted-syntax -- the caller's own type, with the commands it left out
-    operations: { commands: {}, ...operations } as unknown as O,
-    drafts: drafts ?? false,
-    summary: summary ?? {},
-    ...(aggregate === undefined ? {} : { aggregate }),
-    ...(meta === undefined ? {} : { meta }),
+    operations: { commands: {}, ...declared },
+    drafts: options.drafts ?? false,
   };
 }

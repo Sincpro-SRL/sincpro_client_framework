@@ -1,5 +1,5 @@
 import type {
-  Entity,
+  Records as ModelRecords,
   ResourceRef,
 } from "@sincpro/client-framework/domains/entities/entrypoints";
 import { isPlaceOf } from "@sincpro/client-framework/domains/fields/entrypoints";
@@ -37,7 +37,7 @@ export type AggregateResource = string | ResourceRef | null | undefined;
  * the ones before.
  */
 export type AggregateDeclaration<T extends AnyRecord, Records extends AggregateRecords> = {
-  entity: Entity<T>;
+  entity: ModelRecords<T>;
   /** Which one, or how to read it off the ones written before it. */
   resource: AggregateResource | ((before: SettledAggregates<Records>) => AggregateResource);
   /** What a NEW one takes from the ones written before it when it is stored: the key it points at

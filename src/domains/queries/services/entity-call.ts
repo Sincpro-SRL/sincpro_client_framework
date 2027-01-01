@@ -1,8 +1,8 @@
 import {
-  type Entity,
   type Operation,
   type OperationOptions,
   type OperationTransport,
+  type Records,
   targeted,
 } from "@sincpro/client-framework/domains/entities/entrypoints";
 import type { AnyRecord } from "@sincpro/criteria";
@@ -29,7 +29,7 @@ export type AnswerOf<OperationType> =
  */
 export function callFor<Answer>(
   transport: OperationTransport,
-  entity: Pick<Entity, "model">,
+  entity: Pick<Records, "model">,
   operation: Operation,
   id: string | undefined,
   input: AnyRecord,

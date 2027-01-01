@@ -28,6 +28,8 @@ export {
   PICK_PARAM,
   QUERY_PARAM,
   type RecordOf,
+  type Records,
+  records,
   type ResourceRef,
   SCOPE_NAME_PARAM,
   SCOPE_PARAM,

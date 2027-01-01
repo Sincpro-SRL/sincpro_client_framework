@@ -7,6 +7,7 @@ import {
   memoryTransport,
   metaStore,
   operation,
+  records,
   restOperations,
 } from "@sincpro/client-framework";
 import {
@@ -144,8 +145,7 @@ test("a face brings who is who for its screens, when the provider around it does
 
 /** An entity as a generated one is: its operations, and the model it carries. */
 const carried = (meta = invoice) =>
-  entity("billing:invoice", {
-    model: "Invoice",
+  records(entity("billing:invoice", { model: "Invoice", meta }), {
     search: operation({
       identity: "billing.QueryListInvoices",
       role: "search",
@@ -153,7 +153,6 @@ const carried = (meta = invoice) =>
       entities: ["Invoice"],
       targets: {},
     }),
-    meta,
   });
 
 test("the provider knows the model each of its entities carries, with nothing else declared", () => {

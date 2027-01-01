@@ -1,9 +1,10 @@
 import {
-  type Entity,
   entity,
   type EntityOperations,
   type Operation,
   operation,
+  type Records,
+  records,
   type SummaryFields,
 } from "@sincpro/client-framework";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
@@ -55,6 +56,7 @@ export type Routes<C extends string> = {
 };
 
 export type RestOperations<C extends string> = EntityOperations & {
+  readonly search: Operation;
   readonly commands: Readonly<Record<C | "create", Operation>>;
 };
 
@@ -99,7 +101,7 @@ function modelOf(key: string, aggregate: string | undefined): string {
 export function restEntity<T extends AnyRecord, C extends string = string>(
   key: string,
   routes: Routes<C>,
-): Entity<T, RestOperations<C>> {
+): Records<T, RestOperations<C>> {
   const domain = key.slice(0, key.indexOf(":"));
   LISTED.set(routes.list, key);
   const model = modelOf(key, routes.aggregate);
@@ -150,20 +152,20 @@ export function restEntity<T extends AnyRecord, C extends string = string>(
       .filter((entry): entry is [string, string] => entry[1] !== undefined)
       .map(([role, written]) => [role, of(role, `${role}${model}`, written)]),
   );
-  return entity(key, {
-    model,
-    search: of("search", `Query${model}s`, routes.list),
-    ...declared,
-    commands,
-    ...(routes.drafts === undefined ? {} : { drafts: routes.drafts }),
-    ...(routes.summary === undefined ? {} : { summary: routes.summary }),
-    ...(routes.aggregate === undefined ? {} : { aggregate: routes.aggregate }),
-  }) as unknown as Entity<T, RestOperations<C>>;
+  return records(
+    entity(key, {
+      model,
+      ...(routes.summary === undefined ? {} : { summary: routes.summary }),
+      ...(routes.aggregate === undefined ? {} : { aggregate: routes.aggregate }),
+    }),
+    { search: of("search", `Query${model}s`, routes.list), ...declared, commands },
+    { ...(routes.drafts === undefined ? {} : { drafts: routes.drafts }) },
+  ) as unknown as Records<T, RestOperations<C>>;
 }
 
 /** Every operation of some entities, by name — what the generator writes as `operations` —: what a
  *  bounded context lets its server answer (`AnsweredByServer.of`). */
-export function operacionesDe(...entidades: readonly Entity[]) {
+export function operacionesDe(...entidades: readonly Records[]) {
   return Object.fromEntries(
     entidades
       .flatMap(({ operations: { commands, ...propias } }) => [

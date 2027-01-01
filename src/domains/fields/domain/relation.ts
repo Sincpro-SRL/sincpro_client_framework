@@ -1,8 +1,8 @@
 import { relatedCriteria } from "@sincpro/client-framework/domains/common/domain/collection";
 import {
-  type Entity,
   entityKeyOf,
   kindOf,
+  type Records,
 } from "@sincpro/client-framework/domains/entities/entrypoints";
 import {
   fieldAt,
@@ -180,7 +180,7 @@ export function isPlaceOf(
  * Whether `target` names `one` the way a key does — by its model, `auth.Tenant` in another
  * context or `Tenant` in its own —: the name a generated entity's key is made of (`entityKeyOf`).
  */
-function namedBy(one: Entity, target: string): boolean {
+function namedBy(one: Records, target: string): boolean {
   const dot = target.lastIndexOf(".");
   if (dot === -1) return one.key === entityKeyOf(one.domain, target);
   return one.key === entityKeyOf(target.slice(0, dot), target.slice(dot + 1));
@@ -193,10 +193,10 @@ function namedBy(one: Entity, target: string): boolean {
  * named by its own name (`sincpro-forge-auth.Tenant`) where the application keys it by alias.
  */
 export function entityFor(
-  entities: readonly Entity[],
+  entities: readonly Records[],
   target: string,
   metaOf: (key: string) => Meta | undefined = () => undefined,
-): Entity | undefined {
+): Records | undefined {
   const model = target.slice(target.lastIndexOf(".") + 1);
   const ofKind = entities.filter((one) => one.kind === kindOf(model));
   return (

@@ -2,25 +2,38 @@
 // Version 008a5966d192c1c3b1b6606ba3fb913c765f61ef732a74d49ba267333c71dbd2.
 // Do not edit: regenerate it (`sincpro-client generate`).
 
-import { entity } from "@sincpro/client-framework";
+import { entity, records } from "@sincpro/client-framework";
+import type * as Models from "../../domain/generated/index";
 
 import { operations } from "./client";
 
-/**
- * `Group`: its list, its record and the Commands that run on it or create it.
- */
-export const groups = entity("auth:group", {
-  model: "Group",
-  search: operations.CommandListGroups,
-  get: operations.CommandGetGroup,
-  edit: operations.CommandEditGroup,
-  events: operations.CommandListGroupEvents,
-  drafts: true,
-  commands: {
-    addMember: operations.CommandAddMember,
-    create: operations.CommandCreateGroup,
-    removeMember: operations.CommandRemoveMember,
+export const authEventEntity = entity<Models.AuthEvent>("auth:auth_event", {
+  model: "AuthEvent",
+  meta: {
+    "aggregate": "AuthEvent",
+    "default_order": "-id",
+    "fields": {
+      "causation_id": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":true,"ops":["=","!=","like","starts with","in","not in","is null"],"readonly":true,"sortable":false,"type":"text","widget":"text"},
+      "correlation_id": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":true,"ops":["=","!=","like","starts with","in","not in","is null"],"readonly":true,"sortable":false,"type":"text","widget":"text"},
+      "created_at": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=",">",">=","<","<=","between"],"readonly":true,"sortable":true,"type":"datetime","widget":"datetime"},
+      "entity_id": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"readonly":true,"sortable":true,"type":"text","widget":"text"},
+      "entity_type": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"readonly":true,"sortable":true,"type":"text","widget":"text"},
+      "entity_version": {"aggregates":["sum","avg","min","max","count","count_distinct","percentile","median"],"groupable":true,"kind":"scalar","nullable":true,"ops":["=","!=",">",">=","<","<=","between","in","not in","is null"],"readonly":true,"sortable":false,"type":"integer","widget":"number"},
+      "id": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"readonly":true,"sortable":true,"type":"text","widget":"text"},
+      "label": {"kind":"scalar","nullable":false,"ops":["like"],"readonly":true,"sortable":false,"type":"translated","widget":"translated"},
+      "name": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","nullable":false,"ops":["=","!=","like","starts with","in","not in"],"sortable":true,"type":"text","widget":"text"},
+      "updated_at": {"aggregates":["min","max","count","count_distinct"],"groupable":true,"kind":"scalar","label":{"default":"Updated at","es":"Actualizado el"},"nullable":true,"ops":["=","!=",">",">=","<","<=","between","is null"],"readonly":true,"sortable":false,"type":"datetime","widget":"datetime"},
+      "version": {"aggregates":["sum","avg","min","max","count","count_distinct","percentile","median"],"groupable":true,"kind":"scalar","label":{"default":"Version","es":"Versión"},"nullable":false,"ops":["=","!=",">",">=","<","<=","between","in","not in"],"readonly":true,"sortable":true,"type":"integer","widget":"number"},
+    },
+    "get_id": "id",
+    "identity": "id",
+    "name": {"default":"AuthEvent"},
   },
+});
+/** AuthEvent · Not declared: no `search`. */
+
+export const groupEntity = entity<Models.Group>("auth:group", {
+  model: "Group",
   meta: {
     "aggregate": "Group",
     "default_order": "-created_at",
@@ -42,13 +55,20 @@ export const groups = entity("auth:group", {
     "search": {"selection":{"field":"display_name","operator":"like","value":{"$":"param","name":"text"}}},
   },
 });
+export const groups = records(groupEntity, {
+  search: operations.CommandListGroups,
+  get: operations.CommandGetGroup,
+  edit: operations.CommandEditGroup,
+  events: operations.CommandListGroupEvents,
+  commands: {
+    addMember: operations.CommandAddMember,
+    create: operations.CommandCreateGroup,
+    removeMember: operations.CommandRemoveMember,
+  },
+}, { drafts: true });
 
-/**
- * `Membership`: its list, its record and the Commands that run on it or create it.
- */
-export const memberships = entity("auth:membership", {
+export const membershipEntity = entity<Models.Membership>("auth:membership", {
   model: "Membership",
-  search: operations.CommandListTenantMembers,
   meta: {
     "aggregate": "Membership",
     "default_order": "created_at",
@@ -66,22 +86,12 @@ export const memberships = entity("auth:membership", {
     "name": {"default":"Membership"},
   },
 });
+export const memberships = records(membershipEntity, {
+  search: operations.CommandListTenantMembers,
+});
 
-/**
- * `Tenant`: its list, its record and the Commands that run on it or create it.
- */
-export const tenants = entity("auth:tenant", {
+export const tenantEntity = entity<Models.Tenant>("auth:tenant", {
   model: "Tenant",
-  search: operations.CommandListTenants,
-  get: operations.CommandGetTenant,
-  edit: operations.CommandEditTenant,
-  events: operations.CommandListTenantEvents,
-  drafts: true,
-  commands: {
-    create: operations.CommandCreateTenant,
-    join: operations.CommandJoinTenant,
-    leave: operations.CommandLeaveTenant,
-  },
   meta: {
     "aggregate": "Tenant",
     "default_order": "-created_at",
@@ -103,26 +113,20 @@ export const tenants = entity("auth:tenant", {
     "search": {"selection":{"field":"display_name","operator":"like","value":{"$":"param","name":"text"}}},
   },
 });
-
-/**
- * `User`: its list, its record and the Commands that run on it or create it.
- */
-export const users = entity("auth:user", {
-  model: "User",
-  search: operations.CommandListUsers,
-  get: operations.CommandGetUser,
-  edit: operations.CommandEditUser,
-  events: operations.CommandListUserEvents,
-  drafts: true,
+export const tenants = records(tenantEntity, {
+  search: operations.CommandListTenants,
+  get: operations.CommandGetTenant,
+  edit: operations.CommandEditTenant,
+  events: operations.CommandListTenantEvents,
   commands: {
-    addMember: operations.CommandAddMember,
-    add: operations.CommandAddUser,
-    getCaller: operations.CommandGetCaller,
-    issueToken: operations.CommandIssueToken,
-    joinTenant: operations.CommandJoinTenant,
-    leaveTenant: operations.CommandLeaveTenant,
-    removeMember: operations.CommandRemoveMember,
+    create: operations.CommandCreateTenant,
+    join: operations.CommandJoinTenant,
+    leave: operations.CommandLeaveTenant,
   },
+}, { drafts: true });
+
+export const userEntity = entity<Models.User>("auth:user", {
+  model: "User",
   meta: {
     "aggregate": "User",
     "default_order": "-created_at",
@@ -142,11 +146,21 @@ export const users = entity("auth:user", {
     "search": {"selection":{"field":"display_name","operator":"like","value":{"$":"param","name":"text"}}},
   },
 });
+export const users = records(userEntity, {
+  search: operations.CommandListUsers,
+  get: operations.CommandGetUser,
+  edit: operations.CommandEditUser,
+  events: operations.CommandListUserEvents,
+  commands: {
+    addMember: operations.CommandAddMember,
+    add: operations.CommandAddUser,
+    getCaller: operations.CommandGetCaller,
+    issueToken: operations.CommandIssueToken,
+    joinTenant: operations.CommandJoinTenant,
+    leaveTenant: operations.CommandLeaveTenant,
+    removeMember: operations.CommandRemoveMember,
+  },
+}, { drafts: true });
 
-/**
- * Every entity of «auth», for `GlobalContext entities`.
- *
- * Without an entity here:
- * - `AuthEvent`: no `search`.
- */
+/** The lists of «auth», for `GlobalContext entities`. */
 export const entities = [groups, memberships, tenants, users] as const;

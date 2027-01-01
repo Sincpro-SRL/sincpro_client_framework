@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 
-import { entity, operation, scopeOfRef, startingValuesOf } from "@sincpro/client-framework";
+import {
+  entity,
+  operation,
+  records,
+  scopeOfRef,
+  startingValuesOf,
+} from "@sincpro/client-framework";
 import {
   ApplicationRouter,
   type ApplicationRoutes,
@@ -11,8 +17,7 @@ import {
 import { test } from "vitest";
 
 const kindOf = (key: `${string}:${string}`) =>
-  entity(key, {
-    model: key,
+  records(entity(key, { model: key }), {
     search: operation({
       identity: `${key}.search`,
       role: "search",

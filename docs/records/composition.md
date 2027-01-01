@@ -57,6 +57,7 @@ import {
   apiOf,
   defineMeta,
   entity,
+  records,
   field,
   operation,
   type OperationTransport,
@@ -71,8 +72,8 @@ import {
 
 // payments — it owns the due, and opens a place beside it
 type Due = { id: string; state: string };
-const dues = entity("payments:due", {
-  model: "Due",
+const dueEntity = entity<Due>("payments:due", { model: "Due" });
+const dues = records(dueEntity, {
   search: operation<{ criteria?: unknown }, { items: Due[] }>({
     identity: "payments.QuerySearchDues",
     role: "search",
