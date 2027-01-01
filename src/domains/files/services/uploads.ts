@@ -128,12 +128,13 @@ export function isWorthSendingAgain(error: unknown): boolean {
 }
 
 /**
- * Why a file was not taken, in the copy table's words — by the problem's `reason`, with what it
- * disclosed (`max_bytes`, `allowed`), never what a screen believes a file may be.
+ * What the service says of a file it did not take, in the copy table's words — by the problem's
+ * `reason`, with what it disclosed (`max_bytes`, `allowed`) —; `undefined` for any other failure.
+ * The service's own sentence is for a program: English, and in bytes.
  *
- *     uploadRefusalOf(transportError)   -> "El archivo pesa más de 5 MB."
+ *     fileRefusalOf(transportError)   -> "El archivo pesa más de 5 MB."
  */
-export function uploadRefusalOf(error: unknown): string {
+export function fileRefusalOf(error: unknown): string | undefined {
   const copy = clientCopy().upload;
   const problem = problemIn(error);
   const said = problem?.extensions ?? {};
@@ -152,7 +153,17 @@ export function uploadRefusalOf(error: unknown): string {
     case "PUBLICATION_USED_UP":
       return copy.expired;
     default:
-      // Refused by the application's own Command: its sentence says why better than ours.
-      return isWorthSendingAgain(error) ? copy.failed : problem?.detail || copy.failed;
+      return undefined;
   }
+}
+
+/**
+ * Why a file did not get there, as a person reads it: what the service did not take
+ * (`fileRefusalOf`), what the application's own Command answered, or that it could not be sent.
+ */
+export function uploadRefusalOf(error: unknown): string {
+  const { failed } = clientCopy().upload;
+  // Refused by the application's own Command: its sentence says why better than ours.
+  const ownWords = isWorthSendingAgain(error) ? undefined : problemIn(error)?.detail;
+  return fileRefusalOf(error) ?? (ownWords || failed);
 }

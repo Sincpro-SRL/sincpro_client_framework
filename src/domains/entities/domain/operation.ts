@@ -128,7 +128,7 @@ export const SCREENS: unique symbol = Symbol.for("sincpro.client-framework.scree
  *
  * Context: the trace and the context of the use case that asked travel with each request
  * (`traceparent`, `sincpro-context`) — and two use cases run at once, so they cannot be the
- * transport's own headers. A transport bound to a use case's execution (`bindTransport`) writes
+ * transport's own headers. A transport bound to a use case's execution (`bindableTransport`) writes
  * them here; a transport that has nowhere to send headers ignores them.
  */
 export type CallOptions = {

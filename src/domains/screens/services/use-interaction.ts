@@ -1,9 +1,9 @@
 "use client";
 
+import { markRepeatable } from "@sincpro/client-framework/domains/common/domain/repeatable";
 import { isLate } from "@sincpro/client-framework/domains/queries/entrypoints";
 import {
   markLate,
-  markRepeatable,
   saysLate,
 } from "@sincpro/client-framework/domains/queries/entrypoints/internal";
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";

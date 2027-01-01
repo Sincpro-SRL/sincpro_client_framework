@@ -5,6 +5,7 @@ import {
   Command,
   processContext,
   servicesWith,
+  TENANT_ID,
 } from "@sincpro/client-framework";
 
 class CommandWhere extends Command<string> {}
@@ -20,10 +21,10 @@ class Where extends Feature<CommandWhere, string> {
 }
 sales.feature(CommandWhere, Where, { name: "Where" });
 
-processContext.set({ tenant_id: "acme" });
+processContext.set({ [TENANT_ID]: "acme" });
 sales.context.set({ warehouse_id: 4 });
 
 assert.equal(await sales.scoped({ company_id: 2 }).execute(new CommandWhere()), "acme/4/2");
 assert.equal(await sales.execute(new CommandWhere()), "acme/4/undefined");
 
-processContext.set({ tenant_id: undefined });
+processContext.set({ [TENANT_ID]: undefined });

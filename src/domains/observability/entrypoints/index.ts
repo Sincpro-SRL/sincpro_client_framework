@@ -8,13 +8,13 @@ export {
   type ProcessIdentity,
   RELEASE,
   TENANT,
+  TENANT_ID,
   tenantOf,
   USER_ID,
   userOf,
 } from "@sincpro/client-framework/domains/observability/domain/identity";
 export {
   type FailureDescription,
-  isLogLevel,
   type LayerLogger,
   type LogFilter,
   type Logger,

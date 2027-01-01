@@ -247,3 +247,33 @@ test("an error already in words for a person is said in them, under its own head
     retryable: false,
   });
 });
+
+test("a file the service did not take is said in the client's words, never in its English and its bytes", () => {
+  const notTaken = (status: number, kind: string, reason: string, extensions = {}) =>
+    explain(
+      new TransportError("/api/files/uploads/0b9c", status, {
+        type: "about:blank",
+        title: "The request is not valid",
+        status,
+        kind,
+        reason,
+        detail: "a file is taken up to 5242880 bytes",
+        retryable: false,
+        extensions,
+      } as never),
+    );
+  assert.deepEqual(
+    notTaken(413, "invalid", "FILE_TOO_LARGE", { max_bytes: 5 * 1024 * 1024 }),
+    {
+      heading: "Hay algo que corregir",
+      sentence: "El archivo pesa más de 5 MB.",
+      retryable: false,
+    },
+  );
+  // The link it was sent to ended: nobody lost a permission.
+  assert.deepEqual(notTaken(410, "permission_denied", "PUBLICATION_EXPIRED"), {
+    heading: "Hay algo que corregir",
+    sentence: "La subida tardó demasiado. Elegí el archivo de nuevo.",
+    retryable: false,
+  });
+});

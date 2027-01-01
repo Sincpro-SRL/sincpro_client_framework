@@ -476,6 +476,31 @@ test("an application that keeps the layers passes; each break is said, with its 
   );
 });
 
+test("an adapter written by hand is put in place by infrastructure, and nobody else takes it", async () => {
+  const root = application({
+    "domains/sales/adapters/generated/client.ts": "export const operations = {};\n",
+    "domains/sales/adapters/printer.ts":
+      "export type Printer = { print(): void };\nexport const printer: Printer = { print() {} };\n",
+    "domains/sales/adapters/receipts.ts":
+      'import { printer } from "./printer";\nexport const receipts = printer;\n',
+    "domains/sales/infrastructure/dependencies.ts":
+      'import { printer } from "../adapters/printer";\nexport const deps = { printer };\n',
+    // What it is, by its type, and what the contract generates, are anybody's.
+    "domains/sales/services/print.ts":
+      'import type { Printer } from "../adapters/printer";\nimport { operations } from "../adapters/generated/client";\nexport const print = (to: Printer) => [to, operations];\n',
+    "domains/sales/services/close.ts":
+      'import { printer } from "../adapters/printer";\nexport const close = printer;\n',
+    "domains/sales/components/organisms/ticket.tsx":
+      'import { printer } from "../../adapters/printer";\nexport const ticket = printer;\n',
+  });
+  const found = await checkImports(join(root, "src"));
+  assert.deepEqual(found.map(({ file }) => file).sort(), [
+    "domains/sales/components/organisms/ticket.tsx",
+    "domains/sales/services/close.ts",
+  ]);
+  assert.match(found[0]?.why ?? "", /infrastructure\/ puts it in place/);
+});
+
 const ALIASED = {
   compilerOptions: {
     baseUrl: ".",

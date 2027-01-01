@@ -42,7 +42,7 @@ configureProcess({
   logger: { mode: appProduction ? "production" : "development" }, // the default console policy
   context: platformContextStore,
 });
-processContext.set({ tenant_id: session.tenant, company_id: session.company });
+processContext.set({ [TENANT_ID]: session.tenant, company_id: session.company });
 ```
 
 The provider, error client and store are built by mobile, not this package. The process opens

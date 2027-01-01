@@ -59,8 +59,16 @@ test("why a file was not taken is said by the backend's reason, with what it dis
     "El archivo pesa más de 5 MB.",
   );
   assert.equal(
-    uploadRefusalOf(refused("FILE_TYPE_NOT_ALLOWED", { allowed: ["application/pdf"] })),
-    "Este tipo de archivo no se acepta (se acepta application/pdf).",
+    uploadRefusalOf(
+      refused("FILE_TYPE_NOT_ALLOWED", {
+        allowed: [
+          "application/pdf",
+          "image/jpeg",
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        ],
+      }),
+    ),
+    "Este tipo de archivo no se acepta (se acepta PDF, JPEG, Excel (.xlsx)).",
   );
   assert.equal(uploadRefusalOf(refused("FILE_EMPTY")), "El archivo está vacío.");
   assert.equal(
