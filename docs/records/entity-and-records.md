@@ -35,3 +35,11 @@ the session to invoke a use case. Storage and transport belong behind that use c
 3. Exercise the same reading and editing path with a generated contract and a local
    Feature. Include typed keys, a refused write and a confirmation without effects.
 4. Check the consumers and document the migration before release.
+
+## Previewing a command
+
+A screen may rehearse a destructive command only when its operation declares
+`dryRunnable: true`. Generated clients read that flag from the backend contract. Set it by
+hand only for handlers that honor `dry_run` without performing the write. A missing or false
+flag leaves the command unsent and exposes an error on the hook. Provide a separate read
+for a custom preview when the handler cannot simulate a write.

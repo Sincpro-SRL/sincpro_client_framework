@@ -17,7 +17,13 @@ import {
   type RemoteCommand,
   restOperations,
 } from "@sincpro/client-framework";
-import { GlobalContext, useListing, useRecord } from "@sincpro/client-framework/react";
+import {
+  type CommandState,
+  GlobalContext,
+  useCommand,
+  useListing,
+  useRecord,
+} from "@sincpro/client-framework/react";
 import { act } from "react";
 import { beforeEach, test } from "vitest";
 
@@ -161,6 +167,55 @@ test("the same list and detail use a generated contract or local Features withou
         assert.equal(opened!, row);
         assert.deepEqual(calls.sort(), ["0", "list"]);
       } else assert.deepEqual(calls, []);
+    } finally {
+      await act(async () => root.unmount());
+    }
+  }
+});
+
+test("a record command only rehearses when the backend explicitly supports a dry run", async () => {
+  const { container } = installDocument();
+  const { createRoot } = await import("react-dom/client");
+  for (const support of [{}, { dryRunnable: false }, { dryRunnable: true }]) {
+    const charge = operation<{ id: string }, null>({
+      identity: "payments.Charge",
+      role: "command",
+      query: false,
+      entities: [tenantEntity.model],
+      targets: { [tenantEntity.model]: "id" },
+      ...support,
+    });
+    const accounts = records(tenantEntity, { commands: { charge } });
+    const sent: unknown[] = [];
+    const transport: OperationTransport = {
+      call: async (_, input) => {
+        sent.push(input);
+        return { text: "Would charge", data: {} } as never;
+      },
+    };
+    let command!: CommandState<null>;
+    function Screen() {
+      command = useCommand(accounts, "charge");
+      return null;
+    }
+    const root = createRoot(container());
+    try {
+      await act(async () =>
+        root.render(
+          <GlobalContext operations={transport}>
+            <Screen />
+          </GlobalContext>,
+        ),
+      );
+      await act(async () => void (await command.rehearse("0")));
+      if (support.dryRunnable) {
+        assert.deepEqual(sent, [{ id: "0", dry_run: true }]);
+        assert.equal(command.rehearsal?.text, "Would charge");
+      } else {
+        assert.deepEqual(sent, []);
+        assert.equal(command.rehearsal, null);
+        assert.match(String(command.error), /payments.Charge/);
+      }
     } finally {
       await act(async () => root.unmount());
     }

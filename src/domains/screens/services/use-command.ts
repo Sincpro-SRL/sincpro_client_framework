@@ -121,6 +121,13 @@ export function useOperationCommand<Answer, Body extends AnyRecord = AnyRecord>(
   return {
     run: (id, body) => send<Answer>(id, body ?? {}, keys.current),
     rehearse: async (id, body) => {
+      setRehearsal(null);
+      if (operation?.dryRunnable !== true) {
+        setError(
+          new Error(`${operation?.identity ?? entity.key} does not declare dry-run support`),
+        );
+        return undefined;
+      }
       const answer = await send<Rehearsal>(id, { ...body, dry_run: true }, retryKeys());
       if (answer !== undefined) setRehearsal(answer);
       return answer;
