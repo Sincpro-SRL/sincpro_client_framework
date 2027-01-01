@@ -27,11 +27,12 @@ import { scaffoldFilesOf } from "@sincpro/client-framework/domains/codegen/servi
  * - `domain/generated/events.ts`: the domain events and `DomainEvent`, their union — when the
  *   contract was exported with them (`export-client-contract --events`);
  * - `domain/generated/index.ts`: the three, re-exported;
+ * - `domain/generated/entities.ts`: an `entity<T>()` per model with an identity — what it is;
  * - `domain/generated/contract.json`: the snapshot they were written from, for `metasOf` and
  *   `eventMetasOf`;
  * - `adapters/generated/client.ts`: every operation (and event) as data, and
  *   `clientOf(operations)` over any wire;
- * - `adapters/generated/entities.ts`: an `entity<T, C>()` per model a screen can list;
+ * - `adapters/generated/records.ts`: the `records()` of each entity — what may be done with them;
  * - `adapters/generated/contract.ts`: the snapshot as a `ClientContract`, typed for those two.
  *
  * A bare metamodel (`export_metamodel`, no bindings) writes only `domain/generated/`.

@@ -1,7 +1,7 @@
 import type {
-  Entity,
   MetaStore,
   OperationTransport,
+  Records,
 } from "@sincpro/client-framework/domains/entities/entrypoints";
 import { knownModelOf } from "@sincpro/client-framework/domains/fields/entrypoints";
 import {
@@ -107,7 +107,7 @@ export type Narrowing<T> = {
 
 /** What a listing is of: another one is another set, read from its first page. */
 export type ListingScope<T extends AnyRecord> = {
-  entity: Entity<T>;
+  entity: Records<T>;
   /** What its search takes beside the criteria. */
   input: Readonly<Record<string, string>>;
   /** What it always asks, with its rows per page. */

@@ -10,7 +10,7 @@ import { commandOf } from "@sincpro/client-framework/domains/use_cases/domain/dt
 import type { Execution } from "@sincpro/client-framework/domains/use_cases/domain/execution";
 
 /** What answers operations: a bounded context, whatever it depends on. */
-type AnsweringContext = CommandBus & {
+export type AnsweringContext = CommandBus & {
   readonly name: string;
   commandTypeOf(identity: string): unknown;
   [BIND](execution: Execution): AnsweringContext;

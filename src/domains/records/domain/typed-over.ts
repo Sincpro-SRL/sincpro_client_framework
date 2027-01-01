@@ -153,7 +153,7 @@ export function storedOf(
     (one: unknown): one is AnyRecord =>
       typeof one === "object" &&
       one !== null &&
-      (one as AnyRecord)[identity] === key &&
+      String((one as AnyRecord)[identity]) === key &&
       typeof (one as AnyRecord)["version"] === "number",
   );
   return found ?? null;

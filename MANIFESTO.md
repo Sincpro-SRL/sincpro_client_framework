@@ -64,8 +64,8 @@ the same way underneath and read the same way when something goes wrong.
    of bounded contexts it loads; they never import each other's insides.
 6. **The client.** The `OperationTransport` port — an operation called by who it is, over any
    wire — with its REST and JSON-RPC adapters (a platform adds gRPC or its own); the `Transport`
-   port and its implementations (REST, memory), `entity()` with
-   typed commands and answers, the service's client contract, model definitions read once from
+   port and its implementations (REST, memory), `entity()` for the frontend model and
+   `records()` for its typed queries, commands and answers, the service's client contract, model definitions read once from
    the server and the server's `Problem`; which records were chosen (`Selection`) and a step run
    once per record with one outcome each (`runBatch`, the backend's `BatchResult`).
 7. **The values of the wire.** How every value travels, as the backend writes it — a decimal as

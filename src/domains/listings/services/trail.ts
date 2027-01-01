@@ -1,6 +1,6 @@
 import type {
-  Entity,
   OperationTransport,
+  Records,
 } from "@sincpro/client-framework/domains/entities/entrypoints";
 import { keyTextOf } from "@sincpro/client-framework/domains/fields/entrypoints";
 import { readPage } from "@sincpro/client-framework/domains/server/entrypoints";
@@ -18,7 +18,7 @@ import { type AnyRecord, type Criteria, resumingFrom } from "@sincpro/criteria";
  */
 export type Trail = {
   /** The entity listed, searched through its `search`. */
-  entity: Entity;
+  entity: Records;
   /** What its search takes beside the criteria: the record a list lives under. */
   input: Readonly<Record<string, unknown>>;
   /** The list's question, without a page: what the neighbouring pages are asked with. */

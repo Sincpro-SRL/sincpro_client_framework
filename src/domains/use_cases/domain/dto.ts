@@ -129,7 +129,7 @@ export type EventDescriptor = { readonly name: string; readonly prototype?: neve
 export type CommandDescriptor = {
   readonly identity: string;
   /** The field of its input that names the record it creates. */
-  readonly mints?: string;
+  readonly mints?: string | null;
   readonly prototype?: never;
 };
 

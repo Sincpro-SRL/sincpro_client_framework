@@ -1,6 +1,7 @@
 import type {
-  Entity,
   OperationTransport,
+  Records,
+  RecordsWith,
   ResourceRef,
 } from "@sincpro/client-framework/domains/entities/entrypoints";
 import type { FieldName } from "@sincpro/client-framework/domains/fields/entrypoints";
@@ -44,7 +45,7 @@ export function choosesMany(question: unknown): boolean {
  * filters, facets and views.
  */
 export type ListDefinition<T extends AnyRecord = AnyRecord> = {
-  entity: Entity<T>;
+  entity: RecordsWith<"search", T>;
   /** Unique within its entity: `"por-cobrar"`. */
   id: string;
   /** `domain:kind-id` — how the workspace and the definitions store refer to it. */
@@ -205,7 +206,7 @@ export type ListSpec<T extends AnyRecord> = Omit<ListDefinition<T>, "entity" | "
  *     });
  */
 export function defineList<T extends AnyRecord>(
-  entity: Entity<T>,
+  entity: RecordsWith<"search", T>,
   spec: ListSpec<T>,
 ): ListDefinition<T> {
   if (!/^[a-z0-9][a-z0-9-]*$/.test(spec.id))
@@ -251,14 +252,14 @@ export function listChooserRef<T extends AnyRecord>(
  * never its conditions, so the widening is safe — and written once, here.
  */
 export function namedListOf<T extends AnyRecord>(
-  given: Entity<T> | ListDefinition<T>,
+  given: Records<T> | ListDefinition<T>,
 ): ListDefinition | undefined {
   return isList(given) ? (given as ListDefinition) : undefined;
 }
 
 /** Whether what `useListing` was handed is a list definition rather than a bare entity. */
 export function isList<T extends AnyRecord>(
-  given: Entity<T> | ListDefinition<T>,
+  given: Records<T> | ListDefinition<T>,
 ): given is ListDefinition<T> {
   return "entity" in given && "title" in given;
 }
@@ -296,12 +297,12 @@ export type ListingQuestion<T> = {
  * there is the very page the screen would have asked for, and hydrating it reads nothing twice.
  */
 export function listingAsk<T extends AnyRecord>(
-  given: Entity<T> | ListDefinition<T>,
+  given: Records<T> | ListDefinition<T>,
   own: ListingQuestion<T> = {},
   cut?: Criteria<T>,
-): { entity: Entity<T>; input: Readonly<Record<string, string>>; criteria: Criteria<T> } {
+): { entity: Records<T>; input: Readonly<Record<string, string>>; criteria: Criteria<T> } {
   const definition = isList(given) ? given : undefined;
-  const entity = definition?.entity ?? (given as Entity<T>);
+  const entity = definition?.entity ?? (given as Records<T>);
   const parts: Criteria<T>[] = [
     ...(definition === undefined ? [] : [scopeOf(definition)]),
     ...(cut === undefined ? [] : [cut]),
@@ -333,7 +334,7 @@ export function listingAsk<T extends AnyRecord>(
  */
 export function readListing<T extends AnyRecord>(
   transport: OperationTransport,
-  given: Entity<T> | ListDefinition<T>,
+  given: RecordsWith<"search", T> | ListDefinition<T>,
   own: ListingQuestion<T> = {},
   options: { signal?: AbortSignal; meta?: Meta | null } = {},
 ): Promise<Page<T>> {
@@ -363,7 +364,7 @@ export function readListing<T extends AnyRecord>(
  * `archived`.
  */
 export function trashOf<T extends AnyRecord>(
-  entity: Entity<T>,
+  entity: RecordsWith<"search", T>,
   options: { title?: string } = {},
 ): ListDefinition<T> {
   return {

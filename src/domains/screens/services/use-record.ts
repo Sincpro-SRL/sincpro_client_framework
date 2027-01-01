@@ -2,7 +2,7 @@
 
 import {
   type Draft,
-  type Entity,
+  type Records,
   type ResourceRef,
   WITH_PARAM,
 } from "@sincpro/client-framework/domains/entities/entrypoints";
@@ -111,7 +111,7 @@ export type Editing = {
 
 /** What a record's reading gives besides the record: whose it is, and what is done with it. */
 export type RecordHandle<T> = {
-  entity: Entity<T & AnyRecord>;
+  entity: Records<T & AnyRecord>;
   /** The record's key — `""` while it is new, its identity once created. */
   id: string;
   /** It does not exist on the server yet. */
@@ -149,7 +149,7 @@ type RecordOptions<T> = {
 function editingOf<T extends AnyRecord>(
   session: RecordSession<T>,
   now: RecordSnapshot<T>,
-  entity: Entity<T>,
+  entity: Records<T>,
   isNew: boolean,
   isAbsent: boolean,
 ): Editing {
@@ -202,8 +202,12 @@ function editingOf<T extends AnyRecord>(
     save: session.save,
     discard: session.discard,
     created: now.created,
-    // A draft is kept against a record: a stored one, or a new one born by `Edit` under its key.
-    ...(isAbsent || !isEditable || (isNew && !isBornByEdit(entity, meta))
+    // A draft is kept against a record: a stored one, or a new one born by `Edit` under its key;
+    // and only by who keeps them.
+    ...(isAbsent ||
+    !isEditable ||
+    !session.keepsDrafts ||
+    (isNew && !isBornByEdit(entity, meta))
       ? {}
       : { keep: session.keep }),
   };
@@ -263,7 +267,7 @@ function editingOf<T extends AnyRecord>(
  * that would draw the form of a record nobody asked to create.
  */
 export function useRecord<T extends AnyRecord>(
-  entity: Entity<T>,
+  entity: Records<T>,
   opened: string | ResourceRef,
   options?: RecordOptions<T>,
 ): RecordReading<T>;
@@ -271,12 +275,12 @@ export function useRecord<T extends AnyRecord>(
  * The same for a record that may not be there: a key that is `null` answers an `absent` one.
  */
 export function useRecord<T extends AnyRecord>(
-  entity: Entity<T>,
+  entity: Records<T>,
   opened: string | ResourceRef | null,
   options?: RecordOptions<T>,
 ): RecordReading<T> | AbsentRecord<T>;
 export function useRecord<T extends AnyRecord>(
-  entity: Entity<T>,
+  entity: Records<T>,
   opened: string | ResourceRef | null,
   options: RecordOptions<T> = {},
 ): RecordReading<T> | AbsentRecord<T> {
@@ -363,7 +367,7 @@ export function useRecord<T extends AnyRecord>(
  *  one with its record. Read only as it mounts: an `initial` that arrives later, or one read for
  *  another record, is never shown. */
 function readFor<T extends AnyRecord>(
-  entity: Entity<T>,
+  entity: Records<T>,
   given: string | null,
   initial: RecordRead<T> | undefined,
 ): RecordRead<T> | undefined {

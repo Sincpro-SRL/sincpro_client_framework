@@ -14,6 +14,11 @@ export {
   memoryPreferences,
 } from "@sincpro/client-framework/domains/device/adapters/memory";
 export {
+  type CheckedRepository,
+  type RepositoryCheck,
+  repositoryChecks,
+} from "@sincpro/client-framework/domains/entities/services/repository-checks";
+export {
   type MemoryLogger,
   memoryLogger,
   type MemoryReporter,

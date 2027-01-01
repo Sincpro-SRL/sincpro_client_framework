@@ -1,6 +1,10 @@
 /** What the framework's other domains take from this one, and no application does. */
 export { recordWith } from "@sincpro/client-framework/domains/fields/domain/field-place";
-export { identityFieldOf } from "@sincpro/client-framework/domains/fields/domain/identity";
+export {
+  identityFieldOf,
+  type KeySource,
+  metadataOf,
+} from "@sincpro/client-framework/domains/fields/domain/identity";
 export {
   relatedKeyOf,
   writtenFieldsOf,

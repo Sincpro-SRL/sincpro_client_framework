@@ -46,6 +46,7 @@ import assert from "node:assert/strict";
 import {
   defineMeta,
   entity,
+  records,
   field,
   memoryTransport,
   metaStore,
@@ -60,8 +61,8 @@ const dueMeta = defineMeta({
   identity: "id",
   fields: { id: field.text(), amount: field.integer(), state: field.text() },
 });
-const dues = entity("payments:due", {
-  model: "Due",
+const dueEntity = entity<Due>("payments:due", { model: "Due" });
+const dues = records(dueEntity, {
   search: operation<{ criteria?: unknown }, { items: Due[] }>({
     identity: "payments.QuerySearchDues",
     role: "search",

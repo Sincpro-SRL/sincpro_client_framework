@@ -24,6 +24,7 @@ Examples marked `ts runnable` or `tsx runnable` run as tests (`tests/docs/exampl
 | Decide what a screen shows or retries after an error              | [Failures](core/failures.md)                                                                 |
 | Follow a click to the backend in one trace                        | [Observability](observability.md)                                                            |
 | Edit a record, read a list, or show a value                       | [One record](records/records.md), [many](records/listings.md), [fields](records/fields.md)   |
+| Draw records that no service of Sincpro has                       | [Records of your own](records/repositories.md)                                               |
 | Add to another module's screen, or publish an action              | [Modules, places and actions](records/composition.md)                                        |
 | Hold any of it on a React screen                                  | [The hooks](react.md)                                                                        |
 | Know if there is internet, tell a person, keep a preference       | [The device](device.md)                                                                      |
@@ -36,28 +37,30 @@ Examples marked `ts runnable` or `tsx runnable` run as tests (`tests/docs/exampl
 
 ## Every page
 
-| Page                                                  | The question it answers                                                          |
-| ----------------------------------------------------- | -------------------------------------------------------------------------------- |
-| [The levels](levels.md)                               | What does each level add, which architecture does it follow, and who knows whom? |
-| [Bounded context](core/bounded-context.md)            | Where does a use case live, and how does it get its dependencies?                |
-| [The service layer](core/service-layer.md)            | How does everything a client asks go through one place, and where is code added? |
-| [Commands and events](core/messages.md)               | How does a message keep the same identity across builds, wires and languages?    |
-| [Domain events](event-driven/domain-events.md)        | How does one action reach every consumer, also offline?                          |
-| [Extending the pipeline](core/pipeline.md)            | How do I change or observe every run without editing each use case?              |
-| [Failures](core/failures.md)                          | What kind of failure is this, and what should happen next?                       |
-| [Observability](observability.md)                     | How is a run traced, logged and reported, joined to the backend?                 |
-| [Execution context](context.md)                       | Which tenant, company and time zone does a run use?                              |
-| [Fields](records/fields.md)                           | What is a field, and how does a person read its value?                           |
-| [Queries that are kept](records/queries.md)           | When is a question asked again, and by whom?                                     |
-| [One record](records/records.md)                      | What does a record being edited hold, with nobody drawing it?                    |
-| [Many records](records/listings.md)                   | How does a list ask, page, group and add up?                                     |
-| [Modules, places and actions](records/composition.md) | How do the parts of an application join without importing each other?            |
-| [The hooks](react.md)                                 | How does a React screen hold all of it?                                          |
-| [The device](device.md)                               | Is there internet, what is a person told, and what did they choose here?         |
-| [Talking to a server](client/server.md)               | How does a client call an operation over any wire?                               |
-| [Values on the wire](client/values-on-the-wire.md)    | How do money, decimals, days and ids stay exact?                                 |
-| [Generated code](codegen/generated-code.md)           | What does the generator write from a contract, and why types?                    |
-| [Architecture](architecture.md)                       | What is it for, what is each domain, and which ports does a platform implement?  |
-| [Web](WEB.md) · [Mobile](MOBILE.md)                   | How does each platform adopt the package?                                        |
-| [Ubiquitous language](UBIQUITOUS_LANGUAGE.md)         | Which word means what, here and in the backend?                                  |
-| [Maintaining the documentation](documentation.md)     | How is a component page written and kept true?                                   |
+| Page                                                      | The question it answers                                                          |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| [The levels](levels.md)                                   | What does each level add, which architecture does it follow, and who knows whom? |
+| [Bounded context](core/bounded-context.md)                | Where does a use case live, and how does it get its dependencies?                |
+| [The service layer](core/service-layer.md)                | How does everything a client asks go through one place, and where is code added? |
+| [Commands and events](core/messages.md)                   | How does a message keep the same identity across builds, wires and languages?    |
+| [Domain events](event-driven/domain-events.md)            | How does one action reach every consumer, also offline?                          |
+| [Extending the pipeline](core/pipeline.md)                | How do I change or observe every run without editing each use case?              |
+| [Failures](core/failures.md)                              | What kind of failure is this, and what should happen next?                       |
+| [Observability](observability.md)                         | How is a run traced, logged and reported, joined to the backend?                 |
+| [Execution context](context.md)                           | Which tenant, company and time zone does a run use?                              |
+| [Fields](records/fields.md)                               | What is a field, and how does a person read its value?                           |
+| [Queries that are kept](records/queries.md)               | When is a question asked again, and by whom?                                     |
+| [One entity, several uses](records/entity-and-records.md) | What is an entity, and what are its records?                                     |
+| [Records of your own](records/repositories.md)            | How does a list work over a table, a bank's API or memory?                       |
+| [One record](records/records.md)                          | What does a record being edited hold, with nobody drawing it?                    |
+| [Many records](records/listings.md)                       | How does a list ask, page, group and add up?                                     |
+| [Modules, places and actions](records/composition.md)     | How do the parts of an application join without importing each other?            |
+| [The hooks](react.md)                                     | How does a React screen hold all of it?                                          |
+| [The device](device.md)                                   | Is there internet, what is a person told, and what did they choose here?         |
+| [Talking to a server](client/server.md)                   | How does a client call an operation over any wire?                               |
+| [Values on the wire](client/values-on-the-wire.md)        | How do money, decimals, days and ids stay exact?                                 |
+| [Generated code](codegen/generated-code.md)               | What does the generator write from a contract, and why types?                    |
+| [Architecture](architecture.md)                           | What is it for, what is each domain, and which ports does a platform implement?  |
+| [Web](WEB.md) · [Mobile](MOBILE.md)                       | How does each platform adopt the package?                                        |
+| [Ubiquitous language](UBIQUITOUS_LANGUAGE.md)             | Which word means what, here and in the backend?                                  |
+| [Maintaining the documentation](documentation.md)         | How is a component page written and kept true?                                   |

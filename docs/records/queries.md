@@ -56,6 +56,7 @@ import {
   BoundedContext,
   defineMeta,
   entity,
+  records,
   field,
   memoryTransport,
   operation,
@@ -71,8 +72,8 @@ const dueMeta = defineMeta({
   identity: "id",
   fields: { id: field.text({ label: "Id" }) },
 });
-const dues = entity("payments:due", {
-  model: "Due",
+const dueEntity = entity<{ id: string }>("payments:due", { model: "Due" });
+const dues = records(dueEntity, {
   search: operation({
     identity: "payments.QuerySearchDues",
     role: "search",

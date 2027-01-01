@@ -6,6 +6,7 @@ import {
   NEW_PARAM,
   operation,
   PICK_PARAM,
+  records,
   restTransport,
   retryKeys,
   startingValuesOf,
@@ -15,8 +16,7 @@ import {
 import { test } from "vitest";
 
 import { servidorVentas } from "../../../support/servidor";
-const invoices = entity("billing:invoice", {
-  model: "Invoice",
+const invoices = records(entity("billing:invoice", { model: "Invoice" }), {
   search: operation({
     identity: "billing.QueryListInvoices",
     role: "search",

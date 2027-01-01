@@ -4,12 +4,13 @@ import {
   ARCHIVED_PARAM,
   archivedOfRef,
   type ClientContract,
-  type Entity,
   entity,
   metasOf,
   operation,
   PICK_PARAM,
   type RecordOf,
+  type Records,
+  records,
   type ResourceRef,
   SCOPE_NAME_PARAM,
   SCOPE_PARAM,
@@ -24,7 +25,7 @@ import contract from "../../../support/forge-contract/project.contract.json";
 import {
   issues,
   projects,
-} from "../../../support/forge-contract/project/adapters/generated/entities";
+} from "../../../support/forge-contract/project/adapters/generated/records";
 
 type Payment = { id: string; member_id: string; amount: string };
 
@@ -33,8 +34,7 @@ function of<I, O>(identity: string, role: string, entities: string[], targets = 
   return operation<I, O>({ identity, role, query: role !== "command", entities, targets });
 }
 
-const payments = entity("members:payment", {
-  model: "Payment",
+const payments = records(entity<Payment>("members:payment", { model: "Payment" }), {
   search: of<undefined, { payments: Payment[]; count?: unknown }>(
     "members.QueryListPayments",
     "search",
@@ -108,18 +108,17 @@ test("the generated entities index the client's own operations, by role and by n
   assert.equal(issues.drafts, false);
 });
 
-test("its record is its search's records, the groups a search answers beside them apart", () => {
+test("grouping a search leaves the declared record type intact", () => {
   type Answer = {
     payments: Payment[];
     groups?: { key: unknown; count: number }[] | null;
     groups_count?: number | null;
     count?: unknown;
   };
-  const grouped = entity("members:payment", {
-    model: "Payment",
+  const grouped = records(entity<Payment>("members:payment", { model: "Payment" }), {
     search: of<undefined, Answer>("members.QueryListPayments", "search", ["Payment"]),
   });
-  const record: RecordOf<typeof grouped.operations> = {
+  const record: RecordOf<typeof grouped> = {
     id: "p1",
     member_id: "m",
     amount: "1",
@@ -141,7 +140,10 @@ test("a generated entity carries its model, the contract's: a face that imports 
 
 test("an entity key is domain:kind, said when it is declared", () => {
   assert.throws(
-    () => entity("payment", { model: "Payment", search: payments.operations.search }),
+    () =>
+      records(entity<Payment>("payment", { model: "Payment" }), {
+        search: payments.operations.search,
+      }),
     /entity key "payment" is not domain:kind/,
   );
 });
@@ -199,16 +201,39 @@ test("a cut without a name says nothing of whose it is", () => {
   assert.equal(scopeNameOf({}), undefined);
 });
 
-test("its record is typed by its search's answer, and the entity is still an Entity", () => {
-  const record: RecordOf<typeof payments.operations> = {
+test("records keep the model type when composed with operations", () => {
+  const record: RecordOf<typeof payments> = {
     id: "p1",
     member_id: "m",
     amount: "1",
   };
   // @ts-expect-error — a cut over a field a payment does not have
   const wrong = payments.listRef({ field: "nope", operator: "=", value: 1 });
-  const loose: Entity = payments;
+  const loose: Records = payments;
   assert.equal(record.id, "p1");
   assert.equal(wrong.kind, "payment");
   assert.equal(loose.listRef({ field: "anything", operator: "=", value: 1 }).kind, "payment");
+});
+
+test("a write cannot be installed as an automatic read", () => {
+  const model = entity<Payment>("members:payment", { model: "Payment" });
+  const charge = operation({
+    identity: "members.Charge",
+    role: "command",
+    query: false,
+    entities: ["Payment"],
+    targets: {},
+  });
+  assert.throws(
+    // @ts-expect-error A write must not run while mounting a list.
+    () => records(model, { search: charge }),
+    /search must be a query/,
+  );
+  assert.throws(
+    // @ts-expect-error A write must not run while opening a detail.
+    () => records(model, { get: charge }),
+    /get must be a query/,
+  );
+  // @ts-expect-error Metadata belongs to the definition, not a capability.
+  records(model, { search: payments.operations.search, meta: {} });
 });

@@ -1,9 +1,9 @@
 "use client";
 
 import type {
-  Entity,
   EntityOperations,
   Operation,
+  Records,
 } from "@sincpro/client-framework/domains/entities/entrypoints";
 import {
   type BodyOf,
@@ -54,7 +54,7 @@ export function useBatchCommand<
   Operations extends EntityOperations = EntityOperations,
   Name extends CommandName<Operations> = CommandName<Operations>,
 >(
-  entity: Entity<T, Operations>,
+  entity: Records<T, Operations>,
   name: Name,
   options: BatchOptions = {},
 ): BatchCommandState<CommandAnswer<Answer, Operations, Name>, BodyOf<Operations, Name>, T> {

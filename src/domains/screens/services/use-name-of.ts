@@ -1,6 +1,6 @@
 "use client";
 
-import type { Entity } from "@sincpro/client-framework/domains/entities/entrypoints";
+import type { Records } from "@sincpro/client-framework/domains/entities/entrypoints";
 import { entityFor } from "@sincpro/client-framework/domains/fields/entrypoints";
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
 import { useWrites } from "@sincpro/client-framework/domains/screens/infrastructure/use-writes";
@@ -18,7 +18,7 @@ import { useEffect, useState } from "react";
  *
  *     const name = useNameOf(tenants, record.tenant_id) ?? record.tenant_id;
  */
-export function useNameOf(entity: Entity | undefined, id: string): string | undefined {
+export function useNameOf(entity: Records | undefined, id: string): string | undefined {
   const { names, context } = useGlobalContext();
   const [named, setNamed] = useState<{ id: string; name: string } | undefined>(undefined);
   const writes = useWrites(entity);

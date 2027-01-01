@@ -1,8 +1,8 @@
 "use client";
 
 import type {
-  Entity,
   EntityOperations,
+  Records,
   Selection,
 } from "@sincpro/client-framework/domains/entities/entrypoints";
 import {
@@ -68,7 +68,7 @@ export function useBatch<
   T extends AnyRecord,
   Operations extends EntityOperations,
 >(
-  entity: Entity<T, Operations>,
+  entity: Records<T, Operations>,
   send: (key: string, body: AnyRecord, idempotencyKey: string) => Promise<Answer>,
   { limit = BATCH_LIMIT, concurrency = 1 }: BatchOptions = {},
 ): BatchState<Answer, Body, T> {
@@ -127,7 +127,7 @@ export function useBatch<
         keys = await keysOf(selection, {
           transport: operations,
           entity,
-          identity: keyFieldOf(meta),
+          identity: keyFieldOf(meta ?? entity),
           limit,
         });
       } catch (failure) {

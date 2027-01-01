@@ -67,23 +67,26 @@ Entrypoint -> BoundedContext.execute(Command | event) -> Feature or ApplicationS
 
 ## Remote contracts are not local services
 
-| Word                | Meaning                                                                                                                                                               |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Client contract     | What a remote service publishes: models, operations, input/output schemas and bindings                                                                                |
-| Generated client    | Typed methods per remote operation, over an `OperationTransport`; injected into a Feature                                                                             |
-| Remote operation    | An operation of the contract: its identity and each wire's binding (`rest`, `rpc`, `grpc`)                                                                            |
-| Operation transport | The port that calls an operation by who it is; one adapter per wire, injected by the app                                                                              |
-| Generated DTO       | A compile-time type from that contract — never a class, never on the local bus                                                                                        |
-| Domain event        | A fact a context recorded, known by its wire `name`; in the contract only on `--events`                                                                               |
-| Recorded event      | One of the context's own events: its aggregates record it                                                                                                             |
-| Handled event       | An event the context has a use case of (a Feature registered for its class)                                                                                           |
-| `DomainEvent`       | The generated union of a contract's events, narrowed by `name`                                                                                                        |
-| Mapping Entity      | The remote descriptor exported as `Entity`: an index over its operations by role, and its Commands                                                                    |
-| Resource ref        | Where the workspace opens an entity: composer's `ResourceRef`, `{domain, kind, id?, params?}` — `ref`, `newRef`, `chooserRef`, `listRef`; never «entity ref»          |
-| Entity ref          | A record of any bounded context named by one text, `bounded_context.Entity:key` — the backend's `EntityRef`; read by its own `Get` (`Resolve`)                        |
-| Trash               | Where an archived record waits, out of every reading: `archive` puts it there, `restore` brings it back, `purge` deletes the long archived — entity routes            |
-| Transport           | REST's own port: what `restOperations` stands on, and files (`uploadTo`)                                                                                              |
-| Screens' operations | What a screen asks of operations no bounded context was given: each a use case of `screens` (one Feature, span `sincpro.operation`) — `screensOperations`, `markedAs` |
+| Word                | Meaning                                                                                                                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Client contract     | What a remote service publishes: models, operations, input/output schemas and bindings                                                                                    |
+| Generated client    | Typed methods per remote operation, over an `OperationTransport`; injected into a Feature                                                                                 |
+| Remote operation    | An operation of the contract: its identity and each wire's binding (`rest`, `rpc`, `grpc`)                                                                                |
+| Operation transport | The port that calls an operation by who it is; one adapter per wire, injected by the app                                                                                  |
+| Generated DTO       | A compile-time type from that contract — never a class, never on the local bus                                                                                            |
+| Domain event        | A fact a context recorded, known by its wire `name`; in the contract only on `--events`                                                                                   |
+| Recorded event      | One of the context's own events: its aggregates record it                                                                                                                 |
+| Handled event       | An event the context has a use case of (a Feature registered for its class)                                                                                               |
+| `DomainEvent`       | The generated union of a contract's events, narrowed by `name`                                                                                                            |
+| Entity              | The frontend model, identity and metadata, shared by generated and hand-written consumers                                                                                 |
+| Records             | An entity composed with application operations by role for a particular use                                                                                               |
+| Repository          | Where the records of an entity come from and are left, when no contract has them: a class with the methods it can answer — `RecordRepository`, the backend's `Repository` |
+| Record access       | How a session asks for records and writes them, whoever has them — `RecordAccess`: over a contract, or over a repository; nobody writes one by hand                       |
+| Resource ref        | Where the workspace opens an entity: composer's `ResourceRef`, `{domain, kind, id?, params?}` — `ref`, `newRef`, `chooserRef`, `listRef`; never «entity ref»              |
+| Entity ref          | A record of any bounded context named by one text, `bounded_context.Entity:key` — the backend's `EntityRef`; read by its own `Get` (`Resolve`)                            |
+| Trash               | Where an archived record waits, out of every reading: `archive` puts it there, `restore` brings it back, `purge` deletes the long archived — entity routes                |
+| Transport           | REST's own port: what `restOperations` stands on, and files (`uploadTo`)                                                                                                  |
+| Screens' operations | What a screen asks of operations no bounded context was given: each a use case of `screens` (one Feature, span `sincpro.operation`) — `screensOperations`, `markedAs`     |
 
 Local classes may implement generated DTO types, but a generated client is not automatically
 an ApplicationService or registered local executor. A history response containing event records

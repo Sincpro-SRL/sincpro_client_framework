@@ -1,15 +1,16 @@
 "use client";
 
-import type {
-  Entity,
-  EntityOperations,
-  Operation,
-} from "@sincpro/client-framework/domains/entities/entrypoints";
 import {
-  type BodyOf,
-  callFor,
-  type CommandAnswer,
-  type CommandName,
+  type EntityOperations,
+  type Operation,
+  type Records,
+  type Rehearsal,
+  targeted,
+} from "@sincpro/client-framework/domains/entities/entrypoints";
+import type {
+  BodyOf,
+  CommandAnswer,
+  CommandName,
 } from "@sincpro/client-framework/domains/queries/entrypoints";
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
 import {
@@ -18,9 +19,6 @@ import {
 } from "@sincpro/client-framework/domains/server/entrypoints";
 import type { AnyRecord } from "@sincpro/criteria";
 import { useCallback, useRef, useState } from "react";
-
-/** What a Command would do, in the server's words: its dry run's answer. */
-export type Rehearsal = { text: string; data: Record<string, unknown> };
 
 /**
  * One Command as a button follows it: run it or rehearse it, whether it is on its way, and why
@@ -61,7 +59,7 @@ export function useCommand<
   Operations extends EntityOperations = EntityOperations,
   Name extends CommandName<Operations> = CommandName<Operations>,
 >(
-  entity: Entity<T, Operations>,
+  entity: Records<T, Operations>,
   name: Name,
 ): CommandState<CommandAnswer<Answer, Operations, Name>, BodyOf<Operations, Name>> {
   // A name outside the declared ones still reaches here from untyped code: say which.
@@ -79,7 +77,7 @@ export function useCommand<
  * entity that has none): the hook is still called, and running it is refused naming the entity.
  */
 export function useOperationCommand<Answer, Body extends AnyRecord = AnyRecord>(
-  entity: Pick<Entity, "key" | "model">,
+  entity: Records,
   operation: Operation | undefined,
 ): CommandState<Answer, Body> {
   const { operations } = useGlobalContext();
@@ -92,6 +90,7 @@ export function useOperationCommand<Answer, Body extends AnyRecord = AnyRecord>(
 
   const send = useCallback(
     async <Answered>(
+      ask: "run" | "rehearse",
       id: string | undefined,
       body: AnyRecord,
       gesture: RetryKeys,
@@ -101,9 +100,11 @@ export function useOperationCommand<Answer, Body extends AnyRecord = AnyRecord>(
       setError(null);
       const idempotencyKey = gesture.keyFor({ id, body });
       try {
-        const answer = await callFor<Answered>(operations, entity, operation, id, body, {
-          idempotencyKey,
-        });
+        const answer = (await entity
+          .access(operations)
+          [ask](operation, targeted(entity, operation, id, body), {
+            idempotencyKey,
+          })) as Answered;
         gesture.settle(null);
         return answer;
       } catch (failure) {
@@ -118,9 +119,10 @@ export function useOperationCommand<Answer, Body extends AnyRecord = AnyRecord>(
   );
 
   return {
-    run: (id, body) => send<Answer>(id, body ?? {}, keys.current),
+    run: (id, body) => send<Answer>("run", id, body ?? {}, keys.current),
     rehearse: async (id, body) => {
-      const answer = await send<Rehearsal>(id, { ...body, dry_run: true }, retryKeys());
+      setRehearsal(null);
+      const answer = await send<Rehearsal>("rehearse", id, body ?? {}, retryKeys());
       if (answer !== undefined) setRehearsal(answer);
       return answer;
     },

@@ -5,10 +5,14 @@ import {
   valueAt,
 } from "@sincpro/client-framework/domains/fields/entrypoints";
 import {
+  type KeySource,
+  metadataOf,
+} from "@sincpro/client-framework/domains/fields/entrypoints/internal";
+import {
   pictureOf,
   summaryFieldsOf,
 } from "@sincpro/client-framework/domains/records/domain/summary";
-import type { AnyRecord, Meta } from "@sincpro/criteria";
+import type { AnyRecord } from "@sincpro/criteria";
 
 /** A record as a choice: its key, the name it is read by, and what tells it from another. */
 export type LookupOption = {
@@ -31,14 +35,15 @@ export type LookupOption = {
  * record's summary image (`entity(…, { summary })`): a person is chosen by their face.
  */
 export function lookupOf(
-  meta: Meta | null | undefined,
+  source: KeySource | null | undefined,
   rows: readonly AnyRecord[],
   summary: SummaryFields = {},
   locale?: string,
 ): LookupOption[] {
+  const meta = metadataOf(source);
   return rows.map((row) => {
-    const id = recordKeyOf(meta, row);
-    const label = recordNameOf(meta, row, locale);
+    const id = recordKeyOf(source, row);
+    const label = recordNameOf(meta, row, locale) || id;
     const imageField = summaryFieldsOf(meta, row, summary).image;
     const picture =
       imageField === undefined ? null : pictureOf(valueAt(meta, row, imageField));

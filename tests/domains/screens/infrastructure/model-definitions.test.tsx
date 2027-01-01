@@ -7,6 +7,7 @@ import {
   memoryTransport,
   metaStore,
   operation,
+  records,
   restOperations,
 } from "@sincpro/client-framework";
 import {
@@ -21,7 +22,7 @@ import { createRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { test } from "vitest";
 
-import { issues } from "../../../support/forge-contract/project/adapters/generated/entities";
+import { issues } from "../../../support/forge-contract/project/adapters/generated/records";
 import { installDocument } from "../../../support/screens/document";
 import { restEntity } from "../../../support/screens/entidad";
 
@@ -144,8 +145,7 @@ test("a face brings who is who for its screens, when the provider around it does
 
 /** An entity as a generated one is: its operations, and the model it carries. */
 const carried = (meta = invoice) =>
-  entity("billing:invoice", {
-    model: "Invoice",
+  records(entity("billing:invoice", { model: "Invoice", meta }), {
     search: operation({
       identity: "billing.QueryListInvoices",
       role: "search",
@@ -153,7 +153,6 @@ const carried = (meta = invoice) =>
       entities: ["Invoice"],
       targets: {},
     }),
-    meta,
   });
 
 test("the provider knows the model each of its entities carries, with nothing else declared", () => {

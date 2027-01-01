@@ -176,7 +176,7 @@ export function useSelection<T extends AnyRecord>(listing: Listing<T>): ListSele
   const among =
     listing.tree === undefined ? asked : [listing.searched?.selection, listing.pinned];
   const question = JSON.stringify(among ?? null);
-  const identity = keyFieldOf(listing.meta);
+  const identity = keyFieldOf(listing.meta ?? listing.entity);
   const nothing: Held<T> = { ...NO_PARTS, question, selection: NOTHING_CHOSEN };
   const [held, setHeld] = useState<Held<T>>(nothing);
   // Held under the question it was made for: under another one, nothing is chosen.

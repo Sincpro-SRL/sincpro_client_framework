@@ -3,6 +3,7 @@ import {
   entity,
   operation,
   type OperationTransport,
+  records,
   type RemoteOperation,
 } from "@sincpro/client-framework";
 import type { Meta, Page } from "@sincpro/criteria";
@@ -54,7 +55,9 @@ export const operations = {
   blockMember: operation<{ member_id: string }, void>(blockMember),
 };
 
-export const dues = entity("payments:due", { model: "Due", search: operations.search });
+export const dues = records(entity<Due>("payments:due", { model: "Due" }), {
+  search: operations.search,
+});
 
 const nobody: OperationTransport = {
   call: async ({ identity }) => {

@@ -9,9 +9,12 @@ import { test } from "vitest";
  * decision, made here on purpose, never a side effect of moving a file.
  */
 const PUBLIC = [
+  "AnsweredByRepository",
   "ENVELOPE_KEYS",
   "Query",
   "RecordNotAnswered",
+  "RecordNotFound",
+  "RecordConflict",
   "isQuery",
   "ownFieldsOf",
   "readHistory",
@@ -39,6 +42,7 @@ const PUBLIC = [
   "Feature",
   "FeatureBus",
   "JsonRpcError",
+  "MemoryRepository",
   "Money",
   "NEW_PARAM",
   "NOTHING_CHOSEN",
@@ -91,6 +95,7 @@ const PUBLIC = [
   "describeFailure",
   "downloadRoute",
   "entity",
+  "records",
   "entityKeyOf",
   "entityRefOf",
   "envelopeFrom",
@@ -102,6 +107,7 @@ const PUBLIC = [
   "field",
   "filteredLogger",
   "guardedTransport",
+  "hasRole",
   "headersOf",
   "identityOf",
   "installTimeZone",
@@ -180,6 +186,7 @@ const PUBLIC = [
   "valuesOf",
   "versionsOf",
   "wallTimeOf",
+  "withTargetsOf",
 ];
 
 test("the package entry loads in Node, with no browser and no React, and offers what it names", () => {

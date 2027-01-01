@@ -3,6 +3,7 @@ import {
   type EntityOperations,
   type Operation,
   type OperationTransport,
+  type Records,
   targeted,
 } from "@sincpro/client-framework/domains/entities/entrypoints";
 import type { AnyRecord } from "@sincpro/criteria";
@@ -32,7 +33,7 @@ export type ChatRoles = {
 
 /** The chat entity — any entity whose roles include `chat_list`. */
 export type ChatEntity = Pick<
-  Entity<AnyRecord, EntityOperations & ChatRoles>,
+  Records<AnyRecord, EntityOperations & ChatRoles>,
   "model" | "operations"
 >;
 

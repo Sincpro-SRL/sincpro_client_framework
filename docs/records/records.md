@@ -61,6 +61,7 @@ import assert from "node:assert/strict";
 import {
   defineMeta,
   entity,
+  records,
   field,
   metaStore,
   operation,
@@ -72,8 +73,8 @@ import { explain, RecordSession } from "@sincpro/client-framework/records";
 
 type Due = { id: string; due_date: string };
 const about = { entities: ["Due"], targets: { Due: "id" } };
-const dues = entity("payments:due", {
-  model: "Due",
+const dueEntity = entity<Due>("payments:due", { model: "Due" });
+const dues = records(dueEntity, {
   search: operation<{ criteria?: unknown }, { items: Due[] }>({
     ...about,
     targets: {},

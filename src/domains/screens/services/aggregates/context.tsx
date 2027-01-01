@@ -1,6 +1,6 @@
 "use client";
 
-import type { Entity } from "@sincpro/client-framework/domains/entities/entrypoints";
+import type { Records } from "@sincpro/client-framework/domains/entities/entrypoints";
 import type {
   AggregateReading,
   AggregateRecords,
@@ -70,7 +70,7 @@ export function useAggregatesContext(): Aggregates {
  * with: `useAggregate(contacts, "recipient")`. Without it, two are an error, never the first one.
  */
 export function useAggregate<T extends AnyRecord>(
-  entity: Entity<T>,
+  entity: Records<T>,
   name?: string,
 ): AggregateReading<T> {
   const { records } = useAggregatesContext();
@@ -88,7 +88,7 @@ export function useAggregate<T extends AnyRecord>(
 /** The aggregate of an entity among several, or `undefined` when none is. */
 export function aggregateIn<T extends AnyRecord>(
   records: Aggregates["records"],
-  entity: Entity<T>,
+  entity: Records<T>,
   name?: string,
 ): AggregateReading<T> | undefined {
   const found = Object.entries(records).filter(

@@ -209,8 +209,14 @@ one is for, its level, and which ports a platform implements.
   `jsonRpcOperations`, a platform's gRPC) and throws `OperationNotPublished` for the rest. A run
   binds an `OperationTransport` as it binds a `Transport`: headers and signal. The REST
   `Transport` is that adapter's and files' (`uploadTo`); nothing above an adapter names a route.
-- **An entity is an index over operations, and screens read through them.** `entity()` holds
-  which operation is its `search`, `get`, `edit`… — by `role`, never by path — and its Commands;
+- **Declare the entity once and compose its records separately.** `entity()` describes the frontend
+  model even without a search. `records()` supplies its operations by role and its Commands, or the
+  repository that answers them (`RecordRepository`: every method optional).
+- **Sessions speak one port, `RecordAccess`.** What sincpro_framework's contract calls things —
+  `origin_version`, `dry_run`, a draft's version — is written in `ContractAccess` and nowhere else;
+  a session, a hook or a screen that writes one of those words only works over that service. A
+  repository is never called by a screen: each method is a use case of a bounded context
+  (`AnsweredByRepository`).
   `readPage` / `readRecord` read any wire's answer (`pageFrom`, `recordOf`). Over
   `boundedContextOperations(…)` each call is a use case of its bounded context; what no bounded
   context was given is one Feature (`screensOperations`, span `sincpro.operation`), never one per

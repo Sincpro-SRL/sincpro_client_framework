@@ -4,10 +4,10 @@ import { installTimeZone } from "@sincpro/client-framework/domains/common/infras
 import type { ApplicationRoutes } from "@sincpro/client-framework/domains/composition/entrypoints";
 import { processContext } from "@sincpro/client-framework/domains/context/entrypoints";
 import {
-  type Entity,
   type MetaStore,
   metaStore,
   type OperationTransport,
+  type Records,
 } from "@sincpro/client-framework/domains/entities/entrypoints";
 import {
   type DateStyle,
@@ -57,7 +57,7 @@ export type GlobalContextValue = {
   locale: string | undefined;
   metas: MetaStore;
   /** The application's entities: what a relation of a model is resolved to. */
-  entities: readonly Entity[];
+  entities: readonly Records[];
   /** Where each open record came from (`Trail`), by the key its reference carries. */
   trails: Map<string, Trail>;
   /** The process's context now: a reading reads again when it changes (another company). */
@@ -121,7 +121,7 @@ export type GlobalContextProps = {
   metas?: Readonly<Record<string, Meta>>;
   /** The entities of the application: a form draws a many2one as a picker of the one its
    *  model points at (`relation: "Cliente"`) without being told. */
-  entities?: readonly Entity[];
+  entities?: readonly Records[];
   /** Where the business is (IANA: `"America/La_Paz"`) — the application's, or the company's
    *  the user works in: every date and time reads and is typed on its wall clock. Without it,
    *  the device's. */
@@ -338,7 +338,7 @@ export function GlobalContext({
   );
 }
 
-const NO_ENTITIES: readonly Entity[] = [];
+const NO_ENTITIES: readonly Records[] = [];
 const NO_EVENTS: Readonly<Record<string, Meta>> = {};
 
 /**
@@ -358,11 +358,11 @@ export function useGlobalContext(): GlobalContextValue {
  */
 function useBroughtModels(
   store: MetaStore,
-  entities: readonly Entity[] | undefined,
+  entities: readonly Records[] | undefined,
   metas: Readonly<Record<string, Meta>> | undefined,
 ) {
   const brought = useRef<Readonly<Record<string, Meta>> | undefined>(undefined);
-  const carried = useRef<readonly Entity[] | undefined>(undefined);
+  const carried = useRef<readonly Records[] | undefined>(undefined);
   const bring = (models: Readonly<Record<string, Meta>>) => {
     for (const [key, meta] of Object.entries(models))
       if (store.get(key) === undefined) store.set(key, meta);
@@ -380,7 +380,7 @@ export function useGlobalContextIfAny(): GlobalContextValue | null {
 }
 
 /** The declared entity a relation points at (`"Cliente"`), or `undefined`. */
-export function useEntityFor(target: string | undefined): Entity | undefined {
+export function useEntityFor(target: string | undefined): Records | undefined {
   const { entities, metas } = useGlobalContext();
   return target === undefined ? undefined : entityFor(entities, target, metas.get);
 }
@@ -413,7 +413,7 @@ export function ModelDefinitions({
   children,
 }: {
   /** Its entities: a relation of one of its models is drawn with them. */
-  entities?: readonly Entity[] | undefined;
+  entities?: readonly Records[] | undefined;
   /** Each entity's model by its key (`metasOf(contract)`): drawn with no request for it. */
   metas?: Readonly<Record<string, Meta>> | undefined;
   /** Each domain event's definition by its name (`eventMetasOf(contract)`). */

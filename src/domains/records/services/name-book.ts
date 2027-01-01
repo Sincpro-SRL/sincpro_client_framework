@@ -1,7 +1,7 @@
 import type {
-  Entity,
   MetaStore,
   OperationTransport,
+  Records,
 } from "@sincpro/client-framework/domains/entities/entrypoints";
 import {
   keyFieldOf,
@@ -15,7 +15,7 @@ import type { AnyRecord, Criteria } from "@sincpro/criteria";
 /** The names of records by their keys, each asked once. */
 export type NameBook = {
   /** The name of record `id` of `entity`; `undefined` when it has none to read or it failed. */
-  nameOf(entity: Entity, id: string): Promise<string | undefined>;
+  nameOf(entity: Records, id: string): Promise<string | undefined>;
   /** A write landed: forget the names it may have changed. */
   changed(change: Change): void;
 };
@@ -25,12 +25,13 @@ const SLICE = 100;
 
 type Waiting = Map<string, (name: string | undefined) => void>;
 
-type Shelf = { entity: Entity; names: Map<string, Promise<string | undefined>> };
+type Shelf = { entity: Records; names: Map<string, Promise<string | undefined>> };
 
 /** Whether an entity is searched on its own — not only under a record of another model. */
-export function searchedAlone(entity: Entity): boolean {
-  return Object.keys(entity.operations.search.targets).every(
-    (model) => model === entity.model,
+export function searchedAlone(entity: Records): boolean {
+  return (
+    entity.operations.search !== undefined &&
+    Object.keys(entity.operations.search.targets).every((model) => model === entity.model)
   );
 }
 
@@ -55,7 +56,7 @@ export function nameBook(transport: OperationTransport, metas: MetaStore): NameB
   /** By entity key: its model, and by record key the name, asked or answered. */
   const known = new Map<string, Shelf>();
   /** By entity key: the keys waiting for the next request, and how to answer each. */
-  const asking = new Map<string, { entity: Entity; waiting: Waiting }>();
+  const asking = new Map<string, { entity: Records; waiting: Waiting }>();
 
   async function ask(entityKey: string): Promise<void> {
     const batch = asking.get(entityKey);
@@ -63,7 +64,7 @@ export function nameBook(transport: OperationTransport, metas: MetaStore): NameB
     asking.delete(entityKey);
     const { entity, waiting } = batch;
     const meta = knownModelOf(metas, entity);
-    const field = keyFieldOf(meta);
+    const field = keyFieldOf(meta ?? entity);
     const keys = [...waiting.keys()];
     for (let at = 0; at < keys.length; at += SLICE) {
       const slice = keys.slice(at, at + SLICE);
@@ -76,7 +77,7 @@ export function nameBook(transport: OperationTransport, metas: MetaStore): NameB
           meta: meta ?? null,
         });
         const named = new Map(
-          lookupOf(page.meta ?? meta ?? null, page.rows, entity.summary).map((one) => [
+          lookupOf(page.meta ?? meta ?? entity, page.rows, entity.summary).map((one) => [
             one.id,
             one.label,
           ]),

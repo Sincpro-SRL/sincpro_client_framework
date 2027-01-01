@@ -25,8 +25,9 @@ export const FRAMEWORK = ["@sincpro", "client-framework"].join("/");
 
 /**
  * Where `generate` writes each layer of a bounded context, from its folder: the domain's types
- * (`models.ts`, `commands.ts`, `events.ts`, `index.ts`) and the adapters over the service's wire
- * (`client.ts`, `entities.ts`) — each beside the code of its layer, as the backend lays it out.
+ * (`models.ts`, `commands.ts`, `events.ts`, `index.ts`) and its entities (`entities.ts`), and the
+ * adapters over the service's wire (`client.ts`, `records.ts`) — each beside the code of its layer,
+ * as the backend lays it out.
  */
 export const GENERATED_DOMAIN = ["domain", "generated"].join("/");
 export const GENERATED_ADAPTERS = ["adapters", "generated"].join("/");
@@ -34,7 +35,10 @@ export const GENERATED_ADAPTERS = ["adapters", "generated"].join("/");
 /** What a generated adapter imports the domain's types from: `../../domain/generated/index`. */
 export const DOMAIN_MODULE = ["..", "..", GENERATED_DOMAIN, "index"].join("/");
 
-/** What the generated entities import their operations from: the client beside them. */
+/** What the generated records import their entities from: what each one is belongs to the domain. */
+export const ENTITIES_MODULE = ["..", "..", GENERATED_DOMAIN, "entities"].join("/");
+
+/** What the generated records import their operations from: the client beside them. */
 export const CLIENT_MODULE = [".", "client"].join("/");
 
 /** A file of `domain/generated/` as its sibling imports it: `models` → `./models`. */
@@ -80,6 +84,18 @@ export function aliasOf(metamodel: Metamodel): string {
 /** A model the contract names is an entity when it has an identity; else a value it holds. */
 export function isEntity(metamodel: Metamodel, model: string): boolean {
   return metamodel.models[model]?.["x-sincpro"]?.identity !== undefined;
+}
+
+/** The models that are entities, by name. */
+export function entityModelsOf(metamodel: Metamodel): string[] {
+  return sorted(metamodel.models)
+    .map(([model]) => model)
+    .filter((model) => isEntity(metamodel, model));
+}
+
+/** What the entity of a model is called: `ProjectEvent` → `projectEventEntity`. */
+export function entityNameOf(model: string): string {
+  return `${groupNameOf(model)}Entity`;
 }
 
 /** An operation's name in its context: its identity without `<bounded_context>.`. */

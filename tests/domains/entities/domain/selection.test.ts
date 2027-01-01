@@ -13,6 +13,7 @@ import {
   memoryTransport,
   NOTHING_CHOSEN,
   operation,
+  records,
   restOperations,
   SelectionTooLarge,
   sizeOf,
@@ -29,8 +30,7 @@ const contactMeta = defineMeta({
 });
 
 /** Contacts, searched through their operation: over REST, on a server in memory. */
-const people = entity("crm:contact", {
-  model: "Contact",
+const people = records(entity("crm:contact", { model: "Contact" }), {
   search: operation<{ criteria?: unknown }, { contacts: { id: string }[] }>({
     identity: "crm.QueryListContacts",
     role: "search",

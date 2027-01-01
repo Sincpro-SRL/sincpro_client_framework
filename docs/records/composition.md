@@ -37,6 +37,10 @@ when it is offered.
   installed is not a mistake; one misspelt is said in the log.
 - **An action is offered by one rule.** `when` is a hint: the server decides. What it sends is the operation of a
   client, never its name.
+- **An action runs any use case.** The operation of a client, or a Command of the application's own with its
+  `boundedContext`. Whoever draws it runs both the same way.
+- **One that destroys says first what it would do** (`rehearse`): the server's dry run, or the `rehearsal` of the
+  application's own.
 - **What is drawn is each platform's.** `ApplicationModule<View>` takes the view of a workspace or the screen of
   a phone, and does not look at it.
 
@@ -57,6 +61,7 @@ import {
   apiOf,
   defineMeta,
   entity,
+  records,
   field,
   operation,
   type OperationTransport,
@@ -71,8 +76,8 @@ import {
 
 // payments — it owns the due, and opens a place beside it
 type Due = { id: string; state: string };
-const dues = entity("payments:due", {
-  model: "Due",
+const dueEntity = entity<Due>("payments:due", { model: "Due" });
+const dues = records(dueEntity, {
   search: operation<{ criteria?: unknown }, { items: Due[] }>({
     identity: "payments.QuerySearchDues",
     role: "search",
@@ -137,22 +142,34 @@ assert.deepEqual(
   offered.map((one) => one.labelOn(due)),
   ["Charge"],
 );
-await server.call(charge.operation, charge.inputFor(due, dueMeta));
+await charge.run(due, { operations: server, meta: dueMeta });
 assert.deepEqual(sent, [{ due_id: "due-1" }]);
 assert.equal(charge.isOfferedOn({ ...due, state: "paid" }, dueMeta), false);
 ```
 
+One that does something of the application's own makes its Command, and its bounded context executes it:
+
+```ts
+export const settle = defineAction(dues, {
+  id: "payments.settle",
+  label: "Settle",
+  boundedContext: paymentsBoundedContext,
+  command: (due, { reason }) => new CommandSettleDue(due.id, String(reason)),
+});
+```
+
 ## Reference
 
-| Piece                                        | What it is                                                                              |
-| -------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `ApplicationModule<View>`                    | `boundedContexts`, `entities`, `metas`, `events`, `views`, `actions`, `additions`       |
-| `joinedModules(modules)`                     | Every module's part in one; two with one name are an error                              |
-| `extensionPoint<T>(key)`, `point.add(piece)` | A place, and one thing for it; `before` or `after` another                              |
-| `addedTo(point, additions)`                  | What was added to it, in its order                                                      |
-| `defineAction(entity, spec)`                 | `labelOn`, `isOfferedOn`, `isDisabledOn`, `inputFor`; `look` is the platform's: an icon |
-| `holdsOn(when, record, meta)`                | Whether something is offered on a record: a view, too                                   |
-| `ApplicationRoutes`, `pathOfReference`       | Which path shows which entity, for an application with a router of its own              |
+| Piece                                        | What it is                                                                        |
+| -------------------------------------------- | --------------------------------------------------------------------------------- |
+| `ApplicationModule<View>`                    | `boundedContexts`, `entities`, `metas`, `events`, `views`, `actions`, `additions` |
+| `joinedModules(modules)`                     | Every module's part in one; two with one name are an error                        |
+| `extensionPoint<T>(key)`, `point.add(piece)` | A place, and one thing for it; `before` or `after` another                        |
+| `addedTo(point, additions)`                  | What was added to it, in its order                                                |
+| `defineAction(entity, spec)`                 | `labelOn`, `isOfferedOn`, `isDisabledOn`; `look` is the platform's: an icon       |
+| `action.run(record, call)`, `rehearse`       | Its use case on a record, and what it would do; `inputFor` is what it is asked    |
+| `holdsOn(when, record, meta)`                | Whether something is offered on a record: a view, too                             |
+| `ApplicationRoutes`, `pathOfReference`       | Which path shows which entity, for an application with a router of its own        |
 
 With React, `AdditionsProvider` and `useAdded` ([hooks](../react.md)).
 

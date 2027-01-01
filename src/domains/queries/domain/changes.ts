@@ -1,5 +1,5 @@
 import type {
-  Entity,
+  Records,
   RemoteOperation,
 } from "@sincpro/client-framework/domains/entities/entrypoints";
 import type { Change } from "@sincpro/client-framework/domains/server/entrypoints";
@@ -17,7 +17,7 @@ import type { Change } from "@sincpro/client-framework/domains/server/entrypoint
  *     touches({ operation: "project.CommandCloseIssue", entities: ["Issue"], keys: … }, issues)  ->  true
  *     touches({ operation: "project.CommandCloseIssue", entities: ["Issue"], keys: … }, projects) ->  false
  */
-export function touches(change: Change, entity: Pick<Entity, "model">): boolean {
+export function touches(change: Change, entity: Pick<Records, "model">): boolean {
   return change.entities.includes(entity.model);
 }
 

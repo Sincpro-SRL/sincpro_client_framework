@@ -1,6 +1,6 @@
 "use client";
 
-import type { Entity } from "@sincpro/client-framework/domains/entities/entrypoints";
+import type { RecordsWith } from "@sincpro/client-framework/domains/entities/entrypoints";
 import {
   keyFieldOf,
   knownModelOf,
@@ -86,7 +86,7 @@ export function excluding<T extends AnyRecord>(
  */
 export function useLookup<T extends AnyRecord>(
   /** The entity, or a named list of it: «active customers» chooses only those. */
-  entity: Entity<T> | ListDefinition<T>,
+  entity: RecordsWith<"search", T> | ListDefinition<T>,
   options: {
     pageSize?: number;
     /**
@@ -124,7 +124,7 @@ export function useLookup<T extends AnyRecord>(
     if (keyed === undefined && listing.meta !== null)
       setDefinition({ key: base.key, meta: listing.meta });
   }, [keyed, listing.meta, base.key]);
-  const choices = lookupOf(listing.meta, listing.rows, base.summary, locale);
+  const choices = lookupOf(listing.meta ?? base, listing.rows, base.summary, locale);
 
   // Every choice seen is remembered: the chosen are named even after the page moved on.
   const seen = useRef(new Map<string, LookupOption>());

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { type Entity, entity, operation } from "@sincpro/client-framework";
+import { entity, operation, records, type RecordsWith } from "@sincpro/client-framework";
 import {
   defineList,
   type FieldName,
@@ -54,15 +54,14 @@ type Fact = { label: string; actor: { name: string } | null };
 
 /** A template: a list drawn the same way over whichever record is a fact. It names what every fact
  *  has, and not what only some of them do. */
-function logOf<T extends Fact>(facts: Entity<T>) {
+function logOf<T extends Fact>(facts: RecordsWith<"search", T>) {
   // @ts-expect-error — no fact says it has an amount
   const wrong: FieldName<T> = "amount";
   return defineList(facts, { id: "log", title: "Log", columns: ["label"], facets: [wrong] });
 }
 
 test("a field is named by the record's own, and a list that names one it does not have does not compile", () => {
-  const sales = entity("sales:sale", {
-    model: "Sale",
+  const sales = records(entity<Sale>("sales:sale", { model: "Sale" }), {
     search: operation<{ criteria?: unknown }, { sales: Sale[] }>({
       identity: "sales.QuerySales",
       role: "search",
@@ -84,15 +83,17 @@ test("a field is named by the record's own, and a list that names one it does no
 });
 
 test("a template over any record names the fields every one of them has", () => {
-  const facts = entity("sales:sale_fact", {
-    model: "SaleFact",
-    search: operation<{ criteria?: unknown }, { facts: (Fact & { id: string })[] }>({
-      identity: "sales.QuerySaleFacts",
-      role: "search",
-      query: true,
-      entities: ["SaleFact"],
-      targets: {},
-    }),
-  });
+  const facts = records(
+    entity<Fact & { id: string }>("sales:sale_fact", { model: "SaleFact" }),
+    {
+      search: operation<{ criteria?: unknown }, { facts: (Fact & { id: string })[] }>({
+        identity: "sales.QuerySaleFacts",
+        role: "search",
+        query: true,
+        entities: ["SaleFact"],
+        targets: {},
+      }),
+    },
+  );
   assert.deepEqual(logOf(facts).columns, ["label"]);
 });

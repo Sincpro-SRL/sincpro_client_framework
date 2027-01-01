@@ -87,7 +87,7 @@ export function useTree<T extends AnyRecord>(
 
   const tree = listing.tree;
   const { meta } = listing;
-  const idOf = (row: T) => recordKeyOf(meta, row);
+  const idOf = (row: T) => recordKeyOf(meta ?? listing.entity, row);
   const { pageSize = listing.page.size, maxRows = 500 } = options;
   const read = useMemo(
     () => readerOf(operations, listing),
@@ -105,7 +105,7 @@ export function useTree<T extends AnyRecord>(
     awaited.current.set(id, own);
     const isAwaited = () => awaited.current.get(id) === own;
     // A record points at its parent by its identity, whatever key it is opened by.
-    const pointed = keyTextOf(parent[identityFieldOf(meta)]);
+    const pointed = keyTextOf(parent[identityFieldOf(meta ?? listing.entity)]);
     const question = branchQuestion(
       listing.searched ?? listing.question,
       tree,

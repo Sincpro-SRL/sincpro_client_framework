@@ -4,6 +4,7 @@ import {
   apiOf,
   defineMeta,
   entity,
+  records,
   field,
   operation,
   type OperationTransport,
@@ -18,8 +19,8 @@ import {
 
 // payments — it owns the due, and opens a place beside it
 type Due = { id: string; state: string };
-const dues = entity("payments:due", {
-  model: "Due",
+const dueEntity = entity<Due>("payments:due", { model: "Due" });
+const dues = records(dueEntity, {
   search: operation<{ criteria?: unknown }, { items: Due[] }>({
     identity: "payments.QuerySearchDues",
     role: "search",
@@ -84,6 +85,6 @@ assert.deepEqual(
   offered.map((one) => one.labelOn(due)),
   ["Charge"],
 );
-await server.call(charge.operation, charge.inputFor(due, dueMeta));
+await charge.run(due, { operations: server, meta: dueMeta });
 assert.deepEqual(sent, [{ due_id: "due-1" }]);
 assert.equal(charge.isOfferedOn({ ...due, state: "paid" }, dueMeta), false);
