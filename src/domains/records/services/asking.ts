@@ -209,14 +209,26 @@ export async function readHistory<Event extends AnyRecord = AnyRecord>(
 /** The record something is done with: its key, and itself when it is in hand. */
 export type OnRecord = { readonly id: string; readonly record?: AnyRecord | undefined };
 
-/** The input of an operation done with one record: its key, and what else it names of it. */
+/**
+ * The input of an operation done with one record: its key, and what else it names of it.
+ *
+ * Throws for one that acts on something else, when nothing says on which: sent, it would be refused
+ * for a field the person never saw.
+ */
 function inputOf(
-  { name }: Pick<RecordDefinition, "name">,
+  { key, name }: RecordDefinition,
   operation: Operation,
   { id, record = {} }: OnRecord,
   asked: AnyRecord,
 ): AnyRecord {
-  return withTargetsOf(operation, record, targeted(name, operation, id, asked));
+  const input = withTargetsOf(operation, record, targeted(name, operation, id, asked));
+  const targets = Object.entries(operation.targets);
+  if (id !== "" && targets.length > 0 && targets.every(([, field]) => !(field in input)))
+    throw new TypeError(
+      `${operation.identity} acts on ${targets.map(([one]) => one).join(" and ")}: ` +
+        `neither ${name ?? key} nor what it was asked with says which one`,
+    );
+  return input;
 }
 
 async function inHand(
