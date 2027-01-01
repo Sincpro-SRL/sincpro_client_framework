@@ -1,8 +1,14 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import { restTransport } from "@sincpro/client-framework";
-import { PARQUET, parquetDecoder, parquetRecords } from "@sincpro/client-framework/parquet";
+import { defineCollection, restTransport } from "@sincpro/client-framework";
+import {
+  fromParquet,
+  PARQUET,
+  parquetDecoder,
+  parquetRecords,
+} from "@sincpro/client-framework/parquet";
+import { readCollection } from "@sincpro/client-framework/records";
 import { test } from "vitest";
 
 /** Written by sincpro_framework's `searched_as_parquet`: a page of two of three entries, from a
@@ -80,4 +86,33 @@ test("a transport without the decoder never says it reads Parquet", async () => 
   await transport.list("/entries", {});
 
   assert.equal(sent[0]?.["Accept"], undefined);
+});
+
+test("a file is the rows of a collection: read once, and its columns are what it says they are", async () => {
+  let reads = 0;
+  const entries = defineCollection({
+    source: fromParquet(() => {
+      reads += 1;
+      return fixture("entries.parquet");
+    }),
+  });
+  assert.equal(reads, 0, "defining it reads nothing");
+  const { rows, meta } = await readCollection(entries, {
+    selection: { field: "id", operator: "=", value: "e1" },
+  });
+  assert.equal(rows[0]?.["posted_on"], "2026-11-01");
+  assert.deepEqual(
+    ["number", "posted_on", "booked_at", "tags"].map((name) => meta?.fields[name]?.type),
+    ["integer", "date", "datetime", "text[]"],
+  );
+  assert.equal(meta?.fields["posted_on"]?.label?.["default"], "Posted on");
+  await readCollection(entries, {});
+  assert.equal(reads, 1);
+});
+
+test("an amount of a file is an exact one, to be added up, not a text that looks like it", async () => {
+  const postings = defineCollection({ source: fromParquet(fixture("postings.parquet")) });
+  const { meta } = await readCollection(postings, {});
+  assert.equal(meta?.fields["amount"]?.type, "number");
+  assert.equal(meta?.fields["amount"]?.exact, true);
 });

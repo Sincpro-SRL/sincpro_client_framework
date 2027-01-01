@@ -59,4 +59,5 @@ export {
   type Rehearsal,
 } from "@sincpro/client-framework/domains/records/entrypoints";
 export * from "@sincpro/client-framework/domains/server/entrypoints";
+export * from "@sincpro/client-framework/domains/sources/entrypoints";
 export * from "@sincpro/client-framework/domains/use_cases/entrypoints";

@@ -1,8 +1,19 @@
 import assert from "node:assert/strict";
 
-import { operation, type OperationTransport } from "@sincpro/client-framework";
-import { defineCollection, exportCollection } from "@sincpro/client-framework/records";
+import {
+  defineMeta,
+  field,
+  operation,
+  type OperationTransport,
+} from "@sincpro/client-framework";
+import {
+  defineCollection,
+  exportCollection,
+  readEveryRow,
+  TooManyRows,
+} from "@sincpro/client-framework/records";
 import type { Criteria } from "@sincpro/criteria";
+import { answer } from "@sincpro/criteria/engine";
 import { test } from "vitest";
 
 /** Every row of a question, whoever writes them. */
@@ -71,4 +82,46 @@ test("a server's operation streams them, under what its screen adds to every que
 test("one that nobody exports says so, and answers no empty file", async () => {
   const dues = defineCollection<Due>({ search: () => DUES });
   await assert.rejects(() => exportCollection(dues, {}), /says nobody who exports it/);
+});
+
+test("every row of a collection: the ones in hand as they are, a server's by pages", async () => {
+  const rows = Array.from({ length: 2_500 }, (_, place) => ({ id: String(place) }));
+  assert.equal(await readEveryRow(defineCollection({ rows })), rows, "nothing is copied");
+
+  const asked: unknown[] = [];
+  const meta = defineMeta({ identity: "id", fields: { id: field.text() } });
+  const search = operation({
+    identity: "stock.QueryItems",
+    role: "search",
+    query: true,
+    entities: ["Item"],
+    targets: {},
+  });
+  const operations: OperationTransport = {
+    call: async (_operation, input) => {
+      const { criteria } = input as { criteria: Criteria };
+      asked.push(criteria.pagination?.limit);
+      const { rows: items, cursor } = answer(rows, criteria, meta);
+      return { items, cursor } as never;
+    },
+  };
+  const ofAServer = defineCollection({ meta, search });
+  const every = await readEveryRow(ofAServer, { operations });
+  assert.equal(every.length, 2_500);
+  assert.equal(new Set(every.map((row) => (row as { id: string }).id)).size, 2_500);
+  assert.deepEqual(asked, [1_000, 1_000, 1_000]);
+});
+
+test("a part of them is never answered: past the limit it says so", async () => {
+  const rows = Array.from({ length: 20 }, (_, place) => ({
+    id: String(place),
+    isOld: place < 5,
+  }));
+  const items = defineCollection({ name: "Item", rows });
+  await assert.rejects(readEveryRow(items, { limit: 10 }), TooManyRows);
+  const old = await readEveryRow(items, {
+    limit: 10,
+    criteria: { selection: { field: "isOld", operator: "=", value: true } },
+  });
+  assert.equal(old.length, 5);
 });

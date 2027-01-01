@@ -43,8 +43,8 @@
       "default": "./dist/domains/observability/adapters/sentry.js"
     },
     "./parquet": {
-      "types": "./dist/domains/server/adapters/parquet.d.ts",
-      "default": "./dist/domains/server/adapters/parquet.js"
+      "types": "./dist/domains/sources/adapters/parquet.d.ts",
+      "default": "./dist/domains/sources/adapters/parquet.js"
     }
   },
   "bin": {

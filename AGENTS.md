@@ -40,6 +40,7 @@ one is for, its level, and which ports a platform implements.
 | `src/domains/fields/`        | What a field is, where it is and how it reads: `textOf`, `fieldKindOf`; the words, `clientCopy`  |
 | `src/domains/queries/`       | A question that is kept: `queryOf`, `QueryCache`, `cachedOperations`, `prefetchQueries`          |
 | `src/domains/files/`         | A file on its way: `sendFile`, `uploadRefusalOf`                                                 |
+| `src/domains/sources/`       | Who has the rows when no server does: `fromLoader`, `fromParquet`, `fromWorker`, `cachedSource`  |
 | `src/domains/collections/`   | Many: `defineCollection`, `CollectionSession`, `GroupsSession`, a selection, the spreadsheet     |
 | `src/domains/records/`       | One: `defineRecord`, `RecordSession`, its lines, what is missing, what is refused, `explain`     |
 | `src/domains/conversations/` | What is said about a record, and a person's conversations                                        |
@@ -67,7 +68,7 @@ one is for, its level, and which ports a platform implements.
   itself. Two that need each other share something below both: find it, and put it there.
 - **Vendors in their entry.** A vendor's SDK is imported only in its optional entry
   (`observability/adapters/opentelemetry.ts`, `observability/adapters/sentry.ts`,
-  `server/adapters/parquet.ts`), and nothing in `src/` imports one.
+  `sources/adapters/parquet.ts`), and nothing in `src/` imports one.
 
 ## Conventions
 

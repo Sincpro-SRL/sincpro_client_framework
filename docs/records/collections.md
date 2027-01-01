@@ -134,11 +134,11 @@ open.next();
 
 One of three, in `defineCollection`, or handed to `useCollection` as it is:
 
-| Written              | When                                                            | It answers                                                                   |
-| -------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `rows: […]`          | They are all here: countries, the lines of a form               | At once, on a server's render too                                            |
-| `source: …`          | Anything that answers a criteria: a file, a store of the device | A page, and its groups when it has `group`                                   |
-| `search: (asked, …)` | A use case, or an operation of a contract                       | A page — or **an array, which is every row there is**: the rest is done here |
+| Written              | When                                                                                        | It answers                                                                   |
+| -------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `rows: […]`          | They are all here: countries, the lines of a form                                           | At once, on a server's render too                                            |
+| `source: …`          | [Anything that answers a criteria](sources.md): a file, another thread, rows made of others | A page, and its groups when it has `group`                                   |
+| `search: (asked, …)` | A use case, or an operation of a contract                                                   | A page — or **an array, which is every row there is**: the rest is done here |
 
 `call`, the last argument, goes to `execute` as it is: a reading nobody waits for any more is cancelled, and a write
 pressed twice is one. It also carries what the screen adds to every question (`params`).
@@ -148,13 +148,13 @@ pressed twice is one. It also carries what the screen adds to every question (`p
 The structure may change, and the collection is the same: a group, a pivot and a total are questions of it
 (`useGroups`, `usePivot`), whoever answers.
 
-| How many rows                         | Who answers                                                                                    |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Up to about a million, in the browser | `fromRows(…)` of `@sincpro/criteria`: read from a Parquet, a grouping of a million takes 0.3 s |
-| More                                  | The server, or a source over an engine made for it: a `Source` is `read`, `group` and `pivot`  |
+```ts
+const sales = defineCollection({ source: fromParquet("/reports/sales-2026.parquet") });
+const margins = defineCollection({ meta: marginMeta, source: fromLoader(marginsOfTheYear) });
+```
 
-Measured with Node 26 on a laptop, over a Parquet of 12 MB: reading a million rows 0.3 s, ordering them 0.7 s,
-crossing them in a pivot 1.5 s. With five million a pivot takes 7.7 s and 1.2 GB: that is another source's work.
+A million rows of a file are grouped in a fifth of a second, and in a thread of their own the page never stops: how
+each source works, what it was measured with and when to hand them to an engine is [who has the rows](sources.md).
 
 ## Reference
 
@@ -166,6 +166,7 @@ crossing them in a pivot 1.5 s. With five million a pivot takes 7.7 s and 1.2 GB
 | `useSelection`, `useCollectionCommand`          | The ones chosen, and what is done with them at once                                   |
 | `useLookup`, `useRelated`, `useCount`           | Its rows as choices, the ones a record points to, how many                            |
 | `readCollection`, `readFirstPage`, `keysOf`     | Asked with nobody drawing: a script, a server that draws                              |
+| `readEveryRow`                                  | Every row, whoever has them, to make [another collection](sources.md) of them         |
 | `CollectionSession`, `GroupsSession`            | What the hooks follow, without React                                                  |
 | `measuresOf`, `sumsOf`, `fieldTotalOf`          | What a group adds up to, by what the structure says                                   |
 | `exportCollection`, `exportColumnsOf`, `csvOf`  | Every row of a question, and how a spreadsheet opens them in its region               |

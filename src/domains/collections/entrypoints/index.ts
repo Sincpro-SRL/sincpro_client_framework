@@ -119,7 +119,9 @@ export {
   exportCollection,
   keysOf,
   readCollection,
+  readEveryRow,
   readFirstPage,
+  TooManyRows,
 } from "@sincpro/client-framework/domains/collections/services/reads";
 export {
   placeOf,

@@ -25,9 +25,11 @@ import {
   pageOf,
 } from "@sincpro/client-framework/domains/contracts/entrypoints/internal";
 import { screensOperations } from "@sincpro/client-framework/domains/server/entrypoints";
+import { isLoaded } from "@sincpro/client-framework/domains/sources/entrypoints/internal";
 import {
   type AnyRecord,
   type Criteria,
+  type CriteriaFor,
   type CriteriaLike,
   type Expression,
   fromRows,
@@ -44,21 +46,6 @@ type RowsRead = { meta: Meta | undefined; zone: string; source: Source & { meta:
 /** What rows in hand were last read as: their structure is read off all of them, once. */
 const inHand = new WeakMap<readonly unknown[], RowsRead>();
 
-/**
- * The field that tells these rows apart, when nobody described them: the one said, else the first
- * whose values never repeat.
- *
- *     identityIn([{ concept: "Light", amount: 120 }, { concept: "Light", amount: 80 }], "id")  ->  "amount"
- */
-function identityIn(rows: readonly AnyRecord[], said: string): string {
-  const [first] = rows;
-  if (first === undefined || said in first) return said;
-  const names = Object.keys(first);
-  const isTheirs = (name: string) =>
-    new Set(rows.map((row) => row[name])).size === rows.length;
-  return names.find(isTheirs) ?? names[0] ?? said;
-}
-
 /** What the rows of a page say of their structure, when nobody described it. */
 function impliedBy(
   rows: readonly unknown[],
@@ -66,8 +53,7 @@ function impliedBy(
   { identity }: Pick<CollectionDefinition, "identity">,
 ): Meta | null {
   if (rows.length === 0 || isGrouped(asked)) return null;
-  const records = rows as readonly AnyRecord[];
-  return metaOfRows(records, identityIn(records, identity));
+  return metaOfRows(rows as readonly AnyRecord[], identity);
 }
 
 /** Every row there is, as a source that searches, orders, pages and groups them here. */
@@ -81,7 +67,7 @@ function sourceOf(
   const records = rows as readonly AnyRecord[];
   const source = fromRows(records, {
     clock: zone,
-    meta: meta ?? metaOfRows(records, identityIn(records, identity)),
+    meta: meta ?? metaOfRows(records, identity),
   });
   inHand.set(rows, { meta, zone, source });
   return source;
@@ -112,7 +98,7 @@ const isEvery = <Row>(answer: RowsAnswer<Row>): answer is readonly Row[] =>
  */
 export async function readCollection<T extends object, Row = T>(
   definition: CollectionDefinition<T>,
-  criteria: CriteriaLike<Row>,
+  criteria: CriteriaFor<NoInfer<Row>>,
   call: UseCaseCall = {},
 ): Promise<Page<Row>> {
   const asked = plain<AnyRecord>(criteria as CriteriaLike);
@@ -186,6 +172,73 @@ export function readFirstPage<T extends AnyRecord>(
     // Traced as the browser's reads are, with the process's context.
     ...(operations === undefined ? {} : { operations: screensOperations(operations) }),
   });
+}
+
+/** A collection has more rows than whoever wants them all said it takes: nothing of it is answered,
+ *  for a part of them, made into something else, is wrong and says nothing. */
+export class TooManyRows extends Error {
+  static readonly failureKind = "invalid";
+  readonly reason = "TOO_MANY_ROWS";
+
+  constructor(
+    readonly collection: string,
+    readonly limit: number,
+  ) {
+    super(`${collection} has more than ${limit} rows`);
+    this.name = "TooManyRows";
+  }
+}
+
+/** How many rows a server is asked at a time, and how many anybody brings when nobody says. */
+const ROWS_PER_PAGE = 1000;
+const EVERY_ROW = 1_000_000;
+
+/**
+ * Every row of a collection, whoever has them: what another structure is made of.
+ *
+ *     const sold = await readEveryRow(sales);
+ *     const late = await readEveryRow(dues, { criteria: ofLastYear, limit: 50_000, operations });
+ *
+ * Context: a page is for a screen, and joining two collections, or folding one into another, needs the
+ * rows. The ones somebody has in hand are handed over as they are; a server is walked page by page.
+ * Never more than `limit`, and never a part: past it, it throws `TooManyRows`.
+ */
+export async function readEveryRow<T extends object>(
+  definition: CollectionDefinition<T>,
+  {
+    criteria,
+    limit = EVERY_ROW,
+    ...call
+  }: UseCaseCall & { criteria?: Criteria<T>; limit?: number } = {},
+): Promise<readonly T[]> {
+  const { rows, source, search, key, opening } = definition;
+  const isWhole = criteria === undefined && opening.criteria === undefined;
+  const held =
+    rows ?? (source !== undefined && isLoaded(source) ? await source.rows() : undefined);
+  if (isWhole && held !== undefined) {
+    if (held.length > limit) throw new TooManyRows(key, limit);
+    return held;
+  }
+  const asked = firstQuestion(definition as CollectionDefinition, {
+    criteria: criteria as Criteria | undefined,
+    pageSize: isOperation(search) ? Math.min(ROWS_PER_PAGE, limit + 1) : limit + 1,
+  });
+  const pages: T[][] = [];
+  let count = 0;
+  let token: string | null = null;
+  do {
+    const after = token === null ? {} : { strategy: { token } };
+    const page: Page<T> = await readCollection<T>(
+      definition,
+      { ...asked, count: "none", pagination: { ...asked.pagination, ...after } },
+      call,
+    );
+    pages.push(page.rows);
+    count += page.rows.length;
+    token = page.cursor;
+    if (count > limit) throw new TooManyRows(key, limit);
+  } while (token !== null);
+  return pages.flat();
 }
 
 /** What an export answers: its rows, or a file with one of them on each line (JSON Lines). */

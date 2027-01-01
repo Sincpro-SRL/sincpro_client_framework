@@ -201,6 +201,7 @@ in [Architecture](architecture.md#the-domains):
 | 2     | `AnsweredByServer`, `boundedContextOperations`               | [Everything a client asks, through one place](core/service-layer.md)                                                    |
 | 2     | `Connectivity`, `Preferences`, `UserNotifier`, `FileSharing` | [What a use case asks of the device](device.md)                                                                         |
 | 2     | `queryOf`, `QueryCache`, `cachedOperations`                  | [A question that is kept](records/queries.md)                                                                           |
+| 3     | `fromLoader`, `fromParquet`, `fromWorker`, `cachedSource`    | [Who has the rows](records/sources.md): a file, another thread, rows made of others                                     |
 | 3     | `defineCollection`, `CollectionSession`, `GroupsSession`     | [Many data](records/collections.md): pages, groups, totals, the ones chosen                                             |
 | 3     | `defineRecord`, `RecordSession`, `explain`, `formOf`         | [One](records/records.md): its draft, its conflict, what is refused                                                     |
 | 5     | `defineEntity`, `defineList`                                 | [A name for both](records/entities.md): found, linked, told of                                                          |

@@ -26,7 +26,7 @@ export default defineConfig({
       },
       {
         find: /^@sincpro\/client-framework\/parquet$/,
-        replacement: `${src}/domains/server/adapters/parquet.ts`,
+        replacement: `${src}/domains/sources/adapters/parquet.ts`,
       },
       { find: /^@sincpro\/client-framework\//, replacement: `${src}/` },
     ],

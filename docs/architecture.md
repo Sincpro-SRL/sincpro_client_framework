@@ -71,6 +71,7 @@ src/
 | `device`        | 2                  | Whether there is internet, telling a person, their preferences, giving them a file             |
 | `queries`       | 2                  | A question that is kept until somebody writes what it read                                     |
 | `files`         | 2                  | A file on its way, and why it was not taken                                                    |
+| `sources`       | 3                  | Who has the rows when no server does: a file, another thread, rows made of others              |
 | `collections`   | 3                  | Many data: who answers, pages, groups, totals, the ones chosen                                 |
 | `records`       | 3                  | One: who reads and stores it, its draft, its conflict, its lines, its history                  |
 | `conversations` | 3                  | What is said about a record, and a person's conversations                                      |
@@ -97,7 +98,8 @@ flowchart BT
     files --> fields
     records --> queries
     records --> files
-    collections --> server
+    sources --> server
+    collections --> sources
     collections --> fields
     conversations --> files
     entities --> collections

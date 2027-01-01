@@ -26,6 +26,7 @@ const RUNNABLE = [
   "docs/records/structures.md",
   "docs/records/fields.md",
   "docs/records/collections.md",
+  "docs/records/sources.md",
   "docs/records/records.md",
   "docs/records/entities.md",
   "docs/records/queries.md",

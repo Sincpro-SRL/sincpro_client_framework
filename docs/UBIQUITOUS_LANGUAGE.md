@@ -81,7 +81,7 @@ Entrypoint -> BoundedContext.execute(Command | event) -> Feature or ApplicationS
 | Structure           | What a datum is: its fields, their labels, which one is its identity — `defineMeta`, the backend's `Meta`. Of a server, of a file or written by hand                  |
 | Collection          | Many data of one structure, and who answers each thing asked of them: a page, a group, an export, a command of the chosen — `defineCollection`                        |
 | Record              | One datum, and who answers each thing asked of it: read, store, draft, archive, a command — `defineRecord`. Never several                                             |
-| Source              | Who answers a question about many, whoever has them: rows in hand, a table, an engine — `Source`, of `@sincpro/criteria`                                              |
+| Source              | Who answers a question about many, whoever has them: rows in hand, a file, another thread, a table, an engine — `Source`, of `@sincpro/criteria`                      |
 | Entity              | A name for a structure that is found, linked and told of, with its collection and its record — `defineEntity`. The last of them, and the only one that is optional    |
 | Use case's call     | What a function that answers is given besides the question: its signal, its key against repeating, its headers — `UseCaseCall`                                        |
 | Resource ref        | Where the workspace opens an entity: composer's `ResourceRef`, `{domain, kind, id?, params?}` — `ref`, `newRef`, `chooserRef`, `listRef`; never «entity ref»          |

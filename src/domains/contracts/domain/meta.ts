@@ -343,9 +343,20 @@ function wordsOf(name: string): string {
   return apart.charAt(0).toUpperCase() + apart.slice(1);
 }
 
+/** The field that tells rows apart when nobody described them: the one said, when they have it, else
+ *  the first whose values never repeat. */
+function identityIn(rows: readonly object[], said: string | undefined): string | undefined {
+  const [first] = rows as readonly AnyRecord[];
+  if (first === undefined || (said !== undefined && said in first)) return said;
+  const names = Object.keys(first);
+  const isTheirs = (name: string) =>
+    new Set((rows as readonly AnyRecord[]).map((row) => row[name])).size === rows.length;
+  return names.find(isTheirs) ?? names[0] ?? said;
+}
+
 /**
  * The structure of data nobody described, read off them: the type of each field, its words out of its
- * name, which one names a datum, and the texts they are searched in.
+ * name, which one tells one from another, which one names it, and the texts they are searched in.
  *
  *     metaOfRows([{ id: "c-7", concept: "June", unit_price: 120 }], "id")
  *       ->  «Id», «Concept», «Unit price»; one is called «June», and is found by it
@@ -354,7 +365,8 @@ function wordsOf(name: string): string {
  * with nothing declared. It is a guess, and `defineMeta` is what says it: a label in two languages, a
  * choice, what is required, what an amount is in.
  */
-export function metaOfRows(rows: readonly object[], identity?: string): Meta {
+export function metaOfRows(rows: readonly object[], said?: string): Meta {
+  const identity = identityIn(rows, said);
   const meta = describeRows(rows, identity === undefined ? {} : { identity });
   const texts = Object.entries(meta.fields).flatMap(([name, { type }]) =>
     type === "text" ? [name] : [],

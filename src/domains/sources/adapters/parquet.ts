@@ -1,5 +1,25 @@
-import type { Decoder } from "@sincpro/client-framework/domains/server/domain/transport";
-import type { AnyRecord, Count, Dropped, Envelope } from "@sincpro/criteria";
+import {
+  field,
+  type MetaOf,
+  metaOfRows,
+} from "@sincpro/client-framework/domains/contracts/entrypoints";
+import {
+  type Decoder,
+  TransportError,
+} from "@sincpro/client-framework/domains/server/entrypoints";
+import { fromLoader } from "@sincpro/client-framework/domains/sources/adapters/loader";
+import type {
+  DescribedRows,
+  LoadedSource,
+} from "@sincpro/client-framework/domains/sources/domain/source";
+import type {
+  AnyRecord,
+  Awaitable,
+  Count,
+  Dropped,
+  Envelope,
+  FieldMeta,
+} from "@sincpro/criteria";
 import {
   type FileMetaData,
   parquetMetadata,
@@ -8,16 +28,20 @@ import {
 } from "hyparquet";
 
 /**
- * A page sincpro_framework answered as Parquet, read into what JSON would have sent — the
- * `[optional]` entry `@sincpro/client-framework/parquet`, over `hyparquet` (an optional peer).
+ * Parquet, read here — the `[optional]` entry `@sincpro/client-framework/parquet`, over `hyparquet`
+ * (an optional peer): a file as the rows of a collection, and a server's answer as JSON would have
+ * sent it.
  *
- *     restTransport({ base: "/v1", decoders: [parquetDecoder] })
+ *     // a file: searched, grouped and crossed with nobody behind
+ *     const sales = defineCollection({ source: fromParquet("/reports/sales-2026.parquet") });
+ *
  *     // a search of two million records: Accept says Parquet is read, the server answers it,
  *     // and the screen gets the same page — records, cursor, count — it gets from JSON
+ *     restTransport({ base: "/v1", decoders: [parquetDecoder] })
  *
- * Context: a JSON page of millions is the slowest, largest way to send them; a search answers
- * Parquet past its `parquet_above`, only to a caller that says it reads it. This is that
- * reading. Every value comes back as the JSON wire writes it, so nothing above the transport
+ * Context: a JSON page of millions is the slowest, largest way to send them; a search of
+ * sincpro_framework answers Parquet past its `parquet_above`, only to a caller that says it reads it.
+ * Every value comes back as the JSON wire writes it, so nothing above the transport
  * changes: a decimal as its exact text, a day as `"2026-11-01"`, an instant as ISO text, an
  * integer as a number, what the server wrote as JSON text (`json` in the footer) parsed back.
  * The cursor, the count and the model's version travel in the file's footer.
@@ -186,3 +210,84 @@ export async function readParquetAnswer(response: Response): Promise<Envelope & 
 
 /** What `restTransport({ decoders })` takes: the media type it reads, and how. */
 export const parquetDecoder: Decoder = { mediaType: PARQUET, decode: readParquetAnswer };
+
+/** A column as a field: what the file says each of its values is. Nothing for a shape of its own. */
+function fieldOfColumn(column: SchemaElement): FieldMeta | undefined {
+  const { converted_type: converted, logical_type: logical, type } = column;
+  const nullable = column.repetition_type !== "REQUIRED";
+  const said = nullable ? ({ nullable } as const) : {};
+  if (converted === "LIST" || logical?.type === "LIST") return field.tags(said);
+  if ((column.num_children ?? 0) > 0) return undefined;
+  if (type === "BOOLEAN") return field.boolean(said);
+  if (converted === "DECIMAL" || logical?.type === "DECIMAL")
+    return field.number({ ...said, exact: true });
+  if (converted === "DATE" || logical?.type === "DATE") return field.date(said);
+  if (converted?.startsWith("TIMESTAMP") || logical?.type === "TIMESTAMP" || type === "INT96")
+    return field.datetime(said);
+  if (type === "FLOAT" || type === "DOUBLE") return field.number(said);
+  if (type === "INT32" || type === "INT64") return field.integer(said);
+  return field.text(said);
+}
+
+/**
+ * The structure of a file, as the file says it: an amount is an amount and a day is a day, whatever
+ * their values look like. What a file does not say — which column tells a row from another, what names
+ * one — is read off its rows, as of any data nobody described.
+ */
+function structureOf<T extends object>(
+  rows: readonly T[],
+  { schema }: FileMetaData,
+  identity: string | undefined,
+): MetaOf<T> {
+  const guessed = metaOfRows(rows, identity);
+  const columns = new Map<string, FieldMeta | undefined>();
+  const [, ...elements] = schema;
+  for (let at = 0; at < elements.length; at += 1 + descendants(elements, at))
+    columns.set(elements[at]!.name, fieldOfColumn(elements[at]!));
+  return {
+    ...guessed,
+    fields: Object.fromEntries(
+      Object.entries(guessed.fields).map(([name, one]) => [
+        name,
+        { ...one, ...columns.get(name) },
+      ]),
+    ),
+  };
+}
+
+/** Where a file is: its address, its bytes, one a person chose, or whoever brings it. */
+export type ParquetFile = string | ArrayBuffer | Blob | (() => Awaitable<ArrayBuffer | Blob>);
+
+async function bytesOf(file: ParquetFile): Promise<ArrayBuffer> {
+  if (typeof file === "function") return bytesOf(await file());
+  if (file instanceof ArrayBuffer) return file;
+  if (typeof file !== "string") return file.arrayBuffer();
+  const response = await fetch(file);
+  if (!response.ok) throw new TransportError(file, response.status, null);
+  return response.arrayBuffer();
+}
+
+/**
+ * The rows of a Parquet file, brought when somebody first asks, and searched, ordered, grouped and
+ * crossed here.
+ *
+ *     const sales = fromParquet<Sale>("/reports/sales-2026.parquet", { meta: saleMeta });
+ *     const chosen = fromParquet(fileSomebodyChose);   // its structure is the one the file says
+ *     useCollection(defineCollection({ source: sales }));
+ *
+ * Context: a report of a closed year is a file, and no server has to be asked about it again. A
+ * million rows are read in under a second and grouped in a third of one, but in the thread that asks:
+ * past a few hundred thousand, `fromWorker` leaves the page free.
+ */
+export function fromParquet<T extends object = AnyRecord>(
+  file: ParquetFile,
+  { meta, identity }: DescribedRows<T> = {},
+): LoadedSource<T> {
+  let schema: FileMetaData | undefined;
+  const load = async () => {
+    const bytes = await bytesOf(file);
+    schema = parquetMetadata(bytes);
+    return (await parquetRecords(bytes)).records as T[];
+  };
+  return fromLoader(load, { meta: meta ?? ((rows) => structureOf(rows, schema!, identity)) });
+}

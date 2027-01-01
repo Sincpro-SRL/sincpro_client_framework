@@ -32,9 +32,11 @@ const KNOWS: Readonly<Record<string, readonly string[]>> = {
   fields: ["common", "contracts"],
   queries: ["common", "contracts", "observability", "use_cases", "server"],
   files: ["common", "fields", "server"],
+  // Who has the rows when it is neither a server nor the screen: a file, another thread, others.
+  sources: ["common", "contracts", "server"],
   // Level 3, the controllers: many data, one datum, and what is said about it. None knows the other
   // two, and none knows what an entity is.
-  collections: ["common", "contracts", "server", "fields"],
+  collections: ["common", "contracts", "server", "sources", "fields"],
   records: ["common", "contracts", "server", "fields", "queries", "files"],
   conversations: ["common", "contracts", "server", "files"],
   // Level 5, the entity: a name for the three, and how it is found.
