@@ -1,4 +1,5 @@
 import { isCollection } from "@sincpro/client-framework/domains/common/domain/collection";
+import { failureOf } from "@sincpro/client-framework/domains/common/domain/failures";
 import { newEntityId } from "@sincpro/client-framework/domains/common/domain/ids";
 import {
   type Draft,
@@ -56,7 +57,6 @@ import {
 import {
   readRecord,
   type RetryKeys,
-  TransportError,
 } from "@sincpro/client-framework/domains/server/entrypoints";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 
@@ -692,7 +692,7 @@ export class RecordSession<T extends AnyRecord> {
 
   private refuse(error: unknown, since: readonly string[] = []): void {
     this.put(
-      error instanceof TransportError && error.problem?.kind === "conflict"
+      failureOf(error).kind === "conflict"
         ? { conflict: true }
         : // Written since it left: what was refused is not what the field holds.
           { failure: error, rewritten: new Set(since) },

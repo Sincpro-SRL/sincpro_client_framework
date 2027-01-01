@@ -38,7 +38,7 @@ const people = restEntity<Person>("people:session", {
 });
 
 /** A service of one record, that notes what it is sent. */
-function openPerson() {
+function openPerson(onEdit?: (input: AnyRecord) => void) {
   const stored: Person = { id: "A", name: "", photo: "", version: 1 };
   const edits: AnyRecord[] = [];
   const operations = {
@@ -46,6 +46,7 @@ function openPerson() {
       if (called.role !== "edit")
         return { person: stored, draft: { version: 3, origin_version: 1 } };
       edits.push(input);
+      onEdit?.(input);
       return { person: { ...stored, ...(input["values"] as AnyRecord) }, draft: null };
     },
   } as unknown as OperationTransport;
@@ -396,5 +397,24 @@ describe("what a change makes of the rest of the record", () => {
       expect(onScreen("lines")).toEqual(computed);
       expect(onScreen("total")).toBe("54.50");
     }
+  });
+});
+
+test("a local conflict keeps the draft just like a remote refusal", async () => {
+  class StaleAggregate extends Error {
+    static readonly failureKind = "conflict";
+  }
+  const { session, savesSent } = openPerson(() => {
+    throw new StaleAggregate("changed elsewhere");
+  });
+  await settled();
+  session.set("name", "Ana");
+  expect(await session.save()).toBe(false);
+  expect(savesSent()).toHaveLength(1);
+  expect(session.snapshot()).toMatchObject({
+    conflict: true,
+    saving: false,
+    failure: null,
+    typed: { name: "Ana" },
   });
 });
