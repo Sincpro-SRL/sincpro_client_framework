@@ -15,7 +15,6 @@ export {
 } from "@sincpro/client-framework/domains/observability/domain/identity";
 export {
   type FailureDescription,
-  isLogLevel,
   type LayerLogger,
   type LogFilter,
   type Logger,

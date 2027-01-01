@@ -175,7 +175,7 @@ export function readMessage(arrived: Message | BinaryMessage): Message {
 }
 
 /** The cause a delivered message continues: its id, its chain and its trace. */
-export function causeOf(message: Message): Cause {
+function causeOf(message: Message): Cause {
   return {
     id: message.id,
     correlationId: message.correlationid,
