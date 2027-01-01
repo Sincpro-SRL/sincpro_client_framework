@@ -1,6 +1,5 @@
 export {
   type ActionCall,
-  type ActionInput,
   type ActionOperation,
   defineAction,
   holdsOn,

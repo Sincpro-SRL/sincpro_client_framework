@@ -85,6 +85,6 @@ assert.deepEqual(
   offered.map((one) => one.labelOn(due)),
   ["Charge"],
 );
-await charge.run(charge.inputFor(due, dueMeta), { operations: server });
+await charge.run(due, { operations: server, meta: dueMeta });
 assert.deepEqual(sent, [{ due_id: "due-1" }]);
 assert.equal(charge.isOfferedOn({ ...due, state: "paid" }, dueMeta), false);

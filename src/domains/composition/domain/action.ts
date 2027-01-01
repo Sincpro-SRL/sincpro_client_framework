@@ -1,7 +1,6 @@
 import { timeZoneNow } from "@sincpro/client-framework/domains/common/infrastructure/time";
 import {
   type Operation,
-  type OperationOptions,
   type OperationTransport,
   type Records,
   type Rehearsal,
@@ -9,8 +8,13 @@ import {
   withTargetsOf,
 } from "@sincpro/client-framework/domains/entities/entrypoints";
 import { recordKeyOf } from "@sincpro/client-framework/domains/fields/entrypoints";
-import type {
-  BoundedContext,
+import { asGesture } from "@sincpro/client-framework/domains/queries/entrypoints";
+import {
+  type RetryKeys,
+  retryKeys,
+} from "@sincpro/client-framework/domains/server/entrypoints";
+import {
+  type BoundedContext,
   Command,
 } from "@sincpro/client-framework/domains/use_cases/entrypoints";
 import { type AnyRecord, type Expression, matches, type Meta } from "@sincpro/criteria";
@@ -48,6 +52,9 @@ type ExecutesCommand<Record extends AnyRecord> = {
   boundedContext: Pick<BoundedContext, "execute">;
   /** The Command it executes on a record, with what a person was asked. */
   command: (record: Record, asked: AnyRecord) => Command<unknown>;
+  /** What it would do, in words — or the Command that answers it. One that is `destructive` has it. */
+  rehearsal?:
+    ((record: Record, asked: AnyRecord) => Command<Rehearsal> | Rehearsal) | undefined;
   body?: undefined;
 };
 
@@ -71,11 +78,19 @@ export type RecordActionSpec<Record extends AnyRecord, Look = unknown> = {
   look?: Look | undefined;
 } & (SendsOperation<Record> | ExecutesCommand<Record>);
 
-/** What the use case of an action is asked: the input of its operation, or its Command. */
-export type ActionInput = AnyRecord | Command<unknown>;
-
-/** What an action is run with: who answers the screen it is drawn in, and the gesture's options. */
-export type ActionCall = OperationOptions & { readonly operations: OperationTransport };
+/** What an action is run with. */
+export type ActionCall = {
+  /** Who answers the screen it is drawn in. */
+  readonly operations: OperationTransport;
+  /** The model of its record, when the screen has one; else its entity's. */
+  readonly meta?: Meta | null | undefined;
+  /** What a person was asked for it. */
+  readonly asked?: AnyRecord | undefined;
+  /** The keys of its gesture on this record: pressed again after no answer came, it is the same one,
+   *  and is done once. */
+  readonly keys?: RetryKeys | undefined;
+  readonly signal?: AbortSignal | undefined;
+};
 
 /** An action on the records of one entity, as a module publishes it (`ApplicationModule.actions`). */
 export type RecordAction<Look = unknown> = {
@@ -94,11 +109,15 @@ export type RecordAction<Look = unknown> = {
   isDisabledOn(record: AnyRecord): boolean;
   /** What its use case is asked for `record`: its key where the operation names it, its `body` and
    *  what a person was asked; or the Command it makes of them. */
-  inputFor(record: AnyRecord, meta: Meta | null, asked?: AnyRecord): ActionInput;
-  /** Runs its use case with what `inputFor` answered. */
-  run(input: ActionInput, call: ActionCall): Promise<unknown>;
-  /** What running it would do, and nothing is touched. */
-  rehearse(input: ActionInput, call: ActionCall): Promise<Rehearsal>;
+  inputFor(
+    record: AnyRecord,
+    meta: Meta | null,
+    asked?: AnyRecord,
+  ): AnyRecord | Command<unknown>;
+  /** Runs its use case on `record`, and answers what it answers. */
+  run(record: AnyRecord, call: ActionCall): Promise<unknown>;
+  /** What running it on `record` would do, and nothing is touched. */
+  rehearse(record: AnyRecord, call: ActionCall): Promise<Rehearsal>;
 };
 
 /** Of an action, the use case it runs. */
@@ -119,29 +138,43 @@ function sentOperation<Record extends AnyRecord>(
     throw new Error(
       `Action "${id}" sends nothing: give its \`command\` a method of a client (clientOf(…)) or an operation of ${entity.key}, or its \`boundedContext\` with a function that makes a Command`,
     );
+  const inputFor = (record: AnyRecord, meta: Meta | null, asked: AnyRecord = {}) => {
+    const input = withTargetsOf(
+      operation,
+      record,
+      targeted(entity, operation, recordKeyOf(meta ?? entity, record), {
+        ...body?.(record as Record),
+        ...asked,
+      }),
+    );
+    const targets = Object.entries(operation.targets);
+    if (targets.length > 0 && !targets.some(([, field]) => input[field] !== undefined))
+      throw new Error(
+        `Action "${id}" sends ${operation.identity}, which acts on ${targets.map(([model]) => model).join(" or ")}: neither the record nor its \`body\` says which`,
+      );
+    return input;
+  };
   return {
     operation,
     isRehearsable: operation.dryRunnable === true,
-    inputFor(record, meta, asked = {}) {
-      const input = withTargetsOf(
-        operation,
-        record,
-        targeted(entity, operation, recordKeyOf(meta ?? entity, record), {
-          ...body?.(record as Record),
-          ...asked,
-        }),
-      );
-      const targets = Object.entries(operation.targets);
-      if (targets.length > 0 && !targets.some(([, field]) => input[field] !== undefined))
-        throw new Error(
-          `Action "${id}" sends ${operation.identity}, which acts on ${targets.map(([model]) => model).join(" or ")}: neither the record nor its \`body\` says which`,
-        );
-      return input;
+    inputFor,
+    async run(record, { operations, meta = null, asked, keys = retryKeys(), signal }) {
+      const input = inputFor(record, meta, asked);
+      try {
+        const answer = await entity
+          .access(operations)
+          .run(operation, input, { signal, idempotencyKey: keys.keyFor(input) });
+        keys.settle(null);
+        return answer;
+      } catch (failure) {
+        keys.settle(failure);
+        throw failure;
+      }
     },
-    run: (input, { operations, ...options }) =>
-      entity.access(operations).run(operation, input as AnyRecord, options),
-    rehearse: (input, { operations, ...options }) =>
-      entity.access(operations).rehearse(operation, input as AnyRecord, options),
+    async rehearse(record, { operations, meta = null, asked, signal }) {
+      const input = inputFor(record, meta, asked);
+      return entity.access(operations).rehearse(operation, input, { signal });
+    },
   };
 }
 
@@ -149,16 +182,29 @@ function sentOperation<Record extends AnyRecord>(
  *  answers the screen. */
 function executedCommand<Record extends AnyRecord>(
   id: string,
-  { boundedContext, command }: ExecutesCommand<Record>,
+  isDestructive: boolean,
+  { boundedContext, command, rehearsal }: ExecutesCommand<Record>,
 ): ActionUseCase {
+  if (isDestructive && rehearsal === undefined)
+    throw new Error(
+      `Action "${id}" is destructive, and does not say what it would do: give it \`rehearsal\``,
+    );
   return {
     operation: undefined,
-    isRehearsable: false,
+    isRehearsable: rehearsal !== undefined,
     inputFor: (record, _meta, asked = {}) => command(record as Record, asked),
-    run: (input, { operations: _operations, ...options }) =>
-      boundedContext.execute(input as Command<unknown>, options),
-    rehearse: () =>
-      Promise.reject(new TypeError(`Action "${id}" does not say what it would do`)),
+    run: (record, { asked = {}, keys = retryKeys(), signal }) => {
+      const own = command(record as Record, asked);
+      return asGesture(keys, own, (gesture) =>
+        boundedContext.execute(own, { ...gesture, signal }),
+      );
+    },
+    async rehearse(record, { asked = {}, signal }) {
+      if (rehearsal === undefined)
+        throw new TypeError(`Action "${id}" does not say what it would do`);
+      const said = rehearsal(record as Record, asked);
+      return said instanceof Command ? boundedContext.execute(said, { signal }) : said;
+    },
   };
 }
 
@@ -182,8 +228,7 @@ function executedCommand<Record extends AnyRecord>(
  *     export const payments: ApplicationModule<View> = { name: "payments", actions: [charge, settle] };
  *
  *     // whoever draws it, with no word of which of the two it is
- *     if (charge.isOfferedOn(due, meta))
- *       await charge.run(charge.inputFor(due, meta), { operations, idempotencyKey });
+ *     if (charge.isOfferedOn(due, meta)) await charge.run(due, { operations, meta });
  *
  * Context: «Charge» was written on the record's screen, again on its row and again in a menu, and
  * the three disagreed on when it is offered. It is data: it draws nothing and runs nothing, so a
@@ -208,6 +253,6 @@ export function defineAction<Record extends AnyRecord, Look = unknown>(
     isDisabledOn: (record) => disabled?.(record as Record) === true,
     ...(spec.boundedContext === undefined
       ? sentOperation(entity, id, spec)
-      : executedCommand(id, spec)),
+      : executedCommand(id, spec.destructive === true, spec)),
   };
 }

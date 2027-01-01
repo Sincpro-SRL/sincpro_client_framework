@@ -44,6 +44,9 @@ function DueCalendar({ dues }: { dues: RecordsWith<"search" | "get", Due> }) { â
 useListing(paidAtTheBank); // its repository has `search`
 ```
 
+One that is handed any entity asks first: `hasRole(entity, "search")`. A field that points at an entity whose
+records nobody can search is read, and offers no picker.
+
 ## Previewing a command
 
 A screen may rehearse a destructive command only when its operation declares

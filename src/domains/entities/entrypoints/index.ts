@@ -54,6 +54,7 @@ export {
   ENTITY_ROLES,
   type EntityOperations,
   type EntityRole,
+  hasRole,
   NEW_PARAM,
   type OperationsWith,
   PICK_PARAM,

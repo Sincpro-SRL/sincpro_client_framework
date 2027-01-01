@@ -38,7 +38,9 @@ when it is offered.
 - **An action is offered by one rule.** `when` is a hint: the server decides. What it sends is the operation of a
   client, never its name.
 - **An action runs any use case.** The operation of a client, or a Command of the application's own with its
-  `boundedContext`. Whoever draws it runs both the same way: `inputFor`, then `run`.
+  `boundedContext`. Whoever draws it runs both the same way.
+- **One that destroys says first what it would do** (`rehearse`): the server's dry run, or the `rehearsal` of the
+  application's own.
 - **What is drawn is each platform's.** `ApplicationModule<View>` takes the view of a workspace or the screen of
   a phone, and does not look at it.
 
@@ -140,7 +142,7 @@ assert.deepEqual(
   offered.map((one) => one.labelOn(due)),
   ["Charge"],
 );
-await charge.run(charge.inputFor(due, dueMeta), { operations: server });
+await charge.run(due, { operations: server, meta: dueMeta });
 assert.deepEqual(sent, [{ due_id: "due-1" }]);
 assert.equal(charge.isOfferedOn({ ...due, state: "paid" }, dueMeta), false);
 ```
@@ -165,7 +167,7 @@ export const settle = defineAction(dues, {
 | `extensionPoint<T>(key)`, `point.add(piece)` | A place, and one thing for it; `before` or `after` another                        |
 | `addedTo(point, additions)`                  | What was added to it, in its order                                                |
 | `defineAction(entity, spec)`                 | `labelOn`, `isOfferedOn`, `isDisabledOn`; `look` is the platform's: an icon       |
-| `action.inputFor`, `run`, `rehearse`         | What its use case is asked for a record, asking it, and what it would do          |
+| `action.run(record, call)`, `rehearse`       | Its use case on a record, and what it would do; `inputFor` is what it is asked    |
 | `holdsOn(when, record, meta)`                | Whether something is offered on a record: a view, too                             |
 | `ApplicationRoutes`, `pathOfReference`       | Which path shows which entity, for an application with a router of its own        |
 

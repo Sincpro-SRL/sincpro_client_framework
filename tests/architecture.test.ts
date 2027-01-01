@@ -37,7 +37,16 @@ const KNOWS: Readonly<Record<string, readonly string[]>> = {
   listings: ["common", "entities", "server", "fields"],
   conversations: ["common", "entities", "server", "files"],
   // Level 5: how the parts of an application join, one knowing nothing of the other.
-  composition: ["common", "entities", "observability", "use_cases", "fields", "records"],
+  composition: [
+    "common",
+    "entities",
+    "observability",
+    "use_cases",
+    "server",
+    "fields",
+    "queries",
+    "records",
+  ],
   // What a screen holds of all of it, in React: the only one that knows it.
   screens: [
     "common",

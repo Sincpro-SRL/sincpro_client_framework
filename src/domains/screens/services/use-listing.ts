@@ -39,7 +39,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 /** The records of an entity as a list has them now, and the gestures that ask for others. */
 export type Listing<T, O extends EntityOperations = EntityOperations> = {
   /** Its entity, with the Commands its operations type: what `useRowCommands` checks. */
-  entity: Records<T & AnyRecord, O>;
+  entity: Records<T & AnyRecord, O & OperationsWith<"search">>;
   /** The named list it reads, when it was handed one (`defineList`): what is drawn
    *  by default — its columns, filters, faces, title — and how `useGroups` starts. */
   definition?: ListDefinition<T & AnyRecord>;

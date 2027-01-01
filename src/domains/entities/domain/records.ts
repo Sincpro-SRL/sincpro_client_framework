@@ -106,6 +106,19 @@ export type RecordsWith<Role extends EntityRole, T extends object = AnyRecord> =
 >;
 
 /**
+ * Whether `entity` has that role: what a piece handed any entity asks before it draws a list of it.
+ *
+ *     hasRole(paidAtTheBank, "search")   ->  true, and it is typed so from there on
+ */
+export function hasRole<
+  T extends object,
+  O extends EntityOperations,
+  Role extends EntityRole,
+>(entity: Records<T, O>, role: Role): entity is Records<T, O & OperationsWith<Role>> {
+  return entity.operations[role] !== undefined;
+}
+
+/**
  * The input that names one record of `entity` to `operation`: its id in the field the operation's
  * `targets` say, beside the rest of `input` — as a list of one when that field holds many
  * (`many`). Without a target for the model, the input as given.

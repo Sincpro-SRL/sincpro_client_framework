@@ -107,6 +107,7 @@ const PUBLIC = [
   "field",
   "filteredLogger",
   "guardedTransport",
+  "hasRole",
   "headersOf",
   "identityOf",
   "installTimeZone",

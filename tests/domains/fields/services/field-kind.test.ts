@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { defineMeta, field } from "@sincpro/client-framework";
+import { defineMeta, entity, field, hasRole, records } from "@sincpro/client-framework";
 import { fieldKindOf } from "@sincpro/client-framework/records";
 import { test } from "vitest";
 
@@ -94,6 +94,15 @@ test("what points at a declared entity is chosen or listed there", () => {
   assert.equal(kindOf("country_id", countries), "relation");
   assert.equal(kindOf("country", countries), "relation");
   assert.equal(kindOf("lines", countries), "related");
+});
+
+test("an entity whose records nobody can search offers no list nor picker that would fail", () => {
+  const onlyRead = records(entity("geo:country", { model: "Country" }), {});
+  assert.equal(hasRole(onlyRead, "search"), false);
+  assert.equal(hasRole(countries, "search"), true);
+  assert.equal(fieldKindOf(saleMeta, "lines", onlyRead).kind, "lines");
+  assert.equal(fieldKindOf(saleMeta, "country", onlyRead).kind, "whole");
+  assert.equal(fieldKindOf(saleMeta, "country_id", onlyRead).kind, "plain");
 });
 
 test("a part of an embedded value is drawn as a field of its own, however deep", () => {
