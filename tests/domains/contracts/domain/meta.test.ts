@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
-import { defineMeta, field } from "@sincpro/client-framework";
+import { defineMeta, field, type RecordOf } from "@sincpro/client-framework";
+import { fieldTotalOf, sumsOf } from "@sincpro/client-framework/records";
 import { fieldsThatFilter, fieldsThatSort, labelOf, searchOver } from "@sincpro/criteria";
 import { test } from "vitest";
 
@@ -148,4 +149,81 @@ test("a field a grouping never splits by says so, as the framework publishes it"
   );
   assert.notEqual(field.one2many("Factura", { identifiedBy: "customer_id" }).groupable, true);
   assert.notEqual(field.many2many("Etiqueta", { identifiedBy: "id" }).groupable, true);
+});
+
+test("a structure written by hand says how a number adds up", () => {
+  const lineMeta = defineMeta({
+    identity: "id",
+    fields: {
+      id: field.text(),
+      debit: field.number({ exact: true, total: "sum" }),
+      units: field.integer({ total: "max" }),
+      discount: field.number(),
+    },
+  });
+  assert.equal(fieldTotalOf(lineMeta, "debit"), "sum");
+  assert.equal(fieldTotalOf(lineMeta, "units"), "max");
+  assert.equal(fieldTotalOf(lineMeta, "discount"), undefined);
+  assert.deepEqual(sumsOf(lineMeta), ["debit", "units"]);
+});
+
+test("a structure says what each of its values is, whatever its kind, so a datum is written by it", () => {
+  const moneyMeta = defineMeta({
+    identity: "",
+    fields: { amount: field.number({ exact: true }), currency: field.text() },
+  });
+  const dueMeta = defineMeta({
+    identity: "id",
+    fields: {
+      id: field.text(),
+      amount: field.number({ exact: true }),
+      discount: field.number({ exact: true, nullable: true }),
+      price: field.embedded(moneyMeta),
+      fee: field.embedded(moneyMeta, { nullable: true }),
+      parts: field.embedded(moneyMeta, { many: true }),
+      customer: field.many2one("Customer", { identifiedBy: "customer_id" }),
+      lines: field.one2many("Line", { identifiedBy: "due_id" }),
+    },
+  });
+  type Due = RecordOf<typeof dueMeta>;
+  const price = { amount: "10.50", currency: "BOB" };
+  const due: Due = {
+    id: "c-7",
+    amount: "60.00",
+    discount: null,
+    price,
+    fee: null,
+    parts: [price],
+    customer: { id: "u-1", name: "María" },
+    lines: [],
+  };
+  assert.equal(due.price.amount, "10.50");
+  // @ts-expect-error a decimal travels as text
+  const rounded: Due = { ...due, amount: 60 };
+  // @ts-expect-error what a structure holds inside is what its own structure says
+  const unpriced: Due = { ...due, price: { amount: "1" } };
+  assert.notEqual(rounded, unpriced);
+
+  // And one whose type was written already is checked by it, relations and all.
+  type Order = {
+    id: string;
+    customer: { id: string; name: string } | null;
+    lines: { items: { product: string }[] };
+    total: { amount: string; currency: string };
+  };
+  const orderMeta = defineMeta<Order>({
+    identity: "id",
+    fields: {
+      id: field.text(),
+      customer: field.many2one("Customer", { identifiedBy: "customer_id" }),
+      lines: field.one2many("Line", { identifiedBy: "order_id" }),
+      total: field.embedded(moneyMeta),
+    },
+  });
+  assert.equal(orderMeta.fields["customer"]?.type, "many2one");
+  defineMeta<Order>({
+    identity: "id",
+    // @ts-expect-error its total is an amount with a currency, not a due
+    fields: { id: field.text(), total: field.embedded(dueMeta) },
+  });
 });

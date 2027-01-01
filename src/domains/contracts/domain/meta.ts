@@ -43,8 +43,8 @@ export type RecordOf<Described> = Described extends { readonly _record?: infer T
   ? NonNullable<T>
   : never;
 
-/** A field whose value is a `Value`. One of `never` fits any: what it holds is not said here. */
-export type Field<Value = unknown> = FieldMeta & { readonly _value?: Value };
+/** A field whose value is a `Value`: `_value` is never there, it only carries the type. */
+export type Field<Value = unknown> = FieldMeta & { readonly _value?: readonly [Value] };
 
 /** A word in several languages, `{default?, es?, en?, …}`; a bare string is the default. */
 export type Words = string | Readonly<Record<string, string>>;
@@ -150,11 +150,20 @@ function relational(
 }
 
 type Nullable = { nullable: true };
+/** How a number adds up at the foot of a list, and in each group of one. */
+export type Total = "sum" | "avg" | "min" | "max";
+type NumberOptions = FieldOptions & { total?: Total };
 type OneField<Value, Options = FieldOptions> = {
   (options: Options & Nullable): Field<Value | null>;
   (options?: Options): Field<Value>;
 };
 type RelationKeys = { identifiedBy: string; definition?: Meta };
+/** What a relation is read as: what the structure it is written in says, else `Value`. */
+type Relation<Default> = <Value = Default>(
+  relation: string,
+  keys: RelationKeys,
+  options?: FieldOptions,
+) => Field<Value>;
 type ChoiceOptions = FieldOptions & { labels?: Readonly<Record<string, Words>> };
 
 const ofType =
@@ -172,12 +181,13 @@ const relatedAs =
  */
 export const field: {
   text: OneField<string>;
-  integer: OneField<number>;
-  /** A decimal travels as text so no digit is lost (`"10.50"`): pass `exact: true`. */
+  integer: OneField<number, NumberOptions>;
+  /** A decimal travels as text, so no digit is lost (`"10.50"`): pass `exact: true`. */
   number: {
-    (options: FieldOptions & { exact: true }): Field<never>;
-    (options: FieldOptions & Nullable): Field<number | null>;
-    (options?: FieldOptions & { exact?: boolean }): Field<number>;
+    (options: NumberOptions & { exact: true } & Nullable): Field<string | null>;
+    (options: NumberOptions & { exact: true }): Field<string>;
+    (options: NumberOptions & Nullable): Field<number | null>;
+    (options?: NumberOptions & { exact?: boolean }): Field<number>;
   };
   boolean: OneField<boolean>;
   date: OneField<string>;
@@ -195,18 +205,36 @@ export const field: {
     ): Field<Value>;
   };
   /** Points at ONE record of another aggregate, by the scalar key this record holds. */
-  many2one: (relation: string, keys: RelationKeys, options?: FieldOptions) => Field<never>;
+  many2one: Relation<AnyRecord | null>;
   /** The records of another aggregate that point back here, by THEIR key. */
-  one2many: (relation: string, keys: RelationKeys, options?: FieldOptions) => Field<never>;
-  many2many: (relation: string, keys: RelationKeys, options?: FieldOptions) => Field<never>;
-  /** A value object kept inside the record — an address, a specification. No identity. */
-  embedded: (definition: Meta, options?: FieldOptions & { many?: boolean }) => Field<never>;
+  one2many: Relation<AnyRecord[]>;
+  many2many: Relation<AnyRecord[]>;
+  /** A value object kept inside the record — an address, a specification —, or several. No
+   *  identity: it is what its own structure says. */
+  embedded: {
+    <Value extends object = AnyRecord>(
+      definition: MetaOf<Value>,
+      options: FieldOptions & { many: true },
+    ): Field<Value[]>;
+    <Value extends object = AnyRecord>(
+      definition: MetaOf<Value>,
+      options: FieldOptions & Nullable,
+    ): Field<Value | null>;
+    <Value extends object = AnyRecord>(
+      definition: MetaOf<Value>,
+      options?: FieldOptions & { many?: boolean },
+    ): Field<Value>;
+  };
 } = {
   text: ofType("text"),
-  integer: ofType("integer"),
-  number: (options?: FieldOptions & { exact?: boolean }): Field<never> => ({
+  integer: (options?: NumberOptions): Field<never> => ({
+    ...scalar("integer", options),
+    ...(options?.total === undefined ? {} : { total: options.total }),
+  }),
+  number: (options?: NumberOptions & { exact?: boolean }): Field<never> => ({
     ...scalar("number", options),
     ...(options?.exact ? { exact: true } : {}),
+    ...(options?.total === undefined ? {} : { total: options.total }),
   }),
   boolean: ofType("boolean"),
   date: ofType("date"),
@@ -227,7 +255,10 @@ export const field: {
   many2one: relatedAs("many2one"),
   one2many: relatedAs("one2many"),
   many2many: relatedAs("many2many"),
-  embedded: (definition, options = {}) => ({
+  embedded: (
+    definition: Meta,
+    options: FieldOptions & { many?: boolean } = {},
+  ): Field<never> => ({
     type: "embedded",
     kind: "embedded",
     nullable: options.nullable ?? false,

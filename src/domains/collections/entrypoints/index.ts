@@ -92,7 +92,6 @@ export {
   fieldTotalOf,
   measuresOf,
   sumsOf,
-  type Total,
 } from "@sincpro/client-framework/domains/collections/domain/totals";
 export {
   type CollectionMeans,

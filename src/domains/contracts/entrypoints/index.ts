@@ -33,6 +33,7 @@ export {
   metaOfRows,
   type MetaSpec,
   type RecordOf,
+  type Total,
   type Words,
 } from "@sincpro/client-framework/domains/contracts/domain/meta";
 export {

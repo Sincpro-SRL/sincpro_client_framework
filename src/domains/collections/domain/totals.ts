@@ -1,3 +1,4 @@
+import type { Total } from "@sincpro/client-framework/domains/contracts/entrypoints";
 import {
   BOOKKEEPING,
   fieldLabelOf,
@@ -6,18 +7,12 @@ import {
 } from "@sincpro/client-framework/domains/fields/entrypoints";
 import { type Measure, measure, type Meta } from "@sincpro/criteria";
 
-/**
- * How the model adds a field up (`Presentation.totals` on the server, `"total": "sum"` in the
- * Meta), as one of the functions a screen draws; none when it says nothing, or names one this
- * package does not draw.
- */
-export type Total = "sum" | "avg" | "min" | "max";
-
 const TOTALS: ReadonlySet<string> = new Set(["sum", "avg", "min", "max"]);
 
 /**
- * How the model adds a field up; `undefined` when it says nothing, or a function no screen
- * draws.
+ * How a structure adds a field up (`total: "sum"` of `field.number`, `Presentation.totals` on the
+ * server), as one of the functions a screen draws: `undefined` when it says nothing, or names one
+ * nobody here draws.
  */
 export function fieldTotalOf(meta: Meta | null | undefined, name: string): Total | undefined {
   const total = fieldMetaOf(meta, name)?.total;
