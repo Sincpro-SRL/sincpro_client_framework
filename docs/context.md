@@ -62,6 +62,7 @@ import {
   Command,
   processContext,
   servicesWith,
+  TENANT_ID,
 } from "@sincpro/client-framework";
 
 class CommandWhere extends Command<string> {}
@@ -77,13 +78,13 @@ class Where extends Feature<CommandWhere, string> {
 }
 sales.feature(CommandWhere, Where, { name: "Where" });
 
-processContext.set({ tenant_id: "acme" });
+processContext.set({ [TENANT_ID]: "acme" });
 sales.context.set({ warehouse_id: 4 });
 
 assert.equal(await sales.scoped({ company_id: 2 }).execute(new CommandWhere()), "acme/4/2");
 assert.equal(await sales.execute(new CommandWhere()), "acme/4/undefined");
 
-processContext.set({ tenant_id: undefined });
+processContext.set({ [TENANT_ID]: undefined });
 ```
 
 ## Reference: levels, store and time zone
@@ -93,7 +94,7 @@ bounded context's, a scope's. A root execution reads them once; its Features inh
 snapshot, and what travels goes to the server in `sincpro-context`.
 
 ```ts
-processContext.set({ tenant_id: "acme" });
+processContext.set({ [TENANT_ID]: "acme" });
 salesBoundedContext.context.set({ warehouse_id: 4 });
 await salesBoundedContext.scoped({ company_id: 2 }).execute(new CommandQuote(1));
 ```
@@ -102,6 +103,27 @@ Where the values live is a port (`ContextStore`): synchronous reads, a version p
 optional `watch`. `memoryContexts()` is the default; a browser, a phone or a server render plugs
 its own. `values` is the same object until it changes, so a screen can hand it to React's
 `useSyncExternalStore`.
+
+### Whom it runs for
+
+The tenant and the user are said under the same keys here and on the server, and each key has its name:
+
+| Name        | Key         | Where it is said                                                               |
+| ----------- | ----------- | ------------------------------------------------------------------------------ |
+| `TENANT_ID` | `tenant_id` | The context, and the header it travels in: the server's `ContextKey.TENANT_ID` |
+| `USER_ID`   | `user_id`   | The context (`ContextKey.USER_ID`), and every span, log line and report        |
+| `TENANT`    | `tenant`    | Every span, log line and report                                                |
+
+```ts
+processContext.set({ [TENANT_ID]: session.tenant, [USER_ID]: session.user });
+
+tenantOf(this.context, processIdentity()); //  "acme": whatever key the application keeps it under
+userOf(this.context, processIdentity()); //  "ana"
+```
+
+An application that calls its tenant otherwise (`company_id`) names it once, in
+`configureProcess({ identity: { release, keys: { tenant: "company_id" } } })`, and its lines and reports
+say it. The server reads `tenant_id`.
 
 ### The time zone of a run
 

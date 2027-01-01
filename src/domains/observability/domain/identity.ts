@@ -42,14 +42,25 @@ export type IdentityKeys = {
 /** The key the release goes by on a span, a log line and a report. */
 export const RELEASE = "release";
 
-/** The key the tenant goes by on a span, a log line and a report. */
+/** The key the tenant goes by on a span, a log line and a report: `sincpro_framework`'s on its own. */
 export const TENANT = "tenant";
 
-/** The key the user goes by on a span, a log line and a report — GlitchTip's user. */
+/**
+ * The key the tenant goes by in the context, and so on the way to the server: the one
+ * `sincpro_framework` reads it from (`ContextKey.TENANT_ID`).
+ *
+ *     processContext.set({ [TENANT_ID]: session.tenant, [USER_ID]: session.user });
+ */
+export const TENANT_ID = "tenant_id";
+
+/**
+ * The key the user goes by, everywhere: in the context (`ContextKey.USER_ID` on the server), on a
+ * span, a log line and a report — GlitchTip's user.
+ */
 export const USER_ID = "user_id";
 
 /** Where a run's tenant and user are read from when the application names no keys. */
-const DEFAULT_TENANT_KEYS: readonly string[] = [TENANT, "tenant_id"];
+const DEFAULT_TENANT_KEYS: readonly string[] = [TENANT, TENANT_ID];
 const DEFAULT_USER_KEYS: readonly string[] = [USER_ID];
 
 const keysOf = (

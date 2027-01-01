@@ -134,7 +134,10 @@ are its children, on the same trace. Each span, log record and report says who w
 sincpro_framework's keys: `release` (`<name>:<version>`, the backend's `APP_RELEASE`) and, when
 there is one, `tenant` — the run's context's, else the deployment's. `processIdentity()` gives
 `release`, `serviceName` and `serviceVersion` (read out of the release with the backend's rules)
-to a platform's tracer resource and log labels; nothing else of the context is copied. A dependency that says it can be bound — a generated
+to a platform's tracer resource and log labels; nothing else of the context is copied. A logger or
+a reporter of your own is given who it ran for (`record.tenant`, `record.userId`), and names it as
+everybody does, so its lines are found beside the server's: `{ [TENANT]: record.tenant, [USER_ID]:
+record.userId }`. A dependency that says it can be bound — a generated
 client, or one of the framework's transports (`restTransport`, `restOperations`,
 `jsonRpcOperations`, `guardedTransport`; `bindableTransport`/`bindableOperations` for a
 platform's own) — is bound to the run, so each request carries `traceparent` (and `tracestate`)

@@ -8,6 +8,7 @@ export {
   type ProcessIdentity,
   RELEASE,
   TENANT,
+  TENANT_ID,
   tenantOf,
   USER_ID,
   userOf,

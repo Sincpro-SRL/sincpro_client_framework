@@ -59,6 +59,7 @@ const PUBLIC = [
   "SelectionTooLarge",
   "Subscriber",
   "TENANT",
+  "TENANT_ID",
   "TRAIL_PARAM",
   "TransportError",
   "USER_ID",
