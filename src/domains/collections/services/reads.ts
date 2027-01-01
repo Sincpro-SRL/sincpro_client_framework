@@ -14,7 +14,9 @@ import {
 } from "@sincpro/client-framework/domains/collections/domain/selection";
 import { timeZoneNow } from "@sincpro/client-framework/domains/common/infrastructure/time";
 import {
+  askOperation,
   isOperation,
+  metaOfRows,
   type RowsAnswer,
   type UseCaseCall,
 } from "@sincpro/client-framework/domains/contracts/entrypoints";
@@ -57,6 +59,17 @@ function identityIn(rows: readonly AnyRecord[], said: string): string {
   return names.find(isTheirs) ?? names[0] ?? said;
 }
 
+/** What the rows of a page say of their structure, when nobody described it. */
+function impliedBy(
+  rows: readonly unknown[],
+  asked: Criteria,
+  { identity }: Pick<CollectionDefinition, "identity">,
+): Meta | null {
+  if (rows.length === 0 || isGrouped(asked)) return null;
+  const records = rows as readonly AnyRecord[];
+  return metaOfRows(records, identityIn(records, identity));
+}
+
 /** Every row there is, as a source that searches, orders, pages and groups them here. */
 function sourceOf(
   rows: readonly unknown[],
@@ -68,7 +81,7 @@ function sourceOf(
   const records = rows as readonly AnyRecord[];
   const source = fromRows(records, {
     clock: zone,
-    ...(meta === undefined ? { identity: identityIn(records, identity) } : { meta }),
+    meta: meta ?? metaOfRows(records, identityIn(records, identity)),
   });
   inHand.set(rows, { meta, zone, source });
   return source;
@@ -113,7 +126,10 @@ export async function readCollection<T extends object, Row = T>(
   if (who === undefined) throw new TypeError(`${key} says nobody who searches it`);
   if (isOperation(who)) return askPage<Row>(who, asked, { ...call, meta });
   const answer: RowsAnswer<unknown> = await who(asked as never, call);
-  if (!isEvery(answer)) return pageOf(answer, meta) as Page<Row>;
+  if (!isEvery(answer)) {
+    const known = answer.meta ?? meta ?? impliedBy(answer.rows, asked, definition);
+    return pageOf(answer, known) as Page<Row>;
+  }
   const whole = sourceOf(answer, described);
   return (await askedSource(whole, asked, definition, call.signal)) as Page<Row>;
 }
@@ -170,6 +186,45 @@ export function readFirstPage<T extends AnyRecord>(
     // Traced as the browser's reads are, with the process's context.
     ...(operations === undefined ? {} : { operations: screensOperations(operations) }),
   });
+}
+
+/** What an export answers: its rows, or a file with one of them on each line (JSON Lines). */
+type Exported =
+  readonly unknown[] | string | Blob | { blob(): Promise<Blob>; readonly mediaType: string };
+
+/**
+ * Every row of a question, one on each line (JSON Lines): what a spreadsheet, a file or another
+ * program is written from.
+ *
+ *     const lines = await exportCollection(dues, collection.question, { operations });
+ *     const csv = csvOf(lines, exportColumnsOf(meta, "es"), "es-BO");
+ *
+ * Context: a page of a list is not asked again and again to make a file. Whoever has the rows
+ * writes them all: a use case answers them, or the file they are in; a server's operation streams
+ * them, a million as well as ten.
+ */
+export async function exportCollection<T extends object>(
+  definition: CollectionDefinition<T>,
+  criteria: CriteriaLike<T>,
+  call: UseCaseCall = {},
+): Promise<readonly string[]> {
+  const { export: who, key } = definition;
+  if (who === undefined) throw new TypeError(`${key} says nobody who exports it`);
+  const { pagination: _page, ...asked } = plain<AnyRecord>(criteria as CriteriaLike);
+  const answer = isOperation(who)
+    ? await askOperation<Exported>(
+        who,
+        { ...call.params, criteria: asked, format: "jsonl" },
+        call,
+      )
+    : ((await who(asked as never, call)) as Exported);
+  if (Array.isArray(answer)) return answer.map((row) => JSON.stringify(row));
+  const file = answer as Exclude<Exported, readonly unknown[]>;
+  const text =
+    typeof file === "string"
+      ? file
+      : await (file instanceof Blob ? file : await file.blob()).text();
+  return text.split("\n").filter((line) => line.trim() !== "");
 }
 
 /**

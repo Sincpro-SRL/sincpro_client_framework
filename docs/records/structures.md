@@ -33,13 +33,15 @@ a file instead of the server, the three are written again.
   device stores and what a screen has in its hand.
 - **It is the backend's own shape.** One built with sincpro_framework publishes it, and the generator writes it
   (`domain/generated/metas.ts`). By hand it is only needed for what no backend describes.
+- **It is never required.** Data nobody described are read by themselves: `unit_price` is «Unit price», a text names
+  each one and is what they are searched by. It is a guess, and writing it is what takes its place.
 
 ## Executable example
 
 ```ts runnable
 import assert from "node:assert/strict";
 
-import { defineMeta, field, type RecordOf } from "@sincpro/client-framework";
+import { defineMeta, field, metaOfRows, type RecordOf } from "@sincpro/client-framework";
 
 export const dueMeta = defineMeta({
   identity: "id",
@@ -65,17 +67,22 @@ const paymentMeta = defineMeta<Payment>({
   fields: { id: field.text(), total: field.number({ label: "Total" }) },
 });
 assert.equal(paymentMeta.fields["total"]?.label?.["default"], "Total");
+
+// Or nobody says it, and it is read off the data
+const guessed = metaOfRows([{ id: "s-1", product: "Bread", unit_price: 1.5 }]);
+assert.equal(guessed.fields["unit_price"]?.label?.["default"], "Unit price");
+assert.equal(guessed.display, "product");
 ```
 
 ## Reference
 
-| Where it comes from                          | What gives it                                                     |
-| -------------------------------------------- | ----------------------------------------------------------------- |
-| Written by hand                              | `defineMeta`, and the builders of `field`                         |
-| A contract of sincpro_framework              | `domain/generated/metas.ts`, or `metasOf(contract, "payments")`   |
-| A JSON Schema, an OpenAPI of another backend | `metaFromSchema`, `completeMeta`                                  |
-| A class of the phone's ORM                   | `metaOf(Customer)`, of `@sincpro/mobile`                          |
-| Rows, with nothing said                      | `describeRows(rows)`, of `@sincpro/criteria`: a guess, a good one |
+| Where it comes from                          | What gives it                                                   |
+| -------------------------------------------- | --------------------------------------------------------------- |
+| Written by hand                              | `defineMeta`, and the builders of `field`                       |
+| A contract of sincpro_framework              | `domain/generated/metas.ts`, or `metasOf(contract, "payments")` |
+| A JSON Schema, an OpenAPI of another backend | `metaFromSchema`, `completeMeta`                                |
+| A class of the phone's ORM                   | `metaOf(Customer)`, of `@sincpro/mobile`                        |
+| Rows, with nothing said                      | `metaOfRows(rows)`; a list and a form do it by themselves       |
 
 | Piece                         | What it is                                                                        |
 | ----------------------------- | --------------------------------------------------------------------------------- |

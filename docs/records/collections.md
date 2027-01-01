@@ -168,7 +168,7 @@ crossing them in a pivot 1.5 s. With five million a pivot takes 7.7 s and 1.2 GB
 | `readCollection`, `readFirstPage`, `keysOf`     | Asked with nobody drawing: a script, a server that draws                              |
 | `CollectionSession`, `GroupsSession`            | What the hooks follow, without React                                                  |
 | `measuresOf`, `sumsOf`, `fieldTotalOf`          | What a group adds up to, by what the structure says                                   |
-| `exportColumnsOf`, `csvOf`                      | It as a spreadsheet opens it in its region                                            |
+| `exportCollection`, `exportColumnsOf`, `csvOf`  | Every row of a question, and how a spreadsheet opens them in its region               |
 | `reorderingOf`, `movesFor`                      | Rows put in order by hand                                                             |
 | `viewsFrom`, `withView`, `SavedViews`           | The views a person keeps                                                              |
 | `stepIn`, `placeOf`                             | The one before and after, also past the page                                          |

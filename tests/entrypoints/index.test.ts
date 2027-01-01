@@ -31,6 +31,7 @@ const PUBLIC = [
   "Feature",
   "FeatureBus",
   "JsonRpcError",
+  "metaOfRows",
   "Money",
   "NEW_PARAM",
   "NOTHING_CHOSEN",

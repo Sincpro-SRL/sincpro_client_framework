@@ -1,10 +1,11 @@
-import type {
-  AnyRecord,
-  Expression,
-  FieldMeta,
-  FieldType,
-  Meta,
-  Operator,
+import {
+  type AnyRecord,
+  describeRows,
+  type Expression,
+  type FieldMeta,
+  type FieldType,
+  type Meta,
+  type Operator,
 } from "@sincpro/criteria";
 
 /**
@@ -25,8 +26,8 @@ import type {
  * Context: everything in this package reads a `Meta` — the labels, the columns, the controls, the
  * search box — and asks nothing else of a datum: no name, no service, no server. One built with
  * sincpro_framework publishes its own; another backend's, a file's, or rows a screen already holds,
- * are described here. `describeRows` from `@sincpro/criteria` guesses one from rows; this one is
- * written on purpose, with the words a person reads.
+ * are described here. `metaOfRows` guesses one from the rows; this one is written on purpose, with the
+ * words a person reads.
  */
 
 /**
@@ -295,5 +296,50 @@ export function defineMeta<T extends object>(spec: MetaSpec<T>): MetaOf<T> {
     ...(spec.name === undefined ? {} : { name: words(spec.name) }),
     ...(spec.display === undefined ? {} : { display: spec.display }),
     search: searchTemplate(spec.search ?? []),
+  };
+}
+
+/** What names a datum when nobody said which field does, the best first. */
+const NAMES: readonly string[] = ["name", "title", "label", "concept", "description"];
+
+/** A field's name as a person reads it: `unit_price` and `unitPrice` are «Unit price». */
+function wordsOf(name: string): string {
+  const apart = name
+    .replace(/([a-z\d])([A-Z])/g, "$1 $2")
+    .replace(/[_\-.]+/g, " ")
+    .trim()
+    .toLowerCase();
+  return apart.charAt(0).toUpperCase() + apart.slice(1);
+}
+
+/**
+ * The structure of data nobody described, read off them: the type of each field, its words out of its
+ * name, which one names a datum, and the texts they are searched in.
+ *
+ *     metaOfRows([{ id: "c-7", concept: "June", unit_price: 120 }], "id")
+ *       ->  «Id», «Concept», «Unit price»; one is called «June», and is found by it
+ *
+ * Context: rows written by hand, a file, another company's answer are drawn, searched and ordered
+ * with nothing declared. It is a guess, and `defineMeta` is what says it: a label in two languages, a
+ * choice, what is required, what an amount is in.
+ */
+export function metaOfRows(rows: readonly object[], identity?: string): Meta {
+  const meta = describeRows(rows, identity === undefined ? {} : { identity });
+  const texts = Object.entries(meta.fields).flatMap(([name, { type }]) =>
+    type === "text" ? [name] : [],
+  );
+  const display =
+    NAMES.find((name) => texts.includes(name)) ??
+    texts.find((name) => name !== meta.identity);
+  return {
+    ...meta,
+    fields: Object.fromEntries(
+      Object.entries(meta.fields).map(([name, one]) => [
+        name,
+        { ...one, label: words(wordsOf(name)) },
+      ]),
+    ),
+    ...(display === undefined ? {} : { display }),
+    search: searchTemplate(texts),
   };
 }

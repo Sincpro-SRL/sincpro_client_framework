@@ -262,7 +262,7 @@ export function GlobalContext({
     [operations],
   );
   // When the context changes, every reading on screen reads its same question again — a list
-  // keeps its filter, order and page, a record what was typed (`useListing`, `useRecord`). The
+  // keeps its filter, order and page, a record what was typed (`useCollection`, `useRecord`). The
   // transport stays the same one: a new one would start every reading over.
   const context = useContextValues(processContext);
   // One book per transport and company: another company's names are not this one's.

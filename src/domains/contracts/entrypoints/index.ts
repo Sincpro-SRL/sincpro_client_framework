@@ -29,6 +29,7 @@ export {
   field,
   type FieldOptions,
   type MetaOf,
+  metaOfRows,
   type MetaSpec,
   type RecordOf,
   type Words,

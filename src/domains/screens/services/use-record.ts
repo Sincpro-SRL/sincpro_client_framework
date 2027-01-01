@@ -1,7 +1,10 @@
 "use client";
 
 import { definitionKey } from "@sincpro/client-framework/domains/common/domain/ids";
-import type { Draft } from "@sincpro/client-framework/domains/contracts/entrypoints";
+import {
+  type Draft,
+  metaOfRows,
+} from "@sincpro/client-framework/domains/contracts/entrypoints";
 import { namesOf } from "@sincpro/client-framework/domains/contracts/entrypoints/internal";
 import {
   keyTextOf,
@@ -38,7 +41,7 @@ import { useLatest } from "@sincpro/client-framework/domains/screens/infrastruct
 import { useSameRows } from "@sincpro/client-framework/domains/screens/infrastructure/use-same-rows";
 import { useWrites } from "@sincpro/client-framework/domains/screens/infrastructure/use-writes";
 import { retryKeys } from "@sincpro/client-framework/domains/server/entrypoints";
-import { type AnyRecord, describeRows, type Meta } from "@sincpro/criteria";
+import type { AnyRecord, Meta } from "@sincpro/criteria";
 import {
   useEffect,
   useLayoutEffect,
@@ -247,10 +250,15 @@ function useObject<T extends object>(
   const [held] = useSameRows<T | undefined>([value]);
   const now = useLatest({ held, told });
   const stored = useRef<{ over: T | undefined; record: T } | null>(null);
-  const { meta } = told;
+  const { meta, identity: said } = told;
   const described = useMemo(
-    () => meta ?? (held === undefined ? undefined : describeRows([held as AnyRecord])),
-    [meta, held],
+    () =>
+      // One that says nothing that tells it from another has no identity, which a form leaves out.
+      meta ??
+      (held === undefined
+        ? undefined
+        : metaOfRows([held], said ?? ("id" in held ? "id" : ""))),
+    [meta, said, held],
   );
   const definition = useMemo(() => {
     const own = defineRecord<T, Record<string, never>>({
@@ -278,7 +286,7 @@ function useObject<T extends object>(
       },
     };
   }, [key, now, told, described]);
-  const identity = told.identity ?? meta?.identity ?? "id";
+  const identity = said ?? described?.identity ?? "id";
   const id = keyTextOf((held as AnyRecord | undefined)?.[identity]) || THIS_ONE;
   const record = held as T;
   return {

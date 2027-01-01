@@ -117,6 +117,7 @@ export {
   searchedAlone,
 } from "@sincpro/client-framework/domains/collections/services/name-book";
 export {
+  exportCollection,
   keysOf,
   readCollection,
   readFirstPage,

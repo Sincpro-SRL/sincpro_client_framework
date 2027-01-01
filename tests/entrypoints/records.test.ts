@@ -17,6 +17,7 @@ const RECORDS = [
   "CONVERSATION_ROLES",
   "CollectionSession",
   "ENGLISH_CLIENT_COPY",
+  "exportCollection",
   "FACT_TONES",
   "FILE_WIDGETS",
   "FileNotSent",

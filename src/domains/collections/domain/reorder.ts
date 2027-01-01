@@ -2,7 +2,7 @@
  * Records put in their order by hand: which field is the position, when the rows on screen may
  * be dragged, and what a drop writes.
  *
- *     const reordering = reorderingOf(meta, listing.order);   // undefined: no grip
+ *     const reordering = reorderingOf(meta, collection.order);   // undefined: no grip
  *     const moves = movesFor(rows, keyOf, reordering, "h7", "h2");
  *     // [{ id: "h7", value: 1500 }] — one Edit of one record
  *

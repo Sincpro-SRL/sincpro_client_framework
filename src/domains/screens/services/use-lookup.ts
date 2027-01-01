@@ -2,6 +2,7 @@
 
 import { isCollectionDefinition } from "@sincpro/client-framework/domains/collections/entrypoints";
 import { rootKeyOf } from "@sincpro/client-framework/domains/collections/entrypoints/internal";
+import type { MetaOf } from "@sincpro/client-framework/domains/contracts/entrypoints";
 import {
   keyFieldOf,
   knownModelOf,
@@ -93,6 +94,9 @@ export function useLookup<T extends object>(
   /** The collection, or a named list of it: «active customers» chooses only those. */
   from: CollectionFrom<T>,
   options: {
+    /** The structure of rows in hand, or of a source: what names one, what is searched in them. A
+     *  collection already defined says its own. */
+    meta?: MetaOf<T> | undefined;
     pageSize?: number;
     /**
      * Which ones may be chosen at all — the contacts OF the chosen customer, the warehouses
@@ -109,7 +113,7 @@ export function useLookup<T extends object>(
 ): Lookup {
   const { metas, context, locale } = useGlobalContext();
   const root = isCollectionDefinition(from) ? rootKeyOf(from) : "";
-  const described = isCollectionDefinition(from) ? from.meta : undefined;
+  const described = isCollectionDefinition(from) ? from.meta : options.meta;
   // The key field to exclude by comes with the structure: known already, or with the first
   // answer — then this renders again and the reading starts over without the excluded.
   const [learned, learnMeta] = useState(() => ({
@@ -128,6 +132,7 @@ export function useLookup<T extends object>(
     tree: false,
     pageSize: options.pageSize ?? FIRST,
     criteria: scope,
+    meta: options.meta,
   });
   const { definition, meta, read } = collection;
   const { summary } = definition;
