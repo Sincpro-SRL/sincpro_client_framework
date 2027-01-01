@@ -131,5 +131,8 @@ export async function storeNew<T extends AnyRecord>(
   if (creator === undefined) throw new Error(`${entity.key} has no create`);
   const body = creationOf(meta, born);
   const idempotencyKey = retryKeys().keyFor(body);
-  return createdKeyOf(meta, await operations.call(creator, body, { idempotencyKey }));
+  return createdKeyOf(
+    meta ?? entity,
+    await operations.call(creator, body, { idempotencyKey }),
+  );
 }

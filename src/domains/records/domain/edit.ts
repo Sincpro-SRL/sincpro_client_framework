@@ -7,6 +7,8 @@ import {
 import {
   identityFieldOf,
   isMoneyDefinition,
+  type KeySource,
+  metadataOf,
 } from "@sincpro/client-framework/domains/fields/entrypoints/internal";
 import {
   isReference,
@@ -171,8 +173,12 @@ export function withoutBlankLines(
  *     carriedOf(expense, { id: "7", version: 3, supplier_id: "s1", lines: [{ id: "l1", qty: 2 }] })
  *       -> { supplier_id: "s1", lines: [{ qty: 2 }] }
  */
-export function carriedOf(meta: Meta | null | undefined, values: AnyRecord): AnyRecord {
-  const identity = keyFieldOf(meta);
+export function carriedOf(
+  source: KeySource | null | undefined,
+  values: AnyRecord,
+): AnyRecord {
+  const meta = metadataOf(source);
+  const identity = keyFieldOf(source);
   const carried = Object.entries(values).filter(
     ([name]) =>
       name !== identity && name !== "version" && meta?.fields[name]?.readonly !== true,
@@ -191,9 +197,11 @@ export function carriedOf(meta: Meta | null | undefined, values: AnyRecord): Any
  *  names a record by `id`; a model keyed by another field (an invoice's number, the server's to
  *  give) is still created through `create`. */
 export const isBornByEdit = (
-  entity: { operations: { edit?: unknown } },
+  entity: { identity?: string; operations: { edit?: unknown } },
   meta: Meta | null | undefined,
-): boolean => entity.operations.edit !== undefined && keyFieldOf(meta) === "id";
+): boolean =>
+  entity.operations.edit !== undefined &&
+  (meta ? keyFieldOf(meta) : (entity.identity ?? "id")) === "id";
 
 /**
  * Whether a new record of `entity` can be stored: by its `create`, or by sincpro_framework's
@@ -205,14 +213,20 @@ export const isBornByEdit = (
  * create through `Edit`: an application that speaks `Edit` wrote its own «New».
  */
 export function canCreate(
-  entity: { operations: { edit?: unknown; commands?: { create?: unknown } } },
+  entity: {
+    identity?: string;
+    operations: { edit?: unknown; commands?: { create?: unknown } };
+  },
   meta: Meta | null | undefined,
 ): boolean {
   return entity.operations.commands?.create !== undefined || isBornByEdit(entity, meta);
 }
 
 /** The key a `create` answered for the record it made; `null` when it did not say it. */
-export function createdKeyOf(meta: Meta | null | undefined, answer: unknown): string | null {
+export function createdKeyOf(
+  meta: KeySource | null | undefined,
+  answer: unknown,
+): string | null {
   if (typeof answer !== "object" || answer === null) return null;
   const made = (answer as AnyRecord)[keyFieldOf(meta)];
   return typeof made === "string" || typeof made === "number" ? String(made) : null;

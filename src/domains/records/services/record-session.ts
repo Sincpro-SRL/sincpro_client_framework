@@ -731,7 +731,11 @@ export class RecordSession<T extends AnyRecord> {
       return;
     }
     // What is still of it lives in its form: it stays, on what was stored, until it is read.
-    const record = { ...own.values, ...own.answer, [keyFieldOf(this.meta)]: key };
+    const record = {
+      ...own.values,
+      ...own.answer,
+      [keyFieldOf(this.meta ?? this.source.entity)]: key,
+    };
     this.readFor = key;
     this.put({
       born: key,
@@ -761,7 +765,7 @@ export class RecordSession<T extends AnyRecord> {
     // breaks is not a refusal — pressed again, it would be stored twice.
     let carried: AnyRecord = {};
     try {
-      carried = carriedOf(this.meta, next?.(stored.values) ?? {});
+      carried = carriedOf(this.meta ?? this.source.entity, next?.(stored.values) ?? {});
     } finally {
       if (this.isOpen()) {
         this.preview.cancel();
@@ -887,7 +891,7 @@ export class RecordSession<T extends AnyRecord> {
       const answer = await operations.call<unknown>(creator, body, { idempotencyKey });
       this.retries.settle(null);
       if (!this.isOpen()) return true;
-      landing(own, createdKeyOf(this.meta, answer), answer);
+      landing(own, createdKeyOf(this.meta ?? entity, answer), answer);
       return true;
     } catch (error) {
       this.retries.settle(error);

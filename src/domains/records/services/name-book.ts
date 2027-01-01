@@ -64,7 +64,7 @@ export function nameBook(transport: OperationTransport, metas: MetaStore): NameB
     asking.delete(entityKey);
     const { entity, waiting } = batch;
     const meta = knownModelOf(metas, entity);
-    const field = keyFieldOf(meta);
+    const field = keyFieldOf(meta ?? entity);
     const keys = [...waiting.keys()];
     for (let at = 0; at < keys.length; at += SLICE) {
       const slice = keys.slice(at, at + SLICE);
@@ -77,7 +77,7 @@ export function nameBook(transport: OperationTransport, metas: MetaStore): NameB
           meta: meta ?? null,
         });
         const named = new Map(
-          lookupOf(page.meta ?? meta ?? null, page.rows, entity.summary).map((one) => [
+          lookupOf(page.meta ?? meta ?? entity, page.rows, entity.summary).map((one) => [
             one.id,
             one.label,
           ]),

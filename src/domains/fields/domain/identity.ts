@@ -1,4 +1,12 @@
+import type { Entity } from "@sincpro/client-framework/domains/entities/entrypoints";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
+
+/** Lists may know their model's identity before any field metadata is available. */
+export type KeySource = Meta | Pick<Entity, "identity" | "meta">;
+
+export function metadataOf(source: KeySource | null | undefined): Meta | undefined {
+  return source && "fields" in source ? source : source?.meta;
+}
 
 /**
  * The field a record is fetched by: the natural key its model names (`get_id`, an entity's
@@ -13,13 +21,13 @@ import type { AnyRecord, Meta } from "@sincpro/criteria";
  * the server for a record it finds by its code. It is NOT what another record points at it by
  * (`identityFieldOf`).
  */
-export function keyFieldOf(meta: Meta | null | undefined): string {
-  return meta?.get_id || meta?.identity || "id";
+export function keyFieldOf(source: KeySource | null | undefined): string {
+  return metadataOf(source)?.get_id || source?.identity || "id";
 }
 
 /** The field that says which record it is to the others: what a many2one holds (`identified_by`), a
  *  tree's child of its parent, and what a line of a record is matched by when it is saved. */
-export function identityFieldOf(meta: Meta | null | undefined): string {
+export function identityFieldOf(meta: KeySource | null | undefined): string {
   return meta?.identity || "id";
 }
 
@@ -46,6 +54,6 @@ export function keyTextOf(value: unknown): string {
 
 /** The key of one record, as text — of one that came without the field its model names, the `id`
  *  every record carries —; `""` for one that has none yet. */
-export function recordKeyOf(meta: Meta | null | undefined, record: AnyRecord): string {
+export function recordKeyOf(meta: KeySource | null | undefined, record: AnyRecord): string {
   return keyTextOf(record[keyFieldOf(meta)] ?? record["id"]);
 }

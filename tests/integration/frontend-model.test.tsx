@@ -5,8 +5,10 @@ import {
   BoundedContext,
   boundedContextOperations,
   configureProcess,
+  defineMeta,
   entity,
   Feature,
+  field,
   memoryTransport,
   operation,
   type OperationTransport,
@@ -24,6 +26,12 @@ import {
   useListing,
   useRecord,
 } from "@sincpro/client-framework/react";
+import {
+  canCreate,
+  defineAction,
+  lookupOf,
+  recordKeyOf,
+} from "@sincpro/client-framework/records";
 import { act } from "react";
 import { beforeEach, test } from "vitest";
 
@@ -220,4 +228,37 @@ test("a record command only rehearses when the backend explicitly supports a dry
       await act(async () => root.unmount());
     }
   }
+});
+
+test("a handwritten model keeps the record key without metadata and honors a metadata lookup", () => {
+  const model = entity<{ number: number; concept: string }>("payments:installment", {
+    identity: "number",
+    model: "Installment",
+  });
+  const edit = operation<{ installment_id: string }, void>({
+    identity: "payments.EditInstallment",
+    role: "edit",
+    query: false,
+    entities: [model.model],
+    targets: { Installment: "installment_id" },
+  });
+  const collection = records(model, { edit });
+  const update = defineAction(collection, { id: "update", label: "Update", command: edit });
+  const row = { number: 0, concept: "January" };
+  assert.deepEqual(update.inputFor(row, null), { installment_id: "0" });
+  assert.equal(recordKeyOf(collection, row), "0");
+  assert.equal(canCreate(collection, null), false);
+  assert.deepEqual(
+    lookupOf(collection, [row]).map(({ id, label }) => [id, label]),
+    [["0", "0"]],
+  );
+  const meta = {
+    ...defineMeta({
+      aggregate: "Installment",
+      identity: "number",
+      fields: { number: field.integer(), concept: field.text() },
+    }),
+    get_id: "concept",
+  };
+  assert.deepEqual(update.inputFor(row, meta), { installment_id: "January" });
 });

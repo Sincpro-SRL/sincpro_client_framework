@@ -115,7 +115,7 @@ export function defineAction<Record extends AnyRecord, Look = unknown>(
       const input = withTargetsOf(
         operation,
         record,
-        targeted(entity, operation, recordKeyOf(meta, record), {
+        targeted(entity, operation, recordKeyOf(meta ?? entity, record), {
           ...body?.(record as Record),
           ...asked,
         }),

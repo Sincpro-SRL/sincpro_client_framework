@@ -12,6 +12,13 @@ into that shape. When the instance already satisfies the model, pass it through 
 A session holds presentation state (the view model in MVVM). A view or controller uses
 the session to invoke a use case. Storage and transport belong behind that use case.
 
+## Record keys
+
+A handwritten model may declare `identity: "number"` without a field catalog. Selection, row
+actions and lookups can read that field directly, including a numeric zero. A loaded model
+with a separate `get_id` supplies the lookup field. A relation still points to the stable
+identity. Declare the key explicitly when a custom source has no `id` field.
+
 ## Boundaries
 
 - **Entity** describes the model and its identity. A row can be a TypeScript object or

@@ -127,7 +127,7 @@ export function useBatch<
         keys = await keysOf(selection, {
           transport: operations,
           entity,
-          identity: keyFieldOf(meta),
+          identity: keyFieldOf(meta ?? entity),
           limit,
         });
       } catch (failure) {

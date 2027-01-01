@@ -124,7 +124,7 @@ export function useLookup<T extends AnyRecord>(
     if (keyed === undefined && listing.meta !== null)
       setDefinition({ key: base.key, meta: listing.meta });
   }, [keyed, listing.meta, base.key]);
-  const choices = lookupOf(listing.meta, listing.rows, base.summary, locale);
+  const choices = lookupOf(listing.meta ?? base, listing.rows, base.summary, locale);
 
   // Every choice seen is remembered: the chosen are named even after the page moved on.
   const seen = useRef(new Map<string, LookupOption>());
