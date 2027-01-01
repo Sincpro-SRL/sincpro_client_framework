@@ -23,6 +23,7 @@ import type * as TS from "typescript";
  * | adapters          | React, web-ui, composer                                                |
  * | services          | React, web-ui, composer                                                |
  * | infrastructure    | its own components                                                     |
+ * | any other layer   | an adapter written by hand — infrastructure puts it in place           |
  * | components        | composer, a router                                                     |
  * | common            | any bounded context                                                    |
  * | domain, services  | another bounded context — it is injected (`infrastructure/dependencies`)|
@@ -98,6 +99,8 @@ export type Place =
       level?: Level;
       /** Inside `components/hooks/`. */
       hooks?: true;
+      /** An adapter written by hand: what the contract generates is no secret of anybody's. */
+      byHand?: true;
     }
   /** An entrypoint, and the face of the application it belongs to (`entrypoints/admin/…`). */
   | { kind: "entrypoint"; face: string | null }
@@ -144,6 +147,7 @@ export function placeOf(path: string): Place {
     ...(first === "components" && inside[1] === "hooks" && inside.length > 2
       ? { hooks: true as const }
       : {}),
+    ...(first === "adapters" && inside[1] !== "generated" ? { byHand: true as const } : {}),
   };
 }
 
@@ -167,6 +171,9 @@ const NEVER_OWN: Readonly<Record<string, readonly string[]>> = {
   // A component is drawn by screens, never the other way: what a screen defines stays its own.
   components: ["entrypoints"],
 };
+
+/** The layers that may take an adapter written by hand: the one that puts it in place, and its own. */
+const PUTS_IN_PLACE: ReadonlySet<string> = new Set(["infrastructure", "adapters"]);
 
 /**
  * Why a file may not be where it is, whatever it imports — said once per file, or nothing.
@@ -255,6 +262,10 @@ export function violationOf(
     return undefined;
   }
   if (to.context === from.context) {
+    // A bank, a printer, another company's API: whoever asked for it by name would know it, and the day it
+    // changes would change too. Its type is a word; the thing itself is given.
+    if (to.byHand === true && how.typeOnly !== true && !PUTS_IN_PLACE.has(from.layer ?? ""))
+      return `${from.layer ?? "a file"} never takes an adapter by itself: infrastructure/ puts it in place (addDependency), and a use case is given it`;
     const never = from.layer === null ? undefined : NEVER_OWN[from.layer];
     return to.layer !== null && never?.includes(to.layer) === true
       ? `${from.layer}/ never imports its own ${to.layer}/`
