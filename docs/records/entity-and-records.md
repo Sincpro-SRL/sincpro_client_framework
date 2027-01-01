@@ -26,22 +26,23 @@ identity. Declare the key explicitly when a custom source has no `id` field.
   transaction rules.
 - **Records** composes that definition with the operations that a particular use of
   the model needs. A collection can be read-only. An editor need not offer deletion.
-  Workspace references and draft support belong to this composition.
+  Workspace references and draft support belong to this composition. Its operations are
+  a contract's, or the ones a [repository of your own](repositories.md) answers.
 - **Application** executes the selected operation through its bounded context. A
   Feature can use a generated client or a local repository. Criteria describes a
   question independently of the adapter.
 - **Presentation** reads the same records through the existing sessions. A screen
   can also use controls and application services directly.
 
-## Review checklist
+## Asking for what is used
 
-1. Declare a model without search or a transport. Compose different capabilities
-   without mutating the definition.
-2. Generate models independently of search. Keep the existing names of composed
-   exports for lists and forms.
-3. Exercise the same reading and editing path with a generated contract and a local
-   Feature. Include typed keys, a refused write and a confirmation without effects.
-4. Check the consumers and document the migration before release.
+A piece says in its type which roles it uses, and records without them do not compile:
+
+```ts
+function DueCalendar({ dues }: { dues: RecordsWith<"search" | "get", Due> }) { … }
+
+useListing(paidAtTheBank); // its repository has `search`
+```
 
 ## Previewing a command
 
