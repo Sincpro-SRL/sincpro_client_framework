@@ -202,8 +202,12 @@ function editingOf<T extends AnyRecord>(
     save: session.save,
     discard: session.discard,
     created: now.created,
-    // A draft is kept against a record: a stored one, or a new one born by `Edit` under its key.
-    ...(isAbsent || !isEditable || (isNew && !isBornByEdit(entity, meta))
+    // A draft is kept against a record: a stored one, or a new one born by `Edit` under its key;
+    // and only by who keeps them.
+    ...(isAbsent ||
+    !isEditable ||
+    !session.keepsDrafts ||
+    (isNew && !isBornByEdit(entity, meta))
       ? {}
       : { keep: session.keep }),
   };

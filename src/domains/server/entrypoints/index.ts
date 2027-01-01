@@ -10,6 +10,7 @@ export {
   type MemoryTable,
   memoryTransport,
 } from "@sincpro/client-framework/domains/server/adapters/memory";
+export { MemoryRepository } from "@sincpro/client-framework/domains/server/adapters/memory-repository";
 export {
   type RestOptions,
   restTransport,
@@ -78,6 +79,13 @@ export {
   bindableTransport,
   headersOf,
 } from "@sincpro/client-framework/domains/server/infrastructure/propagation";
+export {
+  AnsweredByRepository,
+  type CreateRecord,
+  type DeleteRecord,
+  type GetRecord,
+  type SearchRecords,
+} from "@sincpro/client-framework/domains/server/services/answered-by-repository";
 export {
   type ApiDescription,
   type ApiOf,

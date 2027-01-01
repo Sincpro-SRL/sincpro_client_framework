@@ -9,9 +9,12 @@ import { test } from "vitest";
  * decision, made here on purpose, never a side effect of moving a file.
  */
 const PUBLIC = [
+  "AnsweredByRepository",
   "ENVELOPE_KEYS",
   "Query",
   "RecordNotAnswered",
+  "RecordNotFound",
+  "RecordConflict",
   "isQuery",
   "ownFieldsOf",
   "readHistory",
@@ -39,6 +42,7 @@ const PUBLIC = [
   "Feature",
   "FeatureBus",
   "JsonRpcError",
+  "MemoryRepository",
   "Money",
   "NEW_PARAM",
   "NOTHING_CHOSEN",

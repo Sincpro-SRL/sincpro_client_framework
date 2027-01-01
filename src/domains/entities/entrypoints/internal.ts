@@ -5,3 +5,4 @@ export {
   writes,
 } from "@sincpro/client-framework/domains/entities/domain/operation";
 export { composedRecords } from "@sincpro/client-framework/domains/entities/domain/records";
+export { recordKeyFrom } from "@sincpro/client-framework/domains/entities/domain/repository";

@@ -69,6 +69,15 @@ export {
   withTargetsOf,
 } from "@sincpro/client-framework/domains/entities/domain/records";
 export {
+  type RecordChange,
+  RecordConflict,
+  type RecordKey,
+  RecordNotFound,
+  type RecordPage,
+  type RecordRepository,
+  type RepositoryCall,
+} from "@sincpro/client-framework/domains/entities/domain/repository";
+export {
   type AllMatching,
   allMatching,
   chosen,

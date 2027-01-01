@@ -8,6 +8,7 @@ export {
   writeInside,
 } from "@sincpro/client-framework/domains/use_cases/domain/execution";
 export { RESERVED_MEMBERS } from "@sincpro/client-framework/domains/use_cases/domain/services";
+export type { AnsweringContext } from "@sincpro/client-framework/domains/use_cases/entrypoints/operations";
 export { processHearing } from "@sincpro/client-framework/domains/use_cases/infrastructure/listeners";
 export {
   identityOf,
