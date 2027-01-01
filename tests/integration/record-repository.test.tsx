@@ -149,6 +149,11 @@ test("a new one is made with the key its repository gives it, and one is taken a
   assert.equal(made?.concept, "March");
   assert.equal(due.record?.id, made?.id);
 
+  // A repository is not asked what a deletion would do: the person is told which one goes.
+  await act(async () => void (await lifecycle.delete?.rehearse?.()));
+  assert.equal(lifecycle.delete?.rehearsal?.text, "«March» will be deleted.");
+  assert.equal(lifecycle.delete?.error, null);
+  assert.equal(repository.rows.length, 2, "nothing is touched until it is confirmed");
   await act(async () => void (await lifecycle.delete?.run()));
   assert.deepEqual(repository.rows, [january]);
   await screen.unmount();
