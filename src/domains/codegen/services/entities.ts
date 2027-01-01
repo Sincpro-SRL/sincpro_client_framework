@@ -6,6 +6,7 @@ import {
   aliasOf,
   claimed,
   CLIENT_MODULE,
+  docOf,
   DOMAIN_MODULE,
   FRAMEWORK,
   headerOf,
@@ -149,6 +150,7 @@ function entitySourceOf(
   domain: string,
   claim: (name: string, by: string) => void,
   meta: Meta | undefined,
+  factory: string,
 ): Declared {
   const all = sorted(metamodel.operations).map(([identity, operation]): Candidate => ({
     local: localOf(metamodel, identity),
@@ -200,7 +202,7 @@ function entitySourceOf(
   }
 
   const type = identifierOf(model);
-  const definition = `${methodOf(type)}Entity`;
+  const definition = `${type.charAt(0).toLowerCase()}${type.slice(1)}Entity`;
   claim(definition, `the definition of ${model}`);
   const key = JSON.stringify(entityKeyOf(domain, model));
   const fields = [`  model: ${JSON.stringify(model)},`];
@@ -210,12 +212,12 @@ function entitySourceOf(
     `export const ${definition} = entity<Models.${type}>(${key}, {\n${fields.join("\n")}\n});`,
   ];
   if (missing.length > 0)
-    parts.push(`/** ${model} · Not declared: ${missing.join(", ")}. */`);
+    parts.push(docOf([`${model} · Not declared: ${missing.join(", ")}.`], "").trimEnd());
   if (lines.length > 0) {
     claim(name, `the records of ${model}`);
     const options = drafts ? ", { drafts: true }" : "";
     parts.push(
-      `export const ${name} = records(${definition}, {\n${lines.join("\n")}\n}${options});`,
+      `export const ${name} = ${factory}(${definition}, {\n${lines.join("\n")}\n}${options});`,
     );
   }
   return { name, source: parts.join("\n"), listed, hasOperations: lines.length > 0 };
@@ -229,7 +231,13 @@ export function entitiesFileOf(metamodel: Metamodel, options: GenerateOptions = 
   claim("operations", "the client's operations");
   const declared: Declared[] = [];
   claim("entity", "the entity factory");
-  claim("records", "the records factory");
+  const factory = Object.keys(metamodel.models).some(
+    (name) => pluralOf(identifierOf(name)) === "records",
+  )
+    ? "composeRecords"
+    : "records";
+  claim(factory, "the records factory");
+  const recordsImport = factory === "records" ? factory : `records as ${factory}`;
   // eslint-disable-next-line no-restricted-syntax -- it reads of a contract only what a metamodel has
   const metas = metasOf(metamodel as unknown as ClientContract, domain);
   // A value a record holds (no identity) is no entity: it is never listed nor opened alone.
@@ -242,6 +250,7 @@ export function entitiesFileOf(metamodel: Metamodel, options: GenerateOptions = 
       domain,
       claim,
       metas[entityKeyOf(domain, model)],
+      factory,
     );
     declared.push(one);
   }
@@ -250,7 +259,7 @@ export function entitiesFileOf(metamodel: Metamodel, options: GenerateOptions = 
     declared.length === 0
       ? ""
       : [
-          `import { entity${hasOperations ? ", records" : ""} } from "${FRAMEWORK}";`,
+          `import { entity${hasOperations ? `, ${recordsImport}` : ""} } from "${FRAMEWORK}";`,
           `import type * as Models from "${DOMAIN_MODULE}";`,
           ...(hasOperations ? ["", `import { operations } from "${CLIENT_MODULE}";`] : []),
         ].join("\n");

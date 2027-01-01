@@ -640,6 +640,25 @@ test("the context is named by its alias, else by its bounded context; a contract
   assert.throws(() => domainOf(nameless), /names no bounded context/);
 });
 
+test("model names keep Query and Command, and a Record can export records", () => {
+  const shape = shop.models["Order"]!;
+  const source = entitiesFileOf(
+    {
+      ...shop,
+      models: { Order: shape, QueryOrder: shape, CommandOrder: shape, Record: shape },
+      operations: { "shop.CommandPayRecord": operation({ entities: ["Record"] }) },
+    },
+    options,
+  );
+  assert.match(source, /import { entity, records as composeRecords }/);
+  assert.match(source, /export const records = composeRecords\(recordEntity,/);
+  assert.match(source, /export const orderEntity = entity<Models.Order>/);
+  assert.match(source, /export const queryOrderEntity = entity<Models.QueryOrder>/);
+  assert.match(source, /export const commandOrderEntity = entity<Models.CommandOrder>/);
+  assert.doesNotMatch(source, /export const orders =/);
+  assert.match(source, /export const entities = \[\] as const/);
+});
+
 test("two ambiguous searches still generate the model without guessing its list", () => {
   assert.ok(
     entitiesFileOf(shop, options).includes(
