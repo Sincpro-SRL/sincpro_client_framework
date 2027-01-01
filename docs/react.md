@@ -1,6 +1,6 @@
 # What a screen holds, in React
 
-The hooks over a record, a list, a question and a use case. They draw nothing, so a screen of the web and one
+The hooks over a collection, a record, a question and a use case. They draw nothing, so a screen of the web and one
 of a phone use the same ones. They are an entry apart, `@sincpro/client-framework/react`: who does not use React
 installs none.
 
@@ -18,17 +18,20 @@ phone's knew how to wait for a photo. One product, two behaviours.
 
 ## How the industry solves it, and the alternatives
 
-| Approach                           | How                       | Trade-off                                                                   |
-| ---------------------------------- | ------------------------- | --------------------------------------------------------------------------- |
-| One store of the whole application | Redux: actions, reducers  | Everything in one place; a screen with ten records writes ten times as much |
-| A query library and a form library | Each its own part         | Mature; joining them is the application's, on each screen                   |
-| Sincpro: a hook per thing held     | `useRecord`, `useListing` | Each is complete by itself; they follow the framework's idea of a record    |
+| Approach                           | How                          | Trade-off                                                                                        |
+| ---------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------ |
+| One store of the whole application | Redux: actions, reducers     | Everything in one place; a screen with ten records writes ten times as much                      |
+| A query library and a form library | Each its own part            | Mature; joining them is the application's, on each screen                                        |
+| Sincpro: a hook per thing held     | `useCollection`, `useRecord` | Each is complete by itself, over data of any kind; they follow our idea of what one and many are |
 
 ## How Sincpro does it, and why
 
-- **The logic is not in the hook.** `RecordSession` and `ListingSession` are tested with no React and serve what
+- **The logic is not in the hook.** `CollectionSession` and `RecordSession` are tested with no React and serve what
   is not a screen; the hook opens one, follows it and closes it.
-- **One context, once.** `GlobalContext` says who answers, the language, how the business writes and who is who.
+- **A hook takes what there is.** Rows in hand, an object in hand, or a definition that says who answers: the same
+  hook, and nothing of a server is asked of who has none. They work with no `GlobalContext` around them.
+- **One context, once.** `GlobalContext` says who answers the operations of a contract, the language, how the business
+  writes and who is who. It is asked for by who uses one of those.
 - **A screen asks by itself only what reads.** `useServiceQuery` with a write does not compile; a write is a
   gesture, `useServiceCommand`.
 
@@ -87,18 +90,20 @@ assert.match(html, /Reading…/);
 
 ## Reference
 
-| Hook                                                              | What it holds                                                  |
-| ----------------------------------------------------------------- | -------------------------------------------------------------- |
-| `GlobalContext`, `useGlobalContext`, `ModelDefinitions`           | Who answers, the language, the models, how the business writes |
-| `useServiceQuery`, `useServiceCommand`                            | A use case's answer, and one that is executed on a gesture     |
-| `useRecord`, `useAggregates`                                      | [One record](records/records.md), and several stored together  |
-| `useListing`, `useGroups`, `usePivot`, `useTree`, `useSelection`  | [Many](records/listings.md), and which were chosen             |
-| `useStages`, `useHistory`, `useRelated`, `useLookup`, `useNameOf` | What hangs from a record                                       |
-| `useUpload`, `useUploads`                                         | A file on its way: its progress, its refusal, sending it again |
-| `useConversation`, `useEntityConversation`, `useInteraction`      | What is said about a record, and a process in steps            |
-| `useBatchCommand`, `useBatchEdit`                                 | The same on many records, one by one                           |
-| `AdditionsProvider`, `useAdded`                                   | What [other modules](records/composition.md) add to a place    |
-| `HydrationBoundary`                                               | What the server read before drawing                            |
+| Hook                                                             | What it holds                                                  |
+| ---------------------------------------------------------------- | -------------------------------------------------------------- |
+| `GlobalContext`, `useGlobalContext`, `ModelDefinitions`          | Who answers, the language, the models, how the business writes |
+| `useServiceQuery`, `useServiceCommand`                           | A use case's answer, and one that is executed on a gesture     |
+| `useRecord`, `useAggregate`, `useAggregates`                     | [One record](records/records.md), and several stored together  |
+| `useCollection`, `useGroups`, `usePivot`, `useTree`, `useStages` | [Many](records/collections.md): pages, groups, a pivot, levels |
+| `useSelection`, `useCount`, `useCounts`                          | Which were chosen, and how many answer a question              |
+| `useRecordCommand`, `useCollectionCommand`, `useRecordLifecycle` | What can be done to one, to the chosen, and with one's life    |
+| `useHistory`, `useRelated`, `useLookup`, `useNameOf`             | What hangs from a record                                       |
+| `useUpload`, `useUploads`                                        | A file on its way: its progress, its refusal, sending it again |
+| `useConversation`, `useEntityConversation`, `useInteraction`     | What is said about a record, and a process in steps            |
+| `useBatchCommand`, `useBatchEdit`                                | The same on many records, one by one                           |
+| `AdditionsProvider`, `useAdded`                                  | What [other modules](records/composition.md) add to a place    |
+| `HydrationBoundary`                                              | What the server read before drawing                            |
 
 ## What it does not do
 

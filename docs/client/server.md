@@ -139,10 +139,8 @@ const forge = clientOf(transport, {
 | `restTransport({ base })`         | REST over `fetch`: `Idempotency-Key`, the server's `Problem`, model versions, Parquet                                                    |
 | `memoryTransport(tables)`         | the same REST server in memory, copying by the wire's rules — for tests and demos                                                        |
 | `assignableValues(route, values)` | an `Edit`'s values as the server reads them, for a memory `handle`                                                                       |
-| `entity(key, definition)`         | A model defined independently of its operations                                                                                          |
-| `records(model, operations)`      | The operations a consumer uses for that model                                                                                            |
-| `readPage(t, entity, criteria)`   | a page of an entity through its `search`, grouped or not, over any wire                                                                  |
-| `readRecord(t, entity, id)`       | one record through its `get`, with the caller's draft when the entity keeps them                                                         |
+| `readCollection(collection, …)`   | a page of a [collection](../records/collections.md), grouped or not, over any wire (`/records`)                                          |
+| `readRecord(record, id, …)`       | [one record](../records/records.md), with the caller's draft when it keeps them (`/records`)                                             |
 | `retryKeys()`                     | one `Idempotency-Key` per gesture, kept while a retry may repeat it                                                                      |
 | `guardedTransport(t, breaker)`    | every call of a transport through a circuit breaker                                                                                      |
 | `boundedContextOperations(…)`     | bounded contexts as a transport: each call one of their use cases, one's own or the server's ([service layer](../core/service-layer.md)) |
@@ -154,23 +152,22 @@ Inside a Feature, inject the generated client as it is: the run binds it, so eve
 its trace (`traceparent`), its context (`sincpro-context`) and its signal — as headers over HTTP,
 as metadata where a platform's adapter puts them.
 
-A screen reads and writes through the same operations, never through a route. An entity is an
-index over them — which is its `search`, its `get`, its `edit`, its trash, its history, its
-export, and its Commands by name — read off the contract by the generator, so an entity exists
-over JSON-RPC as over REST. `readPage` asks its `search` with the criteria as plain JSON (REST
-writes it in `?criteria=`, JSON-RPC as its params) and reads the answer as `pageFrom` reads any
-page; `readRecord` asks its `get` with the id in the field the operation names, and reads the
-one field of its own beside the envelope (`recordOf`). The definition of the model is the
-contract's (`metasOf`) or one a platform keeps, given as `meta`: an answer says only its version.
+A screen reads and writes through the same operations, never through a route. What is generated of an
+entity says which operation answers each thing: of many, `search`, `export` and the commands of the
+chosen; of one, `get`, `save`, its trash, its history and its commands. So it reads the same over JSON-RPC
+as over REST. `readCollection` asks the `search` with the criteria as plain JSON (REST writes it in
+`?criteria=`, JSON-RPC as its params) and reads the answer as `pageFrom` reads any page; `readRecord`
+asks the `get` with the id in the field the operation names, and reads the one field of its own beside the
+envelope (`recordOf`). The structure is the one generated from the contract (`issueMeta`): an answer says
+only its version.
 
 ```ts
 const operations = screensOperations(restOperations(restTransport({ base: "/v1" })), "web");
-const page = await readPage(operations, issues, criteria<Issue>().limit(20), { meta });
-const { record, draft } = await readRecord(operations, projects, "acme");
-await operations.call(
-  issues.operations.commands.send,
-  targeted(issues, send, "acme-3", { message }),
-);
+const page = await readCollection(issueEntity.collection, criteria<Issue>().limit(20), {
+  operations,
+});
+const { record, draft } = await readRecord(projectEntity.record, "acme", { operations });
+await runOnRecord(issueEntity.record.commands.send, "acme-3", { message }, { operations });
 ```
 
 An edit — the backend's `Edit`, role `edit` — creates a record under the key its caller names.
@@ -180,7 +177,7 @@ wire, REST's `PUT /projects/{id}/edit` included. A screen that keeps a draft of 
 names its key once, so every save of the draft reaches the same record. A Command that answers
 nothing — a `DELETE`'s 204 — resolves `null`, never `undefined`, over REST and in memory alike.
 
-A `DELETE` — the backend's `Delete`, role `delete`, an entity's `delete` — is read from its
+A `DELETE` — the backend's `Delete`, role `delete`, a record's `remove` — is read from its
 URL, never from a body. `restTransport` sends its fields in the query string, as the server decodes
 them (plain values as text, anything else as JSON): `DELETE /projects/acme?dry_run=true` answers
 the `Preview` of what would go, and `origin_version` refuses a delete of a record that moved on.

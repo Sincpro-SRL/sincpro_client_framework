@@ -64,10 +64,9 @@ the same way underneath and read the same way when something goes wrong.
    of bounded contexts it loads; they never import each other's insides.
 6. **The client.** The `OperationTransport` port — an operation called by who it is, over any
    wire — with its REST and JSON-RPC adapters (a platform adds gRPC or its own); the `Transport`
-   port and its implementations (REST, memory), `entity()` for the frontend model and
-   `records()` for its typed queries, commands and answers, the service's client contract, model definitions read once from
-   the server and the server's `Problem`; which records were chosen (`Selection`) and a step run
-   once per record with one outcome each (`runBatch`, the backend's `BatchResult`).
+   port and its implementations (REST, memory), the service's client contract, model definitions read
+   once from the server and the server's `Problem`; a step run once per record with one outcome each
+   (`runBatch`, the backend's `BatchResult`).
 7. **The values of the wire.** How every value travels, as the backend writes it — a decimal as
    text, a money with its currency, a day that is never an instant, bytes tagged, ids as UUID v7 —
    and the exact arithmetic a client needs on them (`Decimal`, `Money`). Only the wire form and
@@ -97,9 +96,10 @@ the same way underneath and read the same way when something goes wrong.
     backend's circuit breaker, guarding any transport or adapter.
 13. **The device.** What a use case asks of it where the platforms are near enough: whether there is
     internet, telling a person, what they chose there, giving them a file.
-14. **What a screen holds.** A record with its draft and its conflicts, a list with its pages and its
-    groups, a question that is kept until somebody writes what it read — with nobody drawing them
-    (`./records`), and as React hooks (`./react`).
+14. **What a screen holds.** Many data with their pages and their groups, one with its draft and its
+    conflicts, a question that is kept until somebody writes what it read — over data from anywhere, with
+    nobody drawing them (`./records`), and as React hooks (`./react`). A name for them, an entity, comes
+    after: for what is found, linked and told of.
 15. **How the parts of an application join.** Modules, places another one adds to, and actions on a
     record, each a value.
 
@@ -167,8 +167,8 @@ the same way underneath and read the same way when something goes wrong.
 @sincpro/client-framework   this package — platform-neutral
         │   BoundedContext · Command · Feature · ApplicationService · execution
         │   the process · the context · Tracer, ErrorReporter, Logger and ContextStore ports
-        │   Transport · entity() · client contract · model definitions · ids
-        │   a record · a list · kept questions · modules and actions · React hooks, apart
+        │   Transport · client contract · what a datum is · ids
+        │   many data · one · a name for both · modules and actions · React hooks, apart
         │   the generator · in-memory doubles for tests
         ▲
 @sincpro/web-framework      the web: components on @sincpro/web-ui, the shell on

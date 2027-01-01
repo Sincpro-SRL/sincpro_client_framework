@@ -36,15 +36,15 @@ copy. A new operation needs a new method in each client, written by whoever reme
   typed data (`operation<CommandSendIssue, ResponseSendIssue>({…})`). Nothing is instantiated, so
   nothing is shipped twice and a minifier changes nothing.
 - **Each file in its layer.** Models, Commands, events and entities go to `domain/generated/`; the
-  client, the records and the contract snapshot go to `adapters/generated/`, mirroring the backend's
+  client, the entities and the contract snapshot go to `adapters/generated/`, mirroring the backend's
   layers so an application's folders stay the same as the server's.
-- **What an entity is, apart from where its records come from.** `domain/generated/entities.ts` says
-  the key, the model and the definition of each one (`dueEntity`), and no word of a server: a rule of
-  the domain names it, and an application that keeps its records on the device gives it a repository of
-  its own ([repositories](../records/repositories.md)) with no client in its bundle.
-- **Records by role.** `adapters/generated/records.ts` indexes each entity's operations by what they
-  are for (`search`, `get`, `edit`, trash, export, history, conversation), so a screen builds a list
-  or a form from the role, not from a route.
+- **What a datum is, apart from who has it.** `domain/generated/metas.ts` says the fields of each one
+  (`dueMeta`, [its structure](../records/structures.md)), and no word of a server: a rule of the domain
+  names it, and an application with its data on the device uses it with no client in its bundle.
+- **Who answers, by what it is for.** `adapters/generated/entities.ts` says which operation answers each
+  thing asked of many (`collection`), of one (`record`) and of what is said about it (`conversation`), so a
+  screen builds a list or a form from that, not from a route. A command is of what its input names: one
+  record, several at once, or none yet.
 - **The bus recognizes generated entries.** A Feature registered for `operations.X` or
   `events.X` is dispatched by identity, so generated Commands and events need no class.
 
@@ -52,10 +52,10 @@ copy. A new operation needs a new method in each client, written by whoever reme
 flowchart LR
     BE["sincpro_framework<br/>export-client-contract"] --> C["project.contract.json"]
     C --> G["sincpro-client generate"]
-    G --> D["domain/generated: models, commands, events, entities"]
-    G --> A["adapters/generated: client, records, contract"]
+    G --> D["domain/generated: models, commands, events, metas"]
+    G --> A["adapters/generated: client, entities, contract"]
     D --> A
-    A --> App["clientOf(transport) · useListing(dues)"]
+    A --> App["clientOf(transport) · useCollection(dueEntity.collection)"]
 ```
 
 ## Executable example
@@ -77,16 +77,35 @@ const files = generatedFilesOf(contract, { domain: "project", base: "/v1" });
 assert.deepEqual(Object.keys(files).sort(), [
   "adapters/generated/client.ts",
   "adapters/generated/contract.ts",
-  "adapters/generated/records.ts",
+  "adapters/generated/entities.ts",
   "domain/generated/commands.ts",
-  "domain/generated/entities.ts",
   "domain/generated/index.ts",
+  "domain/generated/metas.ts",
   "domain/generated/models.ts",
 ]);
 assert.match(
   files["adapters/generated/client.ts"],
   /CommandCancelIssue: operation<dto\.CommandCancelIssue, dto\.ResponseCancelIssue>\(\{/,
 );
+```
+
+What it writes of an entity reads as what it is:
+
+```ts
+export const issueEntity = defineEntity({
+  name: "Issue",
+  boundedContext: "project",
+  meta: issueMeta,
+  collection: {
+    search: operations.CommandListIssues,
+    commands: { open: operations.CommandOpenIssue },
+  },
+  record: {
+    get: operations.CommandGetIssue,
+    history: operations.CommandListIssueEvents,
+    commands: { send: operations.CommandSendIssue, cancel: operations.CommandCancelIssue },
+  },
+});
 ```
 
 ## Reference: the commands and the files
@@ -107,9 +126,9 @@ each file in the layer it belongs to, under the bounded context's folder (`--out
 | `domain/generated/commands.ts`   | every operation's Command and Response, and the `<Name>Input` a caller sends                                            |
 | `domain/generated/events.ts`     | the domain events and `DomainEvent`, their union — when the contract carries them                                       |
 | `domain/generated/index.ts`      | the three, re-exported, types alone: `import type * as remote from "../domain/generated"`                               |
-| `domain/generated/entities.ts`   | what each entity is: an `entity<T>()` per model with an identity — `dueEntity` —, its definition with it                |
+| `domain/generated/metas.ts`      | what each datum is: a `MetaOf<T>` per model with an identity — `dueMeta`                                                |
 | `adapters/generated/client.ts`   | `operations` (typed data), `api` (by entity), `Api`, `clientOf(transport, overrides?)`, `events`                        |
-| `adapters/generated/records.ts`  | its operations by role — search, get, edit, trash, export, history, conversation — and its Commands: `dues`             |
+| `adapters/generated/entities.ts` | a `defineEntity` per model — `dueEntity` —: which operation answers for many, for one and for its conversation          |
 | `adapters/generated/contract.ts` | the contract snapshot (`domain/generated/contract.json`), typed as a `ClientContract`, for `metasOf` and `eventMetasOf` |
 
 The backend keeps them apart — the domain's words, the application layer's DTOs, the facts, the
@@ -171,7 +190,7 @@ function subjectOf(event: remote.DomainEvent): string {
 The words of each event's fields are in the contract too (sincpro_framework 3.37.1 or later):
 `eventMetasOf(contract)` reads the snapshot — `contract` from `adapters/generated/contract.ts`,
 the `domain/generated/contract.json` already typed — into one
-definition per event, by its wire name, as `metasOf` does for the entities. What one occurrence
+definition per event, by its wire name, as `metasOf` does for the models. What one occurrence
 says — what happened, the record, who — travels in the event itself (`label`, `entity_display`,
 `actor`).
 
@@ -195,7 +214,7 @@ types; the application's own Commands are classes, written by hand.
 - **Events read best as a union.** A stream of facts — a queue, a history page — is narrowed by
   `name`, with no registry of constructors to rebuild each one.
 - **The types run nothing.** `domain/generated/index.ts` adds no byte to a bundle and no side effect; a
-  contract of three hundred models costs nothing at runtime. What an entity is — `entities.ts` — is
+  contract of three hundred models costs nothing at runtime. What a datum is — `metas.ts` — is
   data, and a bundle has the ones its screens name.
 
 A local class takes the contract's shape and stays checked against it:

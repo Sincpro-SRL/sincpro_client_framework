@@ -1,56 +1,126 @@
-# One entity, several uses
+# A name for both
 
-An entity describes a frontend model. It can exist before the application has a way to
-list, read or change its records. The model may come from code generation or be written
-by hand. Both use the same declaration.
+An entity: a structure with a name, who answers for many of them and who answers for one. What lets somebody else find it
+— a link, a relation, a search, the news that one changed —, and what a ready-made screen is drawn from.
 
-## MVC and MVVM
+## The problem
 
-`Entity<Row>` describes the **frontend model** in both MVC and MVVM. One row is a record.
-The application maps a Python response, an instance from the Mobile ORM or an external DTO
-into that shape. When the instance already satisfies the model, pass it through unchanged.
-A session holds presentation state (the view model in MVVM). A view or controller uses
-the session to invoke a use case. Storage and transport belong behind that use case.
+A due is listed here, opened there, chosen in a payment and named in an invoice. Each place says by itself where its
+list is, which form opens it and who is told when one changes, and the fifth one says it differently. But a name asked
+too early is the opposite problem: a list of expenses written by hand has nobody looking for it, and was asked for one.
 
-## Record keys
+## The engineering concept
 
-A handwritten model may declare `identity: "number"` without a field catalog. Selection, row
-actions and lookups can read that field directly, including a numeric zero. A loaded model
-with a separate `get_id` supplies the lookup field. A relation still points to the stable
-identity. Declare the key explicitly when a custom source has no `id` field.
+- **[Identity by name](https://martinfowler.com/bliki/EvansClassification.html)**: what is referred to from outside needs
+  a name that outlives the screen it is on.
+- **[Registry](https://martinfowler.com/eaaCatalog/registry.html)**: what is found by its name is declared in one list.
+- **[Composition over inheritance](https://en.wikipedia.org/wiki/Composition_over_inheritance)**: it is made of pieces
+  that are used without it.
 
-## Boundaries
+## How the industry solves it, and the alternatives
 
-- **Entity** describes the model and its identity. A row can be a TypeScript object or
-  an instance supplied by the application. The backend owns its aggregates, ORM and
-  transaction rules.
-- **Records** composes that definition with the operations that a particular use of
-  the model needs. A collection can be read-only. An editor need not offer deletion.
-  Workspace references and draft support belong to this composition. Its operations are
-  a contract's, or the ones a [repository of your own](repositories.md) answers.
-- **Application** executes the selected operation through its bounded context. A
-  Feature can use a generated client or a local repository. Criteria describes a
-  question independently of the adapter.
-- **Presentation** reads the same records through the existing sessions. A screen
-  can also use controls and application services directly.
+| Approach                                                                     | How                                                           | Trade-off                                                         |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Odoo                                                                         | The model's name goes everywhere                              | Everything is found; nothing works without a model of that server |
+| [React-admin](https://marmelab.com/react-admin/Resource.html)'s `<Resource>` | `name`, and the screens of it                                 | Short; the hooks below ask for the resource's name too            |
+| Nothing                                                                      | Each screen imports the next one                              | Plain; two areas that link to each other import each other        |
+| Sincpro: `defineEntity`                                                      | A name over a collection and a record that already work alone | One more piece, written only when somebody else has to find it    |
 
-## Asking for what is used
+## How Sincpro does it, and why
 
-A piece says in its type which roles it uses, and records without them do not compile:
+- **It comes last, and it is optional.** A list and a form are handed [a collection](collections.md) and
+  [a record](records.md), and need none.
+- **It adds no way of reading nor of writing.** `dueEntity.collection` is the collection, with its name.
+- **Its name is the only text in it.** Its key (`payments:due`), its address and who is told of its changes come from it.
+- **What it does not have, it says.** One with only its structure is an entity: asking for its `collection` does not
+  compile.
 
-```ts
-function DueCalendar({ dues }: { dues: RecordsWith<"search" | "get", Due> }) { … }
+## Executable example
 
-useListing(paidAtTheBank); // its repository has `search`
+```ts runnable
+import assert from "node:assert/strict";
+
+import {
+  defineCollection,
+  defineEntity,
+  defineMeta,
+  field,
+  openedBy,
+} from "@sincpro/client-framework";
+import { defineAction, defineList } from "@sincpro/client-framework/records";
+
+const dueMeta = defineMeta({
+  identity: "id",
+  fields: { id: field.text(), state: field.choice(["open", "paid"]) },
+});
+const dues = defineCollection({ meta: dueMeta, rows: [{ id: "c-1", state: "open" }] });
+
+const dueEntity = defineEntity({
+  name: "Due",
+  boundedContext: "payments",
+  meta: dueMeta,
+  collection: dues,
+  // Written here it is the same as with `defineRecord`
+  record: { get: (id) => ({ id, state: "open" as const }) },
+});
+assert.equal(dueEntity.key, "payments:due");
+assert.equal(dueEntity.collection.rows, dues.rows, "the same collection, with its name");
+
+// Found from outside: a reference is made of its name
+assert.deepEqual(dueEntity.ref("c-1"), { domain: "payments", kind: "due", id: "c-1" });
+assert.equal(openedBy(dueEntity.ref("c-1")), "c-1");
+assert.deepEqual(openedBy(dueEntity.newRef({ state: "open" })), { new: { state: "open" } });
+
+// A way of looking at it, with its own title: it is a collection too
+const open = defineList(dueEntity, {
+  id: "open",
+  title: "To collect",
+  criteria: { selection: { field: "state", operator: "=", value: "open" } },
+});
+assert.equal(open.key, "payments:due-open");
+
+// What a person may do on it, wherever it is drawn
+const settle = defineAction(dueEntity, {
+  id: "payments.settle",
+  label: "Settle",
+  command: async (due) => `${due.id} settled`,
+});
+assert.equal(await settle.run({ id: "c-1" }, {}), "c-1 settled");
 ```
 
-One that is handed any entity asks first: `hasRole(entity, "search")`. A field that points at an entity whose
-records nobody can search is read, and offers no picker.
+The generator writes one per model of the contract, with which operation answers each thing
+([generated code](../codegen/generated-code.md)):
 
-## Previewing a command
+```ts
+export const issueEntity = defineEntity({
+  name: "Issue",
+  boundedContext: "project",
+  meta: issueMeta,
+  collection: { search: operations.ListIssues },
+  record: {
+    get: operations.GetIssue,
+    save: operations.EditIssue,
+    commands: { close: operations.CloseIssue },
+  },
+});
+```
 
-A screen may rehearse a destructive command only when its operation declares
-`dryRunnable: true`. Generated clients read that flag from the backend contract. Set it by
-hand only for handlers that honor `dry_run` without performing the write. A missing or false
-flag leaves the command unsent and exposes an error on the hook. Provide a separate read
-for a custom preview when the handler cannot simulate a write.
+An application that answers some of it by itself writes its own over the same structure, and mixes both: `get` of the
+server, `save` of a use case.
+
+## Reference
+
+| Piece                                           | What it is                                                               |
+| ----------------------------------------------- | ------------------------------------------------------------------------ |
+| `defineEntity`                                  | `name`, `boundedContext`, `meta`, `collection`, `record`, `conversation` |
+| `entity.ref`, `newRef`, `chooserRef`, `listRef` | Where it is opened: its list, one, a new one, to choose, under a cut     |
+| `openedBy`                                      | What a reference opens, as `useRecord` takes it                          |
+| `defineList`, `isList`, `trashOf`               | A way of looking with its name, and the archived ones                    |
+| `defineAction`                                  | What a person may do on one of them, offered wherever it is drawn        |
+| `entityFor`, `useEntityFor`                     | The one a relation points at, among those the application declared       |
+| `isListed`, `ListedEntity`, `OpenedEntity`      | Whether its records are searched, and opened one by one                  |
+
+## What it does not do
+
+It is not the datum: that is [its structure](structures.md), and a row is a plain object. It holds no rule, which is the
+domain's, and no look: how a due is drawn is said by whoever draws it.

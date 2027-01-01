@@ -54,26 +54,27 @@ import assert from "node:assert/strict";
 
 import {
   BoundedContext,
+  defineCollection,
   defineMeta,
-  entity,
-  records,
   field,
   memoryTransport,
   operation,
   Query,
-  readPage,
   restOperations,
   servicesWith,
 } from "@sincpro/client-framework";
-import { cachedOperations, queryKeyOf } from "@sincpro/client-framework/records";
+import {
+  cachedOperations,
+  queryKeyOf,
+  readCollection,
+} from "@sincpro/client-framework/records";
 
 const dueMeta = defineMeta({
-  aggregate: "Due",
   identity: "id",
   fields: { id: field.text({ label: "Id" }) },
 });
-const dueEntity = entity<{ id: string }>("payments:due", { model: "Due" });
-const dues = records(dueEntity, {
+const dues = defineCollection({
+  meta: dueMeta,
   search: operation({
     identity: "payments.QuerySearchDues",
     role: "search",
@@ -93,8 +94,8 @@ const operations = cachedOperations(
     ),
   ),
 );
-await readPage(operations, dues, {});
-await readPage(operations, dues, {});
+await readCollection(dues, {}, { operations });
+await readCollection(dues, {}, { operations });
 assert.equal(requests, 1, "the same question: from memory");
 
 operations.changed({
@@ -102,7 +103,7 @@ operations.changed({
   entities: ["Due"],
   keys: { Due: ["due-1"] },
 });
-await readPage(operations, dues, {});
+await readCollection(dues, {}, { operations });
 assert.equal(requests, 2, "a write named the dues: asked again");
 
 // A question of the application's own: its bounded context, its name and its values
@@ -127,14 +128,14 @@ assert.equal(
 
 ## Reference
 
-| Piece                                        | What it does                                                                  |
-| -------------------------------------------- | ----------------------------------------------------------------------------- |
-| `queryOf(client.due.read, input)`            | The question as a value: its key, who answers it and which entities it reads  |
-| `queryOf(boundedContext, new Query…())`      | The same, of a use case of one's own; `follows` says what it reads            |
-| `QueryCache`                                 | Answers by key, shared by every screen under one context                      |
-| `cachedOperations(operations, options)`      | The same over a whole wire: what reads is kept, what writes forgets           |
-| `prefetchQueries([…])`, `getQueryData(…)`    | On a server that draws the page: read there, and kept by the one who shows it |
-| `readRecordOnServer(operations, entity, id)` | One record and its model, read there                                          |
+| Piece                                     | What it does                                                                  |
+| ----------------------------------------- | ----------------------------------------------------------------------------- |
+| `queryOf(client.due.read, input)`         | The question as a value: its key, who answers it and which entities it reads  |
+| `queryOf(boundedContext, new Query…())`   | The same, of a use case of one's own; `follows` says what it reads            |
+| `QueryCache`                              | Answers by key, shared by every screen under one context                      |
+| `cachedOperations(operations, options)`   | The same over a whole wire: what reads is kept, what writes forgets           |
+| `prefetchQueries([…])`, `getQueryData(…)` | On a server that draws the page: read there, and kept by the one who shows it |
+| `readFirstPage`, `readRecordOnServer`     | A collection's first page, and one record, read there                         |
 
 ## What it does not do
 

@@ -30,7 +30,7 @@ one is for, its level, and which ports a platform implements.
 | Folder                       | What                                                                                             |
 | ---------------------------- | ------------------------------------------------------------------------------------------------ |
 | `src/domains/common/`        | The values of the wire: ids, a day and an instant, `Decimal`, `Money`, `valuesOf` / `rebuilt`    |
-| `src/domains/entities/`      | `entity()`, `operation()`, `OperationTransport`, the contract, a selection, `defineMeta`         |
+| `src/domains/contracts/`     | What a datum is, `defineMeta`; `operation()`, `OperationTransport`, the contract; `UseCaseCall`  |
 | `src/domains/context/`       | `ContextStore`, codec, `Run` (domain); memory and plain codec; `Context`; the process's          |
 | `src/domains/observability/` | `Tracer`, `ErrorReporter`, `Logger`; console, memory, OpenTelemetry, Sentry; loggers, reporting  |
 | `src/domains/use_cases/`     | DTOs and events, `Execution`, services, handlers, the pipeline; `BoundedContext`; the process    |
@@ -40,9 +40,10 @@ one is for, its level, and which ports a platform implements.
 | `src/domains/fields/`        | What a field is, where it is and how it reads: `textOf`, `fieldKindOf`; the words, `clientCopy`  |
 | `src/domains/queries/`       | A question that is kept: `queryOf`, `QueryCache`, `cachedOperations`, `prefetchQueries`          |
 | `src/domains/files/`         | A file on its way: `sendFile`, `uploadRefusalOf`                                                 |
-| `src/domains/records/`       | One record: `RecordSession`, its lines, what is missing, what is refused, `explain`              |
-| `src/domains/listings/`      | Many: `ListingSession`, `GroupsSession`, `defineList`, totals, the spreadsheet                   |
+| `src/domains/collections/`   | Many: `defineCollection`, `CollectionSession`, `GroupsSession`, a selection, the spreadsheet     |
+| `src/domains/records/`       | One: `defineRecord`, `RecordSession`, its lines, what is missing, what is refused, `explain`     |
 | `src/domains/conversations/` | What is said about a record, and a person's conversations                                        |
+| `src/domains/entities/`      | A name for the three: `defineEntity`, `defineList`, the reference to one of them                 |
 | `src/domains/composition/`   | `ApplicationModule`, `extensionPoint`, `defineAction`, the application's routes                  |
 | `src/domains/screens/`       | The React hooks over all of it — the only place React is allowed                                 |
 | `src/domains/codegen/`       | The generator and its CLI (`sincpro-client generate`) — the only place Node is allowed           |
@@ -55,7 +56,7 @@ one is for, its level, and which ports a platform implements.
 - **Platform-neutral.** No `react-dom`, no `react-native`, no web-ui, no composer, no
   @sincpro/mobile; no `document`, `window`, `localStorage`, `navigator`. What a platform must give, it gives
   through a port.
-- **React only in `screens/`.** Its hooks follow what `records`, `listings` and `queries` hold; a rule
+- **React only in `screens/`.** Its hooks follow what `collections`, `records` and `queries` hold; a rule
   written in a hook is one a job, a queue and a test do not have. Nothing else imports `screens/`.
 - **Node only in the generator.** `node:` imports, `process` and `Buffer` live in
   `src/domains/codegen/` and nowhere else; nothing an application runs imports it.
@@ -209,15 +210,19 @@ one is for, its level, and which ports a platform implements.
   `jsonRpcOperations`, a platform's gRPC) and throws `OperationNotPublished` for the rest. A run
   binds an `OperationTransport` as it binds a `Transport`: headers and signal. The REST
   `Transport` is that adapter's and files' (`uploadTo`); nothing above an adapter names a route.
-- **Declare the entity once and compose its records separately.** `entity()` describes the frontend
-  model even without a search. `records()` supplies its operations by role and its Commands, or the
-  repository that answers them (`RecordRepository`: every method optional).
-- **Sessions speak one port, `RecordAccess`.** What sincpro_framework's contract calls things —
-  `origin_version`, `dry_run`, a draft's version — is written in `ContractAccess` and nowhere else;
-  a session, a hook or a screen that writes one of those words only works over that service. A
-  repository is never called by a screen: each method is a use case of a bounded context
-  (`AnsweredByRepository`).
-  `readPage` / `readRecord` read any wire's answer (`pageFrom`, `recordOf`). Over
+- **Many and one are two things, and neither needs a name.** `defineCollection` says who answers for many,
+  `defineRecord` for one; each has its own commands and its own session, and works alone. `defineEntity` joins them
+  under a name, for what is found, linked or told of. `collections`, `records` and `conversations` do not know it
+  exists: a piece of them that asks for an entity only works for who has one.
+- **What a definition lacks, its screen does not offer.** Every member is optional but the structure. A member is
+  a function — `(asked, call) => …`, that calls a use case — or an operation of a contract; both are asked through
+  `askOperation` and its siblings (`records/services/asking.ts`, `collections/services/reads.ts`).
+- **The words of a contract are written in one place.** `origin_version`, `dry_run`, a draft's version and its
+  envelope are `records/services/asking.ts`'s; a session, a hook or a screen that writes one of them only works over
+  that service.
+- **Nobody writes a string to say which.** A command, a list or a field's widget of ours is a value that is imported,
+  not its name: a name misspelt is found by whoever opens the screen.
+  `readCollection` / `readRecord` read any wire's answer (`pageFrom`, `recordOf`). Over
   `boundedContextOperations(…)` each call is a use case of its bounded context; what no bounded
   context was given is one Feature (`screensOperations`, span `sincpro.operation`), never one per
   verb.
@@ -353,25 +358,25 @@ one is for, its level, and which ports a platform implements.
   Command that names the record reads it again, and a person writes meanwhile. After the caller's OWN save it
   is never a conflict: what was typed since goes over the answer, and a new line takes the id the server gave
   it. No preview is asked while a save travels; `saving` lasts until the record is read back.
-- **A record's editing is `RecordSession`, a list `ListingSession` and its groups `GroupsSession`.** Another
+- **A record's editing is `RecordSession`, a list `CollectionSession` and its groups `GroupsSession`.** Another
   record, or another scope, is another session, made from the one before. Other `operations` are given to the
   same one, which reads again: never a new source. A save that waits or travels is the ONE save there is.
 - **A failure does not say whether it was a reading; who asked does.** The provider marks what a Query fails
   with (`withRepeatableReadings`), so with the network down a reading offers «Retry» and a write does not.
 - **A change to them goes through hundreds of sequences**, drawn by lot: `record-at-random`,
-  `listing-at-random`, `groups-at-random` and `tree-at-random` in `tests/domains/screens/services/`. After one,
+  `collection-at-random`, `groups-at-random` and `tree-at-random` in `tests/domains/screens/services/`. After one,
   run many more — `RECORD_SEQUENCES=2000 npx vitest run record-at-random` —; one that fails alone is
-  `RECORD_SEED=<its number> RECORD_SEQUENCES=1`. The lists' are `LISTING_…`. What must hold is worked out from
+  `RECORD_SEED=<its number> RECORD_SEQUENCES=1`. The collections' are `COLLECTION_…`. What must hold is worked out from
   the rows and the gestures, never from the hook.
-- **`listing.text` is what is typed; `narrowing.text` is what was asked.** Whatever derives a
+- **`collection.text` is what is typed; `narrowing.text` is what was asked.** Whatever derives a
   question — groups, stages, a pivot — reads the second, or it asks once per letter.
 - **A cursor belongs to one question.** What `useGroups` holds of a group remembers the bucket it was
   read `of`: with another bucket there is nothing to add to it, it is read whole. And a reading asked
   «again» takes the place of the one on its way (`awaited`): skipped because «one is already being
   read», the group stayed with the search of before. A closed group forgets what was on its way too.
-- **`listing.question` is what the rows on screen answer; `listing.searched` is the set.** Of a tree
+- **`collection.question` is what the rows on screen answer; `collection.searched` is the set.** Of a tree
   the first is one level of it, and a figure, a stage or an export of it speaks of every level:
-  they read `searched`. A new piece that counts or adds up over a listing does the same.
+  they read `searched`. A new piece that counts or adds up over a collection does the same.
 - **A branch is read by its own question and its answer may come late**: another order, another
   scope, a write. `useTree` drops an answer nobody waits for and closes what is no longer on screen;
   a branch left open with nothing in hand is «reading» for ever. `tree-at-random` is where that
@@ -384,7 +389,7 @@ one is for, its level, and which ports a platform implements.
 - **Every answer asks whether its session is still open** (`isOpen()`) before it touches the state. A new
   `await` without that check is a save of one record landing on the next one.
 - **A hook holds no rule.** It opens a session, follows it (`useSyncExternalStore`) and closes it; the rule is
-  tested with no React, in `records/` and `listings/`. A file with hooks or a context starts with
+  tested with no React, in `records/` and `collections/`. A file with hooks or a context starts with
   `"use client";`, and what is plain logic stays without it: a server that renders imports it.
 
 ## Before you hand it back

@@ -331,8 +331,8 @@ async function broken(seed: number, paging: Paging): Promise<string | null> {
 }
 
 async function brokenAmong(paging: Paging) {
-  const from = Number(process.env["LISTING_SEED"] ?? 1);
-  const sequences = Number(process.env["LISTING_SEQUENCES"] ?? 200);
+  const from = Number(process.env["COLLECTION_SEED"] ?? 1);
+  const sequences = Number(process.env["COLLECTION_SEQUENCES"] ?? 200);
   const found: string[] = [];
   for (let seed = from; seed < from + sequences; seed += 1) {
     const one = await broken(seed, paging);

@@ -35,8 +35,8 @@ Several, each where it solves something. None is a name for the whole:
 | [DDD](https://www.domainlanguage.com/ddd/): bounded contexts, an application layer        | `use_cases`: a `BoundedContext` is a bus of its use cases, with what they count on                         |
 | [Commands apart from queries](https://martinfowler.com/bliki/CommandQuerySeparation.html) | `Command` and `Query`: what only reads may be asked again, and never writes                                |
 | [Event-driven](https://martinfowler.com/articles/201701-event-driven.html)                | `event_driven`: facts published and heard, delivered at once or stored first                               |
-| MVVM, or [Presentation Model](https://martinfowler.com/eaaDev/PresentationModel.html)     | `records` and `listings`: a session is the view model, with nobody drawing it; `screens` follows it        |
-| MVC                                                                                       | The entity is the model and the use case the controller; the view is each platform's                       |
+| MVVM, or [Presentation Model](https://martinfowler.com/eaaDev/PresentationModel.html)     | `collections` and `records`: a session is the view model, with nobody drawing it; `screens` follows it     |
+| MVC                                                                                       | The structure is the model and the use case the controller; the view is each platform's                    |
 | Plug-ins, with contribution points                                                        | `composition`: a module adds to another's place, and neither imports the other                             |
 
 What someone who comes from MVC or MVVM finds, piece by piece, is in
@@ -61,7 +61,7 @@ src/
 | Domain          | [Level](levels.md) | What it is                                                                                     |
 | --------------- | ------------------ | ---------------------------------------------------------------------------------------------- |
 | `common`        | 0                  | The values of the wire: money, decimals, days, ids — and what kind of failure an error is      |
-| `entities`      | 0                  | What a server publishes, typed: an entity, its operations, its model, which records are chosen |
+| `contracts`     | 0                  | What a datum is — its fields, typed — and what a server publishes: its operations, a selection |
 | `fields`        | 0                  | What a field of a record is, where it is and how it reads                                      |
 | `context`       | 2                  | What a use case runs with — the tenant, the user, the language — and what a run is             |
 | `observability` | 2                  | Spans, reports and lines                                                                       |
@@ -71,10 +71,11 @@ src/
 | `device`        | 2                  | Whether there is internet, telling a person, their preferences, giving them a file             |
 | `queries`       | 2                  | A question that is kept until somebody writes what it read                                     |
 | `files`         | 2                  | A file on its way, and why it was not taken                                                    |
-| `records`       | 3                  | One record: its draft, its conflict, its lines, its stages, its history                        |
-| `listings`      | 3                  | Many: pages, groups, totals, a way of looking with its name                                    |
+| `collections`   | 3                  | Many data: who answers, pages, groups, totals, the ones chosen                                 |
+| `records`       | 3                  | One: who reads and stores it, its draft, its conflict, its lines, its history                  |
 | `conversations` | 3                  | What is said about a record, and a person's conversations                                      |
-| `composition`   | 5                  | Modules, places another module adds to, actions on a record                                    |
+| `entities`      | 5                  | A name for a collection, a record and a conversation, and the reference to one of them         |
+| `composition`   | 6                  | Modules, places another module adds to, actions on a record                                    |
 | `screens`       | —                  | What a screen holds of all of it, in React: the only one that knows it, behind `./react`       |
 | `codegen`       | —                  | The generator and its CLI: it writes an application's files, and no application runs it        |
 
@@ -82,12 +83,12 @@ They know each other in one direction:
 
 ```mermaid
 flowchart BT
-    entities --> common
+    contracts --> common
     context --> common
     observability --> context
     device --> observability
-    fields --> entities
-    use_cases --> entities
+    fields --> contracts
+    use_cases --> contracts
     use_cases --> observability
     event_driven --> use_cases
     server --> use_cases
@@ -96,38 +97,44 @@ flowchart BT
     files --> fields
     records --> queries
     records --> files
-    listings --> server
-    listings --> fields
+    collections --> server
+    collections --> fields
     conversations --> files
-    composition --> records
+    entities --> collections
+    entities --> records
+    entities --> conversations
+    composition --> entities
     screens --> composition
-    screens --> listings
-    screens --> conversations
-    codegen --> entities
+    codegen --> contracts
 ```
 
 `event_driven` and `server` do not know each other: who carries a fact and who answers a question are two
-things. Neither do `records`, `listings` and `conversations`. The build holds all of this (`tests/architecture.test.ts`): a domain is entered by its door, no
-layer knows one that stands on it, and nothing goes round in a circle.
+things. Neither do `collections`, `records` and `conversations`, and none of the three knows what an entity is. The build
+holds all of this (`tests/architecture.test.ts`): a domain is entered by its door, no layer knows one that stands on it,
+and nothing goes round in a circle.
 
 ## The ports, and who implements them
 
-| Port                              | What it asks                          | Comes with                                              | A platform's                                           |
-| --------------------------------- | ------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------ |
-| `ContextStore` · `context`        | Where the values of a run live        | memory                                                  | what survives a reload or a restart, when it is needed |
-| `Tracer` · `observability`        | Opens a span for each run             | memory, OpenTelemetry                                   | the web's `browserTracer`; the phone's exporter        |
-| `ErrorReporter` · `observability` | Tells what nobody expected            | memory, Sentry                                          | the client each one builds                             |
-| `Logger` · `observability`        | Takes the lines                       | console, memory                                         | the phone's, that sends them later                     |
-| `MessageQueue` · `event_driven`   | Carries an event or a Command         | `syncQueue`, in the call; `storedQueue`, stored first   | —                                                      |
-| `MessageStore` · `event_driven`   | Keeps a message until it is delivered | memory                                                  | the phone's, in SQLite                                 |
-| `OperationTransport` · `entities` | Answers an operation by who it is     | REST, JSON-RPC, a bounded context                       | another wire: gRPC                                     |
-| `RecordRepository` · `entities`   | Finds and stores an entity's records  | memory ([records of your own](records/repositories.md)) | a table of the device                                  |
-| `Transport` · `server`            | Moves a page, a record, a file        | REST over `fetch`, memory                               | —                                                      |
-| `Network` · `device`              | Says whether there is a network       | memory                                                  | `navigator.onLine`; the system's                       |
-| `PreferenceStore` · `device`      | Keeps what a person chose here        | memory                                                  | `localStorage`; a table                                |
-| `UserNotifier` · `device`         | Tells a person something              | memory                                                  | a toast; the phone's notice                            |
-| `FileSharing` · `device`          | Gives a person a file                 | memory                                                  | a download; the share sheet                            |
-| `NoticeStream` · `server`         | Hears what changed on the server      | server-sent events, over the `EventSource` it is given  | the `EventSource` of each one                          |
+| Port                               | What it asks                          | Comes with                                             | A platform's                                           |
+| ---------------------------------- | ------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------ |
+| `ContextStore` · `context`         | Where the values of a run live        | memory                                                 | what survives a reload or a restart, when it is needed |
+| `Tracer` · `observability`         | Opens a span for each run             | memory, OpenTelemetry                                  | the web's `browserTracer`; the phone's exporter        |
+| `ErrorReporter` · `observability`  | Tells what nobody expected            | memory, Sentry                                         | the client each one builds                             |
+| `Logger` · `observability`         | Takes the lines                       | console, memory                                        | the phone's, that sends them later                     |
+| `MessageQueue` · `event_driven`    | Carries an event or a Command         | `syncQueue`, in the call; `storedQueue`, stored first  | —                                                      |
+| `MessageStore` · `event_driven`    | Keeps a message until it is delivered | memory                                                 | the phone's, in SQLite                                 |
+| `OperationTransport` · `contracts` | Answers an operation by who it is     | REST, JSON-RPC, a bounded context                      | another wire: gRPC                                     |
+| `Source` · `@sincpro/criteria`     | Answers a question about many data    | rows in hand, in the same package                      | a table of the device, an analytical engine            |
+| `Transport` · `server`             | Moves a page, a record, a file        | REST over `fetch`, memory                              | —                                                      |
+| `Network` · `device`               | Says whether there is a network       | memory                                                 | `navigator.onLine`; the system's                       |
+| `PreferenceStore` · `device`       | Keeps what a person chose here        | memory                                                 | `localStorage`; a table                                |
+| `UserNotifier` · `device`          | Tells a person something              | memory                                                 | a toast; the phone's notice                            |
+| `FileSharing` · `device`           | Gives a person a file                 | memory                                                 | a download; the share sheet                            |
+| `NoticeStream` · `server`          | Hears what changed on the server      | server-sent events, over the `EventSource` it is given | the `EventSource` of each one                          |
+
+A collection and a record ask for no port. Who answers them is said in their definition, one function for each thing
+that can be done — `search`, `get`, `save` —, and each calls a use case, a client, or nothing at all
+([many data](records/collections.md), [one](records/records.md)).
 
 ## Where a new piece goes
 
@@ -206,12 +213,12 @@ src/
 
 ## The package's entries
 
-| Entry                                                   | What                                                                                      |
-| ------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `@sincpro/client-framework`                             | Levels 0 and 2: what an application runs, with nothing on screen                          |
-| `@sincpro/client-framework/records`                     | Levels 3 and 5: a record, a list, a question that is kept, modules and actions — no React |
-| `@sincpro/client-framework/react`                       | The hooks over them. The only entry that needs React, and React is the application's      |
-| `@sincpro/client-framework/core`                        | The application layer alone                                                               |
-| `@sincpro/client-framework/testing`                     | The ports in memory                                                                       |
-| `@sincpro/client-framework/codegen`                     | The generator, as functions                                                               |
-| `./console`, `./opentelemetry`, `./sentry`, `./parquet` | Optional entries; a vendor's SDK only there                                               |
+| Entry                                                   | What                                                                                 |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `@sincpro/client-framework`                             | Levels 0 and 2: what an application runs, with nothing on screen                     |
+| `@sincpro/client-framework/records`                     | Levels 3, 5 and 6: a collection, a record, an entity, modules and actions — no React |
+| `@sincpro/client-framework/react`                       | The hooks over them. The only entry that needs React, and React is the application's |
+| `@sincpro/client-framework/core`                        | The application layer alone                                                          |
+| `@sincpro/client-framework/testing`                     | The ports in memory                                                                  |
+| `@sincpro/client-framework/codegen`                     | The generator, as functions                                                          |
+| `./console`, `./opentelemetry`, `./sentry`, `./parquet` | Optional entries; a vendor's SDK only there                                          |

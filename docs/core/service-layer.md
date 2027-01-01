@@ -284,11 +284,21 @@ await this.featureBus.execute(new CommandPay(dues, proof), {
 
 ### Screens over a bounded context
 
-An entity stays what it is — an index over its operations —; what changes is who is asked:
+A generated entity stays what it is — which operation answers each thing —; what changes is who is asked:
 
 ```ts
 const operations = boundedContextOperations(paymentsBoundedContext, membersBoundedContext);
-await readPage(operations, dues, criteria<Due>().limit(20)); // payments/CommandListDues
+const some = criteria<Due>().limit(20);
+await readCollection(dueEntity.collection, some, { operations }); // payments/CommandListDues
+```
+
+One written by hand names the use case itself, and needs nobody in the middle:
+
+```ts
+const dues = defineCollection({
+  meta: dueMeta,
+  search: (asked, call) => paymentsBoundedContext.execute(new QueryListDues(asked), call),
+});
 ```
 
 `screensOperations` answers them as they are, so a screen's call is one use case. A write is

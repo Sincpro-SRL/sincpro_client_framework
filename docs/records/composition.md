@@ -37,8 +37,8 @@ when it is offered.
   installed is not a mistake; one misspelt is said in the log.
 - **An action is offered by one rule.** `when` is a hint: the server decides. What it sends is the operation of a
   client, never its name.
-- **An action runs any use case.** The operation of a client, or a Command of the application's own with its
-  `boundedContext`. Whoever draws it runs both the same way.
+- **An action runs a command of the record.** A use case of the application or an operation of the server, written in the
+  same place. Whoever draws it runs both the same way.
 - **One that destroys says first what it would do** (`rehearse`): the server's dry run, or the `rehearsal` of the
   application's own.
 - **What is drawn is each platform's.** `ApplicationModule<View>` takes the view of a workspace or the screen of
@@ -59,9 +59,8 @@ import assert from "node:assert/strict";
 
 import {
   apiOf,
+  defineEntity,
   defineMeta,
-  entity,
-  records,
   field,
   operation,
   type OperationTransport,
@@ -75,22 +74,11 @@ import {
 } from "@sincpro/client-framework/records";
 
 // payments — it owns the due, and opens a place beside it
-type Due = { id: string; state: string };
-const dueEntity = entity<Due>("payments:due", { model: "Due" });
-const dues = records(dueEntity, {
-  search: operation<{ criteria?: unknown }, { items: Due[] }>({
-    identity: "payments.QuerySearchDues",
-    role: "search",
-    query: true,
-    entities: ["Due"],
-    targets: {},
-  }),
-});
 const dueMeta = defineMeta({
-  aggregate: "Due",
   identity: "id",
   fields: { id: field.text(), state: field.text() },
 });
+const dueEntity = defineEntity({ name: "Due", boundedContext: "payments", meta: dueMeta });
 const besideDue = extensionPoint<{ text: string }>("payments.due.beside");
 const sent: unknown[] = [];
 const server: OperationTransport = {
@@ -111,7 +99,7 @@ const paymentsClient = apiOf(
   },
   server,
 );
-const charge = defineAction(dues, {
+const charge = defineAction(dueEntity, {
   id: "payments.charge",
   label: "Charge",
   command: paymentsClient.charge,
@@ -119,7 +107,7 @@ const charge = defineAction(dues, {
 });
 const payments: ApplicationModule = {
   name: "payments",
-  entities: [dues],
+  entities: [dueEntity],
   actions: [charge],
 };
 
@@ -147,14 +135,14 @@ assert.deepEqual(sent, [{ due_id: "due-1" }]);
 assert.equal(charge.isOfferedOn({ ...due, state: "paid" }, dueMeta), false);
 ```
 
-One that does something of the application's own makes its Command, and its bounded context executes it:
+One that does something of the application's own executes its use case, in the same place:
 
 ```ts
-export const settle = defineAction(dues, {
+export const settle = defineAction(dueEntity, {
   id: "payments.settle",
   label: "Settle",
-  boundedContext: paymentsBoundedContext,
-  command: (due, { reason }) => new CommandSettleDue(due.id, String(reason)),
+  command: (due, { reason }, call) =>
+    paymentsBoundedContext.execute(new CommandSettleDue(due.id, String(reason)), call),
 });
 ```
 

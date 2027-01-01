@@ -1,0 +1,91 @@
+# What a datum is
+
+The fields of a datum, which one tells it from another, and what each is called: everything a list and a form need
+to know, and nothing else. It has no name, no service and no server.
+
+## The problem: three descriptions of one due
+
+A due is a type in one file, a table's columns in another and a form's labels in a third. A field is renamed in the
+first, and the other two compile: nobody finds out until somebody opens the screen. And when the same due comes from
+a file instead of the server, the three are written again.
+
+## The engineering concept
+
+- **[Metadata Mapping](https://martinfowler.com/eaaCatalog/metadataMapping.html)**: what a datum is, as data, read by
+  whoever draws it, filters it or stores it.
+- **[Single source of truth](https://en.wikipedia.org/wiki/Single_source_of_truth)**: the type and the labels are
+  written once, and one is read off the other.
+
+## How the industry solves it, and the alternatives
+
+| Approach                              | How                                         | Trade-off                                                                     |
+| ------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------- |
+| A type, and columns by hand           | Each table says its own                     | Nothing to learn; the tenth table calls the same field another name           |
+| [Zod](https://zod.dev) and its family | A schema that validates, and gives the type | One source; it says what is valid, not what it is called nor what is filtered |
+| An ERP's model                        | `fields_get()` on the server                | Complete; only for what that server stores                                    |
+| Sincpro: a `Meta`                     | The same shape the backend publishes        | One reader for what comes from a server, a phone, a file or a hand            |
+
+## How Sincpro does it, and why
+
+- **It is written once.** The type is read off it (`RecordOf`), or it is checked against one that already exists: a
+  misspelled field, an amount declared as a text or an identity that is not there do not compile.
+- **It says nothing of where a datum comes from.** The same structure describes what the server answers, what the
+  device stores and what a screen has in its hand.
+- **It is the backend's own shape.** One built with sincpro_framework publishes it, and the generator writes it
+  (`domain/generated/metas.ts`). By hand it is only needed for what no backend describes.
+
+## Executable example
+
+```ts runnable
+import assert from "node:assert/strict";
+
+import { defineMeta, field, type RecordOf } from "@sincpro/client-framework";
+
+export const dueMeta = defineMeta({
+  identity: "id",
+  display: "concept",
+  search: ["concept"],
+  fields: {
+    id: field.text({ label: "Code", readonly: true }),
+    concept: field.text({ label: "Concept", required: true }),
+    amount: field.number({ label: "Amount" }),
+    state: field.choice(["open", "paid"], { label: "State" }),
+  },
+});
+
+// The type is the structure's
+type Due = RecordOf<typeof dueMeta>;
+const january: Due = { id: "c-1", concept: "January", amount: 60, state: "open" };
+assert.equal(january.state, "open");
+
+// Or a type that already exists, checked field by field
+type Payment = { id: string; total: number };
+const paymentMeta = defineMeta<Payment>({
+  identity: "id",
+  fields: { id: field.text(), total: field.number({ label: "Total" }) },
+});
+assert.equal(paymentMeta.fields["total"]?.label?.["default"], "Total");
+```
+
+## Reference
+
+| Where it comes from                          | What gives it                                                     |
+| -------------------------------------------- | ----------------------------------------------------------------- |
+| Written by hand                              | `defineMeta`, and the builders of `field`                         |
+| A contract of sincpro_framework              | `domain/generated/metas.ts`, or `metasOf(contract, "payments")`   |
+| A JSON Schema, an OpenAPI of another backend | `metaFromSchema`, `completeMeta`                                  |
+| A class of the phone's ORM                   | `metaOf(Customer)`, of `@sincpro/mobile`                          |
+| Rows, with nothing said                      | `describeRows(rows)`, of `@sincpro/criteria`: a guess, a good one |
+
+| Piece                         | What it is                                                                        |
+| ----------------------------- | --------------------------------------------------------------------------------- |
+| `MetaOf<T>`, `RecordOf<Meta>` | A structure that knows its type, and the type of a structure                      |
+| `field.text`, `field.choice`… | One builder per type the framework publishes; each says what its value is         |
+| `summary`, `SummaryFields`    | Which fields are the description, the state, the picture, when not by their names |
+
+What is read off it, and how each field is written, is in [what a field is](fields.md).
+
+## What it does not do
+
+It validates nothing on the server and keeps no rule of the domain: `required` and `readonly` are hints for who
+draws. And it does not say who has the data: that is [a collection](collections.md) and [a record](records.md).

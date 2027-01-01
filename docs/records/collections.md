@@ -1,138 +1,179 @@
-# Many records
+# Many data
 
-A list as a person works with it: its question, its page, its groups and what they add up to. The server
-answers all of it, so a list of ten rows and one of ten million are the same code.
+A collection, and everything a person does with it: its question, its page, its groups, the ones chosen and what they
+add up to. Of rows in hand, of whatever answers a question, or of the use cases of an application.
 
-## The problem: a page that lies about the whole
+## The problem
 
-A list of dues sorts the twenty rows in hand and says that the oldest is from March; page two holds one from
-January. The total under the table adds the page, and the manager reads it as the month's. Page four hundred takes a
-minute, because the database counts its way there.
+Two of them, at the two ends:
+
+- **Four rows need a server.** A list of expenses written by hand wants to be searched and ordered like any other, and
+  the piece that does it asks for an entity, a key and somebody who answers.
+- **A page lies about the whole.** A list of a million dues sorts the twenty rows in hand and says that the oldest is
+  from March; page two holds one from January. Page four hundred takes a minute, because the database counts its way
+  there.
 
 ## The engineering concept
 
-- **[Specification](https://martinfowler.com/apsupp/spec.pdf)**: the question is a value (a criteria), built by
-  a search, a filter and an order, and answered by whoever has the rows.
-- **Keyset pagination** ([Winand](https://use-the-index-luke.com/no-offset)): the next page starts after the last
-  row, so page four hundred costs what page one does.
-- **[Presentation Model](https://martinfowler.com/eaaDev/PresentationModel.html)**: a list's state and its gestures,
-  apart from the table that draws it.
+- **[Repository's port](https://alistair.cockburn.us/hexagonal-architecture/)**: a collection is asked, and it does not
+  matter who answers.
+- **[Specification](https://martinfowler.com/apsupp/spec.pdf)**: the question is a value (a criteria), built by a
+  search, a filter and an order.
+- **Keyset pagination** ([Winand](https://use-the-index-luke.com/no-offset)): the next page starts after the last row,
+  so page four hundred costs what page one does.
+- **[Presentation Model](https://martinfowler.com/eaaDev/PresentationModel.html)**: its state and its gestures, apart
+  from the table that draws it.
 
 ## How the industry solves it, and the alternatives
 
-| Approach                      | How                                     | Trade-off                                                        |
-| ----------------------------- | --------------------------------------- | ---------------------------------------------------------------- |
-| A grid that holds every row   | Sorts and filters in memory             | Instant with hundreds; impossible with millions                  |
-| `page=400`                    | The database skips                      | Simple; slow far away, and rows move between pages               |
-| Sincpro: the question travels | A criteria, a cursor, groups and totals | Every gesture is a request; the answer is always about the whole |
+| Approach                                                     | How                                                 | Trade-off                                                                 |
+| ------------------------------------------------------------ | --------------------------------------------------- | ------------------------------------------------------------------------- |
+| [TanStack Table](https://tanstack.com/table)                 | Rows in, a headless table out                       | Any row; asking a server for the page, the order and the groups is yours  |
+| [useAsyncList](https://react-aria.adobe.com/useAsyncList)    | A `load` function that answers items                | Any origin; no groups, no totals, no count of the whole                   |
+| [RTK Query](https://redux-toolkit.js.org/rtk-query/overview) | An endpoint per question, cached                    | Every operation is named; what a list does with them is written each time |
+| Odoo's `DynamicList` and `StaticList`                        | One for the server's records, one for lines in hand | Complete; both are of a model of that server                              |
+| Sincpro: `useCollection` over rows, a source or a definition | The same gestures, whoever answers                  | Each gesture is a question; who answers says what it can                  |
 
 ## How Sincpro does it, and why
 
-- **Nothing is sorted, added up or counted in hand.** What is asked of the page would be a lie about the rest.
-- **What narrows adds up.** A list's own cut, a search, a filter and an order are asked together; none replaces
+- **It knows no entity.** It is handed rows, something that answers a criteria, or a definition of who does. What a
+  datum is, is [its structure](structures.md); a name comes last ([entities](entities.md)).
+- **What is written is what runs.** `search` is a function that executes a use case, or an operation of a contract.
+  Nothing is put in between unseen.
+- **Nothing is sorted, added up or counted in hand**, unless every row is: then it is the whole, and it is answered here.
+- **What narrows adds up.** A collection's own cut, a search, a filter and an order are asked together; none replaces
   another.
-- **A letter asks nothing; its pause does.** And an answer that comes late, for a question nobody asks any more,
-  lands nowhere.
-- **A group is a question.** Opening it asks for its rows; what it adds up to is the server's.
-- **A way of looking has a name.** «To collect» is the dues under a fixed cut, declared once with `defineList`.
+- **A letter asks nothing; its pause does.** And an answer that comes late, for a question nobody asks any more, lands
+  nowhere.
+- **A group is a question.** Opening it asks for its rows; what it adds up to is said by whoever has them.
+- **A name is how one hears of another.** With `name`, what a record of the same name stores is read again here. Without
+  it, `reload()` is called by whoever knows.
 
 ## Executable example
 
-Seven dues, two to a page, over a server in memory:
+The same seven dues, by hand and through a use case:
 
 ```ts runnable
 import assert from "node:assert/strict";
 
 import {
+  BoundedContext,
+  defineCollection,
   defineMeta,
-  entity,
-  records,
+  Feature,
   field,
-  memoryTransport,
-  metaStore,
-  operation,
-  restOperations,
+  Query,
+  type RecordOf,
 } from "@sincpro/client-framework";
-import { defineList, ListingSession } from "@sincpro/client-framework/records";
+import { readCollection } from "@sincpro/client-framework/records";
+import { type Criteria, fromRows, type Page } from "@sincpro/criteria";
 
-type Due = { id: string; amount: number; state: string };
 const dueMeta = defineMeta({
-  aggregate: "Due",
   identity: "id",
-  fields: { id: field.text(), amount: field.integer(), state: field.text() },
+  fields: {
+    id: field.text(),
+    amount: field.integer(),
+    state: field.choice(["open", "paid"]),
+  },
 });
-const dueEntity = entity<Due>("payments:due", { model: "Due" });
-const dues = records(dueEntity, {
-  search: operation<{ criteria?: unknown }, { items: Due[] }>({
-    identity: "payments.QuerySearchDues",
-    role: "search",
-    query: true,
-    entities: ["Due"],
-    targets: {},
-    rest: { method: "GET", path: "/dues" },
-  }),
-});
+type Due = RecordOf<typeof dueMeta>;
 const rows: Due[] = Array.from({ length: 7 }, (_, index) => ({
   id: `due-${index + 1}`,
   amount: (index + 1) * 10,
   state: index % 2 === 0 ? "open" : "paid",
 }));
-const operations = restOperations(memoryTransport({ "/dues": { meta: dueMeta, rows } }));
-const metas = metaStore();
-metas.set(dues.key, dueMeta);
+const asked: Criteria<Due> = {
+  selection: { field: "state", operator: "=", value: "open" },
+  order: [{ field: "amount", descending: true }],
+  pagination: { limit: 2 },
+};
 
-const session = new ListingSession<Due>({
-  scope: {
-    entity: dues,
-    input: {},
-    base: { pagination: { limit: 2 } },
-    tree: undefined,
+// Rows in hand: every one there is, searched, ordered and paged here
+const byHand = defineCollection({ meta: dueMeta, rows });
+const first = await readCollection(byHand, asked);
+assert.deepEqual(
+  first.rows.map(({ id }) => id),
+  ["due-7", "due-5"],
+  "the greatest of all, not of the page",
+);
+
+// A use case of the application: who has them is its business
+class ListDues extends Query<Page<Due>> {
+  constructor(readonly asked: Criteria<Due>) {
+    super();
+  }
+}
+const payments = new BoundedContext("payments");
+payments.feature(
+  ListDues,
+  class DuesListed extends Feature<ListDues, Page<Due>> {
+    async execute({ asked }: ListDues) {
+      return fromRows(rows, { meta: dueMeta }).read(asked);
+    }
   },
-  means: { operations, paging: "pages", maxRows: 100, page: undefined },
-  metas,
-  isFlat: false,
+);
+const dues = defineCollection({
+  meta: dueMeta,
+  search: (asked: Criteria<Due>, call) => payments.execute(new ListDues(asked), call),
 });
-const leave = session.attend();
-const answered = () => new Promise((done) => setTimeout(done, 5));
-const shown = () => session.snapshot().rows.map(({ id }) => id);
-
-session.filter({ field: "state", operator: "=", value: "open" });
-session.orderBy({ field: "amount", descending: true });
-await answered();
-assert.deepEqual(shown(), ["due-7", "due-5"], "the greatest of all, not of the page");
-session.next();
-await answered();
-assert.deepEqual(shown(), ["due-3", "due-1"]);
-leave();
-
-// A way of looking at them, with its name
-const toCollect = defineList(dues, {
-  id: "to-collect",
-  title: "To collect",
-  scope: { selection: { field: "state", operator: "=", value: "open" } },
-});
-assert.equal(toCollect.entity, dues);
+assert.deepEqual((await readCollection(dues, asked)).rows, first.rows);
 ```
+
+On a screen it is one line, and its gestures ([the hooks](../react.md)):
+
+```tsx
+const expenses = useCollection([{ concept: "Light", amount: 120 }], { pageSize: 10 });
+const open = useCollection(dues, { order: "-amount", pageSize: 20 });
+
+open.search("jan");
+open.orderBy({ field: "amount" });
+open.next();
+```
+
+## Who has the rows
+
+One of three, in `defineCollection`, or handed to `useCollection` as it is:
+
+| Written              | When                                                            | It answers                                                                   |
+| -------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `rows: […]`          | They are all here: countries, the lines of a form               | At once, on a server's render too                                            |
+| `source: …`          | Anything that answers a criteria: a file, a store of the device | A page, and its groups when it has `group`                                   |
+| `search: (asked, …)` | A use case, or an operation of a contract                       | A page — or **an array, which is every row there is**: the rest is done here |
+
+`call`, the last argument, goes to `execute` as it is: a reading nobody waits for any more is cancelled, and a write
+pressed twice is one. It also carries what the screen adds to every question (`params`).
+
+## Data to analyse
+
+The structure may change, and the collection is the same: a group, a pivot and a total are questions of it
+(`useGroups`, `usePivot`), whoever answers.
+
+| How many rows                         | Who answers                                                                                    |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Up to about a million, in the browser | `fromRows(…)` of `@sincpro/criteria`: read from a Parquet, a grouping of a million takes 0.3 s |
+| More                                  | The server, or a source over an engine made for it: a `Source` is `read`, `group` and `pivot`  |
+
+Measured with Node 26 on a laptop, over a Parquet of 12 MB: reading a million rows 0.3 s, ordering them 0.7 s,
+crossing them in a pivot 1.5 s. With five million a pivot takes 7.7 s and 1.2 GB: that is another source's work.
 
 ## Reference
 
-| Piece                                  | What it is                                                                         |
-| -------------------------------------- | ---------------------------------------------------------------------------------- |
-| `ListingSession`                       | `search`, `filter`, `orderBy`, `next`, `prev`, `more`, `resize`, `showTree`        |
-| `GroupsSession`                        | `group`, `open`, `close`, `moreGroups`, `more`: levels, and the rows of each group |
-| `defineList`, `namedListOf`, `trashOf` | A way of looking with its name, and the archived ones                              |
-| `readListing`, `listingAsk`            | The first page, asked with no session: a server that draws, a script               |
-| `measuresOf`, `sumsOf`, `fieldTotalOf` | What a group adds up to, by what the model says                                    |
-| `comparisonOf`, `weightedAverageOf`    | A figure against another                                                           |
-| `reorderingOf`, `movesFor`             | Records put in order by hand                                                       |
-| `exportColumnsOf`, `csvOf`             | The list as a spreadsheet opens it in its region                                   |
-| `categoriesOf`, `periodOf`, `pointOf`  | The records as lanes, days and places                                              |
-| `viewsFrom`, `withView`, `SavedViews`  | The views a person keeps                                                           |
-| `stepIn`, `placeOf`                    | The record before and after, also past the page                                    |
-
-With React they are `useListing`, `useGroups`, `usePivot`, `useTree` and `useSelection` ([hooks](../react.md)).
+| Piece                                           | What it is                                                                            |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `defineCollection`                              | Who has the rows, how it opens (`criteria`, `order`, `groupBy`, `tree`), its commands |
+| `useCollection`                                 | It on a screen: `search`, `filter`, `orderBy`, `next`, `prev`, `more`, `resize`       |
+| `useGroups`, `usePivot`, `useTree`, `useStages` | The same set split, crossed, hung from one another, counted by stage                  |
+| `useSelection`, `useCollectionCommand`          | The ones chosen, and what is done with them at once                                   |
+| `useLookup`, `useRelated`, `useCount`           | Its rows as choices, the ones a record points to, how many                            |
+| `readCollection`, `readFirstPage`, `keysOf`     | Asked with nobody drawing: a script, a server that draws                              |
+| `CollectionSession`, `GroupsSession`            | What the hooks follow, without React                                                  |
+| `measuresOf`, `sumsOf`, `fieldTotalOf`          | What a group adds up to, by what the structure says                                   |
+| `exportColumnsOf`, `csvOf`                      | It as a spreadsheet opens it in its region                                            |
+| `reorderingOf`, `movesFor`                      | Rows put in order by hand                                                             |
+| `viewsFrom`, `withView`, `SavedViews`           | The views a person keeps                                                              |
+| `stepIn`, `placeOf`                             | The one before and after, also past the page                                          |
 
 ## What it does not do
 
-It holds no table, no column and no scroll. And it does not answer a question the server refuses: a filter that
-was dropped is told, never hidden.
+It holds no table, no column and no scroll. It does not open a record: [one datum](records.md) has a life of its own.
+And it does not answer a question that was refused: a filter that was dropped is told, never hidden.

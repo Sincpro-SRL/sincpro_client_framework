@@ -3,8 +3,8 @@
 A Sincpro frontend is built in levels. **Each level is the one below, already put together**: what
 comes ready-made is made of pieces an application can use by itself, so any of them can be opened,
 replaced or left out. This page says what each level adds, which architecture it follows and what
-may know what. This package is levels 0 and 2 whole, and
-the logic of 3 and 5; what is drawn — 1 and 4 — is the web's and the phone's.
+may know what. This package is levels 0, 2 and 3 whole, and the logic of 5 and 6; what is drawn — 1 and 4, and the
+ready-made screens of 5 — is the web's and the phone's.
 
 ## The problem
 
@@ -23,19 +23,20 @@ night, and a phone that does it with no network. Two ways of building it end bad
 A level is an abstraction one may leave: it gives something solved, and says what it is made of. Each
 one adds a single thing and follows the architecture that fits it:
 
-| Level          | Adds              | Made of | Architecture it follows                                                                                                                                                                                     |
-| -------------- | ----------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0 · Contracts  | what it means     | —       | [Value objects](https://martinfowler.com/bliki/ValueObject.html), [Specification](https://martinfowler.com/apsupp/spec.pdf): a criteria is one                                                              |
-| 1 · Components | how it looks      | 0       | [Atomic Design](https://atomicdesign.bradfrost.com/chapter-2/): controlled components, that take their data as properties                                                                                   |
-| 2 · Use cases  | what it does      | 0       | The application layer of DDD, with [ports and adapters](https://alistair.cockburn.us/hexagonal-architecture/) and [commands apart from queries](https://martinfowler.com/bliki/CommandQuerySeparation.html) |
-| 3 · Records    | with which data   | 1, 2    | MVVM, or [Presentation Model](https://martinfowler.com/eaaDev/PresentationModel.html): a record or a list has its state and its gestures apart from what draws it                                           |
-| 4 · Views      | the whole screen  | 1, 2, 3 | A tree of named parts, each replaceable, over one presentation model                                                                                                                                        |
-| 5 · Modules    | where it is found | 4       | Plug-ins: typed [contribution points](https://code.visualstudio.com/api/references/contribution-points), joined in one place                                                                                |
-| 6 · Product    | for whom          | 5       | A [composition root](https://blog.ploeh.dk/2011/07/28/CompositionRoot/): what the application is made of, in one file                                                                                       |
+| Level                       | Adds                           | Made of | Architecture it follows                                                                                                                                                                                     |
+| --------------------------- | ------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0 · Contracts               | what a datum is, what it means | —       | [Metadata Mapping](https://martinfowler.com/eaaCatalog/metadataMapping.html), [value objects](https://martinfowler.com/bliki/ValueObject.html), [Specification](https://martinfowler.com/apsupp/spec.pdf)   |
+| 1 · Components              | how it looks                   | 0       | [Atomic Design](https://atomicdesign.bradfrost.com/chapter-2/): controlled components, that take their data as properties                                                                                   |
+| 2 · Use cases               | what it does                   | 0       | The application layer of DDD, with [ports and adapters](https://alistair.cockburn.us/hexagonal-architecture/) and [commands apart from queries](https://martinfowler.com/bliki/CommandQuerySeparation.html) |
+| 3 · Collections and records | many data, and one: their life | 0, 2    | MVVM, or [Presentation Model](https://martinfowler.com/eaaDev/PresentationModel.html): the state and the gestures of each, apart from what draws it and from who answers                                    |
+| 4 · Data components         | how many data, or one, look    | 1, 3    | A tree of named parts, each replaceable, handed a collection or a record                                                                                                                                    |
+| 5 · Entities                | a name for the two             | 3, 4    | A [registry](https://martinfowler.com/eaaCatalog/registry.html): what has a name is found, linked and told of — and drawn with nothing written                                                              |
+| 6 · Modules                 | where it is found              | 4, 5    | Plug-ins: typed [contribution points](https://code.visualstudio.com/api/references/contribution-points), joined in one place                                                                                |
+| 7 · Product                 | for whom                       | 6       | A [composition root](https://blog.ploeh.dk/2011/07/28/CompositionRoot/): what the application is made of, in one file                                                                                       |
 
 Levels 1 and 2 are siblings: a use case knows no button, a button knows no use case, and they meet
-in 3. A job at night is levels 0 and 2, with nothing on screen. A view needs no record: a till, a
-board or a calculator is made of 1 and 2, and is opened, found and composed as any other.
+in 3. A job at night is levels 0 and 2, with nothing on screen. A list of four rows written by hand is 1, 3 and 4: no
+server, no name. A till, a board or a calculator is made of 1 to 4, and is opened, found and composed as any other.
 
 It is built in two directions. **Down**, each piece is made of pieces of the levels below it.
 **Across**, a payment's screen shows the dues it covers, its journal entry and its attachments, each
@@ -50,10 +51,10 @@ them finds its pieces here:
 
 | Who knows…                                                      | Finds it as                                                                                                              |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| MVC's **model**                                                 | the entity, its operations and its values (0)                                                                            |
+| MVC's **model**                                                 | the structure of a datum, and its values (0)                                                                             |
 | MVC's **controller**                                            | the use case (2): a `Feature` or an `ApplicationService`, never the component                                            |
 | MVC's **view**                                                  | a component (1), or a whole one already made (4)                                                                         |
-| MVVM's **view model**                                           | the session of a record or a list (3): `RecordSession`, `ListingSession`; in React, `useRecord` and `useListing`         |
+| MVVM's **view model**                                           | a collection or a record (3): `CollectionSession`, `RecordSession`; in React, `useCollection` and `useRecord`            |
 | [One-way data](https://react.dev/learn/thinking-in-react), Flux | the state goes down to what draws it, gestures go up to who holds it; each record holds its own, with no store of it all |
 | Hexagonal architecture                                          | the ports a use case counts on, the adapters a bounded context is given (2)                                              |
 
@@ -65,7 +66,7 @@ An application may follow any of them at its own level. What it is asked is who 
 | -------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
 | A design system                        | Level 1                                                      | Everything about data, drafts and use cases is written per application                     |
 | Headless libraries                     | Pieces of level 3: a query, a table, a form                  | Free to draw; each brings its own idea of a record, and the application joins them         |
-| Model-driven platforms (ERP, low-code) | Levels 4 and 5: a form and a list bound to a model           | Fast while a screen is one it foresees; leaving it is another way of working, with its own |
+| Model-driven platforms (ERP, low-code) | Levels 5 and 6: a form and a list bound to a model           | Fast while a screen is one it foresees; leaving it is another way of working, with its own |
 | Sincpro: levels                        | Every level, each made of the public pieces of the one below | A piece has to be made openable, and that is checked                                       |
 
 ## How Sincpro does it, and why
@@ -76,8 +77,10 @@ An application may follow any of them at its own level. What it is asked is who 
 - **What matters has a public contract.** Every behaviour of a ready-made piece that an application
   may want to reproduce or replace is something it can import. How it is written inside is not.
 - **Up is unknown.** A level never knows the ones above it. That is what lets it be used alone, and
-  the only thing that is fixed. In this package the build refuses a browser and a UI, and React outside the
-  one domain that is an entry apart.
+  the only thing that is fixed. In this package the build refuses a collection that knows what an entity is, a
+  browser, a UI, and React outside the one domain that is an entry apart.
+- **Where data comes from is said once, at its door.** Rows in hand, a file, a service, a server or the ORM of a phone
+  answer the same collection and the same record: nothing above asks which.
 - **Going down a level loses nothing.** The record drawn by hand is the same record, with its draft
   and its conflict, and what it stores goes through the same use case.
 - **The application layer always governs.** A button, a ready-made form, a job, a queue and an event
@@ -95,10 +98,11 @@ An application may follow any of them at its own level. What it is asked is who 
 
 ```mermaid
 flowchart TB
-    P["6 · Product"] --> M["5 · Modules"]
-    M --> V["4 · Views"]
-    V --> R["3 · Records"]
-    R --> C["1 · Components"]
+    P["7 · Product"] --> M["6 · Modules"]
+    M --> E["5 · Entities"]
+    E --> D["4 · Data components"]
+    D --> R["3 · Collections and records"]
+    D --> C["1 · Components"]
     R --> U["2 · Use cases"]
     C --> K["0 · Contracts"]
     U --> K
@@ -187,6 +191,7 @@ in [Architecture](architecture.md#the-domains):
 
 | Level | Piece                                                        | What it is for                                                                                                          |
 | ----- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| 0     | `defineMeta`, `field`, `RecordOf`                            | [What a datum is](records/structures.md): its fields, its labels, its type                                              |
 | 0     | `Money`, `Decimal`, days, ids, `failureOf`                   | [Values on the wire](client/values-on-the-wire.md), [failures](core/failures.md)                                        |
 | 0     | `Operation<Input, Answer, OnlyReads>`, `clientOf`            | What a server publishes, typed: what it takes, what it answers and whether it only reads                                |
 | 2     | `Command<Answer>`                                            | A request for work                                                                                                      |
@@ -196,12 +201,11 @@ in [Architecture](architecture.md#the-domains):
 | 2     | `AnsweredByServer`, `boundedContextOperations`               | [Everything a client asks, through one place](core/service-layer.md)                                                    |
 | 2     | `Connectivity`, `Preferences`, `UserNotifier`, `FileSharing` | [What a use case asks of the device](device.md)                                                                         |
 | 2     | `queryOf`, `QueryCache`, `cachedOperations`                  | [A question that is kept](records/queries.md)                                                                           |
-| 3     | `entity`, `records`                                          | [One entity, several uses](records/entity-and-records.md): what it is, and what may be done with its records            |
-| 3     | `RecordRepository`, `MemoryRepository`                       | [Records of your own](records/repositories.md): a table, another company's API, memory                                  |
-| 3     | `RecordSession`, `explain`, `formOf`                         | [One record](records/records.md): its draft, its conflict, what is refused                                              |
-| 3     | `ListingSession`, `GroupsSession`, `defineList`              | [Many](records/listings.md): pages, groups, totals                                                                      |
-| 5     | `ApplicationModule`, `extensionPoint`, `defineAction`        | [How the parts of an application join](records/composition.md)                                                          |
-| —     | `useRecord`, `useListing`, `useServiceQuery`                 | [The hooks](react.md), for a screen in React                                                                            |
+| 3     | `defineCollection`, `CollectionSession`, `GroupsSession`     | [Many data](records/collections.md): pages, groups, totals, the ones chosen                                             |
+| 3     | `defineRecord`, `RecordSession`, `explain`, `formOf`         | [One](records/records.md): its draft, its conflict, what is refused                                                     |
+| 5     | `defineEntity`, `defineList`                                 | [A name for both](records/entities.md): found, linked, told of                                                          |
+| 6     | `ApplicationModule`, `extensionPoint`, `defineAction`        | [How the parts of an application join](records/composition.md)                                                          |
+| —     | `useCollection`, `useRecord`, `useServiceQuery`              | [The hooks](react.md), for a screen in React                                                                            |
 
 Handing a write to what repeats a question is an error of the compiler:
 

@@ -473,8 +473,8 @@ beforeEach(() => {
 afterEach(() => void vi.useRealTimers());
 
 test("whatever the order, each group holds what the question on screen says", async () => {
-  const from = Number(process.env["LISTING_SEED"] ?? 1);
-  const sequences = Number(process.env["LISTING_SEQUENCES"] ?? 200);
+  const from = Number(process.env["COLLECTION_SEED"] ?? 1);
+  const sequences = Number(process.env["COLLECTION_SEQUENCES"] ?? 200);
   const found: string[] = [];
   for (let seed = from; seed < from + sequences; seed += 1) {
     const one = await broken(seed);
