@@ -41,6 +41,12 @@ export {
   SCREENS,
   type SendOptions,
 } from "@sincpro/client-framework/domains/entities/domain/operation";
+export type {
+  ReadOptions,
+  RecordAccess,
+  RecordEdit,
+  RecordPreview,
+} from "@sincpro/client-framework/domains/entities/domain/record-access";
 export {
   ARCHIVED_PARAM,
   archivedOfRef,
@@ -51,7 +57,6 @@ export {
   PICK_PARAM,
   QUERY_PARAM,
   type Records,
-  records,
   type ResourceRef,
   SCOPE_NAME_PARAM,
   SCOPE_PARAM,
@@ -61,6 +66,7 @@ export {
   targeted,
   TRAIL_PARAM,
   WITH_PARAM,
+  withTargetsOf,
 } from "@sincpro/client-framework/domains/entities/domain/records";
 export {
   type AllMatching,

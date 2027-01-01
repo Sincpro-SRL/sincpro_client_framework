@@ -5,6 +5,8 @@ import {
   type Draft,
   type MetaStore,
   type OperationTransport,
+  type RecordAccess,
+  type RecordEdit,
   type Records,
   startingValuesOf,
   WITH_PARAM,
@@ -34,7 +36,6 @@ import {
   isBornByEdit,
   nothingOf,
   withoutBlankLines,
-  withTargetsOf,
 } from "@sincpro/client-framework/domains/records/domain/edit";
 import type { FieldStates } from "@sincpro/client-framework/domains/records/domain/field-state";
 import {
@@ -110,17 +111,12 @@ export type RecordSnapshot<T> = {
  *  — the form's values and what the server answered over them. */
 export type StoredRecord = { id: string | null; values: AnyRecord };
 
-/** sincpro_framework's `ResponseEdit`, as far as a kept draft needs it: the version it is now. */
-type Edited = { draft?: { version: number; origin_version?: number } | null };
-
 /** The caller's own write (a save, a discard) from the press until the record is read again:
  *  what was on screen when it left, which tells what was typed since, and the record it left. */
 type Sent = { values: AnyRecord; stored: boolean; answer: AnyRecord | null };
 
 /** Where the screen goes once a new record is stored: `key` is its identity, when it is known. */
 type Landing = (own: Sent, key: string | null, answer: unknown) => void;
-
-type EditRoute = NonNullable<Records["operations"]["edit"]>;
 
 type Opened<T extends AnyRecord> = {
   source: RecordSource<T>;
@@ -299,6 +295,17 @@ export class RecordSession<T extends AnyRecord> {
 
   private get meta(): Meta | null {
     return this.now.reading.meta;
+  }
+
+  /** How its records are asked for and written, now: who answers may change under it. */
+  private get access(): RecordAccess<T> {
+    const { entity, operations } = this.source;
+    return entity.access(operations);
+  }
+
+  /** Whether a person's edit of it can be kept and come back to. */
+  get keepsDrafts(): boolean {
+    return this.access.keepsDrafts;
   }
 
   /** Whether the screen still asks for this record: the same reference, or the id the new one
@@ -545,8 +552,7 @@ export class RecordSession<T extends AnyRecord> {
     const { here, reaching } = reachOf(meta, held, names);
     const isComputed = Object.keys(here).length > 0;
     if (isComputed) this.put({ computed: { ...computed, ...here } });
-    const { entity, operations } = this.source;
-    const preview = entity.operations.preview;
+    const { preview } = this.source.entity.operations;
     // With them, what the question this one replaces had not answered: one on its way was asked
     // of the form before this change, and its answer would undo what was just computed here.
     const asked = [...this.unasked.filter((name) => !reaching.includes(name)), ...reaching];
@@ -556,19 +562,14 @@ export class RecordSession<T extends AnyRecord> {
     // With what was typed, what the server proposed for a field a person writes: it is what the
     // form shows, and the next answer is computed over it.
     const onForm = { ...proposedOf(meta, computed), ...typed };
-    const input = {
+    const question = {
       id: isNew ? null : this.id,
+      form: { ...shown, ...typed },
       values: isNew ? { ...shown, ...onForm } : changesOf(shown, onForm),
       changed: asked,
     };
     this.preview.ask(
-      // What it names besides the edit (`tenant_id`) is a field of the record on screen.
-      (signal) =>
-        operations.call<Preview>(
-          preview,
-          withTargetsOf(preview, { ...shown, ...typed }, input),
-          { signal },
-        ),
+      (signal) => this.access.preview<Preview>(question, { signal }),
       (answer) => {
         if (this.isOpen()) this.previewed(answer, typed, asked);
       },
@@ -652,27 +653,17 @@ export class RecordSession<T extends AnyRecord> {
     return this.minted;
   }
 
-  /** sincpro_framework's `Edit`: what the form writes; the fields changed; the draft version read
-   *  (`0`: none) — another tab that kept first wins —, and the stored version the edit started
-   *  from. */
-  private editOf(
-    action: "save_draft" | "save" | "discard",
-    values: AnyRecord,
-    changed: readonly string[],
-  ): AnyRecord {
-    const version = this.shown["version"];
+  /** What is written of it: what the form holds, over the record and the draft it started from. */
+  private editOf(form: AnyRecord, changed: readonly string[]): RecordEdit {
     return {
       id: this.keyForWrite(),
-      // Never a field the framework writes (its id, its stamps, a line's version), which `Edit`
-      // refuses: a new record carries what a person may write, a stored one what changed — the
-      // server puts it over what it stored and the caller's draft.
-      values: this.isNew
-        ? creationOf(this.meta, values)
-        : editedOf(this.meta, values, changed),
+      original: this.shown,
+      form,
+      // Never a field that only who stores it writes (its id, its stamps, a line's version), which
+      // a server refuses: a new record carries what a person may write, a stored one what changed.
+      values: this.isNew ? creationOf(this.meta, form) : editedOf(this.meta, form, changed),
       changed,
-      version: this.now.draft?.version ?? 0,
-      ...(typeof version === "number" ? { origin_version: version } : {}),
-      action,
+      draft: this.now.draft,
     };
   }
 
@@ -846,17 +837,16 @@ export class RecordSession<T extends AnyRecord> {
   }
 
   private async store(landing: Landing): Promise<boolean> {
-    const { entity, operations } = this.source;
-    const { edit } = entity.operations;
-    if (edit === undefined) throw new Error(`${entity.key} has no edit`);
+    const { entity } = this.source;
+    if (entity.operations.edit === undefined) throw new Error(`${entity.key} has no edit`);
     const { isNew } = this;
     const key = this.keyForWrite();
     const values = this.valuesOnForm();
-    const body = this.editOf("save", values, Object.keys(this.changedOnForm()));
+    const edit = this.editOf(values, Object.keys(this.changedOnForm()));
     const own = this.send(values);
     this.put({ saving: true, failure: null });
     try {
-      const answer = await operations.call(edit, withTargetsOf(edit, values, body));
+      const answer = await this.access.save(edit);
       own.answer = storedOf(answer, this.meta, key);
       // An answer that comes back after the screen went elsewhere lands nowhere.
       if (!this.isOpen()) return true;
@@ -879,16 +869,16 @@ export class RecordSession<T extends AnyRecord> {
   }
 
   private async create(landing: Landing): Promise<boolean> {
-    const { entity, operations } = this.source;
-    const creator = entity.operations.commands?.create;
-    if (creator === undefined) throw new Error(`${entity.key} has no create`);
+    const { entity } = this.source;
+    if (entity.operations.commands?.create === undefined)
+      throw new Error(`${entity.key} has no create`);
     const values = this.valuesOnForm();
     const own = this.send(values);
     this.put({ saving: true, failure: null, created: null });
     const body = creationOf(this.meta, values);
     const idempotencyKey = this.retries.keyFor(body);
     try {
-      const answer = await operations.call<unknown>(creator, body, { idempotencyKey });
+      const answer = await this.access.create(body, { idempotencyKey });
       this.retries.settle(null);
       if (!this.isOpen()) return true;
       landing(own, createdKeyOf(this.meta ?? entity, answer), answer);
@@ -906,33 +896,27 @@ export class RecordSession<T extends AnyRecord> {
   // ── The draft ──────────────────────────────────────────────────────────────────────────────
 
   readonly keep = async (): Promise<void> => {
-    const { edit } = this.source.entity.operations;
-    if (edit === undefined) return;
+    if (this.source.entity.operations.edit === undefined) return;
     // After what is on its way: a second one, pressed before the first answered, is kept over the
     // version the first one left.
     const before: Promise<unknown>[] = [...this.held.keys()];
     if (this.coming !== null) before.push(this.coming.landed);
     // While a save travels there is nothing to keep: what is typed since stays, dirty.
     const work = Promise.all(before).then(
-      () => this.isOpen() && this.sent === null && this.keepDraft(edit),
+      () => this.isOpen() && this.sent === null && this.keepDraft(),
     );
     this.hold(work);
     await work;
   };
 
-  private async keepDraft(edit: EditRoute): Promise<boolean> {
+  private async keepDraft(): Promise<boolean> {
     const values = this.valuesOnForm();
     const changed = this.changedOnForm();
     try {
-      const body = this.editOf("save_draft", values, Object.keys(changed));
-      const { draft } = await this.source.operations.call<Edited>(
-        edit,
-        withTargetsOf(edit, values, body),
-      );
+      const draft = await this.access.keepDraft(this.editOf(values, Object.keys(changed)));
       if (!this.isOpen()) return false;
       if (draft) {
-        const { version, origin_version } = draft;
-        this.put({ draft: { values: changed, version, origin_version } });
+        this.put({ draft: { ...draft, values: changed } });
         // A reading asked before it was kept would bring back the draft of before.
         if (this.reading !== null) this.readAgain();
       }
@@ -948,25 +932,22 @@ export class RecordSession<T extends AnyRecord> {
     this.sitAgain();
     // The draft lives on the server: discarding only here would bring it back on the next read.
     // One being kept right now is dropped once it is known.
-    const { edit } = this.source.entity.operations;
-    if (edit === undefined || (this.now.draft === null && before.length === 0)) return;
-    this.hold(this.discardDraft(edit, before));
+    const isKept = this.now.draft !== null || before.length > 0;
+    if (this.source.entity.operations.edit === undefined || !isKept) return;
+    this.hold(this.discardDraft(before));
   };
 
   /** Drops the draft on the server, after what is on its way. What waits for it always goes on. */
-  private async discardDraft(
-    edit: EditRoute,
-    before: readonly Promise<boolean>[],
-  ): Promise<boolean> {
+  private async discardDraft(before: readonly Promise<boolean>[]): Promise<boolean> {
     await Promise.all(before);
     const { draft } = this.now;
     if (!this.isOpen() || draft === null) return true;
     const { shown } = this;
-    const body = this.editOf("discard", shown, []);
+    const edit = this.editOf(shown, []);
     const own = this.send(shown);
     this.put({ draft: null });
     try {
-      await this.source.operations.call(edit, withTargetsOf(edit, shown, body));
+      await this.access.dropDraft(edit);
       own.stored = true;
       if (!this.isOpen()) return true;
       // A reading asked before it was dropped may have brought it back meanwhile: the save that

@@ -12,7 +12,6 @@ import {
   defaultsOf,
   isBornByEdit,
   nothingOf,
-  withTargetsOf,
 } from "@sincpro/client-framework/domains/records/domain/edit";
 import { missingOf } from "@sincpro/client-framework/domains/records/domain/missing";
 import { retryKeys } from "@sincpro/client-framework/domains/server/entrypoints";
@@ -114,25 +113,14 @@ export async function storeNew<T extends AnyRecord>(
 ): Promise<string | null> {
   const meta = knownModelOf(metas, entity) ?? null;
   const born = { ...defaultsOf(meta), ...values };
-  const { edit, commands } = entity.operations;
-  if (edit !== undefined && isBornByEdit(entity, meta)) {
+  const access = entity.access(operations);
+  const body = creationOf(meta, born);
+  if (isBornByEdit(entity, meta)) {
     const id = newEntityId();
-    const body = {
-      id,
-      values: creationOf(meta, born),
-      changed: Object.keys(values),
-      version: 0,
-      action: "save",
-    };
-    await operations.call(edit, withTargetsOf(edit, born, body));
+    const changed = Object.keys(values);
+    await access.save({ id, original: {}, form: born, values: body, changed, draft: null });
     return id;
   }
-  const creator = commands?.create;
-  if (creator === undefined) throw new Error(`${entity.key} has no create`);
-  const body = creationOf(meta, born);
   const idempotencyKey = retryKeys().keyFor(body);
-  return createdKeyOf(
-    meta ?? entity,
-    await operations.call(creator, body, { idempotencyKey }),
-  );
+  return createdKeyOf(meta ?? entity, await access.create(body, { idempotencyKey }));
 }

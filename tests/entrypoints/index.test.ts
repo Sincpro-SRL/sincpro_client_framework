@@ -181,6 +181,7 @@ const PUBLIC = [
   "valuesOf",
   "versionsOf",
   "wallTimeOf",
+  "withTargetsOf",
 ];
 
 test("the package entry loads in Node, with no browser and no React, and offers what it names", () => {

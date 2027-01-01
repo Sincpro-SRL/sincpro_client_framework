@@ -206,7 +206,6 @@ const RECORDS = [
   "weightedAverageOf",
   "withInitial",
   "withOlder",
-  "withTargetsOf",
   "withView",
   "withoutEchoes",
   "withoutNeighbour",

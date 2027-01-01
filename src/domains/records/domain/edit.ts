@@ -233,24 +233,6 @@ export function createdKeyOf(
 }
 
 /**
- * `input` with what `operation` names besides it taken from the record on screen — the record
- * it lives under (`tenant_id`), a key a REST path holds —: the form has it, the caller does not.
- *
- *     withTargetsOf(previewMember, { tenant_id: "acme", name: "Ana" }, { values })
- *       ->  { values, tenant_id: "acme" }
- */
-export function withTargetsOf(
-  operation: { targets: Readonly<Record<string, string>> },
-  record: AnyRecord,
-  input: AnyRecord,
-): AnyRecord {
-  const taken = Object.values(operation.targets).filter(
-    (field) => input[field] === undefined && record[field] !== undefined,
-  );
-  return { ...Object.fromEntries(taken.map((field) => [field, record[field]])), ...input };
-}
-
-/**
  * What an edit of a STORED record sends (sincpro_framework's `Edit`): the fields the person
  * changed, and inside them nothing the model marks `readonly` — a line keeps only its identity,
  * the way the form names the line it edits.

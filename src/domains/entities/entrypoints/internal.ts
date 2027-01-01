@@ -4,3 +4,4 @@ export {
   mintedInput,
   writes,
 } from "@sincpro/client-framework/domains/entities/domain/operation";
+export { composedRecords } from "@sincpro/client-framework/domains/entities/domain/records";

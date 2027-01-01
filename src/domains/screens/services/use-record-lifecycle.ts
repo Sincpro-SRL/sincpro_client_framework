@@ -1,5 +1,6 @@
 "use client";
 
+import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
 import {
   type CommandState,
   type Rehearsal,
@@ -52,6 +53,7 @@ export type RecordLifecycleActions = {
 export function useRecordLifecycle<T extends AnyRecord>(
   record: RecordReading<T>,
 ): RecordLifecycleActions {
+  const { operations } = useGlobalContext();
   const { entity } = record;
   const { delete: remove, archive, restore } = entity.operations;
   const deletion = useOperationCommand<null>(entity, remove);
@@ -60,8 +62,7 @@ export function useRecordLifecycle<T extends AnyRecord>(
   const stored = !record.isNew && record.status === "ready";
   if (!stored) return {};
   const held = record.record;
-  const version = held["version"];
-  const checked: AnyRecord = typeof version === "number" ? { origin_version: version } : {};
+  const checked = entity.access(operations).seen(held);
   const archived = held["archived_at"] !== null && held["archived_at"] !== undefined;
   const action = (command: CommandState<null>, rehearsed: boolean): LifecycleAction => ({
     run: () => command.run(record.id, checked),

@@ -1,8 +1,8 @@
 import {
-  type Entity,
   type Operation,
   type OperationOptions,
   type OperationTransport,
+  type Records,
   targeted,
 } from "@sincpro/client-framework/domains/entities/entrypoints";
 import type { AnyRecord } from "@sincpro/criteria";
@@ -29,13 +29,15 @@ export type AnswerOf<OperationType> =
  */
 export function callFor<Answer>(
   transport: OperationTransport,
-  entity: Pick<Entity, "model">,
+  entity: Records,
   operation: Operation,
   id: string | undefined,
   input: AnyRecord,
   options: OperationOptions = {},
 ): Promise<Answer> {
-  return transport.call<Answer>(operation, targeted(entity, operation, id, input), options);
+  return entity
+    .access(transport)
+    .run<Answer>(operation, targeted(entity, operation, id, input), options);
 }
 
 /** An entity's Commands by name, as its operations declare them. */

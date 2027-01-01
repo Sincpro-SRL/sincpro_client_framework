@@ -65,6 +65,7 @@ export {
   type UploadProgress,
   uploadTo,
 } from "@sincpro/client-framework/domains/server/domain/transport";
+export { records } from "@sincpro/client-framework/domains/server/entrypoints/records";
 export { screensOperations } from "@sincpro/client-framework/domains/server/entrypoints/screens";
 export {
   announced,
@@ -97,7 +98,6 @@ export {
 } from "@sincpro/client-framework/domains/server/services/notices";
 export {
   readHistory,
-  type ReadOptions,
   readPage,
   readRecord,
 } from "@sincpro/client-framework/domains/server/services/reads";

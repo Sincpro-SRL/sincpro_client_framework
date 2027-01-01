@@ -3,9 +3,9 @@ import {
   type Operation,
   type Records,
   targeted,
+  withTargetsOf,
 } from "@sincpro/client-framework/domains/entities/entrypoints";
 import { recordKeyOf } from "@sincpro/client-framework/domains/fields/entrypoints";
-import { withTargetsOf } from "@sincpro/client-framework/domains/records/entrypoints";
 import { type AnyRecord, type Expression, matches, type Meta } from "@sincpro/criteria";
 
 /** When something is offered on a record: a function of it, or an expression read with its model. */
