@@ -21,7 +21,6 @@ export {
 } from "@sincpro/client-framework/domains/fields/domain/related";
 export {
   backReference,
-  entityFor,
   fieldAliasesOf,
   isKeyValue,
   isPlaceOf,

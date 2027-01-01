@@ -51,7 +51,7 @@ test("what a screen writes late, for the record of before, touches no other one"
   const root = createRoot(container());
   let reading!: RecordReading<Parcel>;
   function Screen({ id }: { id: string }) {
-    reading = useRecord(parcels, id);
+    reading = useRecord(parcels.record, id);
     return null;
   }
   const show = async (id: string) => {
@@ -95,7 +95,7 @@ test("a new record keyed by what a person types still lacks what it lacked", asy
   const root = createRoot(container());
   let reading!: RecordReading<{ code: string }>;
   function Screen() {
-    reading = useRecord(accounts, "");
+    reading = useRecord(accounts.record, "");
     return null;
   }
   const operations = restOperations(
@@ -152,7 +152,7 @@ test("a draft that was dropped does not come back with a reading asked before", 
   const root = createRoot(container());
   let reading!: RecordReading<Parcel>;
   function Screen() {
-    reading = useRecord(drafted, "P-1");
+    reading = useRecord(drafted.record, "P-1");
     return null;
   }
   const rest = (milliseconds = 5) =>

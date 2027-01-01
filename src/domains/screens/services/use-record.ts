@@ -1,24 +1,31 @@
 "use client";
 
+import { definitionKey } from "@sincpro/client-framework/domains/common/domain/ids";
+import type { Draft } from "@sincpro/client-framework/domains/contracts/entrypoints";
+import { namesOf } from "@sincpro/client-framework/domains/contracts/entrypoints/internal";
 import {
-  type Draft,
-  type Records,
-  type ResourceRef,
-  WITH_PARAM,
-} from "@sincpro/client-framework/domains/entities/entrypoints";
-import { knownModelOf } from "@sincpro/client-framework/domains/fields/entrypoints";
-import type { RecordRead } from "@sincpro/client-framework/domains/queries/entrypoints";
+  keyTextOf,
+  knownModelOf,
+} from "@sincpro/client-framework/domains/fields/entrypoints";
 import type { Advice } from "@sincpro/client-framework/domains/records/entrypoints";
 import {
   canCreate,
+  defineRecord,
   fieldErrorsOf,
   type FieldState,
   fieldStateOf,
+  isRecordDefinition,
   lineIdentityOf,
   lineStatesOf,
   missingOf,
+  type NewRecord,
+  type RecordDefinition,
+  type RecordEdit,
+  type RecordRead,
   RecordSession,
   type RecordSnapshot,
+  type RecordSource,
+  type RecordSpec,
   type RecordState,
   type StoredRecord,
 } from "@sincpro/client-framework/domains/records/entrypoints";
@@ -27,9 +34,11 @@ import {
   isBornByEdit,
 } from "@sincpro/client-framework/domains/records/entrypoints/internal";
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
+import { useLatest } from "@sincpro/client-framework/domains/screens/infrastructure/use-latest";
+import { useSameRows } from "@sincpro/client-framework/domains/screens/infrastructure/use-same-rows";
 import { useWrites } from "@sincpro/client-framework/domains/screens/infrastructure/use-writes";
 import { retryKeys } from "@sincpro/client-framework/domains/server/entrypoints";
-import type { AnyRecord, Meta } from "@sincpro/criteria";
+import { type AnyRecord, describeRows, type Meta } from "@sincpro/criteria";
 import {
   useEffect,
   useLayoutEffect,
@@ -61,8 +70,8 @@ export type Editing = {
   /** Writes a field — or a part of a value the record embeds, by its path (`receipt.number`): the
    *  rest of that value stays. */
   set: (name: string, value: unknown) => void;
-  /** Whether the entity can store this record at all — `create` for a new one, `edit`/`save`
-   *  for a stored one. Without it every field is read only (`state`), the hints aside. */
+  /** Whether somebody stores this record at all — `create` for a new one, `save` for a stored
+   *  one. Without it every field is read only (`state`), the hints aside. */
   writable: boolean;
   /** Whether a field — or a part of an embedded value — shows, is read only, has to be given. */
   state: (name: string) => FieldState;
@@ -95,8 +104,8 @@ export type Editing = {
    *  while it travelled, a file that did not get there. Only while it is new. */
   saveAndNew?: (next?: (stored: AnyRecord) => AnyRecord) => Promise<StoredRecord | null>;
   discard: () => void;
-  /** Store the current edit as a draft — only when the entity declares where (`draft` or
-   *  `edit`), and the record exists or is born by `Edit` under the key minted for it. */
+  /** Store the current edit as a draft — only when somebody keeps them (`drafts`), and the record
+   *  exists or is born by `Edit` under the key minted for it. */
   keep?: () => Promise<void>;
   /** What the last create answered, when it did not say the new record's identity. */
   created: unknown;
@@ -111,10 +120,11 @@ export type Editing = {
 
 /** What a record's reading gives besides the record: whose it is, and what is done with it. */
 export type RecordHandle<T> = {
-  entity: Records<T & AnyRecord>;
+  /** What it is one of, and who answers for it. */
+  definition: RecordDefinition<T & AnyRecord>;
   /** The record's key — `""` while it is new, its identity once created. */
   id: string;
-  /** It does not exist on the server yet. */
+  /** It does not exist yet. */
   isNew: boolean;
   locale: string | undefined;
   /** Reads it again because the person asked: after a conflict, it drops what they typed. */
@@ -131,7 +141,7 @@ export type RecordReading<T> = RecordState<T> & RecordHandle<T>;
 /** A record that is on screen: read, never loading or failed. */
 export type ReadyRecord<T> = RecordReading<T> & { status: "ready"; record: T; error: null };
 
-/** There is no record to read: `useRecord(invoices, null)`. */
+/** There is no record to read: `useRecord(invoice, null)`. */
 export type AbsentRecord<T> = RecordHandle<T> & {
   status: "absent";
   record: null;
@@ -139,17 +149,24 @@ export type AbsentRecord<T> = RecordHandle<T> & {
   error: null;
 };
 
-type RecordOptions<T> = {
+/** What is known of a record before it is asked for. */
+export type RecordOptions<T> = {
   /** The record and its model already read on the server that renders the screen
    *  (`readRecordOnServer`): the hook starts from it when it mounts on that same record. */
   initial?: RecordRead<T> | undefined;
 };
 
+/** Who stores an object in hand, and what it is: what `defineRecord` is told, but who reads it. */
+export type RecordInHand<T extends object> = Omit<
+  RecordSpec<T, never>,
+  "key" | "get" | "create" | "commands" | "name"
+>;
+
 /** The form of a record as its session has it now, and what is done with it. */
 function editingOf<T extends AnyRecord>(
   session: RecordSession<T>,
   now: RecordSnapshot<T>,
-  entity: Records<T>,
+  definition: RecordDefinition<T>,
   isNew: boolean,
   isAbsent: boolean,
 ): Editing {
@@ -157,11 +174,12 @@ function editingOf<T extends AnyRecord>(
   const { meta } = now.reading;
   const isDirty = Object.keys(changed).length > 0;
   // Whether anything can store this record: a new one by `create` (or `Edit` under a minted key),
-  // a stored one by `edit`. A payment or an order that only Commands move has neither — every
+  // a stored one by `save`. A payment or an order that only commands move has neither — every
   // field of it is read only, whatever the model's hints say: an input nothing can save is an
   // invitation that lies.
-  const isEditable = entity.operations.edit !== undefined;
-  const writable = !isAbsent && (isNew ? canCreate(entity, meta) : isEditable);
+  const born = definition as RecordDefinition;
+  const isEditable = born.save !== undefined;
+  const writable = !isAbsent && (isNew ? canCreate(born, meta) : isEditable);
   const said = (state: FieldState): FieldState =>
     writable ? state : { ...state, readonly: true, required: false };
   return {
@@ -207,108 +225,168 @@ function editingOf<T extends AnyRecord>(
     ...(isAbsent ||
     !isEditable ||
     !session.keepsDrafts ||
-    (isNew && !isBornByEdit(entity, meta))
+    (isNew && !isBornByEdit(born, meta))
       ? {}
       : { keep: session.keep }),
   };
 }
 
+/** An object in hand that says nothing that tells it from another: there is one, this one. */
+const THIS_ONE = "this";
+
+const NOTHING_TOLD: RecordInHand<AnyRecord> = {};
+
+/** The record of an object in hand, defined while it is drawn: read from it, and — stored — what it
+ *  was stored with until whoever has it brings another. */
+function useObject<T extends object>(
+  value: T | undefined,
+  told: RecordInHand<T> = NOTHING_TOLD as RecordInHand<T>,
+): { definition: RecordDefinition<T>; id: string; read: RecordRead<T>; value: T } {
+  const [key] = useState(() => definitionKey("record"));
+  // Written where it is drawn, it is another object on every draw that says the same.
+  const [held] = useSameRows<T | undefined>([value]);
+  const now = useLatest({ held, told });
+  const stored = useRef<{ over: T | undefined; record: T } | null>(null);
+  const { meta } = told;
+  const described = useMemo(
+    () => meta ?? (held === undefined ? undefined : describeRows([held as AnyRecord])),
+    [meta, held],
+  );
+  const definition = useMemo(() => {
+    const own = defineRecord<T, Record<string, never>>({
+      ...told,
+      key,
+      meta: described,
+      get: () => {
+        const { over, record } = stored.current ?? {};
+        return record !== undefined && over === now.current.held ? record : now.current.held;
+      },
+    });
+    if (told.save === undefined) return own;
+    return {
+      ...own,
+      save: async (edit: RecordEdit, call: object) => {
+        const { save } = now.current.told;
+        const answer = await (save as (edit: RecordEdit, call: object) => unknown)(
+          edit,
+          call,
+        );
+        const answered = typeof answer === "object" && answer !== null ? answer : {};
+        const record = { ...(now.current.held as T), ...edit.values, ...answered };
+        stored.current = { over: now.current.held, record };
+        return answer;
+      },
+    };
+  }, [key, now, told, described]);
+  const identity = told.identity ?? meta?.identity ?? "id";
+  const id = keyTextOf((held as AnyRecord | undefined)?.[identity]) || THIS_ONE;
+  const record = held as T;
+  return {
+    definition,
+    id,
+    value: record,
+    read: { key, id, record, meta: described ?? null, draft: null },
+  };
+}
+
 /**
- * ONE record of an entity, with the definition of its model — read, and edited.
+ * ONE datum, read and edited: a form, and what an object is in a program. Of a definition and the
+ * key of the one to open, or of an object in hand:
  *
- * Context: forge's console wrote the reading as `useAnswer` and never edited at all, though its
- * backend had an update route: editing by hand (dirty state, save, discard, conflicts) cost more
- * than the screen was worth. Here it is the same object:
+ *     const record = useRecord(due, "c-7");                       // an existing one
+ *     const record = useRecord(due, { new: { state: "open" } });  // a new one, starting so
+ *     const record = useRecord(due, order.due_id);                // `null`: there is none
+ *     const record = useRecord(expense, { meta: expenseMeta, save: (edit) => … });  // in hand
  *
- *   - **reading** — the record and its meta travel together (sincpro_framework's
- *     `ResponseRecord`); an answer that arrives after the view moved on is dropped.
+ *   - **reading** — the record and its structure travel together; an answer that arrives after the
+ *     view moved on is dropped.
  *   - **editing** — `set` keeps what is typed apart from the record; each field's state comes
- *     from the model's hints evaluated over what is on screen (`fieldStateOf`), refined by the
- *     server's `Preview` when the entity has one (computed values, states, advice).
- *   - **saving** — only what changed travels, with the version that was read: if someone saved
- *     in between, the server answers 409 and the screen says so instead of overwriting.
- *   - **drafts** — an edit kept between requests (sincpro_framework's `Drafts`) comes back with
- *     the record and is shown as restored; `keep()` stores the current one.
- *   - **`Edit`** — an entity that declares `edit` speaks sincpro_framework's `Edit` on it for all
- *     three: `keep()` is `save_draft`, `save()` is `save` — the fields changed, without what the
- *     framework writes (`editedOf`), the draft version read and the stored version it started
- *     from — and `discard()` is `discard`, which drops the draft on the server too. Without it,
- *     a save sends the changed fields and the version to `save`.
- *   - **creating** — with no id it is a record that does not exist yet: it starts from the
- *     defaults the model publishes, previews like any other, and `save()` sends it to the
- *     entity's `create` route with an `Idempotency-Key` (a retry never creates two). When the
- *     answer carries the new identity, the hook becomes that record; otherwise `edit.created`
- *     holds the answer and the screen decides where to go. Given the REFERENCE it was opened
- *     with, a new record starts with what the reference carries over the defaults
- *     (`newRef(values)`): an invoice created from its customer starts with that customer.
+ *     from the structure's hints evaluated over what is on screen (`fieldStateOf`), refined by
+ *     `preview` when somebody answers it (computed values, states, advice).
+ *   - **saving** — only what changed travels (`RecordEdit`), with what was read: if someone saved
+ *     in between, whoever stores it refuses with a conflict (`failureKind = "conflict"`; a server,
+ *     409) and the screen says so instead of overwriting.
+ *   - **drafts** — an edit kept between visits comes back with the record and is shown as
+ *     restored; `keep()` stores the current one, `discard()` lets it go.
+ *   - **creating** — a new one starts from the defaults its structure says and what it is opened
+ *     with, previews like any other, and `save()` sends it to `create` with an idempotency key (a
+ *     retry never creates two). When the answer carries its key, the hook becomes that record;
+ *     otherwise `edit.created` holds the answer and the screen decides where to go.
  *   - **creating by `Edit`** — sincpro_framework creates a new record under the id the CLIENT
- *     mints (a UUID v7), and its draft shares it from the first draft save. So a new record of
- *     an entity that declares `edit`, keyed by `id`, gets its key HERE (`newEntityId`), once:
- *     `keep()` stores its draft and `save()` stores it through the same `Edit` route, under
- *     that key — a retry names the same record, never a second one — and the hook becomes it.
- *     Its `id` stays `""` until it is stored: until then it does not exist.
- *
+ *     mints (a UUID v7), and its draft shares it from the first draft save. So a new record saved
+ *     by such an operation, keyed by `id`, gets its key HERE (`newEntityId`), once: `keep()`
+ *     stores its draft and `save()` stores it through the same operation, under that key — a retry
+ *     names the same record, never a second one — and the hook becomes it. Its `id` stays `""`
+ *     until it is stored: until then it does not exist.
  *   - **read on the server** — a page rendered on a server hands it what `readRecordOnServer`
  *     read there (`initial`): the hook starts `ready` with it — the screen is filled in the HTML,
- *     not a skeleton — and its model goes into the provider's `metas`; in the browser nothing is
- *     asked on mount. Only for the record it was read for (the entity's key and the id it opens
- *     with), and only when it mounts, as `useState`'s first value: another record afterwards, a
- *     `reload()`, a write or another company read as always, and editing, previews, drafts,
- *     conflicts and saving are the browser's, the same as without it.
- *
- *     const invoice = useRecord(invoices, "");          // a new one
- *     const invoice = useRecord(invoices, "F-2026-7");  // an existing one
- *     const invoice = useRecord(invoices, resource);    // what the workspace opened
- *     const invoice = useRecord(invoices, id, { initial }); // what the server already read
- *     const invoice = useRecord(invoices, order.invoice_id); // `null`: there is none
+ *     not a skeleton — and in the browser nothing is asked on mount. Only for the record it was
+ *     read for, and only when it mounts, as `useState`'s first value.
  *
  * With `null` there is no record: nothing is asked, nothing can be typed, and its status is
  * `absent`. An empty text is a NEW one, so a key that may be missing is never written `id ?? ""`:
  * that would draw the form of a record nobody asked to create.
+ *
+ * Context: it knows no entity. MANY of them are `useCollection`, with their own life: one is not the
+ * other with a row in it.
  */
-export function useRecord<T extends AnyRecord>(
-  entity: Records<T>,
-  opened: string | ResourceRef,
+export function useRecord<T extends object>(
+  definition: RecordDefinition<T, unknown>,
+  opened: string | NewRecord<T>,
   options?: RecordOptions<T>,
 ): RecordReading<T>;
-/**
- * The same for a record that may not be there: a key that is `null` answers an `absent` one.
- */
-export function useRecord<T extends AnyRecord>(
-  entity: Records<T>,
-  opened: string | ResourceRef | null,
+/** The same for a record that may not be there: a key that is `null` answers an `absent` one. */
+export function useRecord<T extends object>(
+  definition: RecordDefinition<T, unknown>,
+  opened: string | NewRecord<T> | null,
   options?: RecordOptions<T>,
 ): RecordReading<T> | AbsentRecord<T>;
-export function useRecord<T extends AnyRecord>(
-  entity: Records<T>,
-  opened: string | ResourceRef | null,
-  options: RecordOptions<T> = {},
-): RecordReading<T> | AbsentRecord<T> {
-  const { operations, locale, metas, context } = useGlobalContext();
+/** An object in hand, and who stores it: there is nothing to read. */
+export function useRecord<T extends object>(
+  value: T,
+  told?: RecordInHand<T>,
+): RecordReading<T>;
+export function useRecord(
+  from: RecordDefinition | AnyRecord,
+  second: string | NewRecord | null | RecordInHand<AnyRecord> = {},
+  options: RecordOptions<AnyRecord> = {},
+): RecordReading<AnyRecord> | AbsentRecord<AnyRecord> {
+  const { operations, locale, metas, context, changes } = useGlobalContext();
+  const isDefined = isRecordDefinition(from);
+  const object = useObject<AnyRecord>(
+    isDefined ? undefined : from,
+    isDefined ? undefined : (second as RecordInHand<AnyRecord>),
+  );
+  const definition = isDefined ? from : object.definition;
+  const opened = isDefined ? (second as string | NewRecord | null) : object.id;
+  const initial = isDefined ? options.initial : object.read;
+  const { key } = definition;
+
   const isAbsent = opened === null;
-  const given = opened === null || typeof opened === "string" ? opened : (opened.id ?? "");
-  // As written in the reference: a text compares by value, so a new render with the same
-  // reference is not a new start.
+  const given = opened === null || typeof opened === "string" ? opened : "";
+  // Written as a text, it compares by value: a new draw with the same start is not a new start.
   const start =
-    opened === null || typeof opened === "string" ? undefined : opened.params?.[WITH_PARAM];
-  const source = useMemo(() => ({ entity, operations, metas }), [entity, operations, metas]);
+    opened === null || typeof opened === "string" || Object.keys(opened.new).length === 0
+      ? undefined
+      : JSON.stringify(opened.new);
+  const source: RecordSource<AnyRecord> = { definition, operations, metas, changes };
   const [retries] = useState(() => retryKeys());
   const [held, setSession] = useState(
     () =>
-      new RecordSession<T>({
+      new RecordSession<AnyRecord>({
         source,
         given,
         start,
         retries,
-        read: readFor(entity, given, options.initial),
+        read: readFor(key, given, initial),
       }),
   );
   // Another record is another session: nothing of the one before is its own. While rendering, as
   // React asks for a state that follows a prop — an effect would draw the old one under the new id
   // first.
   let session = held;
-  if (!held.isOf(entity.key, given, start)) {
-    session = new RecordSession<T>({
+  if (!held.isOf(key, given, start)) {
+    session = new RecordSession<AnyRecord>({
       source,
       given,
       start,
@@ -324,18 +402,28 @@ export function useRecord<T extends AnyRecord>(
     onScreen.current = session;
     session.askedAs(given);
   }, [session, given]);
+  // Who answers may be written where it is drawn: what runs later runs the last one.
+  useLayoutEffect(() => session.answeredBy(source));
   useEffect(() => session.attend(), [session]);
 
   // Asked from an effect: two `reload()` of one gesture are one reading.
   const { reading, round } = now;
   const id = now.born ?? given ?? "";
   const isNew = id === "" && !isAbsent;
-  useEffect(() => session.read(source), [session, source, id, round]);
+  useEffect(() => session.read(), [session, key, operations, metas, id, round]);
+  // The object in hand is another one: what was typed over it stays.
+  const inHand = useRef(object.value);
+  useEffect(() => {
+    if (inHand.current === object.value) return;
+    inHand.current = object.value;
+    session.refresh();
+  }, [session, object.value]);
   // Another company (the process's context changed), or a write to it — anyone's: a use case, a
   // panel beside —: a record with nothing typed reads again; one being edited keeps what was
   // typed — losing it is never the framework's decision, and its save still meets the version
   // it read (a 409 when someone saved). Its own save reads it again by itself.
-  const writes = useWrites(isNew || isAbsent ? undefined : entity);
+  const names = namesOf(definition.name, definition.get);
+  const writes = useWrites(isNew || isAbsent ? undefined : names);
   const askedFor = useRef({ context, writes });
   useEffect(() => {
     if (askedFor.current.context === context && askedFor.current.writes === writes) return;
@@ -344,13 +432,13 @@ export function useRecord<T extends AnyRecord>(
   }, [context, writes, session]);
 
   const edit = useMemo((): Editing => {
-    const form = editingOf(session, now, entity, isNew, isAbsent);
+    const form = editingOf(session, now, definition, isNew, isAbsent);
     return isNew
       ? { ...form, saveAndNew: (next) => session.saveAndNew(next, setSession) }
       : form;
-  }, [session, now, entity, isNew, isAbsent]);
-  const handle: RecordHandle<T> = {
-    entity,
+  }, [session, now, definition, isNew, isAbsent]);
+  const handle: RecordHandle<AnyRecord> = {
+    definition,
     id,
     isNew,
     locale,
@@ -359,21 +447,21 @@ export function useRecord<T extends AnyRecord>(
     edit,
   };
   if (!isAbsent) return { ...reading, ...handle };
-  const meta = knownModelOf(metas, entity) ?? null;
+  const meta = knownModelOf(metas, definition) ?? null;
   return { status: "absent", record: null, meta, error: null, ...handle };
 }
 
-/** What the server read, when it is THIS record — the entity and the id it opens with, a stored
+/** What was read before, when it is THIS record — the definition and the id it opens with, a stored
  *  one with its record. Read only as it mounts: an `initial` that arrives later, or one read for
  *  another record, is never shown. */
 function readFor<T extends AnyRecord>(
-  entity: Records<T>,
+  key: string,
   given: string | null,
   initial: RecordRead<T> | undefined,
 ): RecordRead<T> | undefined {
   const isThis =
     initial !== undefined &&
-    initial.entity === entity.key &&
+    initial.key === key &&
     initial.id === given &&
     (given === "" || initial.record !== null);
   return isThis ? initial : undefined;

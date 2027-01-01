@@ -2,7 +2,7 @@ import type {
   OperationOptions,
   OperationTransport,
   RemoteOperation,
-} from "@sincpro/client-framework/domains/entities/entrypoints";
+} from "@sincpro/client-framework/domains/contracts/entrypoints";
 import { touchesOperation } from "@sincpro/client-framework/domains/queries/domain/changes";
 import {
   bindableOperations,

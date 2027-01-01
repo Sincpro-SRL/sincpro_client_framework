@@ -1,16 +1,11 @@
 import { keyTextOf } from "@sincpro/client-framework/domains/fields/entrypoints";
 import { blankLinesOf } from "@sincpro/client-framework/domains/records/domain/edit";
-import type { FieldStates } from "@sincpro/client-framework/domains/records/domain/field-state";
 import {
   editableLines,
   lineIdentityOf,
 } from "@sincpro/client-framework/domains/records/domain/lines";
-import type { Advice } from "@sincpro/client-framework/domains/records/domain/refusals";
+import type { Preview } from "@sincpro/client-framework/domains/records/domain/preview";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
-
-/** sincpro_framework's `ResponsePreviewEntity` (3.28.2): computed values, each field's state
- *  (`states`, a list's lines in `items`), and what the domain warned (`warnings`). */
-export type Preview = { values?: AnyRecord; states?: FieldStates; warnings?: Advice[] };
 
 /** The ids made up for the lines that were sent without one, each with its line's position: of the
  *  names the answer uses, in order, the ones nobody sent. `own` is each line's, empty without one. */

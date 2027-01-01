@@ -8,12 +8,12 @@ import {
   memoryTransport,
   type OperationTransport,
   processContext,
-  readPage,
   restOperations,
   restTransport,
   screensOperations,
   TransportError,
 } from "@sincpro/client-framework";
+import { readCollection } from "@sincpro/client-framework/records";
 import {
   memoryLogger,
   memoryReporter,
@@ -23,7 +23,7 @@ import { criteria } from "@sincpro/criteria";
 import { beforeEach, test } from "vitest";
 
 import { clientOf } from "../../../support/forge-contract/project/adapters/generated/client";
-import { facturas, VENTAS } from "../../../support/ventas";
+import { facturaOperations, facturas, VENTAS } from "../../../support/ventas";
 
 type Sent = { url: string; headers: Record<string, string> };
 
@@ -34,7 +34,7 @@ function recording(sent: Sent[]): typeof fetch {
   }) as typeof fetch;
 }
 
-const confirm = facturas.operations.commands.confirm;
+const { confirm } = facturaOperations;
 
 beforeEach(() => configureProcess());
 
@@ -76,7 +76,9 @@ test("a page read through the screens is one use case, over any wire: one Featur
   const tracer = memoryTracer();
   configureProcess({ tracer });
   const screens = screensOperations(restOperations(memoryTransport(VENTAS)), "web");
-  const page = await readPage(screens, facturas, criteria().limit(2));
+  const page = await readCollection(facturas.collection, criteria().limit(2), {
+    operations: screens,
+  });
   assert.equal(page.rows.length, 2);
   assert.deepEqual(
     tracer.spans.map((span) => [span.name, span.attributes["sincpro.operation"]]),

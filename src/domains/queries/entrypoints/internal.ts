@@ -6,3 +6,4 @@ export {
   type GivenTo,
   isMethod,
 } from "@sincpro/client-framework/domains/queries/services/queries";
+export { notRead } from "@sincpro/client-framework/domains/queries/services/server-render";

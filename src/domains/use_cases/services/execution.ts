@@ -2,8 +2,8 @@ import { digestOf } from "@sincpro/client-framework/domains/common/domain/digest
 import { newEntityId } from "@sincpro/client-framework/domains/common/domain/ids";
 import { markRepeatable } from "@sincpro/client-framework/domains/common/domain/repeatable";
 import type { ContextValues } from "@sincpro/client-framework/domains/context/entrypoints";
-import type { RemoteOperation } from "@sincpro/client-framework/domains/entities/entrypoints";
-import { writes } from "@sincpro/client-framework/domains/entities/entrypoints/internal";
+import type { RemoteOperation } from "@sincpro/client-framework/domains/contracts/entrypoints";
+import { writes } from "@sincpro/client-framework/domains/contracts/entrypoints/internal";
 import {
   type Attributes,
   describeFailure,

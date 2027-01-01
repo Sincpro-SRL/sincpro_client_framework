@@ -1,0 +1,129 @@
+export {
+  amountOf,
+  boxOf,
+  calendarDateOf,
+  type CatalogBox,
+  type CatalogPoint,
+  categoriesOf,
+  categoryOf,
+  dateOf,
+  isDayField,
+  periodOf,
+  pointOf,
+  sameValue,
+} from "@sincpro/client-framework/domains/collections/domain/catalog";
+export {
+  type CollectionCommand,
+  type CollectionCommands,
+  type CollectionDefinition,
+  type CollectionOpening,
+  type CollectionQuestion,
+  type CollectionSpec,
+  type CollectionTree,
+  type CommandsOfMany,
+  defineCollection,
+  firstQuestion,
+  type GroupLevel,
+  isCollectionDefinition,
+  type Ordering,
+} from "@sincpro/client-framework/domains/collections/domain/collection";
+export {
+  comparisonOf,
+  differenceOf,
+  operandOf,
+  weightedAverageOf,
+} from "@sincpro/client-framework/domains/collections/domain/comparison";
+export {
+  filterInInstants,
+  filterInWallTime,
+} from "@sincpro/client-framework/domains/collections/domain/filter-clock";
+export {
+  areGroups,
+  groupKeyOf,
+  type GroupPage,
+  isGroupedAnswer,
+  levelQuestion,
+  nextGroups,
+  NotGrouped,
+  rowsQuestion,
+} from "@sincpro/client-framework/domains/collections/domain/groups";
+export {
+  GAP,
+  HANDLE_WIDGET,
+  handleOf,
+  type Move,
+  movesFor,
+  placed,
+  type Reordering,
+  reorderingOf,
+} from "@sincpro/client-framework/domains/collections/domain/reorder";
+export {
+  type SavedFilter,
+  type SavedLayout,
+  type SavedLook,
+  type SavedView,
+  type SavedViews,
+  viewsFrom,
+  withInitial,
+  withView,
+} from "@sincpro/client-framework/domains/collections/domain/saved-views";
+export {
+  type AllMatching,
+  allMatching,
+  chosen,
+  type ChosenKeys,
+  criteriaOf,
+  isChosen,
+  isEmpty,
+  NOTHING_CHOSEN,
+  type Selection,
+  SelectionTooLarge,
+  sizeOf,
+  toggled,
+} from "@sincpro/client-framework/domains/collections/domain/selection";
+export {
+  csvOf,
+  decimalOf,
+  type ExportColumn,
+  exportColumnsOf,
+} from "@sincpro/client-framework/domains/collections/domain/spreadsheet";
+export {
+  detailOf,
+  fieldTotalOf,
+  measuresOf,
+  sumsOf,
+  type Total,
+} from "@sincpro/client-framework/domains/collections/domain/totals";
+export {
+  type CollectionMeans,
+  type CollectionScope,
+  CollectionSession,
+  type CollectionSnapshot,
+  type Paging,
+} from "@sincpro/client-framework/domains/collections/services/collection-session";
+export {
+  type ChosenCall,
+  type CommandOfCollection,
+  runOnChosen,
+} from "@sincpro/client-framework/domains/collections/services/commands";
+export {
+  GroupsSession,
+  type GroupsSnapshot,
+  type GroupsSource,
+} from "@sincpro/client-framework/domains/collections/services/groups-session";
+export {
+  type NameBook,
+  nameBook,
+  searchedAlone,
+} from "@sincpro/client-framework/domains/collections/services/name-book";
+export {
+  keysOf,
+  readCollection,
+  readFirstPage,
+} from "@sincpro/client-framework/domains/collections/services/reads";
+export {
+  placeOf,
+  stepIn,
+  type Trail,
+  trailKeyOf,
+} from "@sincpro/client-framework/domains/collections/services/trail";

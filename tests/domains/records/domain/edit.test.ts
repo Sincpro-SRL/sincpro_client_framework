@@ -5,7 +5,6 @@ import {
   field,
   installTimeZone,
   memoryTransport,
-  readRecord,
   restOperations,
   restTransport,
   targeted,
@@ -35,6 +34,7 @@ import {
   needsPreview,
   needsToReach,
   pathOf,
+  readRecord,
 } from "@sincpro/client-framework/records";
 import { labelOf, type Meta } from "@sincpro/criteria";
 import { test, vi } from "vitest";
@@ -419,24 +419,20 @@ test("a Command runs dry first, then for real; a stale save is a 409", async () 
   const operations = restOperations(
     memoryTransport(servidor.tables, { handle: servidor.handle }),
   );
-  const cancel = facturas.operations.commands.anular!;
+  const cancel = facturas.record.commands.anular!;
   const rehearsal = await operations.call<{ text: string }>(
     cancel,
-    targeted(facturas, cancel, "F-2026-0002", { dry_run: true }),
+    targeted(facturas.name, cancel, "F-2026-0002", { dry_run: true }),
   );
   assert.match(rehearsal.text, /queda anulada/);
-  const one = await readRecord<{ state: string; version: number }>(
-    operations,
-    facturas,
-    "F-2026-0002",
-  );
+  const one = await readRecord(facturas.record, "F-2026-0002", { operations });
   assert.notEqual(one.record.state, "cancelled");
 
-  const edit = facturas.operations.edit!;
+  const edit = facturas.record.save;
   await assert.rejects(
     operations.call(
       edit,
-      targeted(facturas, edit, "F-2026-0002", { notes: "x", version: -1 }),
+      targeted(facturas.name, edit, "F-2026-0002", { notes: "x", version: -1 }),
     ),
     (error: { status?: number; problem?: { kind?: string } }) =>
       error.status === 409 && error.problem?.kind === "conflict",
@@ -529,12 +525,12 @@ test("a new record can be stored by create, or by Edit under the key the client 
   const create = restEntity("x:x", { list: "/x", create: "POST /x" });
   const edit = restEntity("x:y", { list: "/y", edit: "PUT /y/{id}/edit" });
   const neither = restEntity("x:z", { list: "/z" });
-  assert.equal(canCreate(create, byNumber), true);
+  assert.equal(canCreate(create.record, byNumber), true);
   // `Edit` names a record by `id`: a model keyed by `id` creates through it…
-  assert.equal(canCreate(edit, byId), true);
+  assert.equal(canCreate(edit.record, byId), true);
   // …one keyed by another field (the server's to give) does not.
-  assert.equal(canCreate(edit, byNumber), false);
-  assert.equal(canCreate(neither, byId), false);
+  assert.equal(canCreate(edit.record, byNumber), false);
+  assert.equal(canCreate(neither.record, byId), false);
 });
 
 test("what the next stage asks for is read from the hints, filled or not", () => {

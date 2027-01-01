@@ -1,12 +1,8 @@
 import {
-  type Entity,
-  type EntityOperations,
-  type Operation,
   type OperationTransport,
-  type Records,
   targeted,
-} from "@sincpro/client-framework/domains/entities/entrypoints";
-import type { AnyRecord } from "@sincpro/criteria";
+} from "@sincpro/client-framework/domains/contracts/entrypoints";
+import type { ConversedEntity } from "@sincpro/client-framework/domains/conversations/domain/operations";
 
 /**
  * THE CALLER'S CHATS, AS sincpro_framework PUBLISHES THEM ON THE CHAT ENTITY.
@@ -21,21 +17,6 @@ import type { AnyRecord } from "@sincpro/criteria";
  *     const page = await chats?.list({}, { signal });     -> the newest fifty, badges and all
  *     const { id } = await chats!.openDirect!("luis");     -> the one chat of ana and luis
  */
-
-/** What the chat entity holds of its roles. */
-export type ChatRoles = {
-  readonly chat_list?: Operation;
-  readonly open_chat?: Operation;
-  readonly open_direct_chat?: Operation;
-  readonly change_chat_members?: Operation;
-  readonly edit_chat?: Operation;
-};
-
-/** The chat entity — any entity whose roles include `chat_list`. */
-export type ChatEntity = Pick<
-  Records<AnyRecord, EntityOperations & ChatRoles>,
-  "model" | "operations"
->;
 
 /** Between two people, among some, or open to whoever joins. */
 export type ChatKind = "direct" | "group" | "channel";
@@ -99,7 +80,7 @@ export type ChatsSource = {
       ) => Promise<unknown>)
     | undefined;
   /** The entity whose writes may change it — read again when anyone writes one. */
-  follows: Pick<Entity, "model">;
+  follows: string;
 };
 
 /** A chat as sincpro_framework answers it. */
@@ -179,7 +160,7 @@ export function chatOf(listed: ListedChat, viewer: string | undefined): ChatItem
  */
 export function chatsSource(
   operations: OperationTransport,
-  entity: ChatEntity,
+  entity: ConversedEntity,
   options: { viewer?: string | undefined; size?: number | undefined } = {},
 ): ChatsSource | undefined {
   const {
@@ -188,7 +169,7 @@ export function chatsSource(
     open_direct_chat: direct,
     change_chat_members: members,
     edit_chat: edit,
-  } = entity.operations;
+  } = entity.conversation ?? {};
   if (list === undefined) return undefined;
   const size = options.size ?? PAGE;
   const answered = (answer: ChatAnswer): ChatItem =>
@@ -230,7 +211,7 @@ export function chatsSource(
         : (id, change) =>
             operations.call(
               members,
-              targeted(entity, members, id, {
+              targeted(entity.name, members, id, {
                 add: [...(change.add ?? [])],
                 remove: [...(change.remove ?? [])],
               }),
@@ -238,7 +219,8 @@ export function chatsSource(
     edit:
       edit === undefined
         ? undefined
-        : (id, change) => operations.call(edit, targeted(entity, edit, id, { ...change })),
-    follows: entity,
+        : (id, change) =>
+            operations.call(edit, targeted(entity.name, edit, id, { ...change })),
+    follows: entity.name,
   };
 }

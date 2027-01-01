@@ -1,9 +1,6 @@
 "use client";
 
-import type {
-  EntityOperations,
-  Records,
-} from "@sincpro/client-framework/domains/entities/entrypoints";
+import type { CollectionDefinition } from "@sincpro/client-framework/domains/collections/entrypoints";
 import {
   clientCopy,
   knownModelOf,
@@ -15,6 +12,9 @@ import {
   changesOf,
   editedOf,
   NotChangeable,
+  readRecord,
+  type RecordDefinition,
+  saveRecord,
 } from "@sincpro/client-framework/domains/records/entrypoints";
 import { notChangeableOf } from "@sincpro/client-framework/domains/records/entrypoints/internal";
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
@@ -23,7 +23,6 @@ import {
   type BatchState,
   useBatch,
 } from "@sincpro/client-framework/domains/screens/services/use-batch";
-import { readRecord } from "@sincpro/client-framework/domains/server/entrypoints";
 import type { AnyRecord } from "@sincpro/criteria";
 import { useCallback } from "react";
 
@@ -32,32 +31,31 @@ import { useCallback } from "react";
  * another salesperson for all a filter shows —, one outcome per record. A part of an embedded value
  * goes by its name, over what each record holds in the rest of it.
  *
- *     const change = useBatchEdit(invoices);
+ *     const change = useBatchEdit(invoices, invoice);
  *     change.run(chosen.selection, { due_date: "2026-12-31" });
  *     change.run(chosen.selection, { "address.city": "La Paz" });
  *     <BatchProgress batch={change} />
  *
- * Context: there is no second way to write a record. Each one is read and saved through the
- * entity's `edit`, as its own form saves it: with the version just read, so nobody's save is
+ * Context: there is no second way to write a record. Each one is read (`get`) and stored (`save`)
+ * by whoever its definition says, as its own form does: with the version just read, so nobody's save is
  * overwritten, and with its model's hints, so a paid invoice is a named failure and not a 422.
  * A record the person keeps a draft of is not touched — the server stores a draft with the edit
  * put over it, fields nobody is looking at —, and one that already holds the values is done
  * without a write: that is also what makes a retry after a lost answer safe.
  */
-export function useBatchEdit<
-  T extends AnyRecord,
-  Operations extends EntityOperations = EntityOperations,
->(
-  entity: Records<T, Operations>,
+export function useBatchEdit<T extends object>(
+  collection: CollectionDefinition<T, unknown>,
+  one: RecordDefinition<T, unknown>,
   options: BatchOptions = {},
 ): BatchState<unknown, AnyRecord, T> {
-  const { operations, metas, locale } = useGlobalContext();
+  const { operations, changes, metas, locale } = useGlobalContext();
+  const definition = one as RecordDefinition;
   const send = useCallback(
     async (key: string, given: AnyRecord, idempotencyKey: string): Promise<unknown> => {
-      if (entity.operations.edit === undefined) throw new Error(`${entity.key} has no edit`);
       const copy = clientCopy();
-      const read = await readRecord<T>(operations, entity, key, {
-        meta: knownModelOf(metas, entity) ?? null,
+      const read = await readRecord(definition, key, {
+        operations,
+        meta: knownModelOf(metas, definition) ?? null,
       });
       if (read.draft) throw new NotChangeable(copy.batch.draftKept);
       const { record, meta } = read;
@@ -82,16 +80,12 @@ export function useBatchEdit<
             : copy.record.missing(labels(refused.missing)),
         );
       }
-      // 3. It is saved as its own form saves it, over the version just read.
+      // 3. It is stored as its own form stores it, over the version just read.
       const values = editedOf(meta, next, changed);
-      return entity
-        .access(operations)
-        .save(
-          { id: key, original: record, form: next, values, changed, draft: null },
-          { idempotencyKey },
-        );
+      const edit = { id: key, original: record, form: next, values, changed, draft: null };
+      return saveRecord(definition, edit, { operations, changes, idempotencyKey });
     },
-    [operations, metas, locale, entity],
+    [operations, changes, metas, locale, definition],
   );
-  return useBatch(entity, send, options);
+  return useBatch(collection, send, options);
 }

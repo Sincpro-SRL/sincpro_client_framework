@@ -3,7 +3,7 @@ import {
   type One,
   SCREENS,
   type SendOptions,
-} from "@sincpro/client-framework/domains/entities/entrypoints";
+} from "@sincpro/client-framework/domains/contracts/entrypoints";
 import type { AnyRecord, Criteria, Envelope, Page, Problem } from "@sincpro/criteria";
 
 /**

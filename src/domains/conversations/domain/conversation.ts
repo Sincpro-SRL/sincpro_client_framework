@@ -1,5 +1,3 @@
-import type { Entity } from "@sincpro/client-framework/domains/entities/entrypoints";
-
 /**
  * A RECORD'S CONVERSATION — what people write about it, beside what happened to it.
  *
@@ -133,8 +131,9 @@ export type ConversationSource = {
   react?:
     | ((id: string, message: ConversationMessage, emoji: string) => Promise<unknown>)
     | undefined;
-  /** The entity whose writes may change it — read again when anyone writes one, as the history. */
-  follows?: Pick<Entity, "model"> | undefined;
+  /** What the records it is about are called (`"Order"`): read again when anyone writes one, as the
+   *  history. */
+  follows?: string | undefined;
 };
 
 /**

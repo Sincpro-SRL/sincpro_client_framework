@@ -1,6 +1,5 @@
 "use client";
 
-import type { Entity } from "@sincpro/client-framework/domains/entities/entrypoints";
 import {
   type QueryBoundedContext,
   queryOf,
@@ -29,7 +28,7 @@ export type ServiceQuery<Answer> = {
 export type ServiceQueryOptions = {
   /** Fetch again when a write touches any of these — whoever sent it. An operation follows the
    *  entities its contract says it reads, unless this says others. */
-  follows?: readonly Entity[];
+  follows?: readonly { readonly name?: string | undefined }[];
   /** `false`: nothing to query yet (nobody signed in, a key still unknown) — it stays `loading`
    *  and fetches nothing, until it is enabled. `true` by default. */
   enabled?: boolean;
@@ -108,7 +107,9 @@ export function useServiceQuery(
 
   // A write anyone sends — a save, another use case, a panel beside — to what it follows: the
   // cache keeps it with the Response, so a write while this screen is gone still marks it stale.
-  const followed = (options.follows?.map((one) => one.model) ?? query.models).join("\n");
+  const followed = (options.follows?.flatMap(({ name = [] }) => name) ?? query.models).join(
+    "\n",
+  );
   useEffect(() => {
     if (followed !== "") queries.follow(key, followed.split("\n"));
   }, [queries, followed, key]);

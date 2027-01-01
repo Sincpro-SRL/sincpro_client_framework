@@ -52,7 +52,7 @@ function openPerson(onEdit?: (input: AnyRecord) => void) {
   } as unknown as OperationTransport;
   const metas = metaStore();
   metas.set(people.key, personMeta);
-  const source = { entity: people, operations, metas };
+  const source = { definition: people.record, operations, metas };
   const session = new RecordSession<Person>({
     source,
     given: "A",
@@ -64,7 +64,7 @@ function openPerson(onEdit?: (input: AnyRecord) => void) {
   const readEachRound = () => {
     if (session.snapshot().round === round) return;
     round = session.snapshot().round;
-    session.read(source);
+    session.read();
   };
   session.subscribe(readEachRound);
   readEachRound();
@@ -155,14 +155,14 @@ test("a refused save leaves what is said of each line on that line", async () =>
   } as unknown as OperationTransport;
   const metas = metaStore();
   metas.set(sales.key, saleMeta);
-  const source = { entity: sales, operations, metas };
+  const source = { definition: sales.record, operations, metas };
   const session = new RecordSession<AnyRecord>({
     source,
     given: "",
     start: undefined,
     retries: retryKeys(),
   });
-  session.read(source);
+  session.read();
   const said = () => {
     const { advice, states } = session.snapshot();
     return [advice.map((one) => one.path?.[1]), Object.keys(states["lines"]?.items ?? {})];
@@ -273,7 +273,7 @@ describe("what a change makes of the rest of the record", () => {
     } as unknown as OperationTransport;
     const metas = metaStore();
     metas.set(orders.key, orderMeta);
-    const source = { entity: orders, operations, metas };
+    const source = { definition: orders.record, operations, metas };
     const session = new RecordSession<AnyRecord>({
       source,
       given: stored === null ? "" : "o1",
@@ -283,7 +283,7 @@ describe("what a change makes of the rest of the record", () => {
         ? {}
         : { read: { record: stored, meta: orderMeta, draft: null } as never }),
     });
-    session.read(source);
+    session.read();
     return {
       session,
       asked,

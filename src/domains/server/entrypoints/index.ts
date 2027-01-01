@@ -10,7 +10,6 @@ export {
   type MemoryTable,
   memoryTransport,
 } from "@sincpro/client-framework/domains/server/adapters/memory";
-export { MemoryRepository } from "@sincpro/client-framework/domains/server/adapters/memory-repository";
 export {
   type RestOptions,
   restTransport,
@@ -66,10 +65,6 @@ export {
   type UploadProgress,
   uploadTo,
 } from "@sincpro/client-framework/domains/server/domain/transport";
-export {
-  records,
-  type RepositoryOptions,
-} from "@sincpro/client-framework/domains/server/entrypoints/records";
 export { screensOperations } from "@sincpro/client-framework/domains/server/entrypoints/screens";
 export {
   announced,
@@ -82,13 +77,6 @@ export {
   bindableTransport,
   headersOf,
 } from "@sincpro/client-framework/domains/server/infrastructure/propagation";
-export {
-  AnsweredByRepository,
-  type CreateRecord,
-  type DeleteRecord,
-  type GetRecord,
-  type SearchRecords,
-} from "@sincpro/client-framework/domains/server/services/answered-by-repository";
 export {
   type ApiDescription,
   type ApiOf,
@@ -108,13 +96,7 @@ export {
   noticeHub,
 } from "@sincpro/client-framework/domains/server/services/notices";
 export {
-  readHistory,
-  readPage,
-  readRecord,
-} from "@sincpro/client-framework/domains/server/services/reads";
-export {
   type RetryKeys,
   retryKeys,
   unanswered,
 } from "@sincpro/client-framework/domains/server/services/retry";
-export { keysOf } from "@sincpro/client-framework/domains/server/services/selection";

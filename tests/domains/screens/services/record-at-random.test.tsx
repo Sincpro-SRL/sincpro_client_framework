@@ -178,7 +178,7 @@ async function broken(seed: number, isAlone: boolean): Promise<string | null> {
 
   let reading!: RecordReading<Person>;
   function Screen({ id }: { id: string }) {
-    reading = useRecord(entity, id);
+    reading = useRecord(entity.record, id);
     return null;
   }
   const settled = () => new Promise((done) => setImmediate(done));

@@ -1,3 +1,4 @@
+import { isOperation } from "@sincpro/client-framework/domains/contracts/entrypoints";
 import {
   keyFieldOf,
   keyTextOf,
@@ -10,6 +11,7 @@ import {
   type KeySource,
   metadataOf,
 } from "@sincpro/client-framework/domains/fields/entrypoints/internal";
+import type { RecordDefinition } from "@sincpro/client-framework/domains/records/domain/definition";
 import {
   isReference,
   lineIdentityOf,
@@ -195,19 +197,19 @@ export function carriedOf(
 
 /** Whether a new record is stored by its edit under a key minted here: the field the edit mints is
  *  the one its model is keyed by. sincpro_framework's `Edit` mints an `id`; a model keyed by another
- *  field (an invoice's number, the server's to give), and one whose repository gives the key, is
- *  created through `create`. */
+ *  field (an invoice's number, the server's to give), and one stored by a use case of the
+ *  application, is created through `create`. */
 export function isBornByEdit(
-  entity: { identity?: string; operations: { edit?: unknown } },
+  { identity, save }: Pick<RecordDefinition, "identity" | "save">,
   meta: Meta | null | undefined,
 ): boolean {
-  const edit = entity.operations.edit as { mints?: string | null } | undefined;
-  const key = meta ? keyFieldOf(meta) : (entity.identity ?? "id");
-  return edit !== undefined && (edit.mints === undefined ? "id" : edit.mints) === key;
+  if (!isOperation(save)) return false;
+  const { mints = "id" } = save;
+  return mints === (meta ? keyFieldOf(meta) : identity);
 }
 
 /**
- * Whether a new record of `entity` can be stored: by its `create`, or by sincpro_framework's
+ * Whether a new record can be stored: by its `create`, or by sincpro_framework's
  * `Edit` under a key the client mints (`newEntityId`) — `Edit` names a record by `id`, so only a
  * model keyed by `id`; one keyed by another field (an invoice's number, the server's to give) is
  * created through `create` alone.
@@ -216,13 +218,10 @@ export function isBornByEdit(
  * create through `Edit`: an application that speaks `Edit` wrote its own «New».
  */
 export function canCreate(
-  entity: {
-    identity?: string;
-    operations: { edit?: unknown; commands?: { create?: unknown } };
-  },
+  definition: Pick<RecordDefinition, "identity" | "save" | "create">,
   meta: Meta | null | undefined,
 ): boolean {
-  return entity.operations.commands?.create !== undefined || isBornByEdit(entity, meta);
+  return definition.create !== undefined || isBornByEdit(definition, meta);
 }
 
 /** The key a `create` answered for the record it made; `null` when it did not say it. */

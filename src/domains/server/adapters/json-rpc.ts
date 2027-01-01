@@ -4,7 +4,7 @@ import {
   type OperationOptions,
   type OperationTransport,
   type RemoteOperation,
-} from "@sincpro/client-framework/domains/entities/entrypoints";
+} from "@sincpro/client-framework/domains/contracts/entrypoints";
 import type { ChangeFeed } from "@sincpro/client-framework/domains/server/domain/changes";
 import {
   announced,

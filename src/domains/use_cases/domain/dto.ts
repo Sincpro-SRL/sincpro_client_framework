@@ -1,5 +1,5 @@
-import type { Operation } from "@sincpro/client-framework/domains/entities/entrypoints";
-import { mintedInput } from "@sincpro/client-framework/domains/entities/entrypoints/internal";
+import type { Operation } from "@sincpro/client-framework/domains/contracts/entrypoints";
+import { mintedInput } from "@sincpro/client-framework/domains/contracts/entrypoints/internal";
 
 /**
  * The DTOs of the application layer, as sincpro_framework's `DataTransferObject`: a Command asks

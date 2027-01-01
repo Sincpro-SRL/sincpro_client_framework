@@ -1,16 +1,11 @@
 import { isCollection } from "@sincpro/client-framework/domains/common/domain/collection";
 import { failureOf } from "@sincpro/client-framework/domains/common/domain/failures";
 import { newEntityId } from "@sincpro/client-framework/domains/common/domain/ids";
-import {
-  type Draft,
-  type MetaStore,
-  type OperationTransport,
-  type RecordAccess,
-  type RecordEdit,
-  type Records,
-  startingValuesOf,
-  WITH_PARAM,
-} from "@sincpro/client-framework/domains/entities/entrypoints";
+import type {
+  Draft,
+  MetaStore,
+  OperationTransport,
+} from "@sincpro/client-framework/domains/contracts/entrypoints";
 import {
   changeAt,
   fieldAliasesOf,
@@ -19,13 +14,16 @@ import {
   knownModelOf,
 } from "@sincpro/client-framework/domains/fields/entrypoints";
 import { FileNotSent } from "@sincpro/client-framework/domains/files/entrypoints";
-import type { RecordRead } from "@sincpro/client-framework/domains/queries/entrypoints";
 import {
   outOfReach,
   proposedOf,
   reachOf,
   typedToAsk,
 } from "@sincpro/client-framework/domains/records/domain/computed";
+import type {
+  RecordDefinition,
+  RecordEdit,
+} from "@sincpro/client-framework/domains/records/domain/definition";
 import {
   carriedOf,
   changesOf,
@@ -42,6 +40,7 @@ import {
   editableLines,
   linesAnswered,
 } from "@sincpro/client-framework/domains/records/domain/lines";
+import type { Preview } from "@sincpro/client-framework/domains/records/domain/preview";
 import type { Advice } from "@sincpro/client-framework/domains/records/domain/refusals";
 import {
   filesTyped,
@@ -50,14 +49,23 @@ import {
   storedOf,
   typedOver,
 } from "@sincpro/client-framework/domains/records/domain/typed-over";
-import { PausedQuestion } from "@sincpro/client-framework/domains/records/services/paused-question";
 import {
-  type Preview,
-  previewRead,
-} from "@sincpro/client-framework/domains/records/services/preview-answer";
-import {
+  createRecord,
+  discardDraft,
+  keepsDrafts,
+  notAnswered,
+  previewRecord,
   readRecord,
-  type RetryKeys,
+  type RecordCall,
+  saveDraft,
+  saveRecord,
+} from "@sincpro/client-framework/domains/records/services/asking";
+import { PausedQuestion } from "@sincpro/client-framework/domains/records/services/paused-question";
+import { previewRead } from "@sincpro/client-framework/domains/records/services/preview-answer";
+import type { RecordRead } from "@sincpro/client-framework/domains/records/services/server-render";
+import type {
+  ChangeFeed,
+  RetryKeys,
 } from "@sincpro/client-framework/domains/server/entrypoints";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 
@@ -70,8 +78,11 @@ export type RecordState<T> =
 /** Where a record is read and written: it may change under it — another transport —, and the
  *  record stays open. */
 export type RecordSource<T extends AnyRecord> = {
-  entity: Records<T>;
-  operations: OperationTransport;
+  definition: RecordDefinition<T>;
+  /** Who carries a server's operations; none outside an application. */
+  operations: OperationTransport | undefined;
+  /** Who is told when a use case of the application stored it. */
+  changes?: ChangeFeed | undefined;
   metas: MetaStore;
 };
 
@@ -153,7 +164,7 @@ const newRecordOf = (
   carried: AnyRecord = {},
 ): AnyRecord => ({
   ...defaultsOf(meta),
-  ...(start === undefined ? {} : startingValuesOf({ params: { [WITH_PARAM]: start } })),
+  ...(start === undefined ? {} : (JSON.parse(start) as AnyRecord)),
   ...carried,
 });
 
@@ -220,9 +231,9 @@ export class RecordSession<T extends AnyRecord> {
     this.start = start;
     this.retries = retries;
     this.carried = carried ?? NOTHING;
-    const { entity, metas } = source;
-    if (read?.meta) metas.set(entity.key, read.meta);
-    const known = read === undefined ? after?.reading.meta : knownModelOf(metas, entity);
+    const { definition, metas } = source;
+    if (read?.meta) metas.set(definition.key, read.meta);
+    const known = read === undefined ? after?.reading.meta : knownModelOf(metas, definition);
     const meta = known ?? null;
     const record =
       read === undefined && carried === undefined
@@ -298,20 +309,25 @@ export class RecordSession<T extends AnyRecord> {
   }
 
   /** How its records are asked for and written, now: who answers may change under it. */
-  private get access(): RecordAccess<T> {
-    const { entity, operations } = this.source;
-    return entity.access(operations);
+  private get definition(): RecordDefinition {
+    return this.source.definition;
+  }
+
+  /** How it is asked and written: who carries a server's operations, and who is told. */
+  private callWith(call: RecordCall = {}): RecordCall {
+    const { operations, changes } = this.source;
+    return { ...call, operations, changes };
   }
 
   /** Whether a person's edit of it can be kept and come back to. */
   get keepsDrafts(): boolean {
-    return this.access.keepsDrafts;
+    return keepsDrafts(this.definition);
   }
 
   /** Whether the screen still asks for this record: the same reference, or the id the new one
    *  took. A new one started with something else is another record. */
-  isOf(entity: string, given: string | null, start: string | undefined): boolean {
-    if (this.source.entity.key !== entity) return false;
+  isOf(key: string, given: string | null, start: string | undefined): boolean {
+    if (this.source.definition.key !== key) return false;
     if (given === this.given) return given !== "" || start === this.start;
     return this.now.born !== null && given === this.now.born;
   }
@@ -345,14 +361,18 @@ export class RecordSession<T extends AnyRecord> {
   // ── Reading ────────────────────────────────────────────────────────────────────────────────
 
   private questionOf(id: string, round: number): readonly unknown[] {
-    const { entity, operations, metas } = this.source;
-    return [entity, operations, metas, id, round];
+    const { definition, operations, metas } = this.source;
+    return [definition.key, operations, metas, id, round];
   }
 
-  /** Reads it from `source`, unless the server that rendered the screen already did. Answers how
-   *  to leave the reading. */
-  read(source: RecordSource<T>): (() => void) | undefined {
+  /** Who answers it now: it may be another under it, and the record stays open. */
+  answeredBy(source: RecordSource<T>): void {
     this.source = source;
+  }
+
+  /** Reads it, unless the server that rendered the screen already did. Answers how to leave the
+   *  reading. */
+  read(): (() => void) | undefined {
     if (this.given === null) return undefined;
     const { id } = this;
     const { answered } = this;
@@ -367,17 +387,18 @@ export class RecordSession<T extends AnyRecord> {
     const isAgain = this.readFor === id;
     if (!isAgain && this.now.reading.status !== "loading")
       this.put({ reading: loading(this.meta) });
-    const { entity, operations, metas } = source;
-    const model = knownModelOf(metas, entity) ?? null;
+    const { definition, metas } = this.source;
+    const model = knownModelOf(metas, definition) ?? null;
     if (id === "") {
       // Nothing to read but the model: the contract's, or a face's (`ModelDefinitions`).
-      if (model !== null) metas.set(entity.key, model);
+      if (model !== null) metas.set(definition.key, model);
       this.show(newRecordOf(model, this.start, this.carried) as T, model, id);
       return () => reading.abort();
     }
-    readRecord<T>(operations, entity, id, { signal: reading.signal, meta: model }).then(
+    const call = this.callWith({ signal: reading.signal, meta: model });
+    readRecord<T>(definition, id, call).then(
       ({ record, meta, draft }) => {
-        if (meta) metas.set(entity.key, meta);
+        if (meta) metas.set(definition.key, meta);
         if (reading.signal.aborted) return;
         this.land({ record, draft }, meta ?? model, id, isAgain);
       },
@@ -552,7 +573,7 @@ export class RecordSession<T extends AnyRecord> {
     const { here, reaching } = reachOf(meta, held, names);
     const isComputed = Object.keys(here).length > 0;
     if (isComputed) this.put({ computed: { ...computed, ...here } });
-    const { preview } = this.source.entity.operations;
+    const { preview } = this.definition;
     // With them, what the question this one replaces had not answered: one on its way was asked
     // of the form before this change, and its answer would undo what was just computed here.
     const asked = [...this.unasked.filter((name) => !reaching.includes(name)), ...reaching];
@@ -569,7 +590,7 @@ export class RecordSession<T extends AnyRecord> {
       changed: asked,
     };
     this.preview.ask(
-      (signal) => this.access.preview<Preview>(question, { signal }),
+      (signal) => previewRecord(this.definition, question, this.callWith({ signal })),
       (answer) => {
         if (this.isOpen()) this.previewed(answer, typed, asked);
       },
@@ -725,7 +746,7 @@ export class RecordSession<T extends AnyRecord> {
     const record = {
       ...own.values,
       ...own.answer,
-      [keyFieldOf(this.meta ?? this.source.entity)]: key,
+      [keyFieldOf(this.meta ?? this.definition)]: key,
     };
     this.readFor = key;
     this.put({
@@ -756,7 +777,7 @@ export class RecordSession<T extends AnyRecord> {
     // breaks is not a refusal — pressed again, it would be stored twice.
     let carried: AnyRecord = {};
     try {
-      carried = carriedOf(this.meta ?? this.source.entity, next?.(stored.values) ?? {});
+      carried = carriedOf(this.meta ?? this.definition, next?.(stored.values) ?? {});
     } finally {
       if (this.isOpen()) {
         this.preview.cancel();
@@ -825,20 +846,19 @@ export class RecordSession<T extends AnyRecord> {
       (name) => typed[name] !== this.now.typed[name],
     );
     if (this.shortened.length > 0) this.put({ typed, ...this.saidBut(this.shortened) });
-    const { edit } = this.source.entity.operations;
+    const { save } = this.definition;
     // Stored, nobody could edit it: a file that did not get there would have nowhere to go.
-    if (isNew && edit === undefined && this.now.unsent.size > 0) {
+    if (isNew && save === undefined && this.now.unsent.size > 0) {
       this.refuse(new FileNotSent([...this.now.unsent]));
       return false;
     }
-    return isNew && !isBornByEdit(this.source.entity, this.meta)
+    return isNew && !isBornByEdit(this.definition, this.meta)
       ? this.create(landing)
       : this.store(landing);
   }
 
   private async store(landing: Landing): Promise<boolean> {
-    const { entity } = this.source;
-    if (entity.operations.edit === undefined) throw new Error(`${entity.key} has no edit`);
+    if (this.definition.save === undefined) throw notAnswered(this.definition, "save");
     const { isNew } = this;
     const key = this.keyForWrite();
     const values = this.valuesOnForm();
@@ -846,7 +866,7 @@ export class RecordSession<T extends AnyRecord> {
     const own = this.send(values);
     this.put({ saving: true, failure: null });
     try {
-      const answer = await this.access.save(edit);
+      const answer = await saveRecord(this.definition, edit, this.callWith());
       own.answer = storedOf(answer, this.meta, key);
       // An answer that comes back after the screen went elsewhere lands nowhere.
       if (!this.isOpen()) return true;
@@ -869,19 +889,18 @@ export class RecordSession<T extends AnyRecord> {
   }
 
   private async create(landing: Landing): Promise<boolean> {
-    const { entity } = this.source;
-    if (entity.operations.commands?.create === undefined)
-      throw new Error(`${entity.key} has no create`);
+    if (this.definition.create === undefined) throw notAnswered(this.definition, "create");
     const values = this.valuesOnForm();
     const own = this.send(values);
     this.put({ saving: true, failure: null, created: null });
     const body = creationOf(this.meta, values);
     const idempotencyKey = this.retries.keyFor(body);
     try {
-      const answer = await this.access.create(body, { idempotencyKey });
+      const call = this.callWith({ idempotencyKey });
+      const answer = await createRecord(this.definition, body, call);
       this.retries.settle(null);
       if (!this.isOpen()) return true;
-      landing(own, createdKeyOf(this.meta ?? entity, answer), answer);
+      landing(own, createdKeyOf(this.meta ?? this.definition, answer), answer);
       return true;
     } catch (error) {
       this.retries.settle(error);
@@ -896,7 +915,7 @@ export class RecordSession<T extends AnyRecord> {
   // ── The draft ──────────────────────────────────────────────────────────────────────────────
 
   readonly keep = async (): Promise<void> => {
-    if (this.source.entity.operations.edit === undefined) return;
+    if (!this.keepsDrafts) return;
     // After what is on its way: a second one, pressed before the first answered, is kept over the
     // version the first one left.
     const before: Promise<unknown>[] = [...this.held.keys()];
@@ -913,7 +932,8 @@ export class RecordSession<T extends AnyRecord> {
     const values = this.valuesOnForm();
     const changed = this.changedOnForm();
     try {
-      const draft = await this.access.keepDraft(this.editOf(values, Object.keys(changed)));
+      const edit = this.editOf(values, Object.keys(changed));
+      const draft = await saveDraft(this.definition, edit, this.callWith());
       if (!this.isOpen()) return false;
       if (draft) {
         this.put({ draft: { ...draft, values: changed } });
@@ -933,7 +953,7 @@ export class RecordSession<T extends AnyRecord> {
     // The draft lives on the server: discarding only here would bring it back on the next read.
     // One being kept right now is dropped once it is known.
     const isKept = this.now.draft !== null || before.length > 0;
-    if (this.source.entity.operations.edit === undefined || !isKept) return;
+    if (!this.keepsDrafts || !isKept) return;
     this.hold(this.discardDraft(before));
   };
 
@@ -947,7 +967,7 @@ export class RecordSession<T extends AnyRecord> {
     const own = this.send(shown);
     this.put({ draft: null });
     try {
-      await this.access.dropDraft(edit);
+      await discardDraft(this.definition, edit, this.callWith());
       own.stored = true;
       if (!this.isOpen()) return true;
       // A reading asked before it was dropped may have brought it back meanwhile: the save that

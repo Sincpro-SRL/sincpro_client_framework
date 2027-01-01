@@ -10,39 +10,39 @@ import {
   memoryTransport,
   type OperationOptions,
   type OperationTransport,
-  readHistory,
-  readPage,
-  readRecord,
   RecordNotAnswered,
   recordOf,
   type RemoteOperation,
   restOperations,
 } from "@sincpro/client-framework";
-import { criteria, resumingFrom } from "@sincpro/criteria";
+import { readCollection, readHistory, readRecord } from "@sincpro/client-framework/records";
+import { criteria, plain, resumingFrom } from "@sincpro/criteria";
 import { test } from "vitest";
 
-import { projects } from "../../../support/forge-contract/project/adapters/generated/records";
+import { projectEntity } from "../../../support/forge-contract/project/adapters/generated/entities";
 import {
   type Factura,
   FACTURA_GRANDE,
   facturaMeta,
+  facturaOperations,
   facturas,
   VENTAS,
 } from "../../../support/ventas";
 
-const overRest = () => restOperations(memoryTransport(VENTAS));
+const overRest = () => ({ operations: restOperations(memoryTransport(VENTAS)) });
 
 test("a page is the entity's search: its rows, its count, its cursor and the definition given", async () => {
-  const page = await readPage(overRest(), facturas, criteria<Factura>().limit(5), {
+  const page = await readCollection(facturas.collection, criteria<Factura>().limit(5), {
+    ...overRest(),
     meta: facturaMeta,
   });
   assert.equal(page.rows.length, 5);
   assert.equal(page.count?.value, 64);
   assert.equal(page.meta, facturaMeta);
-  const next = await readPage(
-    overRest(),
-    facturas,
+  const next = await readCollection(
+    facturas.collection,
     resumingFrom({ pagination: { limit: 5 } }, page.cursor),
+    overRest(),
   );
   assert.equal(next.rows.length, 5);
   assert.notDeepEqual(
@@ -53,10 +53,10 @@ test("a page is the entity's search: its rows, its count, its cursor and the def
 });
 
 test("a grouped question is answered with its groups, by the same operation", async () => {
-  const page = await readPage(
-    overRest(),
-    facturas,
+  const page = await readCollection(
+    facturas.collection,
     criteria<Factura>().groupBy("customer_id").limit(3),
+    overRest(),
   );
   assert.ok(page.rows.length > 0);
   assert.ok(page.rows.every((row) => "count" in (row as object)));
@@ -76,7 +76,11 @@ test("a grouped search answers its groups beside the records, as sincpro_framewo
 });
 
 test("a record is the entity's get, the id where the operation names it", async () => {
-  const { record, draft, dropped } = await readRecord(overRest(), facturas, FACTURA_GRANDE);
+  const { record, draft, dropped } = await readRecord(
+    facturas.record,
+    FACTURA_GRANDE,
+    overRest(),
+  );
   assert.equal(record.number, FACTURA_GRANDE);
   assert.equal(draft, null);
   assert.deepEqual(dropped, []);
@@ -97,16 +101,17 @@ test("over JSON-RPC the same reading: the criteria as params, the answer read al
     return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result }));
   }) as typeof fetch;
   const rpc = jsonRpcOperations({ endpoint: "/rpc", fetch: fetched });
-  const overRpc = {
-    ...facturas,
-    operations: {
-      ...facturas.operations,
-      search: { ...facturas.operations.search, rpc: { method: "ventas.list" } },
-      get: { ...facturas.operations.get!, rpc: { method: "ventas.get" } },
-    },
+  const call = { operations: rpc };
+  const many = {
+    ...facturas.collection,
+    search: { ...facturaOperations.search, rpc: { method: "ventas.list" } },
   };
-  const page = await readPage(rpc, overRpc, criteria<Factura>().limit(1));
-  const one = await readRecord(rpc, overRpc, "F-1");
+  const single = {
+    ...facturas.record,
+    get: { ...facturaOperations.get, rpc: { method: "ventas.get" } },
+  };
+  const page = await readCollection(many, criteria<Factura>().limit(1), call);
+  const one = await readRecord(single, "F-1", call);
   assert.deepEqual(
     page.rows.map((row) => row.number),
     ["F-1"],
@@ -127,7 +132,8 @@ test("an entity edited through `Edit` is read with the caller's draft", async ()
     },
   };
   const aborter = new AbortController();
-  const { record, draft } = await readRecord(wire, projects, "acme", {
+  const { record, draft } = await readRecord(projectEntity.record, "acme", {
+    operations: wire,
     signal: aborter.signal,
   });
   assert.equal(record.id, "acme");
@@ -147,9 +153,11 @@ test("an answer that is not one record says so, by the operation that answered",
 });
 
 test("an entity without a get opens no record", async () => {
-  const { get: _none, ...rest } = facturas.operations;
-  const listed = { ...facturas, operations: rest };
-  await assert.rejects(readRecord(overRest(), listed, "F-1"), /ventas:factura has no get/);
+  const { get: _none, ...closed } = facturas.record;
+  await assert.rejects(
+    readRecord(closed, "F-1", overRest()),
+    /Factura says nobody who answers its `get`/,
+  );
 });
 
 test("a list under a record takes the record's key beside its criteria; a record too", async () => {
@@ -160,8 +168,9 @@ test("a list under a record takes the record's key beside its criteria; a record
       return (operation.role === "get" ? { project: { id: "acme" } } : { rows: [] }) as T;
     },
   };
-  await readPage(wire, projects, criteria().limit(2), { input: { tenant_id: "t1" } });
-  await readRecord(wire, projects, "acme", { input: { tenant_id: "t1" } });
+  const under = { operations: wire, params: { tenant_id: "t1" } };
+  await readCollection(projectEntity.collection, criteria().limit(2), under);
+  await readRecord(projectEntity.record, "acme", under);
   assert.deepEqual(
     called.map(({ input }) => input),
     [
@@ -179,7 +188,9 @@ test("a record's history is its entity's events, the record named where they nam
       return { events: [{ name: "project.v1.renamed" }], cursor: null } as T;
     },
   };
-  const page = await readHistory(wire, projects, "acme", criteria().limit(5));
+  const page = await readHistory(projectEntity.record, "acme", plain(criteria().limit(5)), {
+    operations: wire,
+  });
   assert.equal(page.rows.length, 1);
   assert.deepEqual(called, [
     {
@@ -188,7 +199,7 @@ test("a record's history is its entity's events, the record named where they nam
     },
   ]);
   await assert.rejects(
-    readHistory(wire, facturas, "F-1", {}),
-    /ventas:factura has no events/,
+    readHistory(facturas.record, "F-1", {}, { operations: wire }),
+    /Factura says nobody who answers its `history`/,
   );
 });

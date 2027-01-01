@@ -140,8 +140,9 @@ export function sinceOwn(
   };
 }
 
-/** The record a write left, as its answer says it (sincpro_framework's `ResponseEdit` carries it
- *  under the entity's own name); `null` when it answers none with its version. */
+/** The record a write left, as its answer says it: the answer itself — a use case of the
+ *  application's — or, in sincpro_framework's `ResponseEdit`, what it carries under the record's own
+ *  name, with its version; `null` when it says none. */
 export function storedOf(
   answer: unknown,
   meta: Meta | null | undefined,
@@ -149,6 +150,7 @@ export function storedOf(
 ): AnyRecord | null {
   if (typeof answer !== "object" || answer === null) return null;
   const identity = keyFieldOf(meta);
+  if (String((answer as AnyRecord)[identity]) === key) return answer as AnyRecord;
   const found = Object.values(answer).find(
     (one: unknown): one is AnyRecord =>
       typeof one === "object" &&

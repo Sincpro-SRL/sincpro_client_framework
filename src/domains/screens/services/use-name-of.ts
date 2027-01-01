@@ -1,36 +1,41 @@
 "use client";
 
-import type { Records } from "@sincpro/client-framework/domains/entities/entrypoints";
-import { entityFor } from "@sincpro/client-framework/domains/fields/entrypoints";
+import type { CollectionDefinition } from "@sincpro/client-framework/domains/collections/entrypoints";
+import { namesOf } from "@sincpro/client-framework/domains/contracts/entrypoints/internal";
+import { entityFor } from "@sincpro/client-framework/domains/entities/entrypoints";
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
 import { useWrites } from "@sincpro/client-framework/domains/screens/infrastructure/use-writes";
 import { useEffect, useState } from "react";
 
 /**
- * The name of one record of an entity, by its key — what a field shows when it holds only the
+ * The name of one of a collection, by its key — what a field shows when it holds only the
  * key (`EntityID[Tenant]`) and not the record it points at.
  *
  * Context: every name on screen is asked through the provider's book (`nameBook`): the keys asked
- * in the same moment — a page of 50 rows naming 50 tenants — go in ONE request per entity, and a
- * name already known is shared by every place that shows it. A write to the entity (a rename)
- * asks again. Unnamed is no error — the field shows the key — and an entity searched only under
+ * in the same moment — a page of 50 rows naming 50 tenants — go in ONE request per collection, and a
+ * name already known is shared by every place that shows it. A write to one of them (a rename)
+ * asks again. Unnamed is no error — the field shows the key — and one searched only under
  * another record (its `search` names one) has no list to ask by key, so it stays unnamed.
  *
  *     const name = useNameOf(tenants, record.tenant_id) ?? record.tenant_id;
  */
-export function useNameOf(entity: Records | undefined, id: string): string | undefined {
+export function useNameOf<T extends object>(
+  of: CollectionDefinition<T, unknown> | undefined,
+  id: string,
+): string | undefined {
+  const collection = of as CollectionDefinition | undefined;
   const { names, context } = useGlobalContext();
   const [named, setNamed] = useState<{ id: string; name: string } | undefined>(undefined);
-  const writes = useWrites(entity);
+  const writes = useWrites(namesOf(collection?.name, collection?.search));
   useEffect(() => {
-    if (entity === undefined || id === "") return;
+    if (collection === undefined || id === "") return;
     let current = true;
-    void names.nameOf(entity, id).then((name) => {
+    void names.nameOf(collection, id).then((name) => {
       if (current && name !== undefined) setNamed({ id, name });
     });
     return () => void (current = false);
     // `context` and `writes` ask again: another company, or a write to the entity (a rename).
-  }, [names, entity, id, context, writes]);
+  }, [names, collection, id, context, writes]);
   return named?.id === id ? named.name : undefined;
 }
 
@@ -53,9 +58,9 @@ export function useNamesOf(
   useEffect(() => {
     let current = true;
     for (const [target, id] of JSON.parse(question) as [string, string][]) {
-      const entity = entityFor(entities, target, metas.get);
-      if (entity === undefined || id === "") continue;
-      void names.nameOf(entity, id).then((name) => {
+      const collection = entityFor(entities, target, metas.get)?.collection;
+      if (collection === undefined || id === "") continue;
+      void names.nameOf(collection, id).then((name) => {
         if (current && name !== undefined)
           setNamed((was) => new Map(was).set(nameKey(target, id), name));
       });

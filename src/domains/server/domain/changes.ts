@@ -1,5 +1,5 @@
-import type { RemoteOperation } from "@sincpro/client-framework/domains/entities/entrypoints";
-import { writes } from "@sincpro/client-framework/domains/entities/entrypoints/internal";
+import type { RemoteOperation } from "@sincpro/client-framework/domains/contracts/entrypoints";
+import { writes } from "@sincpro/client-framework/domains/contracts/entrypoints/internal";
 
 /**
  * A write that may have changed what was read: the operation that ran, the entities it concerns

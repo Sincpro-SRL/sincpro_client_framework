@@ -1,7 +1,4 @@
-import type {
-  Records,
-  RemoteOperation,
-} from "@sincpro/client-framework/domains/entities/entrypoints";
+import type { RemoteOperation } from "@sincpro/client-framework/domains/contracts/entrypoints";
 import type { Change } from "@sincpro/client-framework/domains/server/entrypoints";
 
 /**
@@ -14,11 +11,11 @@ import type { Change } from "@sincpro/client-framework/domains/server/entrypoint
  * carried it. It is generous on purpose: reading again something that did not change costs a
  * request; showing something that did is the bug.
  *
- *     touches({ operation: "project.CommandCloseIssue", entities: ["Issue"], keys: … }, issues)  ->  true
- *     touches({ operation: "project.CommandCloseIssue", entities: ["Issue"], keys: … }, projects) ->  false
+ *     touches({ operation: "project.CommandCloseIssue", entities: ["Issue"], keys: … }, "Issue")   ->  true
+ *     touches({ operation: "project.CommandCloseIssue", entities: ["Issue"], keys: … }, "Project") ->  false
  */
-export function touches(change: Change, entity: Pick<Records, "model">): boolean {
-  return change.entities.includes(entity.model);
+export function touches(change: Change, name: string): boolean {
+  return change.entities.includes(name);
 }
 
 /** Whether `change` may have changed what `operation` read: one entity in common. */

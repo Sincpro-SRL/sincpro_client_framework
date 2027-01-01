@@ -12,6 +12,7 @@ import {
   relationFieldOf,
   viewOf,
 } from "@sincpro/client-framework/records";
+import type { Meta } from "@sincpro/criteria";
 import { test } from "vitest";
 
 import { personaMeta, personas } from "../../../support/screens/contactos";
@@ -62,7 +63,7 @@ test("a tree's own key is its parent, never its children: theirs is the key of t
 test("a relation is resolved to the entity the application declared", () => {
   const all = [facturas, clientes, personas];
   // By the model definition the application already knows.
-  const metas: Record<string, typeof clienteMeta> = {
+  const metas: Record<string, Meta> = {
     [clientes.key]: clienteMeta,
     [personas.key]: personaMeta,
   };

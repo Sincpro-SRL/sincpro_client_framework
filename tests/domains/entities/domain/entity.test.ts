@@ -4,13 +4,16 @@ import {
   ARCHIVED_PARAM,
   archivedOfRef,
   type ClientContract,
-  entity,
+  defineCollection,
+  defineEntity,
+  defineRecord,
+  type Entity,
+  type MetaOf,
   metasOf,
+  openedBy,
   operation,
   PICK_PARAM,
   type RecordOf,
-  type Records,
-  records,
   type ResourceRef,
   SCOPE_NAME_PARAM,
   SCOPE_PARAM,
@@ -22,10 +25,11 @@ import type { Expression } from "@sincpro/criteria";
 import { test } from "vitest";
 
 import contract from "../../../support/forge-contract/project.contract.json";
+import { operations } from "../../../support/forge-contract/project/adapters/generated/client";
 import {
-  issues,
-  projects,
-} from "../../../support/forge-contract/project/adapters/generated/records";
+  issueEntity,
+  projectEntity,
+} from "../../../support/forge-contract/project/adapters/generated/entities";
 
 type Payment = { id: string; member_id: string; amount: string };
 
@@ -34,7 +38,13 @@ function of<I, O>(identity: string, role: string, entities: string[], targets = 
   return operation<I, O>({ identity, role, query: role !== "command", entities, targets });
 }
 
-const payments = records(entity<Payment>("members:payment", { model: "Payment" }), {
+/** What a contract says of a payment: typed by the record, with nothing of it known yet. */
+const paymentMeta = {
+  identity: "id",
+  fields: {},
+} as unknown as MetaOf<Payment>;
+
+const paymentOperations = {
   search: of<undefined, { payments: Payment[]; count?: unknown }>(
     "members.QueryListPayments",
     "search",
@@ -48,36 +58,80 @@ const payments = records(entity<Payment>("members:payment", { model: "Payment" }
       Payment: "id",
     },
   ),
-  commands: {
-    refund: of<{ payment_id: string; reason: string }, null>(
-      "members.CommandRefundPayment",
-      "command",
-      ["Payment"],
-      { Payment: "payment_id" },
-    ),
+  refund: of<{ payment_id: string; reason: string }, null>(
+    "members.CommandRefundPayment",
+    "command",
+    ["Payment"],
+    { Payment: "payment_id" },
+  ),
+};
+
+const payments = defineEntity({
+  name: "Payment",
+  boundedContext: "members",
+  meta: paymentMeta,
+  collection: { search: paymentOperations.search },
+  record: {
+    get: paymentOperations.get,
+    commands: { refund: paymentOperations.refund },
   },
 });
 
-test("an entity is an index over its operations: no route, no verb", () => {
+test("an entity is a name over who answers for many of them, and for one: no route, no verb", () => {
   assert.equal(payments.key, "members:payment");
-  assert.equal(payments.model, "Payment");
-  assert.equal(payments.operations.search.identity, "members.QueryListPayments");
-  assert.equal(payments.operations.get?.role, "get");
-  assert.equal(payments.operations.commands.refund.identity, "members.CommandRefundPayment");
-  assert.equal(payments.drafts, false);
+  assert.equal(payments.name, "Payment");
+  assert.equal(payments.boundedContext, "members");
+  assert.equal(payments.collection.search, paymentOperations.search);
+  assert.equal(payments.record.get, paymentOperations.get);
+  assert.equal(payments.record.commands.refund.identity, "members.CommandRefundPayment");
+  assert.equal(payments.record.drafts, false);
   assert.deepEqual(payments.summary, {});
-  assert.doesNotMatch(JSON.stringify(payments.operations), /"path"|"method"/);
+  assert.doesNotMatch(JSON.stringify(payments), /"path"|"method"/);
 });
 
-test("a Command's record goes in the field its operation's targets name for the model", () => {
-  const refund = payments.operations.commands.refund;
-  assert.deepEqual(targeted(payments, refund, "p 1", { reason: "duplicado" }), {
+test("its collection and its record are of it: its name, its key and its structure", () => {
+  for (const part of [payments.collection, payments.record]) {
+    assert.equal(part.key, "members:payment");
+    assert.equal(part.name, "Payment");
+    assert.equal(part.meta, paymentMeta);
+  }
+  // Defined apart, they are the same ones: nothing of how they answer changes.
+  const own = defineCollection({ meta: paymentMeta, search: paymentOperations.search });
+  const named = defineEntity({
+    name: "Payment",
+    boundedContext: { name: "members" },
+    meta: paymentMeta,
+    collection: own,
+  });
+  assert.equal(named.collection.search, own.search);
+  assert.equal(named.key, "members:payment");
+  // Nobody opens one of them, and asking for it does not compile.
+  const nobody: undefined = named.record;
+  assert.equal(nobody, undefined);
+});
+
+test("a structure with a name is an entity: nobody lists it nor opens it", () => {
+  const named = defineEntity({
+    name: "Payment",
+    boundedContext: "members",
+    meta: paymentMeta,
+  });
+  assert.equal(named.collection, undefined);
+  assert.equal(named.record, undefined);
+  assert.deepEqual(named.ref("p1"), { domain: "members", kind: "payment", id: "p1" });
+});
+
+test("a command's record goes in the field its operation's targets name for it", () => {
+  const { refund } = paymentOperations;
+  assert.deepEqual(targeted("Payment", refund, "p 1", { reason: "duplicado" }), {
     reason: "duplicado",
     payment_id: "p 1",
   });
-  // Without an id — a Command that creates —, or without a target, as given.
-  assert.deepEqual(targeted(payments, refund, undefined, { reason: "x" }), { reason: "x" });
-  assert.deepEqual(targeted(payments, payments.operations.search, "p1", { q: "a" }), {
+  // Nobody said its name, and the operation names one record: it is that one.
+  assert.deepEqual(targeted(undefined, refund, "p 1"), { payment_id: "p 1" });
+  // Without an id — a command that creates —, or without a target, as given.
+  assert.deepEqual(targeted("Payment", refund, undefined, { reason: "x" }), { reason: "x" });
+  assert.deepEqual(targeted("Payment", paymentOperations.search, "p1", { q: "a" }), {
     q: "a",
   });
 });
@@ -91,61 +145,46 @@ test("a target that holds many keys gets the record's id as a list of one", () =
     targets: { Payment: "payment_ids" },
     many: ["Payment"],
   });
-  assert.deepEqual(targeted(payments, archive, "p1"), { payment_ids: ["p1"] });
+  assert.deepEqual(targeted("Payment", archive, "p1"), { payment_ids: ["p1"] });
 });
 
-test("the generated entities index the client's own operations, by role and by name", () => {
-  assert.equal(issues.operations.search.identity, "sincpro-forge-project.CommandListIssues");
+test("the generated entities say who answers for many, and who for one", () => {
   assert.equal(
-    issues.operations.commands.send.identity,
-    "sincpro-forge-project.CommandSendIssue",
+    issueEntity.collection.search,
+    operations.CommandListIssues,
+    "what is listed is the collection's",
   );
-  // A Command of two entities is each one's: opening an issue is the project's too.
-  assert.equal(issues.operations.commands.open, projects.operations.commands.openIssue);
+  assert.equal(issueEntity.record.commands.send, operations.CommandSendIssue);
+  // Opening an issue names none — it is not there yet —, and it is on a project: each one's.
+  assert.equal(issueEntity.collection.commands.open, operations.CommandOpenIssue);
+  assert.equal(projectEntity.record.commands.openIssue, operations.CommandOpenIssue);
   // Edited through `Edit`, a project is read with the caller's draft.
-  assert.equal(projects.drafts, true);
-  assert.equal(projects.operations.edit?.mints, "id");
-  assert.equal(issues.drafts, false);
-});
-
-test("grouping a search leaves the declared record type intact", () => {
-  type Answer = {
-    payments: Payment[];
-    groups?: { key: unknown; count: number }[] | null;
-    groups_count?: number | null;
-    count?: unknown;
-  };
-  const grouped = records(entity<Payment>("members:payment", { model: "Payment" }), {
-    search: of<undefined, Answer>("members.QueryListPayments", "search", ["Payment"]),
-  });
-  const record: RecordOf<typeof grouped> = {
-    id: "p1",
-    member_id: "m",
-    amount: "1",
-  };
-  // Typed as a payment, not AnyRecord: its amount is text, with no cast.
-  const amount: string = record.amount;
-  assert.equal(amount, "1");
-  assert.equal(grouped.model, "Payment");
+  assert.equal(projectEntity.record.drafts, true);
+  assert.equal(projectEntity.record.save, operations.CommandEditProject);
+  assert.equal(issueEntity.record.drafts, false);
 });
 
 test("a generated entity carries its model, the contract's: a face that imports it draws it", () => {
   const models = metasOf(contract as unknown as ClientContract, "project");
-  assert.deepEqual(issues.meta, models[issues.key]);
-  assert.deepEqual(projects.meta, models[projects.key]);
-  assert.equal(issues.meta?.aggregate, "Issue");
-  // Declared by hand without one, an entity has none: a screen's store says what it knows.
-  assert.equal(payments.meta, undefined);
+  assert.deepEqual(issueEntity.meta, models[issueEntity.key]);
+  assert.deepEqual(projectEntity.meta, models[projectEntity.key]);
+  assert.equal(issueEntity.meta?.aggregate, "Issue");
+  // Defined without one, an entity has none: a screen's store says what it knows.
+  const bare = defineEntity({ name: "Payment", boundedContext: "members" });
+  assert.equal(bare.meta, undefined);
 });
 
-test("an entity key is domain:kind, said when it is declared", () => {
-  assert.throws(
-    () =>
-      records(entity<Payment>("payment", { model: "Payment" }), {
-        search: payments.operations.search,
-      }),
-    /entity key "payment" is not domain:kind/,
-  );
+test("an entity is opened by its name, which takes no space nor a colon", () => {
+  const named = (name: string) => defineEntity({ name, boundedContext: "members" });
+  assert.equal(named("ProjectEvent").key, "members:project_event");
+  assert.throws(() => named("Late payment"), /neither takes spaces nor ":"/);
+  assert.throws(() => named("members:payment"), /neither takes spaces nor ":"/);
+});
+
+test("what a reference opens is a record, or a new one with what it starts with", () => {
+  assert.equal(openedBy(payments.ref("p1")), "p1");
+  assert.deepEqual(openedBy(payments.newRef({ amount: "5" })), { new: { amount: "5" } });
+  assert.deepEqual(openedBy(payments.newRef()), { new: {} });
 });
 
 test("a chooser carries the picker's cut, and reads it back as the expression it was", () => {
@@ -201,22 +240,16 @@ test("a cut without a name says nothing of whose it is", () => {
   assert.equal(scopeNameOf({}), undefined);
 });
 
-test("records keep the model type when composed with operations", () => {
-  const record: RecordOf<typeof payments> = {
-    id: "p1",
-    member_id: "m",
-    amount: "1",
-  };
-  // @ts-expect-error — a cut over a field a payment does not have
-  const wrong = payments.listRef({ field: "nope", operator: "=", value: 1 });
-  const loose: Records = payments;
-  assert.equal(record.id, "p1");
-  assert.equal(wrong.kind, "payment");
+test("an entity keeps the type of its records, and any of them is an entity", () => {
+  const record: RecordOf<typeof payments> = { id: "p1", member_id: "m", amount: "1" };
+  // Typed as a payment, not AnyRecord: its amount is text, with no cast.
+  const amount: string = record.amount;
+  assert.equal(amount, "1");
+  const loose: Entity = payments;
   assert.equal(loose.listRef({ field: "anything", operator: "=", value: 1 }).kind, "payment");
 });
 
 test("a write cannot be installed as an automatic read", () => {
-  const model = entity<Payment>("members:payment", { model: "Payment" });
   const charge = operation({
     identity: "members.Charge",
     role: "command",
@@ -224,16 +257,13 @@ test("a write cannot be installed as an automatic read", () => {
     entities: ["Payment"],
     targets: {},
   });
+  // A write must not run while mounting a list, nor while opening a record.
   assert.throws(
-    // @ts-expect-error A write must not run while mounting a list.
-    () => records(model, { search: charge }),
-    /search must be a query/,
+    () => defineCollection({ search: charge }),
+    /members.Charge writes: a collection is searched by a query/,
   );
   assert.throws(
-    // @ts-expect-error A write must not run while opening a detail.
-    () => records(model, { get: charge }),
-    /get must be a query/,
+    () => defineRecord({ get: charge }),
+    /members.Charge writes: a record is read by a query/,
   );
-  // @ts-expect-error Metadata belongs to the definition, not a capability.
-  records(model, { search: payments.operations.search, meta: {} });
 });

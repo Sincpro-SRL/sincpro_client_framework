@@ -11,7 +11,7 @@ import {
   GlobalContext,
   type ListSelection,
   type TreeBranches,
-  useListing,
+  useCollection,
   useSelection,
   useTree,
 } from "@sincpro/client-framework/react";
@@ -95,9 +95,9 @@ test("the rows of an entity with a natural key are chosen and opened by it, and 
   const root = createRoot(container());
   const seen = {} as { tree: TreeBranches<Account>; chosen: ListSelection<Account> };
   function Screen() {
-    const listing = useListing(accounts, { tree: "parent_id" });
-    seen.tree = useTree(listing);
-    seen.chosen = useSelection(listing);
+    const collection = useCollection(accounts.collection, { tree: "parent_id" });
+    seen.tree = useTree(collection);
+    seen.chosen = useSelection(collection);
     return null;
   }
   await act(async () =>

@@ -3,8 +3,8 @@ import {
   type OperationTransport,
   type RemoteOperation,
   SCREENS,
-} from "@sincpro/client-framework/domains/entities/entrypoints";
-import { writes } from "@sincpro/client-framework/domains/entities/entrypoints/internal";
+} from "@sincpro/client-framework/domains/contracts/entrypoints";
+import { writes } from "@sincpro/client-framework/domains/contracts/entrypoints/internal";
 import { bindableOperations } from "@sincpro/client-framework/domains/server/infrastructure/propagation";
 import {
   BoundedContext,

@@ -1,4 +1,4 @@
-import type { OperationOptions } from "@sincpro/client-framework/domains/entities/entrypoints";
+import type { OperationOptions } from "@sincpro/client-framework/domains/contracts/entrypoints";
 import type {
   LayerLogger,
   Outcome,

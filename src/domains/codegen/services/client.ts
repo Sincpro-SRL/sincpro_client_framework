@@ -14,6 +14,7 @@ import {
   headerOf,
   identifierOf,
   localOf,
+  manyOf,
   memberOf,
   methodOf,
   ownerOf,
@@ -82,18 +83,6 @@ function mintsKey(operation: Operation): boolean {
     operation.input.properties?.[EDIT_KEY] !== undefined &&
     !(operation.input.required ?? []).includes(EDIT_KEY)
   );
-}
-
-/** The entities whose target field holds a list of keys (`list[EntityID[Order]]`), not one. */
-function manyOf(operation: Operation): string[] {
-  return Object.entries(operation.targets)
-    .filter(([, field]) => {
-      const schema = operation.input.properties?.[field];
-      const held = schema?.anyOf?.find((one) => one.type !== "null") ?? schema;
-      return held?.type === "array";
-    })
-    .map(([model]) => model)
-    .sort();
 }
 
 /** The data of one operation: what it is, how each wire reaches it, and — as types — what it

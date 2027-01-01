@@ -109,10 +109,10 @@ function outcomeOf(
  * of them, and one save for all.
  *
  *     const { records, unsaved, save } = useAggregates({
- *       sale: { entity: sales, resource: id },
+ *       sale: { record: sale, opened: id },
  *       invoice: {
- *         entity: invoices,
- *         resource: ({ sale }) => (sale.isNew ? invoices.newRef() : sale.record?.invoice_id),
+ *         record: invoice,
+ *         opened: ({ sale }) => (sale.isNew ? { new: {} } : sale.record?.invoice_id),
  *         foreignKeys: ({ sale }) => ({ sale_id: sale.id }),
  *       },
  *     });
@@ -123,13 +123,13 @@ function outcomeOf(
  * deliveries are three processes of three owners, and the screen that follows them is about none in
  * particular. Written with `useRecord` twice, each screen solved again the same five things:
  *
- *   1. **Which one is read off another.** `resource` as a function reads the aggregates written
+ *   1. **Which one is read off another.** `opened` as a function reads the aggregates written
  *      before it, and waits only for the ones it really reads: two that hang off the same sale are
  *      asked for at once.
  *   2. **There may be none.** `null`, `undefined` or an empty key is `absent` — never the form of a
- *      new record nobody asked for. A new one is said: `invoices.newRef()`.
+ *      new record nobody asked for. A new one is said: `{ new: {} }`.
  *   3. **What was typed outlives the others' writes.** Storing the sale changes what the invoice's
- *      `resource` answers; the invoice being typed into stays until it is saved or discarded.
+ *      `opened` answers; the invoice being typed into stays until it is saved or discarded.
  *      Another sale opened starts all of them over.
  *   4. **One save.** One after the other, in the order they are written, stopping at the first one
  *      refused. What was stored is stored: pressed again, only the rest travels.

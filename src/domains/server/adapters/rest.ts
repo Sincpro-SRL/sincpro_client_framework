@@ -5,7 +5,7 @@ import {
   RecordNotAnswered,
   recordOf,
   type SendOptions,
-} from "@sincpro/client-framework/domains/entities/entrypoints";
+} from "@sincpro/client-framework/domains/contracts/entrypoints";
 import {
   definitionOf,
   type DiscoveryDocument,

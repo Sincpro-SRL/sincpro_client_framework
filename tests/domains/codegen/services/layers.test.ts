@@ -98,9 +98,9 @@ test("each layer gets its own folder: the domain's types, then the adapters", ()
     "domain/generated/commands.ts",
     "domain/generated/events.ts",
     "domain/generated/index.ts",
-    "domain/generated/entities.ts",
+    "domain/generated/metas.ts",
     "adapters/generated/client.ts",
-    "adapters/generated/records.ts",
+    "adapters/generated/entities.ts",
     "adapters/generated/contract.ts",
   ]);
   // A bare metamodel is only a domain: nothing to call, no adapter.
@@ -109,31 +109,30 @@ test("each layer gets its own folder: the domain's types, then the adapters", ()
     "domain/generated/models.ts",
     "domain/generated/commands.ts",
     "domain/generated/index.ts",
-    "domain/generated/entities.ts",
+    "domain/generated/metas.ts",
   ]);
 });
 
-test("what an entity is belongs to the domain, and what may be done with its records to an adapter", () => {
+test("what a datum is belongs to the domain, and who answers for it to an adapter", () => {
   const files = generatedFilesOf(shop, { base: "/v1" });
-  const entities = files["domain/generated/entities.ts"]!;
-  const held = files["adapters/generated/records.ts"]!;
+  const metas = files["domain/generated/metas.ts"]!;
+  const entities = files["adapters/generated/entities.ts"]!;
 
-  // An application that keeps its records on the device has the entity, and no client of a server.
-  assert.ok(entities.includes('import { entity } from "@sincpro/client-framework";'));
-  assert.ok(entities.includes('import type * as Models from "./models";'));
-  assert.ok(
-    entities.includes('export const orderEntity = entity<Models.Order>("shop:order", {'),
-  );
-  assert.doesNotMatch(entities, /adapters|operations/);
+  // An application with its own records on the device has the structure, and no client of a server.
+  assert.ok(metas.includes('import type { MetaOf } from "@sincpro/client-framework";'));
+  assert.ok(metas.includes('import type * as Models from "./models";'));
+  assert.ok(metas.includes("export const orderMeta: MetaOf<Models.Order> = {"));
+  assert.doesNotMatch(metas, /adapters|operations/);
 
-  assert.ok(held.includes('import { orderEntity } from "../../domain/generated/entities";'));
-  assert.ok(held.includes("export const orders = records(orderEntity, {"));
-  assert.doesNotMatch(held, /entity<|meta:/);
+  assert.ok(entities.includes('import { orderMeta } from "../../domain/generated/metas";'));
+  assert.ok(entities.includes("export const orderEntity = defineEntity({"));
+  assert.ok(entities.includes("  meta: orderMeta,"));
+  assert.doesNotMatch(entities, /"fields"/);
 
   // With no entity there is nothing to say of one.
   const { models: _, ...rest } = shop;
   const without = { ...rest, models: {}, operations: {}, events: {} };
-  assert.ok(!("domain/generated/entities.ts" in generatedFilesOf(without)));
+  assert.ok(!("domain/generated/metas.ts" in generatedFilesOf(without)));
 });
 
 test("entities and value objects, Commands and Responses, and events are three files", () => {
@@ -187,14 +186,14 @@ test("index re-exports every file there is, and the adapters import the domain f
       'import type * as dto from "../../domain/generated/index";',
     ),
   );
-  // The records name operations, not types: they import the client beside them.
+  // The entities name operations, not types: they import the client beside them.
   assert.ok(
-    files["adapters/generated/records.ts"]!.includes(
+    files["adapters/generated/entities.ts"]!.includes(
       'import { operations } from "./client";',
     ),
   );
-  // The index is types alone: importing it adds nothing to a bundle, and the entities are data.
-  assert.doesNotMatch(files["domain/generated/index.ts"]!, /^export (?!type)|entities/m);
+  // The index is types alone: importing it adds nothing to a bundle, and the structures are data.
+  assert.doesNotMatch(files["domain/generated/index.ts"]!, /^export (?!type)|metas/m);
   const { events: _, ...quiet } = shop;
   assert.ok(!domainFilesOf(quiet)["index.ts"]!.includes("./events"));
 });

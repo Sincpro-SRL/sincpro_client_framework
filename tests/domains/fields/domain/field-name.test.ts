@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { entity, operation, records, type RecordsWith } from "@sincpro/client-framework";
+import { defineCollection, defineEntity, type ListedEntity } from "@sincpro/client-framework";
 import {
   defineList,
   type FieldName,
@@ -54,21 +54,17 @@ type Fact = { label: string; actor: { name: string } | null };
 
 /** A template: a list drawn the same way over whichever record is a fact. It names what every fact
  *  has, and not what only some of them do. */
-function logOf<T extends Fact>(facts: RecordsWith<"search", T>) {
+function logOf<T extends Fact>(facts: ListedEntity<T>) {
   // @ts-expect-error — no fact says it has an amount
   const wrong: FieldName<T> = "amount";
   return defineList(facts, { id: "log", title: "Log", columns: ["label"], facets: [wrong] });
 }
 
 test("a field is named by the record's own, and a list that names one it does not have does not compile", () => {
-  const sales = records(entity<Sale>("sales:sale", { model: "Sale" }), {
-    search: operation<{ criteria?: unknown }, { sales: Sale[] }>({
-      identity: "sales.QuerySales",
-      role: "search",
-      query: true,
-      entities: ["Sale"],
-      targets: {},
-    }),
+  const sales = defineEntity({
+    name: "Sale",
+    boundedContext: "sales",
+    collection: defineCollection<Sale>({ rows: [] }),
   });
   const list = defineList(sales, {
     id: "by-receipt",
@@ -83,17 +79,10 @@ test("a field is named by the record's own, and a list that names one it does no
 });
 
 test("a template over any record names the fields every one of them has", () => {
-  const facts = records(
-    entity<Fact & { id: string }>("sales:sale_fact", { model: "SaleFact" }),
-    {
-      search: operation<{ criteria?: unknown }, { facts: (Fact & { id: string })[] }>({
-        identity: "sales.QuerySaleFacts",
-        role: "search",
-        query: true,
-        entities: ["SaleFact"],
-        targets: {},
-      }),
-    },
-  );
+  const facts = defineEntity({
+    name: "SaleFact",
+    boundedContext: "sales",
+    collection: defineCollection<Fact & { id: string }>({ rows: [] }),
+  });
   assert.deepEqual(logOf(facts).columns, ["label"]);
 });

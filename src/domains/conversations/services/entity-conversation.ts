@@ -1,18 +1,15 @@
+import {
+  type OperationTransport,
+  targeted,
+} from "@sincpro/client-framework/domains/contracts/entrypoints";
 import type {
   ConversationMessage,
   ConversationPage,
   ConversationSource,
 } from "@sincpro/client-framework/domains/conversations/domain/conversation";
-import {
-  type EntityOperations,
-  type Operation,
-  type OperationTransport,
-  type Records,
-  targeted,
-} from "@sincpro/client-framework/domains/entities/entrypoints";
+import type { ConversedEntity } from "@sincpro/client-framework/domains/conversations/domain/operations";
 import { sendFile, type Uploads } from "@sincpro/client-framework/domains/files/entrypoints";
 import type { Transport } from "@sincpro/client-framework/domains/server/entrypoints";
-import type { AnyRecord } from "@sincpro/criteria";
 
 /**
  * A RECORD'S CONVERSATION, AS sincpro_framework PUBLISHES IT ON ITS ENTITY.
@@ -32,22 +29,6 @@ import type { AnyRecord } from "@sincpro/criteria";
  * The timeline is read with `include_events: false`: the messages alone, filtered by the server,
  * so a page is a full page and its cursor right — the history is drawn apart, by `useHistory`.
  */
-
-/** What an entity holds of its conversation: the operations of each of its roles. */
-export type ConversationRoles = {
-  readonly timeline?: Operation;
-  readonly post_message?: Operation;
-  readonly edit_message?: Operation;
-  readonly change_message?: Operation;
-  readonly react_to_message?: Operation;
-};
-
-/** An entity whose conversation is read and written — any entity: one without a `timeline`
- *  has none. */
-export type ConversedEntity = Pick<
-  Records<AnyRecord, EntityOperations & ConversationRoles>,
-  "model" | "operations"
->;
 
 /** A message as the timeline answers it — sincpro_framework's `Message`, as the reader sees it. */
 export type EntityMessage = {
@@ -208,7 +189,7 @@ export function entityConversationSource(
     edit_message: edit,
     change_message: change,
     react_to_message: react,
-  } = entity.operations;
+  } = entity.conversation ?? {};
   if (timeline === undefined) return undefined;
   const size = options.size ?? PAGE;
   const changed =
@@ -217,14 +198,14 @@ export function entityConversationSource(
       : (id: string, message: ConversationMessage, action: string) =>
           operations.call(
             change,
-            targeted(entity, change, id, { message_id: message.id, action }),
+            targeted(entity.name, change, id, { message_id: message.id, action }),
           );
 
   return {
     async read(id, page, { signal }) {
       const answer = await operations.call<TimelineAnswer>(
         timeline,
-        targeted(entity, timeline, id, {
+        targeted(entity.name, timeline, id, {
           include_events: false,
           cursor: page.before ?? null,
           limit: size,
@@ -236,7 +217,7 @@ export function entityConversationSource(
     async thread(id, root, page, { signal }) {
       const answer = await operations.call<TimelineAnswer>(
         timeline,
-        targeted(entity, timeline, id, {
+        targeted(entity.name, timeline, id, {
           include_events: false,
           thread_id: root,
           cursor: page.before ?? null,
@@ -254,13 +235,13 @@ export function entityConversationSource(
             for (const file of message.files) {
               if (options.files === undefined)
                 throw new Error(
-                  `${entity.model}'s conversation received a file and has no uploads: give the GlobalContext its uploads and transport`,
+                  `${entity.name}'s conversation received a file and has no uploads: give the GlobalContext its uploads and transport`,
                 );
               const published = await sendFile(
                 options.files.transport,
                 options.files.uploads,
                 file,
-                { entity: entity.model, id, field: "files" },
+                { entity: entity.name, id, field: "files" },
                 { signal: new AbortController().signal },
               );
               if (typeof published.value !== "string")
@@ -271,7 +252,7 @@ export function entityConversationSource(
             }
             return operations.call(
               post,
-              targeted(entity, post, id, {
+              targeted(entity.name, post, id, {
                 body: message.text,
                 format: message.format === "html" ? "html" : "text",
                 files,
@@ -288,7 +269,7 @@ export function entityConversationSource(
         : (id, message, body) =>
             operations.call(
               edit,
-              targeted(entity, edit, id, {
+              targeted(entity.name, edit, id, {
                 message_id: message.id,
                 body,
                 format: message.format === "html" ? "html" : "text",
@@ -310,12 +291,12 @@ export function entityConversationSource(
         : (id, message, emoji) =>
             operations.call(
               react,
-              targeted(entity, react, id, {
+              targeted(entity.name, react, id, {
                 message_id: message.id,
                 emoji,
                 remove: message.reactions?.find((one) => one.emoji === emoji)?.mine === true,
               }),
             ),
-    follows: entity,
+    follows: entity.name,
   };
 }

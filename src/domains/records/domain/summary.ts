@@ -1,7 +1,7 @@
 import type {
   SummaryFields,
   SummaryPart,
-} from "@sincpro/client-framework/domains/entities/entrypoints";
+} from "@sincpro/client-framework/domains/contracts/entrypoints";
 import {
   recordKeyOf,
   recordNameOf,

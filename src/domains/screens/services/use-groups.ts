@@ -1,26 +1,22 @@
 "use client";
 
-import type { GroupLevel } from "@sincpro/client-framework/domains/listings/entrypoints";
+import type { GroupLevel } from "@sincpro/client-framework/domains/collections/entrypoints";
 import {
   GroupsSession,
   type GroupsSource,
   measuresOf,
   nextGroups,
   sumsOf,
-} from "@sincpro/client-framework/domains/listings/entrypoints";
+} from "@sincpro/client-framework/domains/collections/entrypoints";
+import { namesOf } from "@sincpro/client-framework/domains/contracts/entrypoints/internal";
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
 import { useWrites } from "@sincpro/client-framework/domains/screens/infrastructure/use-writes";
-import {
-  type Listing,
-  listingKeyOf,
-  readerOf,
-} from "@sincpro/client-framework/domains/screens/services/use-listing";
+import type { Collection } from "@sincpro/client-framework/domains/screens/services/use-collection";
 import type { AnyRecord, Bucket } from "@sincpro/criteria";
 import {
   useCallback,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -78,7 +74,7 @@ export type Groups<T> = {
   fromOf: (bucket: Bucket<T>) => number;
   /** Why reading what a group holds failed — its level below or its rows —, or `null`. */
   errorOf: (bucket: Bucket<T>) => unknown;
-  /** Asks the groups on screen again, as `Listing.reload` does its rows: after a failure. */
+  /** Asks the groups on screen again, as `Collection.reload` does its rows: after a failure. */
   reload: () => void;
 };
 
@@ -88,7 +84,7 @@ export type Groups<T> = {
  *
  * Context: grouping is the same question as filtering («which part of this am I looking at»),
  * and it obeys the same rule: never on the page. Twelve rows on screen cannot say «187 paid»;
- * whoever keeps the set can. So the listing's own question (scope, search, filter) goes to the
+ * whoever keeps the set can. So the collection's own question (scope, search, filter) goes to the
  * server with `group_by`, and what comes back is the groups: their value, their real count, and
  * the criteria that opens each one (sincpro_framework's aggregation; the in-memory server
  * answers the same with criteria's engine). Nobody rebuilds a filter here.
@@ -103,7 +99,7 @@ export type Groups<T> = {
  * group whose value is still there is read again, its pages kept, and what was on screen stays
  * until the answer replaces it.
  *
- *     const groups = useGroups(listing);
+ *     const groups = useGroups(collection);
  *     groups.group([{ field: "state" }, { field: "invoice_date", grain: "month" }]);
  *     groups.buckets          // the first page of the first level
  *     groups.groupsCount      // how many groups it makes in all
@@ -112,7 +108,7 @@ export type Groups<T> = {
  *     groups.rowsOf(bucket)   // its rows, once read (the deepest level)
  */
 export function useGroups<T extends AnyRecord>(
-  listing: Listing<T>,
+  collection: Collection<T>,
   options: {
     /** Rows a group reads at a time. 50 by default. */
     pageSize?: number;
@@ -126,23 +122,17 @@ export function useGroups<T extends AnyRecord>(
     maxRows?: number;
   } = {},
 ): Groups<T> {
-  const { operations, context } = useGlobalContext();
+  const { context } = useGlobalContext();
   const { pageSize = 50, groupPageSize = 80, maxRows = 500 } = options;
-  const { definition, meta, hold } = listing;
-  const read = useMemo(
-    () => readerOf(operations, listing),
-    // What it reads is its entity and input (`listingKeyOf`) under its definition.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [operations, listingKeyOf(listing), meta],
-  );
+  const { definition, meta, hold, read } = collection;
   // The question without what pages it: a cursor or a limit of rows has no meaning for groups.
-  const { pagination: _page, ...question } = listing.question;
+  const { pagination: _page, ...question } = collection.question;
   const isWaiting = options.sums === undefined && meta === null;
   const source: GroupsSource<T> = {
-    entity: listing.entity.key,
+    key: definition.key,
     read: (asked, signal) => read(asked as never, signal),
     question,
-    definition,
+    opening: definition.opening as GroupsSource<T>["opening"],
     measures: isWaiting ? undefined : measuresOf(options.sums ?? sumsOf(meta), meta),
     groupPageSize,
     pageSize,
@@ -154,7 +144,7 @@ export function useGroups<T extends AnyRecord>(
   useLayoutEffect(() => session.given(source));
 
   // A tree's groups hold every level of it: grouped, the set is asked flat.
-  const showTree = listing.tree?.show;
+  const showTree = collection.tree?.show;
   const group = useCallback(
     (levels: readonly GroupLevel[]) => {
       showTree?.(levels.length === 0);
@@ -177,7 +167,7 @@ export function useGroups<T extends AnyRecord>(
   }, [hold, isGrouped, records]);
 
   // Written by anyone — a save, a use case, a panel beside: the groups are counted again.
-  const writes = useWrites(listing.entity);
+  const writes = useWrites(namesOf(definition.name, definition.search));
   // By their content: the screen writes them on every render.
   const asked = JSON.stringify([question, source.measures ?? null, groupPageSize]);
   useEffect(() => session.read(), [session, round, read, asked, context, writes]);

@@ -16,21 +16,21 @@ const leave: Change = {
   keys: { User: ["ana@x.bo"], Tenant: ["acme"] },
 };
 
-test("a write touches every entity its operation names, by model — never by a route", () => {
-  assert.ok(touches(leave, { model: "User" }));
-  assert.ok(touches(leave, { model: "Tenant" }));
-  assert.ok(!touches(leave, { model: "Project" }));
+test("a write touches every entity its operation names, by its name — never by a route", () => {
+  assert.ok(touches(leave, "User"));
+  assert.ok(touches(leave, "Tenant"));
+  assert.ok(!touches(leave, "Project"));
 });
 
-test("a namesake is another model: Factura is not FacturaEvent", () => {
+test("a namesake is another one: Factura is not FacturaEvent", () => {
   const confirm: Change = {
     operation: "ventas.CommandConfirmFactura",
     entities: ["Factura"],
     keys: { Factura: ["F-1"] },
   };
-  assert.ok(touches(confirm, facturas));
-  assert.ok(!touches(confirm, { model: "FacturaEvent" }));
-  assert.ok(!touches(confirm, clientes));
+  assert.ok(touches(confirm, facturas.name));
+  assert.ok(!touches(confirm, "FacturaEvent"));
+  assert.ok(!touches(confirm, clientes.name));
 });
 
 test("a write touches every reading of an operation that shares one of its entities", () => {
@@ -42,8 +42,8 @@ test("a write touches every reading of an operation that shares one of its entit
     targets: { Tenant: "tenant_id" },
   });
   assert.ok(touchesOperation(leave, members));
-  assert.ok(!touchesOperation(leave, facturas.operations.search));
+  assert.ok(!touchesOperation(leave, facturas.collection.search));
   // The history of an invoice is an operation of the invoice: a write to it reaches it.
   const confirm: Change = { operation: "x", entities: ["Factura"], keys: {} };
-  assert.ok(touchesOperation(confirm, facturas.operations.events!));
+  assert.ok(touchesOperation(confirm, facturas.record.history));
 });

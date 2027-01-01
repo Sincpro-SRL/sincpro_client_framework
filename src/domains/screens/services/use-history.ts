@@ -1,15 +1,17 @@
 "use client";
 
-import type { Records } from "@sincpro/client-framework/domains/entities/entrypoints";
+import { namesOf } from "@sincpro/client-framework/domains/contracts/entrypoints/internal";
 import { knownModelOf } from "@sincpro/client-framework/domains/fields/entrypoints";
 import {
   type FactTone,
   type HistoryEntry,
   historyOf,
+  readHistory,
+  type RecordDefinition,
 } from "@sincpro/client-framework/domains/records/entrypoints";
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
+import { useLatest } from "@sincpro/client-framework/domains/screens/infrastructure/use-latest";
 import { useWrites } from "@sincpro/client-framework/domains/screens/infrastructure/use-writes";
-import { readHistory } from "@sincpro/client-framework/domains/server/entrypoints";
 import type { AnyRecord, Criteria } from "@sincpro/criteria";
 import { type DependencyList, useEffect, useState } from "react";
 
@@ -19,9 +21,9 @@ const SHOWN = 100;
 /**
  * A record's business events, newest first — what `Record.Activity` draws.
  *
- * Context: the backend answers a record's events itself — sincpro_framework's `DomainEvents`,
- * the entity's `history` route (`/issues/{id}/events`), which the generator writes from the
- * contract — so it is read like any list, with the same transport, newest first. `undefined`
+ * Context: whoever answers for the record answers its events too (`history`) — sincpro_framework's
+ * `DomainEvents` (`/issues/{id}/events`), which the generator writes from the contract, or a use
+ * case of the application — so it is read like any list, newest first. `undefined`
  * while it is not read, for a record not saved yet, or when it cannot be read: an empty history
  * says «nothing happened», which is a different claim from «you may not see it». Pass the
  * record among `dependencies` so a write that reloads it reads its new facts too.
@@ -31,8 +33,8 @@ const SHOWN = 100;
  *
  * Named after sincpro_framework's `history_of`.
  */
-export function useHistory<T extends AnyRecord>(
-  entity: Records<T>,
+export function useHistory<T extends object>(
+  one: RecordDefinition<T, unknown>,
   id: string,
   dependencies: DependencyList = [],
   options: { tones?: Readonly<Record<string, FactTone>> | undefined } = {},
@@ -47,12 +49,16 @@ export function useHistory<T extends AnyRecord>(
   // How its texts are written: another tone, event, date style or currency writes them again.
   const written = `${toned}\u0000${named}\u0000${dateStyle}\u0000${currency ?? ""}`;
   const [entries, setEntries] = useState<HistoryEntry[] | undefined>(undefined);
-  const history = entity.operations.events;
+  const definition = one as RecordDefinition;
+  const { key } = definition;
+  const latest = useLatest(definition);
+  const isAnswered = definition.history !== undefined;
   // A write to the entity — anyone's — may add a fact to its history: read it again.
-  const writes = useWrites(history === undefined || id === "" ? undefined : entity);
+  const names = namesOf(definition.name, definition.get);
+  const writes = useWrites(!isAnswered || id === "" ? undefined : names);
 
   useEffect(() => {
-    if (history === undefined || id === "") {
+    if (!isAnswered || id === "") {
       setEntries(undefined);
       return;
     }
@@ -61,12 +67,13 @@ export function useHistory<T extends AnyRecord>(
       order: [{ field: "created_at", descending: true }],
       pagination: { limit: SHOWN },
     };
-    readHistory<AnyRecord>(operations, entity, id, criteria, { signal: aborter.signal }).then(
+    const call = { operations, signal: aborter.signal };
+    readHistory<AnyRecord>(latest.current, id, criteria, call).then(
       (page) =>
         aborter.signal.aborted ||
         setEntries(
           historyOf(page.rows, page.meta, locale, {
-            record: knownModelOf(metas, entity),
+            record: knownModelOf(metas, latest.current),
             events,
             tones,
           }),
@@ -75,7 +82,7 @@ export function useHistory<T extends AnyRecord>(
     );
     return () => aborter.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the caller names what reloads it
-  }, [operations, history, id, locale, context, writes, written, ...dependencies]);
+  }, [operations, key, isAnswered, id, locale, context, writes, written, ...dependencies]);
 
   return entries;
 }

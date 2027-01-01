@@ -1,12 +1,12 @@
 import {
+  type Entity,
   NEW_PARAM,
-  type Records,
   type ResourceRef,
 } from "@sincpro/client-framework/domains/entities/entrypoints";
 
 /** The pages of the application that show one entity: what is left out, nothing offers to open. */
 export type EntityPages = {
-  entity: Records;
+  entity: Entity;
   /** What its list is called: the crumb that leads back to it from a record. */
   name?: string;
   /** The path of its list: `"/dues"`. */
@@ -93,7 +93,7 @@ export function pathOfReference(
   ref: ResourceRef,
 ): string | undefined {
   const page = pages.find(
-    ({ entity }) => entity.domain === ref.domain && entity.kind === ref.kind,
+    ({ entity }) => entity.boundedContext === ref.domain && entity.kind === ref.kind,
   );
   const { [NEW_PARAM]: isNew, ...carried } = ref.params ?? {};
   const path =
@@ -176,7 +176,7 @@ export class ApplicationRouter {
     const list = { domain: ref.domain, kind: ref.kind };
     if (this.pathOf(list) === undefined) return undefined;
     const page = this.routes.pages.find(
-      ({ entity }) => entity.domain === ref.domain && entity.kind === ref.kind,
+      ({ entity }) => entity.boundedContext === ref.domain && entity.kind === ref.kind,
     );
     return { ref: list, name: page?.name };
   }

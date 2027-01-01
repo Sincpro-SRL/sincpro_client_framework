@@ -1,11 +1,6 @@
 import assert from "node:assert/strict";
 
-import {
-  entity,
-  operation,
-  type OperationTransport,
-  records,
-} from "@sincpro/client-framework";
+import { defineEntity, operation, type OperationTransport } from "@sincpro/client-framework";
 import { entityConversationSource, messageOf } from "@sincpro/client-framework/records";
 import { test } from "vitest";
 
@@ -26,13 +21,16 @@ const of = (identity: string, role: string, query = false) =>
     rest: { method: query ? "GET" : "POST", path: `/${identity}` },
   });
 
-const orders = records(entity("shop:order", { model: "Order" }), {
-  search: of("shop.QueryListOrders", "search", true),
-  timeline: of("shop.QueryOrderTimeline", "timeline", true),
-  post_message: of("shop.CommandPostOrderMessage", "post_message"),
-  edit_message: of("shop.CommandEditOrderMessage", "edit_message"),
-  change_message: of("shop.CommandChangeOrderMessage", "change_message"),
-  react_to_message: of("shop.CommandReactToOrderMessage", "react_to_message"),
+const orders = defineEntity({
+  name: "Order",
+  boundedContext: "shop",
+  conversation: {
+    timeline: of("shop.QueryOrderTimeline", "timeline", true),
+    post_message: of("shop.CommandPostOrderMessage", "post_message"),
+    edit_message: of("shop.CommandEditOrderMessage", "edit_message"),
+    change_message: of("shop.CommandChangeOrderMessage", "change_message"),
+    react_to_message: of("shop.CommandReactToOrderMessage", "react_to_message"),
+  },
 });
 
 type Sent = { identity: string; input: Record<string, unknown> };
@@ -105,9 +103,7 @@ test("a message is drawn as web-ui's: by the name it was signed with, the viewer
 });
 
 test("an entity without a timeline has no conversation", () => {
-  const plain = records(entity("shop:order", { model: "Order" }), {
-    search: of("shop.QueryListOrders", "search", true),
-  });
+  const plain = defineEntity({ name: "Order", boundedContext: "shop" });
   assert.equal(entityConversationSource(transport().operations, plain), undefined);
 });
 

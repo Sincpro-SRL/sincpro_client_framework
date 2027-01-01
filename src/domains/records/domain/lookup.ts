@@ -1,4 +1,4 @@
-import type { SummaryFields } from "@sincpro/client-framework/domains/entities/entrypoints";
+import type { SummaryFields } from "@sincpro/client-framework/domains/contracts/entrypoints";
 import {
   recordKeyOf,
   recordNameOf,

@@ -1,8 +1,8 @@
-import type {
-  Records as ModelRecords,
-  ResourceRef,
-} from "@sincpro/client-framework/domains/entities/entrypoints";
 import { isPlaceOf } from "@sincpro/client-framework/domains/fields/entrypoints";
+import type {
+  NewRecord,
+  RecordDefinition,
+} from "@sincpro/client-framework/domains/records/entrypoints";
 import type {
   AbsentRecord,
   ReadyRecord,
@@ -29,17 +29,17 @@ export type SettledAggregates<Records extends AggregateRecords> = {
   readonly [Name in keyof Records]: SettledAggregate<Records[Name]>;
 };
 
-/** Which record it is: its key, its reference (`entity.newRef()` creates one), or none. */
-export type AggregateResource = string | ResourceRef | null | undefined;
+/** Which record it is open with: a key, a new one (`{ new: {…} }`), or none. */
+export type AggregateOpened = string | NewRecord | null | undefined;
 
 /**
- * One aggregate of a screen of several: its entity, which record of it, and what it takes from
- * the ones before.
+ * One aggregate of a screen of several: what it is and who answers for it, which record it is open
+ * with, and what it takes from the ones before.
  */
 export type AggregateDeclaration<T extends AnyRecord, Records extends AggregateRecords> = {
-  entity: ModelRecords<T>;
+  record: RecordDefinition<T>;
   /** Which one, or how to read it off the ones written before it. */
-  resource: AggregateResource | ((before: SettledAggregates<Records>) => AggregateResource);
+  opened: AggregateOpened | ((before: SettledAggregates<Records>) => AggregateOpened);
   /** What a NEW one takes from the ones written before it when it is stored: the key it points at
    *  them by. Until then it is not asked of the person. */
   foreignKeys?: ((before: SettledAggregates<Records>) => Partial<T>) | undefined;

@@ -1,4 +1,4 @@
-import type { OperationTransport } from "@sincpro/client-framework/domains/entities/entrypoints";
+import type { OperationTransport } from "@sincpro/client-framework/domains/contracts/entrypoints";
 import type {
   ClientPresent,
   InteractionAnswer,

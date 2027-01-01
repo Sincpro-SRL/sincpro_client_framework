@@ -1,82 +1,191 @@
-import type { AnyRecord, Meta } from "@sincpro/criteria";
+import {
+  type CollectionDefinition,
+  type CollectionOpening,
+  type CollectionSpec,
+  type CommandsOfMany,
+  defineCollection,
+  isCollectionDefinition,
+} from "@sincpro/client-framework/domains/collections/entrypoints";
+import {
+  entityKeyOf,
+  kindOf,
+  type MetaOf,
+  type SummaryFields,
+} from "@sincpro/client-framework/domains/contracts/entrypoints";
+import type { ConversationOperations } from "@sincpro/client-framework/domains/conversations/entrypoints";
+import {
+  type References,
+  referencesOf,
+} from "@sincpro/client-framework/domains/entities/domain/references";
+import {
+  type CommandsOfOne,
+  defineRecord,
+  isRecordDefinition,
+  type RecordDefinition,
+  type RecordSpec,
+} from "@sincpro/client-framework/domains/records/entrypoints";
+import type { AnyRecord } from "@sincpro/criteria";
 
 /**
- * The parts any record may have beside its name: what a link, a card or a record's header says
- * about it, whatever the entity.
- */
-export type SummaryPart =
-  | "description"
-  | "state"
-  | "type"
-  | "image"
-  | "createdAt"
-  | "createdBy"
-  | "updatedAt"
-  | "updatedBy";
-
-/**
- * Which field of the entity plays each part, when it is not the conventional one. `person`: its
- * records are people or companies.
+ * A structure with a name, and what an application does with it: many at once (`collection`), one
+ * at a time (`record`), what is said about one (`conversation`). Each is there when somebody
+ * answers it.
  *
- * Context: declared once with the rest of the entity (`entity(…, { summary })`) because it is
- * what the entity IS, not how one screen draws it; how a platform reads a record's summary from
- * it is the platform's.
+ * Context: the name is what it adds. A list and a form need none — they are handed a collection or a
+ * record —; a link, a relation, a search by its name and the news that one changed do, because
+ * there somebody else has to find it. What is drawn by itself (`EntityList`, `RecordScreen`) is drawn
+ * from here.
  */
-export type SummaryFields = Partial<Record<SummaryPart, string>> & { person?: boolean };
-
-/** The frontend row type, whether or not a list exists. */
-export type RecordOf<Model extends Entity> = Model extends Entity<infer T> ? T : never;
-
-/** The model shared by every use of its records. */
-export type EntityOptions<T extends object = AnyRecord> = {
-  /** The stable identity, independent of a lookup by number or code. */
-  identity?: Extract<keyof T, string>;
-  /** The model's name in the contract (`Issue`): what each operation's `targets` keys. */
-  model: string;
-  /** Which fields are its description, state, picture… when they are not the conventional ones. */
-  summary?: SummaryFields;
-  /** `"Cliente"`: what a many2one of another model calls it, so a form resolves it alone. */
-  aggregate?: string;
-  /** Its model's definition — fields, labels, hints —, the contract's: what a screen draws it
-   *  with. A generated entity carries it, so a face that imports the entity has its model. */
-  meta?: Meta;
-};
-
-/**
- * The model in a frontend MVC or MVVM application. Its declaration carries identity
- * and metadata. Records, session state, navigation and backend aggregates live outside it.
- */
-export type Entity<T extends object = object> = {
+export type Entity<
+  T extends object = AnyRecord,
+  Many = CollectionDefinition<T> | undefined,
+  One = RecordDefinition<T> | undefined,
+> = References & {
+  /** `payments:due`: its bounded context and its kind, how it is opened and registered. */
   readonly key: string;
-  readonly domain: string;
+  readonly boundedContext: string;
+  /** Its name as an address writes it: `due`. */
   readonly kind: string;
-  readonly model: string;
+  /** `Due`: what it is called in the contract, and in the news that one changed. */
+  readonly name: string;
   readonly identity: string;
+  readonly meta?: MetaOf<T> | undefined;
   readonly summary: SummaryFields;
-  readonly aggregate?: string;
-  readonly meta?: Meta;
-  /** Carries the row type across composition without constructing a row. */
+  /** What a relation of another structure calls it, when it is not its name. */
+  readonly aggregate?: string | undefined;
+  readonly collection: Many;
+  readonly record: One;
+  readonly conversation?: ConversationOperations | undefined;
   readonly _record?: T;
 };
 
-/** Declare a model once, with or without a generated contract. */
-export function entity<T extends object = AnyRecord>(
-  key: string,
-  { model, summary, aggregate, meta, identity }: EntityOptions<T>,
-): Entity<T> {
+/** An entity whose records somebody searches: what a list, a picker and a relation ask for. */
+export type ListedEntity<T extends object = AnyRecord> = Entity<T> & {
+  readonly collection: CollectionDefinition<T>;
+};
+
+/** An entity whose records somebody answers one by one: what a form asks for. */
+export type OpenedEntity<T extends object = AnyRecord> = Entity<T> & {
+  readonly record: RecordDefinition<T>;
+};
+
+/** Whether somebody searches its records. */
+export function isListed<T extends object>(entity: Entity<T>): entity is ListedEntity<T> {
+  return entity.collection !== undefined;
+}
+
+type Described<T extends object> = {
+  /** What one is called: `"Due"`. Its address is made from it (`payments:due`). */
+  name: string;
+  /** The bounded context it belongs to, or its name. */
+  boundedContext: string | { readonly name: string };
+  /** Its structure. Its collection and its record have it too, when they say none. */
+  meta?: MetaOf<T> | undefined;
+  /** Which fields are its description, state, picture… when not the conventional ones. */
+  summary?: SummaryFields | undefined;
+  /** What a relation of another structure calls it, when it is not its name. */
+  aggregate?: string | undefined;
+  /** What is said about one of them: messages, notes, who follows it. */
+  conversation?: ConversationOperations | undefined;
+};
+
+/** Defined already, by `defineCollection` or `defineRecord`: what it answers is not typed again. */
+type Made<T extends object, Commands, Mark extends object> = Mark & {
+  readonly key: string;
+  readonly commands: Commands;
+  readonly _record?: T;
+};
+type GivenCollection<T extends object, Commands> =
+  | CollectionSpec<T, Commands>
+  | Made<T, Commands, { readonly opening: CollectionOpening<AnyRecord> }>;
+type GivenRecord<T extends object, Commands> =
+  | RecordSpec<T, Commands>
+  | Made<T, Commands, { readonly drafts: RecordDefinition["drafts"] }>;
+
+/**
+ * An entity: the name of a structure, with who answers for many of them and for one.
+ *
+ *     export const dueEntity = defineEntity({
+ *       name: "Due",
+ *       boundedContext: "payments",
+ *       meta: dueMeta,
+ *       collection: dues,       // defineCollection(…), or written here
+ *       record: due,            // defineRecord(…), or written here
+ *     });
+ *     <EntityList entity={dueEntity} />
+ *
+ * With only its structure it is an entity too: nobody lists it nor opens it, and it says so to
+ * whoever asks. What `collection` and `record` are told here they are told anywhere:
+ *
+ *     collection: { search: operations.ListDues },
+ *     record: { get: operations.GetDue, save: operations.EditDue, commands: { settle: operations.SettleDue } },
+ *
+ * 1. Its collection and its record take its name, its key and, when they say none, its structure.
+ * 2. Its references are made from its name.
+ *
+ * Context: the collection and the record are used alone as they are (`useCollection(dues)`), and
+ * here they are the same ones: an entity adds no way of reading nor of writing.
+ */
+export function defineEntity<
+  T extends object = AnyRecord,
+  Many extends CommandsOfMany<T> = CommandsOfMany<T>,
+  One extends CommandsOfOne<T> = CommandsOfOne<T>,
+>(
+  spec: Described<T> & {
+    collection: GivenCollection<T, Many>;
+    record: GivenRecord<T, One>;
+  },
+): Entity<T, CollectionDefinition<T, Many>, RecordDefinition<T, One>>;
+export function defineEntity<
+  T extends object = AnyRecord,
+  Many extends CommandsOfMany<T> = CommandsOfMany<T>,
+>(
+  spec: Described<T> & { collection: GivenCollection<T, Many>; record?: undefined },
+): Entity<T, CollectionDefinition<T, Many>, undefined>;
+export function defineEntity<
+  T extends object = AnyRecord,
+  One extends CommandsOfOne<T> = CommandsOfOne<T>,
+>(
+  spec: Described<T> & { collection?: undefined; record: GivenRecord<T, One> },
+): Entity<T, undefined, RecordDefinition<T, One>>;
+export function defineEntity<T extends object = AnyRecord>(
+  spec: Described<T> & { collection?: undefined; record?: undefined },
+): Entity<T, undefined, undefined>;
+export function defineEntity(
+  spec: Described<AnyRecord> & {
+    collection?: GivenCollection<AnyRecord, CommandsOfMany<AnyRecord>> | undefined;
+    record?: GivenRecord<AnyRecord, CommandsOfOne<AnyRecord>> | undefined;
+  },
+): Entity {
+  const { name, collection: many, record: one, aggregate, conversation } = spec;
+  const boundedContext =
+    typeof spec.boundedContext === "string" ? spec.boundedContext : spec.boundedContext.name;
+  const key = entityKeyOf(boundedContext, name);
   if (!/^[^:\s]+:[^:\s]+$/.test(key))
-    throw new Error(`entity key "${key}" is not domain:kind`);
-  const [domain = "", kind = ""] = key.split(":");
-  if (identity !== undefined && meta !== undefined && identity !== meta.identity)
-    throw new TypeError(`${key}: identity disagrees with its metadata`);
+    throw new Error(
+      `An entity named "${name}" in "${boundedContext}": neither takes spaces nor ":"`,
+    );
+  const collection =
+    many === undefined || isCollectionDefinition(many)
+      ? many
+      : defineCollection(many as CollectionSpec<AnyRecord, CommandsOfMany<AnyRecord>>);
+  const record =
+    one === undefined || isRecordDefinition(one)
+      ? one
+      : defineRecord(one as RecordSpec<AnyRecord, CommandsOfOne<AnyRecord>>);
+  const meta = spec.meta ?? collection?.meta ?? record?.meta;
+  const summary = spec.summary ?? collection?.summary ?? record?.summary ?? {};
+  const identity = meta?.identity ?? collection?.identity ?? record?.identity ?? "id";
+  const kind = kindOf(name);
+  const own = { key, name, meta, summary, identity };
   return {
-    key,
-    domain,
+    ...own,
+    boundedContext,
     kind,
-    model,
-    identity: identity ?? meta?.identity ?? "id",
-    summary: summary ?? {},
-    ...(aggregate === undefined ? {} : { aggregate }),
-    ...(meta === undefined ? {} : { meta }),
+    aggregate,
+    conversation,
+    collection: collection && { ...collection, ...own },
+    record: record && { ...record, ...own },
+    ...referencesOf(boundedContext, kind),
   };
 }

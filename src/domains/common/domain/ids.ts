@@ -70,3 +70,14 @@ export function momentOf(identity: string): string | null {
   if (!isEntityId(hex)) return null;
   return new Date(Number.parseInt(hex.slice(0, 12), 16)).toISOString();
 }
+
+let defined = 0;
+
+/**
+ * The key of something an application defines while it loads — a collection, a record —, one for
+ * each: `"collection:3"`. It tells two definitions of this process apart, and is never stored.
+ */
+export function definitionKey(what: string): string {
+  defined += 1;
+  return `${what}:${defined}`;
+}

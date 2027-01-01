@@ -12,20 +12,22 @@ export {
   withoutEchoes,
 } from "@sincpro/client-framework/domains/conversations/domain/conversation";
 export {
+  CONVERSATION_ROLES,
+  type ConversationOperations,
+  type ConversationRole,
+  type ConversedEntity,
+} from "@sincpro/client-framework/domains/conversations/domain/operations";
+export {
   type ChatDraft,
-  type ChatEntity,
   type ChatItem,
   type ChatKind,
   type ChatLevel,
   chatOf,
-  type ChatRoles,
   type ChatsPage,
   type ChatsSource,
   chatsSource,
 } from "@sincpro/client-framework/domains/conversations/services/chats";
 export {
-  type ConversationRoles,
-  type ConversedEntity,
   type EntityConversationOptions,
   entityConversationSource,
   type EntityMessage,

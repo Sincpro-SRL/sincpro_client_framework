@@ -1,6 +1,6 @@
 "use client";
 
-import type { Records } from "@sincpro/client-framework/domains/entities/entrypoints";
+import type { RecordDefinition } from "@sincpro/client-framework/domains/records/entrypoints";
 import type {
   AggregateReading,
   AggregateRecords,
@@ -32,12 +32,12 @@ export type AggregatesProviderProps<Records extends AggregateRecords> = {
 /**
  * Shares the aggregates of a screen with everything under it, so that a section — the invoice's
  * form, the delivery's card, the save button — is written once and placed anywhere: it asks for
- * its aggregate by entity, and no screen hands it down.
+ * its aggregate by what it is, and no screen hands it down.
  *
  *     const aggregates = useAggregates({ sale: {…}, invoice: {…} });
  *     <AggregatesProvider aggregates={aggregates}>
  *       <SaleForm />
- *       <InvoiceForm />          // useAggregate(invoices), and useAggregate(sales) beside it
+ *       <InvoiceForm />          // useAggregate(invoice), and useAggregate(sale) beside it
  *       <SaveEverything />       // useAggregatesContext().save
  *     </AggregatesProvider>
  *
@@ -61,42 +61,42 @@ export function useAggregatesContext(): Aggregates {
 }
 
 /**
- * One of the aggregates around, by its entity: its record, its edit, whether it is there.
+ * One of the aggregates around, by its definition: its record, its edit, whether it is there.
  *
- *     const sale = useAggregate(sales);
- *     if (sale.status === "ready") sale.record.customer_name;
+ *     const open = useAggregate(sale);
+ *     if (open.status === "ready") open.record.customer_name;
  *
- * Two of one entity — who buys and who receives — are told apart by the name they were declared
- * with: `useAggregate(contacts, "recipient")`. Without it, two are an error, never the first one.
+ * Two of one definition — who buys and who receives — are told apart by the name they were declared
+ * with: `useAggregate(contact, "recipient")`. Without it, two are an error, never the first one.
  */
 export function useAggregate<T extends AnyRecord>(
-  entity: Records<T>,
+  definition: RecordDefinition<T, unknown>,
   name?: string,
 ): AggregateReading<T> {
   const { records } = useAggregatesContext();
-  const found = aggregateIn(records, entity, name);
+  const found = aggregateIn(records, definition, name);
   if (found === undefined)
     throw new Error(
-      `useAggregate: no "${name ?? entity.key}" among the aggregates around — ` +
+      `useAggregate: no "${name ?? definition.key}" among the aggregates around — ` +
         `${Object.entries(records)
-          .map(([one, { entity: its }]) => `${one} (${its.key})`)
+          .map(([one, { definition: its }]) => `${one} (${its.key})`)
           .join(", ")}.`,
     );
   return found;
 }
 
-/** The aggregate of an entity among several, or `undefined` when none is. */
+/** The aggregate of a definition among several, or `undefined` when none is. */
 export function aggregateIn<T extends AnyRecord>(
   records: Aggregates["records"],
-  entity: Records<T>,
+  definition: RecordDefinition<T, unknown>,
   name?: string,
 ): AggregateReading<T> | undefined {
   const found = Object.entries(records).filter(
-    ([one, reading]) => reading.entity.key === entity.key && (name ?? one) === one,
+    ([one, reading]) => reading.definition.key === definition.key && (name ?? one) === one,
   );
   if (found.length > 1)
     throw new Error(
-      `Several aggregates of "${entity.key}": say which one — ` +
+      `Several aggregates of "${definition.key}": say which one — ` +
         `${found.map(([one]) => `"${one}"`).join(" or ")}.`,
     );
   return found[0]?.[1] as AggregateReading<T> | undefined;

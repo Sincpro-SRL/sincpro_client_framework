@@ -5,12 +5,15 @@ import {
   memoryTransport,
   operation,
   type OperationTransport,
-  readPage,
-  readRecord,
   restOperations,
   targeted,
 } from "@sincpro/client-framework";
-import { cachedOperations, type CacheOptions } from "@sincpro/client-framework/records";
+import {
+  cachedOperations,
+  type CacheOptions,
+  readCollection,
+  readRecord,
+} from "@sincpro/client-framework/records";
 import { test } from "vitest";
 
 import { servidorVentas } from "../../../support/screens/servidor";
@@ -30,28 +33,29 @@ function counted(options: CacheOptions = {}) {
   return { operations, reads: () => reads, tick: (ms: number) => void (clock += ms) };
 }
 
-const confirmar = facturas.operations.commands.confirmar!;
+const confirmar = facturas.record.commands.confirmar!;
 
 test("the same question while fresh is answered from memory", async () => {
   const { operations, reads } = counted();
-  await readPage(operations, facturas, { pagination: { limit: 5 } });
-  await readPage(operations, facturas, { pagination: { limit: 5 } });
+  await readCollection(facturas.collection, { pagination: { limit: 5 } }, { operations });
+  await readCollection(facturas.collection, { pagination: { limit: 5 } }, { operations });
   assert.equal(reads(), 1);
-  await readPage(operations, facturas, { pagination: { limit: 6 } });
+  await readCollection(facturas.collection, { pagination: { limit: 6 } }, { operations });
   assert.equal(reads(), 2, "another question is another answer");
 });
 
 test("an answer older than its ttl is asked again", async () => {
   const { operations, reads, tick } = counted();
-  await readPage(operations, facturas, {});
+  await readCollection(facturas.collection, {}, { operations });
   tick(1001);
-  await readPage(operations, facturas, {});
+  await readCollection(facturas.collection, {}, { operations });
   assert.equal(reads(), 2);
 });
 
 test("no more answers than its capacity are kept: the last ones read", async () => {
   const { operations, reads, tick } = counted({ capacity: 2 });
-  const ask = (limit: number) => readPage(operations, facturas, { pagination: { limit } });
+  const ask = (limit: number) =>
+    readCollection(facturas.collection, { pagination: { limit } }, { operations });
   await ask(1);
   await ask(2);
   await ask(3);
@@ -71,32 +75,32 @@ test("no more answers than its capacity are kept: the last ones read", async () 
 
 test("a write forgets what was read of that entity, and only of it", async () => {
   const { operations, reads } = counted();
-  await readPage(operations, facturas, {});
-  await readPage(operations, clientes, {});
-  await operations.call(confirmar, targeted(facturas, confirmar, "F-2026-0007", {}));
-  await readPage(operations, facturas, {});
-  await readPage(operations, clientes, {});
+  await readCollection(facturas.collection, {}, { operations });
+  await readCollection(clientes.collection, {}, { operations });
+  await operations.call(confirmar, targeted(facturas.name, confirmar, "F-2026-0007", {}));
+  await readCollection(facturas.collection, {}, { operations });
+  await readCollection(clientes.collection, {}, { operations });
   assert.equal(reads(), 3, "facturas read again, clientes still remembered");
-  const one = await readRecord<{ state: string }>(operations, facturas, "F-2026-0007");
+  const one = await readRecord(facturas.record, "F-2026-0007", { operations });
   assert.equal(one.record.state, "posted", "the record read after the write is the new one");
 });
 
 test("a refused write also forgets: a 409 says someone else changed it", async () => {
   const { operations, reads } = counted();
-  await readPage(operations, facturas, {});
-  const edit = facturas.operations.edit!;
+  await readCollection(facturas.collection, {}, { operations });
+  const edit = facturas.record.save;
   await assert.rejects(
-    operations.call(edit, targeted(facturas, edit, "F-2026-0007", { version: -1 })),
+    operations.call(edit, targeted(facturas.name, edit, "F-2026-0007", { version: -1 })),
   );
-  await readPage(operations, facturas, {});
+  await readCollection(facturas.collection, {}, { operations });
   assert.equal(reads(), 2);
 });
 
 test("a preview writes nothing and forgets nothing", async () => {
   const { operations, reads } = counted();
-  await readPage(operations, facturas, {});
-  await operations.call(facturas.operations.preview!, { values: {} });
-  await readPage(operations, facturas, {});
+  await readCollection(facturas.collection, {}, { operations });
+  await operations.call(facturas.record.preview, { values: {} });
+  await readCollection(facturas.collection, {}, { operations });
   assert.equal(reads(), 1);
 });
 
@@ -138,7 +142,7 @@ test("a write forgets every reading of every entity its operation names", async 
 
 test("a write to an entity forgets its history: an operation of the same entity", async () => {
   const { operations, asked } = anyServer();
-  const events = facturas.operations.events!;
+  const events = facturas.record.history;
   await operations.call(events, { id: "F-2026-0007" });
   await operations.call(confirmar, { id: "F-2026-0007" });
   await operations.call(events, { id: "F-2026-0007" });
@@ -180,9 +184,9 @@ test("a write made elsewhere — a use case's own client — is told with `chang
 test("a dry run through the cache changes nothing, as a preview does", async () => {
   const { operations, asked } = anyServer();
   const cancel = of("ventas.CommandCancelFactura", ["Factura"], false, { Factura: "id" });
-  await operations.call(facturas.operations.search, {});
+  await operations.call(facturas.collection.search, {});
   await operations.call(cancel, { id: "F-1", dry_run: true });
-  await operations.call(facturas.operations.search, {});
+  await operations.call(facturas.collection.search, {});
   assert.equal(asked.length, 1);
 });
 
@@ -217,8 +221,8 @@ function heldServer() {
 
 test("the same question asked again while its answer flies joins it: one request", async () => {
   const { operations, asked, release } = heldServer();
-  const first = operations.call(facturas.operations.search, {});
-  const second = operations.call(facturas.operations.search, {});
+  const first = operations.call(facturas.collection.search, {});
+  const second = operations.call(facturas.collection.search, {});
   release();
   const [a, b] = await Promise.all([first, second]);
   assert.equal(asked.length, 1);
@@ -228,7 +232,7 @@ test("the same question asked again while its answer flies joins it: one request
 test("a reader who gives up leaves alone; the last one to leave cancels the request", async () => {
   const { operations, asked, release } = heldServer();
   const leaving = new AbortController();
-  const search = facturas.operations.search;
+  const search = facturas.collection.search;
   const staying = operations.call(search, {}, { signal: new AbortController().signal });
   const gone = operations.call(search, {}, { signal: leaving.signal });
   leaving.abort();
@@ -238,7 +242,7 @@ test("a reader who gives up leaves alone; the last one to leave cancels the requ
   await staying;
 
   const alone = new AbortController();
-  const lonely = operations.call(clientes.operations.search, {}, { signal: alone.signal });
+  const lonely = operations.call(clientes.collection.search, {}, { signal: alone.signal });
   alone.abort();
   await assert.rejects(lonely);
   assert.equal(asked[1]?.signal?.aborted, true, "nobody waits: the request is cancelled");
@@ -246,7 +250,7 @@ test("a reader who gives up leaves alone; the last one to leave cancels the requ
 
 test("a write while a read flies: its answer is handed over but never kept", async () => {
   const { operations, asked, release } = heldServer();
-  const search = facturas.operations.search;
+  const search = facturas.collection.search;
   const before = operations.call(search, {});
   await operations.call(confirmar, { id: "F-1" });
   const after = operations.call(search, {});
