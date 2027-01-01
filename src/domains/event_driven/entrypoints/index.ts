@@ -49,8 +49,6 @@ export {
   type SubscriberOptions,
 } from "@sincpro/client-framework/domains/event_driven/entrypoints/subscriber";
 export {
-  causeOf,
-  commandEnvelopeOf,
   commandFrom,
   commandMessageOf,
   envelopeFrom,

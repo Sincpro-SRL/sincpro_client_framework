@@ -3,10 +3,8 @@ import {
   readValues,
 } from "@sincpro/client-framework/domains/common/domain/serialization";
 import { timeZoneNow } from "@sincpro/client-framework/domains/common/infrastructure/time";
-import {
-  CONTEXT_HEADER,
-  plainCodec,
-} from "@sincpro/client-framework/domains/context/entrypoints";
+import { plainCodec } from "@sincpro/client-framework/domains/context/entrypoints";
+import { CONTEXT_HEADER } from "@sincpro/client-framework/domains/context/entrypoints/internal";
 import type {
   CallOptions,
   Draft,

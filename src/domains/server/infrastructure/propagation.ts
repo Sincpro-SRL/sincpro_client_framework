@@ -1,10 +1,10 @@
 import { timeZoneNow } from "@sincpro/client-framework/domains/common/infrastructure/time";
 import {
   BIND,
-  CONTEXT_HEADER,
   plainCodec,
   travels,
 } from "@sincpro/client-framework/domains/context/entrypoints";
+import { CONTEXT_HEADER } from "@sincpro/client-framework/domains/context/entrypoints/internal";
 import type {
   CallOptions,
   OperationOptions,

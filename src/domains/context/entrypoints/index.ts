@@ -1,7 +1,6 @@
 export { memoryContexts } from "@sincpro/client-framework/domains/context/adapters/memory";
 export { plainCodec } from "@sincpro/client-framework/domains/context/adapters/plain-codec";
 export {
-  CONTEXT_HEADER,
   type ContextCodec,
   travelling,
   travels,

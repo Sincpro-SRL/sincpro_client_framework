@@ -4,6 +4,10 @@ export {
   type ConsoleLoggerOptions,
 } from "@sincpro/client-framework/domains/observability/adapters/console";
 export {
+  tenantOf,
+  userOf,
+} from "@sincpro/client-framework/domains/observability/domain/identity";
+export {
   observabilityNow,
   replaceObservability,
 } from "@sincpro/client-framework/domains/observability/infrastructure/registry";

@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 
 import {
   collectionOf,
-  downloadRoute,
   isCollection,
   isPartial,
   relatedCriteria,
@@ -10,6 +9,7 @@ import {
   totalOf,
   TransportError,
 } from "@sincpro/client-framework";
+import { downloadRoute } from "@sincpro/client-framework/domains/server/domain/transport";
 import { test } from "vitest";
 
 const a = { id: "a" };
