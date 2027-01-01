@@ -1,5 +1,5 @@
 "use client";
-import type { Records } from "@sincpro/client-framework/domains/entities/entrypoints";
+import type { Entity } from "@sincpro/client-framework/domains/entities/entrypoints";
 import { touches } from "@sincpro/client-framework/domains/queries/entrypoints/internal";
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
 import {
@@ -26,7 +26,7 @@ import { useEffect, useState } from "react";
  *
  * `undefined`: nothing is read yet, and nothing is counted.
  */
-export function useWrites(entity: Pick<Records, "model"> | undefined): number {
+export function useWrites(entity: Pick<Entity, "model"> | undefined): number {
   const { changes } = useGlobalContext();
   const [writes, setWrites] = useState(0);
   const model = entity?.model;

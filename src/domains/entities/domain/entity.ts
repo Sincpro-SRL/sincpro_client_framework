@@ -83,7 +83,9 @@ export type EntityOperations = {
 export type RecordOf<Model extends Entity> = Model extends Entity<infer T> ? T : never;
 
 /** The model shared by every use of its records. */
-export type EntityOptions = {
+export type EntityOptions<T extends object = AnyRecord> = {
+  /** The stable identity, independent of a lookup by number or code. */
+  identity?: Extract<keyof T, string>;
   /** The model's name in the contract (`Issue`): what each operation's `targets` keys. */
   model: string;
   /** Which fields are its description, state, picture… when they are not the conventional ones. */
@@ -264,13 +266,7 @@ export function scopeNameOf(ref: Pick<ResourceRef, "params">): string | undefine
 /** Declare a model once, with or without a generated contract. */
 export function entity<T extends object = AnyRecord>(
   key: string,
-  {
-    model,
-    summary,
-    aggregate,
-    meta,
-    identity,
-  }: EntityOptions & { identity?: Extract<keyof T, string> },
+  { model, summary, aggregate, meta, identity }: EntityOptions<T>,
 ): Entity<T> {
   if (!/^[^:\s]+:[^:\s]+$/.test(key))
     throw new Error(`entity key "${key}" is not domain:kind`);
@@ -295,10 +291,23 @@ export function entity<T extends object = AnyRecord>(
  */
 export function records<T extends object, O extends EntityOperations>(
   definition: Entity<T>,
-  declared: O,
+  declared: O & {
+    readonly [K in keyof O]: K extends keyof EntityOperations
+      ? K extends "get" | "search"
+        ? O[K] extends { query: false }
+          ? never
+          : O[K]
+        : O[K]
+      : never;
+  },
   options: { drafts?: boolean } = {},
 ): Records<T, O> {
   const { domain, kind } = definition;
+  for (const role of ["search", "get"] as const) {
+    const operation = declared[role];
+    if (operation !== undefined && !operation.query)
+      throw new TypeError(`${definition.key}: ${role} must be a query`);
+  }
   return {
     ...definition,
     ref: (id) => ({ domain, kind, ...(id === undefined || id === "" ? {} : { id }) }),

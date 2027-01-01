@@ -1,6 +1,6 @@
 "use client";
 
-import type { Records } from "@sincpro/client-framework/domains/entities/entrypoints";
+import type { Entity } from "@sincpro/client-framework/domains/entities/entrypoints";
 import { knownModelOf } from "@sincpro/client-framework/domains/fields/entrypoints";
 import {
   type RecordSummary,
@@ -22,7 +22,7 @@ import { useCallback } from "react";
  *     <RecordCard {...cardOf(summarize(row))} />
  */
 export function useSummaryOf<T extends AnyRecord>(
-  entity: Records<T>,
+  entity: Entity<T>,
 ): (record: AnyRecord, meta?: Meta | null) => RecordSummary {
   const { metas, locale } = useGlobalContext();
   return useCallback(

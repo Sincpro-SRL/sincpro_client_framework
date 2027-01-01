@@ -1,6 +1,7 @@
 "use client";
 
 import type {
+  Entity,
   EntityOperations,
   Operation,
   Records,
@@ -79,7 +80,7 @@ export function useCommand<
  * entity that has none): the hook is still called, and running it is refused naming the entity.
  */
 export function useOperationCommand<Answer, Body extends AnyRecord = AnyRecord>(
-  entity: Pick<Records, "key" | "model">,
+  entity: Pick<Entity, "key" | "model">,
   operation: Operation | undefined,
 ): CommandState<Answer, Body> {
   const { operations } = useGlobalContext();

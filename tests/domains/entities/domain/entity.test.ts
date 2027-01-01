@@ -214,3 +214,26 @@ test("records keep the model type when composed with operations", () => {
   assert.equal(wrong.kind, "payment");
   assert.equal(loose.listRef({ field: "anything", operator: "=", value: 1 }).kind, "payment");
 });
+
+test("a write cannot be installed as an automatic read", () => {
+  const model = entity<Payment>("members:payment", { model: "Payment" });
+  const charge = operation({
+    identity: "members.Charge",
+    role: "command",
+    query: false,
+    entities: ["Payment"],
+    targets: {},
+  });
+  assert.throws(
+    // @ts-expect-error A write must not run while mounting a list.
+    () => records(model, { search: charge }),
+    /search must be a query/,
+  );
+  assert.throws(
+    // @ts-expect-error A write must not run while opening a detail.
+    () => records(model, { get: charge }),
+    /get must be a query/,
+  );
+  // @ts-expect-error Metadata belongs to the definition, not a capability.
+  records(model, { search: payments.operations.search, meta: {} });
+});

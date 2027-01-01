@@ -1,4 +1,5 @@
 import {
+  type Entity,
   type EntityOperations,
   type Operation,
   type OperationTransport,
@@ -98,7 +99,7 @@ export type ChatsSource = {
       ) => Promise<unknown>)
     | undefined;
   /** The entity whose writes may change it — read again when anyone writes one. */
-  follows: Pick<Records, "model">;
+  follows: Pick<Entity, "model">;
 };
 
 /** A chat as sincpro_framework answers it. */

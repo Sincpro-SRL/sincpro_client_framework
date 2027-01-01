@@ -1,6 +1,6 @@
 "use client";
 
-import type { Records } from "@sincpro/client-framework/domains/entities/entrypoints";
+import type { Entity } from "@sincpro/client-framework/domains/entities/entrypoints";
 import {
   type QueryBoundedContext,
   queryOf,
@@ -29,7 +29,7 @@ export type ServiceQuery<Answer> = {
 export type ServiceQueryOptions = {
   /** Fetch again when a write touches any of these — whoever sent it. An operation follows the
    *  entities its contract says it reads, unless this says others. */
-  follows?: readonly Records[];
+  follows?: readonly Entity[];
   /** `false`: nothing to query yet (nobody signed in, a key still unknown) — it stays `loading`
    *  and fetches nothing, until it is enabled. `true` by default. */
   enabled?: boolean;
