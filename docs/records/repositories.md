@@ -201,21 +201,22 @@ assert.equal(inHand.rows[0]?.amount, "50.00");
 
 ## Reference
 
-| Piece                                   | What it is                                                                                   |
-| --------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `RecordRepository<T, Key>`              | The interface: `search`, `group`, `get`, `create`, `save`, `delete`, each one optional       |
-| `records(entity, repository, options?)` | The records of the entity over it; `boundedContext`, where its use cases are                 |
-| `RecordPage<T>`                         | What `search` answers: `rows`, and what else it knows — `cursor`, `count`, `dropped`         |
-| `RecordChange<T, Key>`                  | What `save` is handed: the `key`, the `original` as it was read, the `values` that changed   |
-| `RepositoryCall`                        | What comes with each call: `signal`, and the `idempotencyKey` of its gesture                 |
-| `RecordConflict`, `RecordNotFound`      | Somebody stored it first; nobody is under that key                                           |
-| `AnsweredByRepository`                  | The use case already written, to extend with a rule                                          |
-| `MemoryRepository`                      | One over rows in memory, with every method: a first version, a test, what is already in hand |
-| `repositoryChecks` (`/testing`)         | What every repository keeps, as checks with a name                                           |
-| `RecordsWith<Role, T>`                  | Records that can do a role: what a piece of your own asks of what it is handed               |
+| Piece                                   | What it is                                                                                                       |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `RecordRepository<T, Key>`              | The interface: `search`, `group`, `get`, `create`, `save`, `delete`, each one optional                           |
+| `records(entity, repository, options?)` | The records of the entity over it; `boundedContext`, where its use cases are; `name`, what they are called after |
+| `RecordPage<T>`                         | What `search` answers: `rows`, and what else it knows — `cursor`, `count`, `dropped`                             |
+| `RecordChange<T, Key>`                  | What `save` is handed: the `key`, the `original` as it was read, the `values` that changed                       |
+| `RepositoryCall`                        | What comes with each call: `signal`, and the `idempotencyKey` of its gesture                                     |
+| `RecordConflict`, `RecordNotFound`      | Somebody stored it first; nobody is under that key                                                               |
+| `AnsweredByRepository`                  | The use case already written, to extend with a rule                                                              |
+| `MemoryRepository`                      | One over rows in memory, with every method: a first version, a test, what is already in hand                     |
+| `repositoryChecks` (`/testing`)         | What every repository keeps, as checks with a name                                                               |
+| `RecordsWith<Role, T>`                  | Records that can do a role: what a piece of your own asks of what it is handed                                   |
 
 Its use cases are named after what they do and the model: `SearchDue`, `GetDue`, `CreateDue`, `SaveDue`,
-`DeleteDue`. What a repository fails with is read by `failureOf`, as any other failure
+`DeleteDue`. Two sources of one entity in one bounded context are two use cases, and each has its name:
+`records(dueEntity, new BankDues(bank), { boundedContext, name: "PaidDue" })` is `SearchPaidDue`. What a repository fails with is read by `failureOf`, as any other failure
 ([failures](../core/failures.md)): an error of its own declares its `failureKind`.
 
 ## What it does not do

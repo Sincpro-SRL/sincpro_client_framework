@@ -275,6 +275,27 @@ test("a rule of the area is a use case over one of its operations, and the scree
   await screen.unmount();
 });
 
+test("two sources of one entity in one area are told apart, and one never answers for the other", async () => {
+  const boundedContext = new BoundedContext("payments");
+  const inHand = new MemoryRepository(dueEntity, [january]);
+  const atTheBank = new MemoryRepository(dueEntity, [february]);
+  const nobody = { call: () => Promise.reject(new Error("asked the screen")) };
+
+  const dues = records(dueEntity, inHand, { boundedContext });
+  const paidDues = records(dueEntity, atTheBank, { boundedContext, name: "PaidDue" });
+  assert.equal(paidDues.operations.search.identity, "payments.SearchPaidDue");
+  assert.deepEqual((await dues.access(nobody).search({})).rows, [january]);
+  assert.deepEqual((await paidDues.access(nobody).search({})).rows, [february]);
+
+  // With one name for both, the last one has the place: the other is refused, and never shows it.
+  const again = records(dueEntity, atTheBank, { boundedContext });
+  assert.deepEqual((await again.access(nobody).search({})).rows, [february]);
+  await assert.rejects(
+    dues.access(nobody).search({}),
+    /payments\.SearchDue is answered by another repository: give one of the two a name/,
+  );
+});
+
 test("what it cannot answer it says, and nothing is left out in silence", async () => {
   class ListedDues implements RecordRepository<Due> {
     search(_criteria: Criteria<Due>) {

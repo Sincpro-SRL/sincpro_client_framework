@@ -66,7 +66,10 @@ export {
   type UploadProgress,
   uploadTo,
 } from "@sincpro/client-framework/domains/server/domain/transport";
-export { records } from "@sincpro/client-framework/domains/server/entrypoints/records";
+export {
+  records,
+  type RepositoryOptions,
+} from "@sincpro/client-framework/domains/server/entrypoints/records";
 export { screensOperations } from "@sincpro/client-framework/domains/server/entrypoints/screens";
 export {
   announced,

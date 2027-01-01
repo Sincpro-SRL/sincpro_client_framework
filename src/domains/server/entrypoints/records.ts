@@ -13,11 +13,9 @@ import {
   type AnswersOperations,
   type RepositoryOperations,
   repositoryOperations,
+  repositoryTransport,
 } from "@sincpro/client-framework/domains/server/services/answered-by-repository";
-import {
-  BoundedContext,
-  boundedContextOperations,
-} from "@sincpro/client-framework/domains/use_cases/entrypoints";
+import { BoundedContext } from "@sincpro/client-framework/domains/use_cases/entrypoints";
 import type { AnsweringContext } from "@sincpro/client-framework/domains/use_cases/entrypoints/internal";
 
 /** The fields of a record, of an interface or a class alike: no string index signature is asked of
@@ -37,6 +35,15 @@ type Declared<O> = O & {
 
 /** The bounded context a repository answers in, whatever it depends on. */
 type Area = AnsweringContext & AnswersOperations;
+
+/** How the use cases of a repository are registered. */
+export type RepositoryOptions = {
+  /** Where they are: a bounded context of its own, named as the entity's domain, without one. */
+  boundedContext?: Area;
+  /** What they are called after: the entity's model without one. Two sources of one entity in one
+   *  bounded context need it: `SearchPaidDue`, `SearchDue`. */
+  name?: string;
+};
 
 /** The methods that make an object a repository: one of them is enough. */
 const METHODS = ["search", "group", "get", "create", "save", "delete"] as const;
@@ -78,12 +85,12 @@ export function records<
 >(
   definition: Entity<T>,
   repository: Repository,
-  options?: { boundedContext?: Area },
+  options?: RepositoryOptions,
 ): Records<Fields<T>, RepositoryOperations<Fields<T>, Repository>>;
 export function records<T extends object>(
   definition: Entity<T>,
   given: EntityOperations | RecordRepository<T>,
-  { drafts, boundedContext }: { drafts?: boolean; boundedContext?: Area } = {},
+  { drafts, boundedContext, name }: { drafts?: boolean } & RepositoryOptions = {},
 ): Records<T> {
   if (!isRepository(given))
     return composedRecords<T, EntityOperations>(
@@ -99,9 +106,10 @@ export function records<T extends object>(
     definition,
     given as RecordRepository<T>,
     answering.name,
+    name,
   );
   AnsweredByRepository.of(own)(answering);
-  const through = boundedContextOperations(answering);
+  const through = repositoryTransport(answering);
   return composedRecords<T, EntityOperations>(definition, own, function (operations) {
     return new RepositoryAccess<T>(this, through, operations);
   });

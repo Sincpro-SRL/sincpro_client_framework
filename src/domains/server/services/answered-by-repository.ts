@@ -4,6 +4,8 @@ import {
   type EntityOperations,
   type Operation,
   operation,
+  type OperationOptions,
+  type OperationTransport,
   type RecordChange,
   type RecordKey,
   type RecordPage,
@@ -16,12 +18,14 @@ import {
   processChanges,
 } from "@sincpro/client-framework/domains/server/infrastructure/changes";
 import {
+  boundedContextOperations,
   type CommandDescriptor,
   type Extension,
   Feature,
   type RegistrationOptions,
   type RemoteCommand,
 } from "@sincpro/client-framework/domains/use_cases/entrypoints";
+import type { AnsweringContext } from "@sincpro/client-framework/domains/use_cases/entrypoints/internal";
 import type { Awaitable, Criteria } from "@sincpro/criteria";
 
 /** What each of its operations is asked with, and what a use case of your own over one is given. */
@@ -86,16 +90,17 @@ export type RepositoryOperations<T extends object, Repository> =
 /**
  * The operations of an entity over its repository, one per method it has, each named as a use case
  * of `boundedContext`: `payments.SearchDue`, `payments.GetDue`, `payments.CreateDue`,
- * `payments.SaveDue`, `payments.DeleteDue`.
+ * `payments.SaveDue`, `payments.DeleteDue` — after `name`, the model's without one.
  */
 export function repositoryOperations<T extends object, Key extends RecordKey>(
   entity: Entity<T>,
   repository: RecordRepository<T, Key>,
   boundedContext: string,
+  name = entity.model,
 ): RepositoryOperations<T, RecordRepository<T, Key>> {
   const { model } = entity;
   const named = (verb: string, role: string, query: boolean, isOfOne: boolean) => ({
-    identity: `${boundedContext}.${verb}${model}`,
+    identity: `${boundedContext}.${verb}${name}`,
     role,
     query,
     entities: [model],
@@ -157,6 +162,32 @@ export function repositoryOperations<T extends object, Key extends RecordKey>(
             ),
           },
         }),
+  };
+}
+
+/**
+ * The operations of a repository, asked of the bounded context they are registered in.
+ *
+ * Context: two sources of one entity in one bounded context are two use cases with one identity, and the
+ * last one registered answered for both: a list showed the records of the other with nothing said. One
+ * that lost its place is refused, and says how to tell them apart.
+ */
+export function repositoryTransport(boundedContext: AnsweringContext): OperationTransport {
+  const answering = boundedContextOperations(boundedContext);
+  return {
+    ...(answering.name === undefined ? {} : { name: answering.name }),
+    call: async <T>(
+      asked: RemoteOperation,
+      input: unknown,
+      options?: OperationOptions,
+    ): Promise<T> => {
+      const registered = boundedContext.commandTypeOf(asked.identity);
+      if (registered !== asked && isOfRepository(registered as RemoteOperation | undefined))
+        throw new TypeError(
+          `${asked.identity} is answered by another repository: give one of the two a name of its own, records(entity, repository, { boundedContext, name })`,
+        );
+      return answering.call<T>(asked, input, options);
+    },
   };
 }
 
