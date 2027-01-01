@@ -75,8 +75,6 @@ export {
   bindable,
   bindableOperations,
   bindableTransport,
-  bindOperations,
-  bindTransport,
   headersOf,
 } from "@sincpro/client-framework/domains/server/infrastructure/propagation";
 export {

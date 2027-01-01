@@ -7,7 +7,6 @@ import {
   BIND,
   type Bindable,
   bindableOperations,
-  bindOperations,
   BoundedContext,
   boundedContextOperations,
   type Change,
@@ -27,6 +26,7 @@ import {
   screensOperations,
   TransportError,
 } from "@sincpro/client-framework";
+import { bindOperations } from "@sincpro/client-framework/domains/server/infrastructure/propagation";
 import { memoryTracer } from "@sincpro/client-framework/testing";
 import { criteria } from "@sincpro/criteria";
 import { beforeEach, test } from "vitest";

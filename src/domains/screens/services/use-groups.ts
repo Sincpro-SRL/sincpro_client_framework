@@ -42,11 +42,6 @@ export type Groups<T> = {
   groupsCount: number | null;
   /** How many records the groups hold in all; `null` when the server did not say. */
   records: number | null;
-  /**
-   * More groups exist than are read.
-   * @deprecated The groups are paged: ask `bringsGroups(null)` and `moreGroups(null)`.
-   */
-  capped: boolean;
   /** Read the next page of groups: of the first level (`null`), or below an open group. */
   moreGroups: (parent: Bucket<T> | null) => void;
   /** What the next `moreGroups` brings: a number of groups, `false` when none are left,
@@ -201,7 +196,6 @@ export function useGroups<T extends AnyRecord>(
     error: root.error,
     groupsCount: root.groupsCount,
     records,
-    capped: next !== false && root.groupsCount !== null,
     moreGroups: session.moreGroups,
     bringsGroups: (parent) => {
       if (parent === null)

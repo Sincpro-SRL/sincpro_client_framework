@@ -10,6 +10,12 @@ import {
   processContext,
   processIdentity,
   reportError,
+  restTransport,
+  servicesWith,
+  TENANT_ID,
+  tenantOf,
+  USER_ID,
+  userOf,
 } from "@sincpro/client-framework";
 import { sentryReporter } from "@sincpro/client-framework/sentry";
 import {
@@ -107,6 +113,48 @@ test("the tenant is the run's context's, else the deployment's", async () => {
     "sincpro",
     "a line outside a run: the deployment's",
   );
+});
+
+test("whom it runs for is said once, and the server, a line and a use case read the same", async () => {
+  const lines = memoryLogger();
+  const sent: Headers[] = [];
+  configureProcess({ identity: { release: "forge-web:1.4.0" }, logger: { engine: lines } });
+  const transport = restTransport({
+    document: null,
+    fetch: (_address, asked) => {
+      sent.push(new Headers(asked?.headers));
+      return Promise.resolve(Response.json({ due: { id: "7" } }));
+    },
+  });
+  class CommandWhose extends Command<(string | undefined)[]> {}
+  const boundedContext = new BoundedContext<{ transport: typeof transport }>("whose");
+  boundedContext.addDependency("transport", transport).feature(CommandWhose)(
+    class Whose extends servicesWith<{ transport: typeof transport }>().Feature<
+      CommandWhose,
+      (string | undefined)[]
+    > {
+      async execute() {
+        await this.transport.one("/dues/7");
+        this.logger.info("asked");
+        return [
+          tenantOf(this.context, processIdentity()),
+          userOf(this.context, processIdentity()),
+        ];
+      }
+    },
+  );
+
+  processContext.set({ [TENANT_ID]: "acme", [USER_ID]: "ana" });
+  const whose = await boundedContext.execute(new CommandWhose());
+
+  const carried = JSON.parse(sent[0]?.get("sincpro-context") ?? "") as Record<
+    string,
+    unknown
+  >;
+  const line = lines.records.find((record) => record.message === "asked");
+  assert.deepEqual(whose, ["acme", "ana"]);
+  assert.deepEqual([carried["tenant_id"], carried["user_id"]], ["acme", "ana"]);
+  assert.deepEqual([line?.tenant, line?.userId], ["acme", "ana"]);
 });
 
 test("GlitchTip tags a report with its release and its tenant", () => {

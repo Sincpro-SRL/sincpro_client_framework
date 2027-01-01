@@ -1,5 +1,6 @@
 import { digestOf } from "@sincpro/client-framework/domains/common/domain/digest";
 import { newEntityId } from "@sincpro/client-framework/domains/common/domain/ids";
+import { markRepeatable } from "@sincpro/client-framework/domains/common/domain/repeatable";
 import type { ContextValues } from "@sincpro/client-framework/domains/context/entrypoints";
 import type { RemoteOperation } from "@sincpro/client-framework/domains/entities/entrypoints";
 import { writes } from "@sincpro/client-framework/domains/entities/entrypoints/internal";
@@ -456,6 +457,9 @@ export async function executeService(
     });
     answer = signal === undefined ? await running : await untilAborted(running, signal);
   } catch (error) {
+    // Nothing was written from the first run to the last: whoever asked may ask the same again. A
+    // reading that fails inside a write leaves the write to be checked.
+    if (above === undefined && execution.onlyReads) markRepeatable(error);
     finish({ value: error });
     if (options.handlers.length === 0) throw error;
     const recovered = await handled(options.handlers, error);

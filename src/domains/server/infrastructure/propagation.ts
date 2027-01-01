@@ -85,15 +85,6 @@ function contextSent(context: Execution["context"]): Execution["context"] {
 }
 
 /**
- * The transport, writing the execution's headers on every call — the caller's own headers of a
- * call still win.
- *
- * Context: the transport's own headers (`restTransport({ headers })`) are the session's — the
- * token, the tenant — the same for every call; these are the use case's, different for two use
- * cases running at once, so they travel per call (`CallOptions`). A call that gives no signal of
- * its own is cancelled with the run.
- */
-/**
  * The dependency as it is — its state, its own methods, its getters —, with only its wire's
  * methods carrying the run. Binding a transport never takes away what the dependency is: an
  * Odoo client that happens to have a `call` is still the Odoo client, and `setServer` still sets
@@ -116,7 +107,16 @@ function keeping<T extends object>(original: T, wire: Partial<T>): T {
   });
 }
 
-export function bindTransport(transport: Transport, execution: Execution): Transport {
+/**
+ * The transport, writing the execution's headers on every call — the caller's own headers of a
+ * call still win.
+ *
+ * Context: the transport's own headers (`restTransport({ headers })`) are the session's — the
+ * token, the tenant — the same for every call; these are the use case's, different for two use
+ * cases running at once, so they travel per call (`CallOptions`). A call that gives no signal of
+ * its own is cancelled with the run.
+ */
+function bindTransport(transport: Transport, execution: Execution): Transport {
   const own = headersOf(execution);
   const cancels = execution.signal;
   if (Object.keys(own).length === 0 && cancels === undefined) return transport;

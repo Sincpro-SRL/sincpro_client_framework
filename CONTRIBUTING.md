@@ -33,5 +33,10 @@ the tree dirty — the same check CI runs.
 
 ## Versions
 
-Versions are set by the release pipeline, never by hand in a pull request. A breaking change says
-so in its commit (`feat!:` and a `BREAKING CHANGE:` footer); the release decides the number.
+The package follows [Semantic Versioning](https://semver.org): what breaks an application that already works comes
+only in a major version, and a minor or a patch is taken without changing anything.
+
+- **What counts** is every name the package exports by its entries, with what it takes and what it answers.
+- **A pull request that breaks one** is titled `major(#ticket)!: what changes` and carries the label `major`, which is
+  what raises the number. Its description says what an application changes, name by name.
+- **The number is set by the release pipeline**, never by hand in a pull request.

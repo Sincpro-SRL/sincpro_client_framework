@@ -13,7 +13,6 @@ export type {
 export {
   type AnyCommand,
   Command,
-  COMMAND_IDENTITY,
   type CommandClass,
   type CommandDescriptor,
   type CommandNamed,

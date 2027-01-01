@@ -1,11 +1,7 @@
 /** What the framework's other domains take from this one, and no application does. */
 export { touches } from "@sincpro/client-framework/domains/queries/domain/changes";
 export { markLate, saysLate } from "@sincpro/client-framework/domains/queries/domain/late";
-export {
-  isRepeatable,
-  markRepeatable,
-  withRepeatableReadings,
-} from "@sincpro/client-framework/domains/queries/domain/repeatable";
+export { withRepeatableReadings } from "@sincpro/client-framework/domains/queries/domain/repeatable";
 export {
   type GivenTo,
   isMethod,
