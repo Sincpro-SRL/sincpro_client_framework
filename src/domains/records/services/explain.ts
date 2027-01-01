@@ -1,10 +1,10 @@
 import { failureOf } from "@sincpro/client-framework/domains/common/domain/failures";
+import { isRepeatable } from "@sincpro/client-framework/domains/common/domain/repeatable";
 import {
   clientCopy,
   WordedError,
 } from "@sincpro/client-framework/domains/fields/entrypoints";
 import { FileNotSent } from "@sincpro/client-framework/domains/files/entrypoints";
-import { isRepeatable } from "@sincpro/client-framework/domains/queries/entrypoints/internal";
 import { errorsByField } from "@sincpro/client-framework/domains/records/domain/refusals";
 import { TransportError } from "@sincpro/client-framework/domains/server/entrypoints";
 
