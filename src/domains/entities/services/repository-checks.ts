@@ -127,13 +127,14 @@ export async function repositoryChecks<T extends object, Key extends RecordKey =
     add("what it cannot filter by, it says", async () => {
       const repository = await holding(rows);
       const selection = { field: "a_field_nobody_has", operator: "=", value: 1 } as const;
-      let dropped = 0;
+      let brought = 0;
       const refusal = await refusalOf(async () => {
         const answer = await repository.search?.(asked({ selection }), call);
-        dropped = answer?.dropped?.length ?? 0;
+        // No record has that field: nobody is an answer, and everybody is a filter left out.
+        brought = (answer?.dropped?.length ?? 0) > 0 ? 0 : (answer?.rows.length ?? 0);
       });
       held(
-        refusal !== undefined || dropped > 0,
+        refusal !== undefined || brought === 0,
         "it left a filter out and did not say it (`dropped`): who asked reads the whole set as theirs",
       );
     });

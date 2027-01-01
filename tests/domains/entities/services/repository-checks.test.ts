@@ -109,6 +109,23 @@ test("each one is seen in a repository that does not keep it", async () => {
   ]);
 });
 
+test("a field no record has brings nobody, and that is an answer", async () => {
+  class FindsNobody extends MemoryRepository<Installment, number> {
+    constructor(held: readonly Installment[]) {
+      super(installmentEntity, held);
+    }
+    override search(criteria: Criteria<Installment>) {
+      const isKnown = !JSON.stringify(criteria.selection ?? {}).includes(
+        "a_field_nobody_has",
+      );
+      return isKnown
+        ? super.search(criteria)
+        : { ...super.search({}), rows: [], count: null };
+    }
+  }
+  assert.deepEqual(await brokenOf(FindsNobody), []);
+});
+
 test("only what it has a method for is checked", async () => {
   class OnlyOpens implements RecordRepository<Installment, number> {
     constructor(private readonly held: readonly Installment[]) {}
