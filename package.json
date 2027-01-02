@@ -1,6 +1,6 @@
 {
   "name": "@sincpro/client-framework",
-  "version": "5.0.1",
+  "version": "6.0.0",
   "description": "The client side of sincpro_framework, for every platform: use cases traced and reported by default, the typed client generated from a service's contract, and what a screen holds of a record and a list, with nobody drawing it. No DOM; React is an entry apart.",
   "type": "module",
   "main": "./dist/entrypoints/index.js",
