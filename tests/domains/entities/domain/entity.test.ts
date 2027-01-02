@@ -226,6 +226,12 @@ test("a list opened under a cut carries the cut and whose it is, and reads both 
   assert.equal(scopeNameOf(ref), "María");
 });
 
+test("a cut of the archived ones opens the list on them", () => {
+  const cut = { field: "member_id", operator: "=", value: "m-1" } as const;
+  assert.equal(archivedOfRef(payments.listRef(cut, "María", "only")), "only");
+  assert.equal(archivedOfRef(payments.listRef(cut, "María")), undefined);
+});
+
 test("a cut without a name says nothing of whose it is", () => {
   const cut = { field: "member_id", operator: "=", value: "m-1" } as const;
   for (const ref of [

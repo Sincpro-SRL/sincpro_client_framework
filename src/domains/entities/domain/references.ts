@@ -44,9 +44,10 @@ export const WITH_PARAM = "with";
 export const SCOPE_PARAM = "scope";
 /** Whose a list opened under a cut is (`listRef(cut, name)`): «María» of «Payments · María». */
 export const SCOPE_NAME_PARAM = "of";
-/** Which records of an archivable entity a chooser offers (`chooserRef(query, scope, archived)`):
- *  the criteria's `archived` — `excluded`, `only`, `included` —, apart from the cut because in a
- *  criteria it is a part of its own, never a condition of the selection. */
+/** Which records of an archivable entity a chooser offers, or a list opened under a cut shows
+ *  (`chooserRef(query, scope, archived)`, `listRef(cut, name, archived)`): the criteria's `archived` —
+ *  `excluded`, `only`, `included` —, apart from the cut because in a criteria it is a part of its own,
+ *  never a condition of the selection. */
 export const ARCHIVED_PARAM = "archived";
 
 /**
@@ -89,8 +90,8 @@ export function scopeOfRef(ref: Pick<ResourceRef, "params">): Expression | undef
 }
 
 /**
- * Which records of an archivable entity a chooser's reference asks for
- * (`chooserRef(query, scope, archived)`), or nothing — the list's own default then.
+ * Which records of an archivable entity a reference asks for (`chooserRef(query, scope, archived)`,
+ * `listRef(cut, name, archived)`), or nothing — the list's own default then.
  *
  * Context: a picker over a named list whose scope asks `archived` — a trash, «every customer» —
  * opened the entity's chooser with the scope's selection alone, and offered the live records
@@ -135,9 +136,14 @@ export type References = {
   ): ResourceRef;
   /**
    * Its list under a cut: «María's payments», «March's dues». Opened at the URL too, the cut with
-   * it; the list ANDs it under everything, and `name` is what says whose it is.
+   * it; the list ANDs it under everything, and `name` is what says whose it is. `archived` is for a
+   * cut of other records than the ones in use: what a figure of the trash counted.
    */
-  listRef<T extends object = AnyRecord>(cut: Filter<T>, name?: string): ResourceRef;
+  listRef<T extends object = AnyRecord>(
+    cut: Filter<T>,
+    name?: string,
+    archived?: Archived,
+  ): ResourceRef;
 };
 
 /** The references of what is opened as `kind` of `domain`. */
@@ -166,12 +172,13 @@ export function referencesOf(domain: string, kind: string): References {
         ...(archived === undefined ? {} : { [ARCHIVED_PARAM]: archived }),
       },
     }),
-    listRef: (cut, name) => ({
+    listRef: (cut, name, archived) => ({
       domain,
       kind,
       params: {
         [SCOPE_PARAM]: JSON.stringify(readFilter(cut)),
         ...(name === undefined || name.trim() === "" ? {} : { [SCOPE_NAME_PARAM]: name }),
+        ...(archived === undefined ? {} : { [ARCHIVED_PARAM]: archived }),
       },
     }),
   };
