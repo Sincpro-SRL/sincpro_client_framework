@@ -457,6 +457,21 @@ test("only the rows whose figures hold it, with every one of their crossings", a
     whereMeasures: ["Sold", ">", 1000],
   });
   expect([nothing.rows, nothing.columns]).toEqual([[], []]);
+  expect((await readCollection(sales, nothing.total.criteria)).rows).toEqual([]);
+});
+
+test("an empty cut opens no records even with a custom identity", async () => {
+  const vouchers = defineCollection({
+    identity: "code",
+    rows: [{ code: "P-0001", state: "paid" }],
+  });
+  const empty = await readPivot(vouchers, {
+    rows: "state",
+    measures: {},
+    whereMeasures: ["count", ">", 1],
+  });
+  expect(empty.total.count).toBe(0);
+  expect((await readCollection(vouchers, empty.total.criteria)).rows).toEqual([]);
 });
 
 test("a figure is made of the others: of what each group is in all, never of an average", async () => {

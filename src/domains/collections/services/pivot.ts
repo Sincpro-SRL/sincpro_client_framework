@@ -23,6 +23,10 @@ import {
   type PivotShape,
 } from "@sincpro/client-framework/domains/collections/domain/pivot";
 import {
+  criteriaOf,
+  NOTHING_CHOSEN,
+} from "@sincpro/client-framework/domains/collections/domain/selection";
+import {
   type Figure,
   figuresOf,
   measuresOf,
@@ -138,7 +142,7 @@ type Ask<T> = (question: Criteria<T>) => Promise<Page<Bucket<T>>>;
  */
 export async function askPivot<T extends object>(
   ask: Ask<T>,
-  key: string,
+  { key, identity }: Pick<CollectionDefinition<T>, "key" | "identity">,
   question: Criteria<T>,
   { rows, columns, measures, order, limit, whereMeasures, subtotals }: AskedPivot,
   signal?: AbortSignal,
@@ -251,7 +255,11 @@ export async function askPivot<T extends object>(
   });
   const rowsCount = first.groupsCount ?? null;
   const came = first.rows.flatMap(({ criteria }) => criteria.selection ?? []);
-  const shown = came.length === 0 ? whole : { ...whole, selection: { any: came } };
+  // A cut with no survivors must open no records. Dropping its filter opens the entire set.
+  let shown: Criteria<T> = whole;
+  if (first.rows.length === 0)
+    shown = { ...whole, selection: criteriaOf<T>(NOTHING_CHOSEN, identity)! };
+  else if (came.length > 0) shown = { ...whole, selection: { any: came } };
   if (first.rows.length === 0 || (inner.length === 0 && columns.length === 0))
     return {
       crossed: first.rows,
@@ -292,7 +300,7 @@ export async function readPivot<T extends object, const Name extends string = ne
   const { order: _order, ...question } = firstQuestion(definition, { criteria });
   const answer = await askPivot<T>(
     (question) => readCollection<T, Bucket<T>>(definition, question as never, call),
-    definition.key,
+    definition,
     question,
     asked,
     call.signal,
