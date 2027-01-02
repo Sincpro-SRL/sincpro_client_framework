@@ -1,14 +1,17 @@
 import { workedOutOf } from "@sincpro/client-framework/domains/collections/domain/calculated";
 import {
   type Asking,
-  askingOf,
   type CollectionDefinition,
+  firstQuestion,
   orderingOf,
   splittingOf,
 } from "@sincpro/client-framework/domains/collections/domain/collection";
 import {
   areGroups,
+  groupKeyOf,
   groupsPageOf,
+  levelQuestion,
+  nextGroups,
   NotGrouped,
   readyToOpen,
 } from "@sincpro/client-framework/domains/collections/domain/groups";
@@ -19,6 +22,10 @@ import {
   type PivotAxes,
   type PivotShape,
 } from "@sincpro/client-framework/domains/collections/domain/pivot";
+import {
+  criteriaOf,
+  NOTHING_CHOSEN,
+} from "@sincpro/client-framework/domains/collections/domain/selection";
 import {
   type Figure,
   figuresOf,
@@ -135,9 +142,10 @@ type Ask<T> = (question: Criteria<T>) => Promise<Page<Bucket<T>>>;
  */
 export async function askPivot<T extends object>(
   ask: Ask<T>,
-  key: string,
+  { key, identity }: Pick<CollectionDefinition<T>, "key" | "identity">,
   question: Criteria<T>,
   { rows, columns, measures, order, limit, whereMeasures, subtotals }: AskedPivot,
+  signal?: AbortSignal,
 ): Promise<CrossedAnswer<T>> {
   const { pagination: _page, ...whole } = question;
   /** The order as far as these levels go: by the field of one that is not among them, it says nothing. */
@@ -172,6 +180,44 @@ export async function askPivot<T extends object>(
 
   const [outermost, ...inner] = rows;
   if (outermost === undefined) throw new TypeError("A pivot says what its rows are");
+  // A complete side already knows the total. Otherwise finish the shorter side, one page
+  // of outer groups at a time. Each page folds into a single bucket and brings no cells.
+  const totalAcross = async (
+    of: Criteria<T>,
+    crossed: Page<Bucket<T>>,
+    byColumn?: Page<Bucket<T>>,
+  ): Promise<Bucket<T>> => {
+    const left = (page: Page<Bucket<T>>) =>
+      Math.max(0, (page.groupsCount ?? Infinity) - page.rows.length);
+    const [column] = columns;
+    const onColumns =
+      column !== undefined && byColumn !== undefined && left(byColumn) < left(crossed);
+    const first = onColumns ? byColumn : crossed;
+    const level = onColumns ? column : outermost;
+    const options = { measures, order: onColumns ? [] : (order as readonly Sort<T>[]) };
+    let total = totalOf(first, measures, of);
+    let [previous] = first.rows;
+    let offset = first.rows.length;
+    for (;;) {
+      const size = nextGroups(offset, first.groupsCount, MOST_LINES);
+      if (!size) return total;
+      signal?.throwIfAborted();
+      const page = await ask(levelQuestion(of, level, { limit: size, offset }, options));
+      const [head] = page.rows;
+      if (
+        !areGroups(page.rows) ||
+        head === undefined ||
+        previous === undefined ||
+        groupKeyOf(head) === groupKeyOf(previous) ||
+        page.rows.length > size ||
+        (page.groupsCount != null && page.groupsCount !== first.groupsCount)
+      )
+        throw new NotGrouped(key);
+      previous = head;
+      total = totalOf({ ...first, rows: [total, ...page.rows] }, measures, of);
+      offset += page.rows.length;
+    }
+  };
   /** Each level of rows that holds others: what it is in all comes with the ones inside it, and what
    *  it is in each column has to be asked. */
   const holding =
@@ -187,14 +233,11 @@ export async function askPivot<T extends object>(
       Promise.all(holding.map(byRows)),
     ]);
     const rowsCount = crossed.groupsCount ?? null;
-    // Of every row there is: the columns know the ones that did not fit.
-    const everything =
-      byColumn !== undefined && (rowsCount ?? 0) > crossed.rows.length ? byColumn : crossed;
     return {
       crossed: crossed.rows,
       above: above.map(({ rows: level }) => level),
       byColumn: byColumn?.rows ?? [],
-      total: totalOf(everything, measures, of),
+      total: await totalAcross(of, crossed, byColumn),
       rowsCount,
     };
   };
@@ -212,7 +255,11 @@ export async function askPivot<T extends object>(
   });
   const rowsCount = first.groupsCount ?? null;
   const came = first.rows.flatMap(({ criteria }) => criteria.selection ?? []);
-  const shown = came.length === 0 ? whole : { ...whole, selection: { any: came } };
+  // A cut with no survivors must open no records. Dropping its filter opens the entire set.
+  let shown: Criteria<T> = whole;
+  if (first.rows.length === 0)
+    shown = { ...whole, selection: criteriaOf<T>(NOTHING_CHOSEN, identity)! };
+  else if (came.length > 0) shown = { ...whole, selection: { any: came } };
   if (first.rows.length === 0 || (inner.length === 0 && columns.length === 0))
     return {
       crossed: first.rows,
@@ -252,9 +299,10 @@ export async function readPivot<T extends object, const Name extends string = ne
   const asked = askedPivotOf(axes as PivotAxes, measuresOf(written, meta));
   const answer = await askPivot<T>(
     (question) => readCollection<T, Bucket<T>>(definition, question as never, call),
-    definition.key,
-    criteria === undefined ? {} : askingOf<T>(criteria),
+    definition,
+    firstQuestion(definition, { criteria }),
     asked,
+    call.signal,
   );
   return {
     ...crossingOf(answer, asked, workedOutOf(written), { meta, locale }),

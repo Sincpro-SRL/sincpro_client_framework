@@ -70,6 +70,7 @@ test("every hook of many data and of one takes an interface and a class", async 
       pivot: usePivot(dues, { rows: { field: "state" }, columns: { field: "concept" } }),
       visits,
       tree: useTree(visits),
+      byVisit: usePivot(visits, { rows: "name", measures: {} }),
       visit: useRecord(VISITS[1]!, { save: () => undefined }),
     };
   }
@@ -88,6 +89,10 @@ test("every hook of many data and of one takes an interface and a class", async 
     now.visits.rows.map((visit) => visit.label),
     ["v-1 · Shop"],
   );
+  assert.equal(now.byVisit.total.count, 2);
+  await act(async () => now.visits.pin?.(["name", "=", "Depot"]));
+  assert.equal(now.byVisit.total.count, 1);
+  assert.deepEqual(now.byVisit.rows[0]?.names, ["Depot"]);
   await act(async () => now.selection.toggle("d-2"));
   assert.equal(now.selection.size, 1);
   assert.equal(now.visit.record?.label, "v-2 · Depot");

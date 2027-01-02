@@ -149,8 +149,11 @@ export function usePivot<T extends object, const Name extends string = never>(
   const reload = useCallback(() => setTimes((now) => now + 1), []);
   const [held, setHeld] = useState<Held<T>>(UNREAD as Held<T>);
   const { definition, meta, read } = collection;
-  const { key } = definition;
-  const { pagination: _page, ...unpaged } = collection.question;
+  const { key, identity } = definition;
+  // The first level hides descendants. A pinned filter already reads the tree flat.
+  const { pagination: _page, ...unpaged } = collection.tree?.isShown
+    ? (collection.searched ?? collection.question)
+    : collection.question;
   const question = JSON.stringify(unpaged);
   const { measures, workedOut, figures } = useFigures(
     collection,
@@ -174,9 +177,10 @@ export function usePivot<T extends object, const Name extends string = never>(
     const pivot = JSON.parse(asked) as ReturnType<typeof askedPivotOf>;
     askPivot<T>(
       (one) => read<Bucket<T>>(one as never, aborter.signal),
-      key,
+      { key, identity },
       JSON.parse(question) as Criteria<T>,
       pivot,
+      aborter.signal,
     ).then(
       (answer) => {
         if (!aborter.signal.aborted)
@@ -188,7 +192,7 @@ export function usePivot<T extends object, const Name extends string = never>(
       },
     );
     return () => aborter.abort();
-  }, [read, key, question, asked, waiting, context, writes, times]);
+  }, [read, key, identity, question, asked, waiting, context, writes, times]);
 
   const crossing = useCrossing(held, workedOut, useWords(held, collection));
   const { status, error } = held;

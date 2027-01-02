@@ -7,6 +7,7 @@ import {
   detailOf,
   field,
   growthOf,
+  NotGrouped,
   readCollection,
   readPivot,
   type RecordOf,
@@ -55,9 +56,9 @@ const SALES: readonly Sale[] = [
 const sales = defineCollection({ meta: saleMeta, rows: SALES });
 
 /** The same, and each question it was asked. */
-function asked() {
+function asked(rows: readonly Sale[] = SALES) {
   const questions: Criteria<Sale>[] = [];
-  const held = fromRows(SALES, { meta: saleMeta });
+  const held = fromRows(rows, { meta: saleMeta });
   return {
     questions,
     sales: defineCollection({
@@ -251,6 +252,29 @@ test("everything opens its records too: the ones it was asked of, or those of th
   expect(await readOf(1), "only of the region that sold most milk").toEqual([5]);
 });
 
+test("a report keeps the collection's scope when filtering and opening the total", async () => {
+  const bread = defineCollection({
+    meta: saleMeta,
+    rows: SALES,
+    criteria: ["product", "=", "Bread"],
+  });
+  const axes = { rows: "region", columns: "product", measures: { Sold } } as const;
+  expect((await readPivot(bread, axes)).total.count).toBe(3);
+  const pivot = await readPivot(bread, axes, {
+    criteria: {
+      selection: { field: "region", operator: "=", value: "North" },
+      order: [{ field: "amount", descending: true }],
+      pagination: { limit: 1 },
+    },
+  });
+  expect(pivot.total).toMatchObject({ count: 2, measures: { Sold: 250 } });
+  expect(pivot.columns.map(({ names }) => names)).toEqual([["Bread"]]);
+  expect((await readCollection(sales, pivot.total.criteria)).rows).toEqual([
+    SALES[1],
+    SALES[0],
+  ]);
+});
+
 test("an exact amount is added up digit by digit", async () => {
   const exactMeta = defineMeta({
     identity: "id",
@@ -273,20 +297,104 @@ test("an exact amount is added up digit by digit", async () => {
 });
 
 test("more rows than a pivot draws: the total is of them all, as the columns say", async () => {
-  const many = defineCollection({
-    meta: saleMeta,
-    rows: Array.from({ length: 130 }, (_, id) =>
+  const { sales: many, questions } = asked(
+    Array.from({ length: 130 }, (_, id) =>
       sale(id, `R${String(id)}`, id % 2 === 0 ? "Bread" : "Milk", "2026-01-05", 1, 0),
     ),
-  });
+  );
   const pivot = await readPivot(many, {
     rows: "region",
     columns: "product",
     measures: { Sold },
   });
+  expect(questions).toHaveLength(2);
   expect([pivot.rows.length, pivot.rowsCount]).toEqual([100, 130]);
   expect(pivot.columns.map(({ total }) => total.measures?.["Sold"])).toEqual([65, 65]);
   expect(pivot.total).toMatchObject({ count: 130, measures: { Sold: 130 } });
+});
+
+const MANY = Array.from({ length: 205 }, (_, id) =>
+  sale(id, `R${String(id)}`, `P${String(id % 103)}`, "2026-01-05", id + 1, 0),
+);
+
+test("the display limit leaves the total whole, an explicit limit cuts it", async () => {
+  const { sales: many, questions } = asked(MANY);
+  const axes = {
+    rows: "region",
+    measures: { Sold, Least: measure.min("amount"), Average: measure.avg("amount") },
+    order: "-Sold",
+  } as const;
+  const pivot = await readPivot(many, axes);
+  expect([pivot.rows.length, pivot.rowsCount]).toEqual([100, 205]);
+  expect(pivot.total).toMatchObject({
+    count: 205,
+    measures: { Sold: 21115, Least: 1, Average: null },
+  });
+  expect(questions.map(({ grouping }) => grouping?.pagination)).toEqual([
+    { limit: 100 },
+    { limit: 100, strategy: { rows: 100 } },
+    { limit: 5, strategy: { rows: 200 } },
+  ]);
+  const top = await readPivot(many, { ...axes, limit: 2 });
+  expect(top.total).toMatchObject({ count: 2, measures: { Sold: 409 } });
+  expect(questions).toHaveLength(4);
+});
+
+test("when neither side fits, only the shorter remainder is asked, without cells or records", async () => {
+  const { sales: many, questions } = asked(MANY);
+  const pivot = await readPivot(many, {
+    rows: "region",
+    columns: "product",
+    measures: { Sold },
+    order: "-Sold",
+  });
+  expect([pivot.rows.length, pivot.columns.length]).toEqual([100, 100]);
+  expect(pivot.total).toMatchObject({ count: 205, measures: { Sold: 21115 } });
+  expect(questions).toHaveLength(3);
+  expect(questions[2]).toMatchObject({
+    grouping: {
+      group_by: [{ field: "product" }],
+      pagination: { limit: 3, strategy: { rows: 100 } },
+    },
+    pagination: { limit: 0 },
+  });
+  expect(questions[2]?.grouping?.order).toBeUndefined();
+});
+
+test("an empty or repeated page before the group count cannot supply a total", async () => {
+  const source = fromRows(MANY.slice(0, 200), { meta: saleMeta });
+  for (const repeat of [false, true]) {
+    let first: Page<Bucket<Sale>> | undefined;
+    const incomplete = defineCollection({
+      meta: saleMeta,
+      search: () => [],
+      group: async (question: Criteria<Sale>) => {
+        if (first) return repeat ? first : { rows: [] };
+        first = await source.group!(question);
+        return first;
+      },
+    });
+    await expect(readPivot(incomplete, { rows: "region" })).rejects.toThrow(NotGrouped);
+  }
+});
+
+test("cancelling a report stops the next page even when the source ignores the signal", async () => {
+  const aborter = new AbortController();
+  const source = fromRows(MANY, { meta: saleMeta });
+  let calls = 0;
+  const interrupted = defineCollection({
+    meta: saleMeta,
+    search: () => [],
+    group: (question: Criteria<Sale>) => {
+      calls++;
+      aborter.abort();
+      return source.group!(question);
+    },
+  });
+  await expect(
+    readPivot(interrupted, { rows: "region" }, { signal: aborter.signal }),
+  ).rejects.toBe(aborter.signal.reason);
+  expect(calls).toBe(1);
 });
 
 test("the order of what is inside says nothing of which regions come", async () => {
@@ -358,6 +466,21 @@ test("only the rows whose figures hold it, with every one of their crossings", a
     whereMeasures: ["Sold", ">", 1000],
   });
   expect([nothing.rows, nothing.columns]).toEqual([[], []]);
+  expect((await readCollection(sales, nothing.total.criteria)).rows).toEqual([]);
+});
+
+test("an empty cut opens no records even with a custom identity", async () => {
+  const vouchers = defineCollection({
+    identity: "code",
+    rows: [{ code: "P-0001", state: "paid" }],
+  });
+  const empty = await readPivot(vouchers, {
+    rows: "state",
+    measures: {},
+    whereMeasures: ["count", ">", 1],
+  });
+  expect(empty.total.count).toBe(0);
+  expect((await readCollection(vouchers, empty.total.criteria)).rows).toEqual([]);
 });
 
 test("a figure is made of the others: of what each group is in all, never of an average", async () => {
