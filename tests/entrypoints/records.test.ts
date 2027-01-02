@@ -205,6 +205,7 @@ const RECORDS = [
   "readCollection",
   "readEveryRow",
   "readFirstPage",
+  "readGroups",
   "readMatching",
   "readHistory",
   "readRecord",

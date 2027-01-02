@@ -75,8 +75,8 @@ import {
   fromLoader,
   type RecordOf,
 } from "@sincpro/client-framework";
-import { readCollection, readEveryRow } from "@sincpro/client-framework/records";
-import { measure } from "@sincpro/criteria";
+import { readCollection, readEveryRow, readGroups } from "@sincpro/client-framework/records";
+import { criteria, measure } from "@sincpro/criteria";
 
 type Sale = { id: string; sku: string; units: number; amount: number; sold_on: string };
 const sales = defineCollection<Sale>({
@@ -130,21 +130,16 @@ const margins = defineCollection({
 assert.equal(worked, 0, "nobody asked yet");
 
 // It is a collection: filtered, ordered, grouped, crossed
-const best = await readCollection(margins, {
-  order: [{ field: "margin", descending: true }],
-  pagination: { limit: 1 },
-});
+const best = await readCollection(margins, criteria<Margin>().order("-margin").limit(1));
 assert.deepEqual(best.rows, [{ id: "1", sku: "bread", sold_on: "2026-01-09", margin: 20 }]);
-const byMonth = await readCollection(margins, {
-  grouping: {
-    group_by: [{ field: "sold_on", grain: "month" }],
-    measures: { margin: measure.sum("margin") },
-  },
-});
+const byMonth = await readGroups(
+  margins,
+  criteria<Margin>()
+    .groupBy(["sold_on", "month"])
+    .measures({ margin: measure.sum("margin") }),
+);
 assert.deepEqual(
-  (byMonth.rows as unknown as { measures: { margin: number } }[]).map(
-    ({ measures }) => measures.margin,
-  ),
+  byMonth.rows.map(({ measures }) => measures?.["margin"]),
   [32, 6],
 );
 assert.equal(worked, 1, "the join was made once");

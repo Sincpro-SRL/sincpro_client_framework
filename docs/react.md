@@ -37,18 +37,82 @@ phone's knew how to wait for a photo. One product, two behaviours.
 
 ## Executable example
 
-The same due on a screen drawn by hand, rendered here with no browser:
+Many sales and one of them, drawn by hand over rows the screen has. No server, no name, nothing around them, and
+every field named here is one of a sale: `edit.set("regoin", …)` does not compile.
 
 ```tsx runnable
 import assert from "node:assert/strict";
 
+import { defineMeta, field, type RecordOf } from "@sincpro/client-framework";
+import { useCollection, useRecord } from "@sincpro/client-framework/react";
+import { renderToString } from "react-dom/server";
+
+const saleMeta = defineMeta({
+  identity: "id",
+  search: ["region"],
+  fields: {
+    id: field.text({ readonly: true }),
+    region: field.text({ label: "Region" }),
+    amount: field.number({ label: "Amount" }),
+  },
+});
+type Sale = RecordOf<typeof saleMeta>;
+const SALES: readonly Sale[] = [
+  { id: "s-1", region: "Oruro", amount: 10 },
+  { id: "s-2", region: "La Paz", amount: 30 },
+  { id: "s-3", region: "Oruro", amount: 20 },
+];
+
+/** Many: the rows on screen, and what a person does with them. */
+function Sales() {
+  const sales = useCollection(SALES, { meta: saleMeta, order: "-amount", pageSize: 2 });
+  return (
+    <section>
+      <input value={sales.text} onChange={(event) => sales.search(event.target.value)} />
+      <button onClick={() => sales.filter(["amount", ">", 15])}>Over 15</button>
+      <button onClick={() => sales.orderBy(["region", "-amount"])}>By region</button>
+      {sales.rows.map(({ id, region, amount }) => (
+        <p key={id}>{`${region} ${amount}`}</p>
+      ))}
+      <button disabled={!sales.page.hasNext} onClick={sales.next}>
+        Next
+      </button>
+    </section>
+  );
+}
+
+/** One: what was typed over it, and how it is stored. */
+function SaleForm({ sale, store }: { sale: Sale; store: (sale: Partial<Sale>) => void }) {
+  const { edit } = useRecord(sale, { meta: saleMeta, save: ({ values }) => store(values) });
+  return (
+    <section>
+      <input
+        value={edit.values.region ?? ""}
+        onChange={(event) => edit.set("region", event.target.value)}
+      />
+      <button disabled={!edit.dirty || edit.saving} onClick={() => void edit.save()}>
+        Save
+      </button>
+    </section>
+  );
+}
+
+assert.match(renderToString(<Sales />), /La Paz 30.*Oruro 20.*Next/s);
+const form = renderToString(<SaleForm sale={SALES[0]!} store={() => undefined} />);
+assert.match(form, /value="Oruro".*disabled/s);
+```
+
+The same two are handed a [collection](records/collections.md) and a [record](records/records.md) that say who answers,
+and nothing else of the screen changes. What is neither many nor one — a figure, a charge — is a use case, asked and
+executed:
+
+```tsx runnable
 import { apiOf, type OperationTransport, operation } from "@sincpro/client-framework";
 import {
   GlobalContext,
   useServiceCommand,
   useServiceQuery,
 } from "@sincpro/client-framework/react";
-import { renderToString } from "react-dom/server";
 
 const server: OperationTransport = { call: async () => ({ pending: 60 }) as never };
 const about = { entities: ["Due"], targets: { Due: "due_id" } };

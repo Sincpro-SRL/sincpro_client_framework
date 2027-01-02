@@ -124,6 +124,7 @@ export {
   readCollection,
   readEveryRow,
   readFirstPage,
+  readGroups,
   readMatching,
   TooManyRows,
 } from "@sincpro/client-framework/domains/collections/services/reads";

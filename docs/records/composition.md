@@ -103,7 +103,7 @@ const charge = defineAction(dueEntity, {
   id: "payments.charge",
   label: "Charge",
   command: paymentsClient.charge,
-  when: { field: "state", operator: "=", value: "open" },
+  when: ["state", "=", "open"],
 });
 const payments: ApplicationModule = {
   name: "payments",

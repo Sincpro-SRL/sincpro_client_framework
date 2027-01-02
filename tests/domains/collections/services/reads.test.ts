@@ -9,11 +9,13 @@ import {
 import {
   defineCollection,
   exportCollection,
+  NotGrouped,
   readEveryRow,
+  readGroups,
   readMatching,
   TooManyRows,
 } from "@sincpro/client-framework/records";
-import type { Criteria } from "@sincpro/criteria";
+import { type Criteria, criteria, measure } from "@sincpro/criteria";
 import { answer } from "@sincpro/criteria/engine";
 import { test } from "vitest";
 
@@ -163,4 +165,29 @@ test("what is searched in them is asked of whoever has them when nobody said it"
   const { rows } = await readMatching(dues, "20");
   assert.deepEqual(rows, [DUES[1]]);
   assert.equal(asked.length, 2);
+});
+
+test("the groups a question makes come with what was worked out of each, and records are none", async () => {
+  type Sale = { id: string; region: string; amount: number };
+  const sales: readonly Sale[] = [
+    { id: "1", region: "Oruro", amount: 10 },
+    { id: "2", region: "La Paz", amount: 30 },
+    { id: "3", region: "Oruro", amount: 20 },
+  ];
+  const byRegion = criteria<Sale>()
+    .groupBy("region")
+    .measures({ sold: measure.sum("amount") })
+    .orderGroups("-sold");
+  const { rows, groupsCount } = await readGroups(defineCollection({ rows: sales }), byRegion);
+  assert.deepEqual(
+    rows.map(({ value, count, measures }) => [value, count, measures?.["sold"]]),
+    [
+      ["La Paz", 1, 30],
+      ["Oruro", 2, 30],
+    ],
+  );
+  assert.equal(groupsCount, 2);
+
+  const flat = defineCollection<Sale>({ search: async () => ({ rows: [...sales] }) });
+  await assert.rejects(readGroups(flat, byRegion), NotGrouped);
 });

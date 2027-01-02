@@ -46,14 +46,17 @@ import {
   defineMeta,
   field,
   openedBy,
+  type RecordOf,
 } from "@sincpro/client-framework";
 import { defineAction, defineList } from "@sincpro/client-framework/records";
+import { criteria } from "@sincpro/criteria";
 
 const dueMeta = defineMeta({
   identity: "id",
   fields: { id: field.text(), state: field.choice(["open", "paid"]) },
 });
-const dues = defineCollection({ meta: dueMeta, rows: [{ id: "c-1", state: "open" }] });
+type Due = RecordOf<typeof dueMeta>;
+const dues = defineCollection<Due>({ meta: dueMeta, rows: [{ id: "c-1", state: "open" }] });
 
 const dueEntity = defineEntity({
   name: "Due",
@@ -61,7 +64,7 @@ const dueEntity = defineEntity({
   meta: dueMeta,
   collection: dues,
   // Written here it is the same as with `defineRecord`
-  record: { get: (id) => ({ id, state: "open" as const }) },
+  record: { get: (id): Due => ({ id, state: "open" }) },
 });
 assert.equal(dueEntity.key, "payments:due");
 assert.equal(dueEntity.collection.rows, dues.rows, "the same collection, with its name");
@@ -75,7 +78,7 @@ assert.deepEqual(openedBy(dueEntity.newRef({ state: "open" })), { new: { state: 
 const open = defineList(dueEntity, {
   id: "open",
   title: "To collect",
-  criteria: { selection: { field: "state", operator: "=", value: "open" } },
+  criteria: criteria<Due>().selection(["state", "=", "open"]),
 });
 assert.equal(open.key, "payments:due-open");
 

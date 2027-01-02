@@ -167,7 +167,8 @@ const page = await readCollection(issueEntity.collection, criteria<Issue>().limi
   operations,
 });
 const { record, draft } = await readRecord(projectEntity.record, "acme", { operations });
-await runOnRecord(issueEntity.record.commands.send, "acme-3", { message }, { operations });
+const { send } = issueEntity.record.commands;
+await runOnRecord(issueEntity.record, send, { id: "acme-3" }, { message }, { operations });
 ```
 
 An edit — the backend's `Edit`, role `edit` — creates a record under the key its caller names.
@@ -345,16 +346,12 @@ that asks for exactly them; `keysOf` reads their keys when someone needs them, a
 references, and refuses past a ceiling (`SelectionTooLarge`) instead of answering a part.
 
 ```ts
-const recipients = toggled(
-  allMatching({ field: "company", operator: "=", value: "SINCPRO" }, 37),
-  "C-9",
-);
+const recipients = toggled(allMatching<Contact>(["company", "=", "SINCPRO"], 37), "C-9");
 sizeOf(recipients); // 36
-const keys = await keysOf(recipients, {
-  transport: operations,
-  entity: contacts,
+const keys = await keysOf(contactEntity.collection, recipients, {
   identity: "id",
   limit: 200,
+  operations,
 });
 ```
 

@@ -35,6 +35,9 @@ a file instead of the server, the three are written again.
   (`domain/generated/metas.ts`). By hand it is only needed for what no backend describes.
 - **Its type is written any way**: a `type`, an `interface`, or a class with what it knows how to do. The instances that
   the tables of a phone answer are the very rows a list draws.
+- **Every name a screen writes is one of its fields.** A column, an order, a filter, a group, what is typed over a
+  record: a name it does not have does not compile, and the editor offers the ones it has. For rows typed by hand say
+  whose they are, `defineCollection<Due>({ … })`, and their values are checked too.
 - **It is never required.** Data nobody described are read by themselves: `unit_price` is «Unit price», a text names
   each one and is what they are searched by. It is a guess, and writing it is what takes its place.
 

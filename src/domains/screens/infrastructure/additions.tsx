@@ -4,6 +4,7 @@ import {
   addedTo,
   type Addition,
   type ExtensionPoint,
+  extensionPoint,
   joinedAdditions,
   type Piece,
 } from "@sincpro/client-framework/domains/composition/entrypoints";
@@ -49,5 +50,7 @@ export function AdditionsProvider({
  */
 export function useAdded<T extends object>(point: ExtensionPoint<T>): readonly Piece<T>[] {
   const all = useContext(AdditionsContext);
-  return useMemo(() => addedTo(point, all), [all, point]);
+  // A place is its key: one made while drawing is the same place, with the same pieces.
+  const { key } = point;
+  return useMemo(() => addedTo(extensionPoint<T>(key), all), [all, key]);
 }

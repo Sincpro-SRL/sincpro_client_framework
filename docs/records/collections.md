@@ -68,7 +68,7 @@ import {
   type RecordOf,
 } from "@sincpro/client-framework";
 import { readCollection } from "@sincpro/client-framework/records";
-import { type Criteria, fromRows, type Page } from "@sincpro/criteria";
+import { type Criteria, criteria, fromRows, type Page } from "@sincpro/criteria";
 
 const dueMeta = defineMeta({
   identity: "id",
@@ -84,11 +84,7 @@ const rows: Due[] = Array.from({ length: 7 }, (_, index) => ({
   amount: (index + 1) * 10,
   state: index % 2 === 0 ? "open" : "paid",
 }));
-const asked: Criteria<Due> = {
-  selection: { field: "state", operator: "=", value: "open" },
-  order: [{ field: "amount", descending: true }],
-  pagination: { limit: 2 },
-};
+const asked = criteria<Due>().selection(["state", "=", "open"]).order("-amount").limit(2);
 
 // Rows in hand: every one there is, searched, ordered and paged here
 const byHand = defineCollection({ meta: dueMeta, rows });
@@ -128,7 +124,8 @@ const expenses = useCollection([{ concept: "Light", amount: 120 }], { pageSize: 
 const open = useCollection(dues, { order: "-amount", pageSize: 20 });
 
 open.search("jan");
-open.orderBy({ field: "amount" });
+open.filter(["state", "=", "open"]); // by a condition, or several: selection.any(…, …)
+open.orderBy(["state", "-amount"]);
 open.next();
 ```
 
@@ -150,10 +147,28 @@ pressed twice is one. It also carries what the screen adds to every question (`p
 The structure may change, and the collection is the same: a group, a pivot and a total are questions of it
 (`useGroups`, `usePivot`), whoever answers.
 
-```ts
-const sales = defineCollection({ source: fromParquet("/reports/sales-2026.parquet") });
-const margins = defineCollection({ meta: marginMeta, source: fromLoader(marginsOfTheYear) });
+```tsx
+const sales = defineCollection({
+  meta: saleMeta,
+  source: fromParquet("/reports/sales-2026.parquet"),
+});
+
+const collection = useCollection(sales);
+const pivot = usePivot(collection, {
+  rows: "region",
+  columns: ["sold_on", "month"], // or { field: "sold_on", part: "day_of_week" }: every Wednesday
+  measures: {
+    Sold: measure.sum("amount"),
+    "Average ticket": measure.avg("amount"),
+    Customers: measure.countDistinct("customer_id"),
+  },
+});
+pivot.crossed; // each region, with its months
+pivot.figures; // what each figure is called, and how its value reads
 ```
+
+Without `measures`, each group adds up what its structure says (`total`). A name that is no field of it does not
+compile, here or in any other gesture.
 
 A million rows of a file are grouped in a fifth of a second, and in a thread of their own the page never stops: how
 each source works, what it was measured with and when to hand them to an engine is [who has the rows](sources.md).
@@ -168,10 +183,12 @@ each source works, what it was measured with and when to hand them to an engine 
 | `useSelection`, `useCollectionCommand`          | The ones chosen, and what is done with them at once                                   |
 | `useLookup`, `useRelated`, `useCount`           | Its rows as choices, the ones a record points to, how many                            |
 | `readCollection`, `readFirstPage`, `keysOf`     | Asked with nobody drawing: a script, a server that draws                              |
+| `readGroups`                                    | The same, of a question that groups: each group, with what was worked out of it       |
 | `readMatching`                                  | The ones that match a typed text, for a control that keeps its own list               |
 | `readEveryRow`                                  | Every row, whoever has them, to make [another collection](sources.md) of them         |
 | `CollectionSession`, `GroupsSession`            | What the hooks follow, without React                                                  |
-| `measuresOf`, `sumsOf`, `fieldTotalOf`          | What a group adds up to, by what the structure says                                   |
+| `Measures`, `measuresOf`, `sumsOf`              | What a group works out: fields by what the structure says, or figures of one's own    |
+| `figuresOf`, `detailOf`                         | What each figure is called and how it reads, and all of them in a line                |
 | `exportCollection`, `exportColumnsOf`, `csvOf`  | Every row of a question, and how a spreadsheet opens them in its region               |
 | `reorderingOf`, `movesFor`                      | Rows put in order by hand                                                             |
 | `viewsFrom`, `withView`, `SavedViews`           | The views a person keeps                                                              |

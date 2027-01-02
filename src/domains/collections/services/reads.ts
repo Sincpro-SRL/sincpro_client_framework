@@ -5,7 +5,10 @@ import {
   firstQuestion,
   treeOf,
 } from "@sincpro/client-framework/domains/collections/domain/collection";
-import { NotGrouped } from "@sincpro/client-framework/domains/collections/domain/groups";
+import {
+  isGroupedAnswer,
+  NotGrouped,
+} from "@sincpro/client-framework/domains/collections/domain/groups";
 import {
   criteriaOf,
   type Selection,
@@ -31,6 +34,7 @@ import {
 } from "@sincpro/client-framework/domains/sources/entrypoints/internal";
 import {
   type AnyRecord,
+  type Bucket,
   type Criteria,
   type CriteriaFor,
   type CriteriaLike,
@@ -122,6 +126,32 @@ export async function readCollection<T extends object, Row = T>(
   }
   const whole = sourceOf(answer, described);
   return (await askedSource(whole, asked, definition, call.signal)) as Page<Row>;
+}
+
+/**
+ * The groups a question makes of a collection, each with what was worked out of it. Asked with nobody
+ * drawing: a report, a script, a test. On a screen, `useGroups` and `usePivot`.
+ *
+ *     const byMonth = await readGroups(
+ *       sales,
+ *       criteria<Sale>().groupBy(["sold_on", "month"]).measures({ sold: measure.sum("amount") }),
+ *     );
+ *     byMonth.rows[0]?.measures   // { sold: 4160 }
+ *
+ * Whoever answers records to it does not group, and it says so (`NotGrouped`).
+ */
+export async function readGroups<T extends object>(
+  definition: CollectionDefinition<T>,
+  criteria: CriteriaLike<T>,
+  call: UseCaseCall = {},
+): Promise<Page<Bucket<T>>> {
+  const page = await readCollection<T, Bucket<T>>(
+    definition,
+    criteria as CriteriaFor<Bucket<T>>,
+    call,
+  );
+  if (!isGroupedAnswer(page)) throw new NotGrouped(definition.key);
+  return page;
 }
 
 /** What is known of a collection whose rows are in hand, with nobody to wait for. */

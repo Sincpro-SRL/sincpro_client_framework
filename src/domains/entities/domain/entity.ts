@@ -150,6 +150,18 @@ export function defineEntity<
 export function defineEntity<T extends object = AnyRecord>(
   spec: Described<T> & { collection?: undefined; record?: undefined },
 ): Entity<T, undefined, undefined>;
+/** Of several signatures the compiler quotes the last one: this is where a name misspelt inside an
+ *  entity is pointed at. Written right, it is one of those above. */
+export function defineEntity<
+  T extends object = AnyRecord,
+  Many extends CommandsOfMany<T> = CommandsOfMany<T>,
+  One extends CommandsOfOne<T> = CommandsOfOne<T>,
+>(
+  spec: Described<T> & {
+    collection?: GivenCollection<T, Many> | undefined;
+    record?: GivenRecord<T, One> | undefined;
+  },
+): Entity<T, CollectionDefinition<T, Many> | undefined, RecordDefinition<T, One> | undefined>;
 export function defineEntity(
   spec: Described<AnyRecord> & {
     collection?: GivenCollection<AnyRecord, CommandsOfMany<AnyRecord>> | undefined;

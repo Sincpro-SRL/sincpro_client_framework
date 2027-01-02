@@ -1,4 +1,4 @@
-import type { AnyRecord, Expression } from "@sincpro/criteria";
+import { type AnyRecord, type Expression, type Filter, readFilter } from "@sincpro/criteria";
 
 /**
  * Which records of one entity a person — or a script — chose: THESE, by their keys, or EVERY ONE a
@@ -44,10 +44,15 @@ export const NOTHING_CHOSEN: ChosenKeys = chosen([]);
 
 /** Every record `matching` asks for — `total` as the server counted it. */
 export function allMatching<T = AnyRecord>(
-  matching: Expression<T> | undefined,
+  matching: Filter<T> | undefined,
   total: number | null = null,
 ): AllMatching<T> {
-  return Object.freeze({ by: "matching", matching, total, except: Object.freeze([]) });
+  return Object.freeze({
+    by: "matching",
+    matching: matching && readFilter<T>(matching),
+    total,
+    except: Object.freeze([]),
+  });
 }
 
 /** Whether the record of `key` is among the chosen. */
