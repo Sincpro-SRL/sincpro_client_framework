@@ -251,6 +251,20 @@ test("everything opens its records too: the ones it was asked of, or those of th
   expect(await readOf(1), "only of the region that sold most milk").toEqual([5]);
 });
 
+test("a report keeps the collection's scope when filtering and opening the total", async () => {
+  const bread = defineCollection({
+    meta: saleMeta,
+    rows: SALES,
+    criteria: ["product", "=", "Bread"],
+  });
+  const axes = { rows: "region", columns: "product", measures: { Sold } } as const;
+  expect((await readPivot(bread, axes)).total.count).toBe(3);
+  const pivot = await readPivot(bread, axes, { criteria: ["region", "=", "North"] });
+  expect(pivot.total).toMatchObject({ count: 2, measures: { Sold: 250 } });
+  expect(pivot.columns.map(({ names }) => names)).toEqual([["Bread"]]);
+  expect((await readCollection(sales, pivot.total.criteria)).rows).toEqual(SALES.slice(0, 2));
+});
+
 test("an exact amount is added up digit by digit", async () => {
   const exactMeta = defineMeta({
     identity: "id",

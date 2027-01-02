@@ -150,7 +150,10 @@ export function usePivot<T extends object, const Name extends string = never>(
   const [held, setHeld] = useState<Held<T>>(UNREAD as Held<T>);
   const { definition, meta, read } = collection;
   const { key } = definition;
-  const { pagination: _page, ...unpaged } = collection.question;
+  // The first level hides descendants. A pinned filter already reads the tree flat.
+  const { pagination: _page, ...unpaged } = collection.tree?.isShown
+    ? (collection.searched ?? collection.question)
+    : collection.question;
   const question = JSON.stringify(unpaged);
   const { measures, workedOut, figures } = useFigures(
     collection,
