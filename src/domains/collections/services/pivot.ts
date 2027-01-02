@@ -65,8 +65,8 @@ export function askedPivotOf<T>(
 ): AskedPivot {
   const { order, limit, whereMeasures, subtotals = false } = axes;
   return {
-    rows: splittingOf(axes.rows) as readonly Level[],
-    columns: splittingOf(axes.columns) as readonly Level[],
+    rows: splittingOf(axes.rows),
+    columns: splittingOf(axes.columns),
     measures,
     order: orderingOf(order) as readonly Sort[],
     limit,

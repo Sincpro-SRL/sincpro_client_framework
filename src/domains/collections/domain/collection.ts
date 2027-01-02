@@ -173,7 +173,7 @@ export function openingOf<T>(written: CollectionOpening<T>): OpeningQuestion {
   return {
     criteria: criteria && (askingOf<T>(criteria) as Criteria),
     order: orderingOf(order) as readonly Sort[],
-    groupBy: splittingOf(groupBy) as readonly Level[],
+    groupBy: splittingOf(groupBy),
     open,
     groupOrder: orderingOf(groupOrder) as readonly Sort[],
     tree: treeOf<T>(tree),
@@ -304,7 +304,7 @@ export function defineCollection<
     rows: spec.rows,
     source: spec.source as Source<never> | undefined,
     search: spec.search,
-    group: spec.group as CollectionDefinition<T>["group"],
+    group: spec.group,
     export: spec.export,
     commands: (commands ?? {}) as Commands,
     opening: openingOf<T>(spec),

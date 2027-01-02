@@ -452,8 +452,8 @@ export function restTransport(options: RestOptions = {}): Transport {
         // answers it on the same route (3.37.2) and `memoryTransport` does: read by name.
         const grouped = ((criteria as Criteria).grouping?.group_by?.length ?? 0) > 0;
         const page = grouped
-          ? ((await source.group!(criteria as never, signal)) as Page<never>)
-          : await source.read(criteria as never, signal);
+          ? ((await source.group!(criteria, signal)) as Page<never>)
+          : await source.read(criteria, signal);
         return {
           ...page,
           meta: page.meta ?? (await definitionAt(`${base}${route}`, "get", page.version)),

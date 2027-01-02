@@ -138,8 +138,7 @@ draws. And it does not say who has the data: that is [a collection](collections.
 The compiler checks what it can know, and takes as they are:
 
 - anything of a record whose type nobody said;
-- the value of a condition written as it travels, `{ field: "state", operator: "=", value: "open" }`, and of any condition
-  with a `@sincpro/criteria` before 2.9;
+- the value of a condition written as it travels, `{ field: "state", operator: "=", value: "open" }`;
 - the values in a template over any record (`<T extends { state: string }>`): nobody knows yet which states there are;
 - the conditions of a field, `requiredWhen: ["state", "=", "paid"]`: they are written before there is a record to check
   them against, and may read what a record brings and its structure does not describe, as its `version`.
