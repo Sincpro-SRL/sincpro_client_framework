@@ -115,6 +115,9 @@ export function useAsked(rows: readonly Sale[]) {
     criteria: criteria<Sale>().selection(["amount", ">", 10]).limit(3),
   });
   useCollection(sales, { criteria: { archived: "only" } });
+  useCollection(rows, { summary: { description: "concept" } });
+  // @ts-expect-error — no sale has it
+  useCollection(rows, { summary: { description: "concpt" } });
   useCount(sales, ["state", "=", "paid"]);
   useLookup(sales, { criteria: ["state", "=", "paid"] });
   // @ts-expect-error — no sale has it
@@ -216,6 +219,12 @@ export function useMany(collection: Collection<Sale>) {
   useStages(collection, "state", { measures: { Sold: measure.sum("amont") } });
   // @ts-expect-error — no sale has it
   useStages(collection, "stat");
+  useStages(collection, "state", { exits: ["paid"] });
+  useStages(collection, "state", { only: ["open"] });
+  // @ts-expect-error — no state of a sale
+  useStages(collection, "state", { exits: ["piad"] });
+  // @ts-expect-error — no state of a sale
+  useStages(collection, "state", { only: ["opne"] });
 
   const batch = useBatchEdit(sales, sale);
   void batch.run({ by: "keys", keys: ["s-1"] }, { amount: 5, "receipt.number": "0042" });
@@ -280,6 +289,15 @@ defineCollection<Sale>({ rows: [], groupBy: ["stat"] });
 defineCollection<Sale>({ rows: [], groupBy: "stat" });
 // @ts-expect-error — no sale has it
 defineCollection<Sale>({ rows: [], tree: "parent" });
+/** Which field plays each part, when its name is not the usual one. */
+defineCollection<Sale>({ rows: [], summary: { description: "receipt.number" } });
+// @ts-expect-error — no sale has it
+defineCollection<Sale>({ rows: [], summary: { state: "stat" } });
+// @ts-expect-error — no sale has it
+defineRecord<Sale>({ get: () => undefined, summary: { image: "photo" } });
+defineEntity({ ...saleEntity, boundedContext: "shop", summary: { type: "concept" } });
+// @ts-expect-error — no sale has it
+defineEntity({ ...saleEntity, boundedContext: "shop", summary: { type: "kind" } });
 defineList(saleEntity, { id: "split", title: "Split", groupable: ["state", "sold_on"] });
 // @ts-expect-error — no sale has it
 defineList(saleEntity, { id: "split", title: "Split", groupable: ["stat"] });

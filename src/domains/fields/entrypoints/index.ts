@@ -1,6 +1,7 @@
 export { isEmptyValue } from "@sincpro/client-framework/domains/fields/domain/empty-value";
 export {
   changeAt,
+  type ChoiceOf,
   fieldAt,
   fieldMetaOf,
   type FieldName,

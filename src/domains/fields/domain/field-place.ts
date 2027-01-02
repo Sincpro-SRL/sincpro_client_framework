@@ -84,6 +84,32 @@ export type FieldValue<T, Name extends string> = string extends keyof T
         : unknown
       : unknown;
 
+/** The text of each value there is; any, when nobody said which ones. */
+type TextOf<Value> = unknown extends Value
+  ? string
+  : Value extends null | undefined
+    ? never
+    : Value extends string
+      ? Value | `${Value}`
+      : Value extends number | boolean
+        ? `${Value}`
+        : string;
+
+declare const undecided: unique symbol;
+/** `true` of every value there is. Of a type parameter the compiler cannot tell. */
+type IsKnown<Value> = [Value] extends [{ readonly [undecided]: true }] ? false : true;
+
+/**
+ * A value of a choice — a state, a priority — as what is said of each one names it: by its text.
+ *
+ *     ChoiceOf<"open" | "paid" | null>  ->  "open" | "paid"
+ *     ChoiceOf<boolean>                 ->  "true" | "false"
+ *     ChoiceOf<string>                  ->  string: nobody said which ones there are
+ *     ChoiceOf<T["state"]>              ->  any text: a template over any record cannot tell yet
+ */
+export type ChoiceOf<Value> =
+  TextOf<Value> | ([IsKnown<Value>] extends [true] ? never : string);
+
 /** One record of the list a field holds: `LineOf<Sale, "lines">` is a line of a sale, whether the
  *  field holds them or a page of them. */
 export type LineOf<T, Name extends string> =

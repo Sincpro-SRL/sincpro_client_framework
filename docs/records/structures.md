@@ -39,9 +39,9 @@ a file instead of the server, the three are written again.
   the tables of a phone answer are the very rows a list draws.
 - **Every name a screen writes is one of its fields.** A column, an order, a filter, a group, what is typed over a
   record or over one of its lines: a name it does not have does not compile, and the editor offers the ones it has. For
-  rows typed by hand say whose they are, `defineCollection<Due>({ … })`, and their values are checked too. What a field
-  is compared with is not: `["state", "=", "opne"]` compiles, and finds none. Neither is anything of a record whose type
-  nobody said.
+  rows typed by hand say whose they are: `defineCollection<Due>({ … })`.
+- **And every value, one that field takes.** When a state is `"open" | "paid"`, `["state", "=", "opne"]` does not compile,
+  nor does a stage that is neither. [What is not checked](#what-it-does-not-do) is little, and is said below.
 - **It is never required.** Data nobody described are read by themselves: `unit_price` is «Unit price», a text names
   each one and is what they are searched by. It is a guess, and writing it is what takes its place.
 
@@ -105,3 +105,12 @@ What is read off it, and how each field is written, is in [what a field is](fiel
 
 It validates nothing on the server and keeps no rule of the domain: `required` and `readonly` are hints for who
 draws. And it does not say who has the data: that is [a collection](collections.md) and [a record](records.md).
+
+The compiler checks what it can know, and takes as they are:
+
+- anything of a record whose type nobody said;
+- the value of a condition written as it travels, `{ field: "state", operator: "=", value: "open" }`, and of any condition
+  with a `@sincpro/criteria` before 2.9;
+- the values in a template over any record (`<T extends { state: string }>`): nobody knows yet which states there are;
+- the conditions of a field, `requiredWhen: ["state", "=", "paid"]`: they are written before there is a record to check
+  them against, and may read what a record brings and its structure does not describe, as its `version`.

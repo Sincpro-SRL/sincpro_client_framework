@@ -9,6 +9,7 @@ import {
   type SummaryFields,
   type UseCaseCall,
 } from "@sincpro/client-framework/domains/contracts/entrypoints";
+import type { FieldName } from "@sincpro/client-framework/domains/fields/entrypoints";
 import type { Preview } from "@sincpro/client-framework/domains/records/domain/preview";
 import type { AnyRecord, Awaitable, Criteria } from "@sincpro/criteria";
 
@@ -83,7 +84,7 @@ export type RecordSpec<T extends object, Commands> = {
   /** The field that tells it from another, when no `meta` says it: `"id"`. */
   readonly identity?: Name<T> | undefined;
   /** Which fields are its description, state, picture… when not the conventional ones. */
-  readonly summary?: SummaryFields | undefined;
+  readonly summary?: SummaryFields<FieldName<T>> | undefined;
   /**
    * What one of them is called — `"Due"` —: told when it is stored, so the lists of them on screen
    * are read again, and heard when somebody else stores this one.

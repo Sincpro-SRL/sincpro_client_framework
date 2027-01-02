@@ -19,4 +19,6 @@ export type SummaryPart =
  * Context: declared once, beside its `meta`, because it is what the structure IS, not how one
  * screen draws it; how a platform reads a record's summary from it is the platform's.
  */
-export type SummaryFields = Partial<Record<SummaryPart, string>> & { person?: boolean };
+export type SummaryFields<Name extends string = string> = Partial<
+  Record<SummaryPart, Name>
+> & { person?: boolean };

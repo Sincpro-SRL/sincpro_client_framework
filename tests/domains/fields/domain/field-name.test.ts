@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
 import { defineCollection, defineEntity, type ListedEntity } from "@sincpro/client-framework";
-import { defineList, type FieldName } from "@sincpro/client-framework/records";
+import { type ChoiceOf, defineList, type FieldName } from "@sincpro/client-framework/records";
 import type { AnyRecord, WrittenLevel } from "@sincpro/criteria";
 import { expectTypeOf, test } from "vitest";
 
@@ -79,6 +79,28 @@ test("a field is named by the record's own, and a list that names one it does no
   // @ts-expect-error — a column no sale has
   defineList(sales, { id: "wrong", title: "Wrong", columns: ["amount"] });
   assert.equal([...names, anything, byNothing].length, 13);
+});
+
+enum Priority {
+  LOW = "low",
+  HIGH = "high",
+}
+
+/** Over any record with a state, nobody knows yet which ones there are. */
+const waysOutOf = <T extends { state: string }>(): readonly ChoiceOf<T["state"]>[] => [
+  "cancelled",
+];
+
+test("what is said of each value of a choice names the ones it has, by their text", () => {
+  expectTypeOf<ChoiceOf<"open" | "paid" | null>>().toEqualTypeOf<"open" | "paid">();
+  expectTypeOf<ChoiceOf<boolean>>().toEqualTypeOf<"true" | "false">();
+  expectTypeOf<ChoiceOf<1 | 2>>().toEqualTypeOf<"1" | "2">();
+  const ofPriority: readonly ChoiceOf<Priority>[] = [Priority.LOW, "high"];
+  assert.deepEqual(ofPriority, ["low", "high"]);
+  // Nobody said which ones there are.
+  expectTypeOf<ChoiceOf<string>>().toEqualTypeOf<string>();
+  expectTypeOf<ChoiceOf<AnyRecord["anything"]>>().toEqualTypeOf<string>();
+  assert.deepEqual(waysOutOf(), ["cancelled"]);
 });
 
 test("a template over any record names the fields every one of them has", () => {

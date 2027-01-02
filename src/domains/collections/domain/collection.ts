@@ -214,7 +214,7 @@ export type CollectionSpec<T extends object, Commands> = CollectionOpening<T> &
     /** The field that tells one row from another, when no `meta` says it: `"id"`. */
     readonly identity?: Fields<T> | undefined;
     /** Which fields are a row's description, state, picture… when not the conventional ones. */
-    readonly summary?: SummaryFields | undefined;
+    readonly summary?: SummaryFields<FieldName<T>> | undefined;
     /**
      * What one of its rows is called — `"Due"` —, when somebody else has to tell it that one
      * changed: what stores a `Due` says so, and every collection of them on screen is read again.

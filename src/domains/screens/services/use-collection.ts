@@ -27,7 +27,10 @@ import {
   type MetaOf,
   type SummaryFields,
 } from "@sincpro/client-framework/domains/contracts/entrypoints";
-import { knownModelOf } from "@sincpro/client-framework/domains/fields/entrypoints";
+import {
+  type FieldName,
+  knownModelOf,
+} from "@sincpro/client-framework/domains/fields/entrypoints";
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
 import { useListScope } from "@sincpro/client-framework/domains/screens/infrastructure/scope";
 import { useLatest } from "@sincpro/client-framework/domains/screens/infrastructure/use-latest";
@@ -181,7 +184,7 @@ export type CollectionOptions<T extends object> = CollectionQuestion<T> & {
   /** The field that tells one row from another, when there is no `meta` to say it. */
   identity?: Extract<keyof T, string> | undefined;
   /** Which fields are a row's description, state, picture… when not the conventional ones. */
-  summary?: SummaryFields | undefined;
+  summary?: SummaryFields<FieldName<T>> | undefined;
   paging?: Paging | undefined;
   /** `more` mode: the most rows ever on screen. 500 by default. */
   maxRows?: number | undefined;

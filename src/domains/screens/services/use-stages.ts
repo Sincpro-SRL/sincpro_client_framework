@@ -9,9 +9,9 @@ import {
 } from "@sincpro/client-framework/domains/collections/entrypoints";
 import { withWorkedOut } from "@sincpro/client-framework/domains/collections/entrypoints/internal";
 import { changeNamesOf } from "@sincpro/client-framework/domains/contracts/entrypoints";
+import type { ChoiceOf } from "@sincpro/client-framework/domains/fields/entrypoints";
 import {
   type RecordStage,
-  type StagesAsked,
   stagesOf,
 } from "@sincpro/client-framework/domains/records/entrypoints";
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
@@ -56,10 +56,14 @@ const RETIRED_VALUES = 20;
  * looking at one stage does not empty the others, and it follows every write and the process's
  * context.
  */
-export function useStages<T extends object>(
+export function useStages<T extends object, Name extends Fields<NoInfer<T>>>(
   collection: Collection<T>,
-  field: Fields<NoInfer<T>>,
-  options: Pick<StagesAsked, "exits" | "only"> & {
+  field: Name,
+  options: {
+    /** The values that are ways out, not stages. */
+    exits?: readonly ChoiceOf<T[Name]>[] | undefined;
+    /** Exactly these stages, in this order. */
+    only?: readonly ChoiceOf<T[Name]>[] | undefined;
     /** What is worked out of each stage: fields, or figures of one's own by their name. None by
      *  default. */
     measures?: Measures<T> | undefined;

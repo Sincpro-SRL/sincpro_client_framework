@@ -18,6 +18,7 @@ import {
   type References,
   referencesOf,
 } from "@sincpro/client-framework/domains/entities/domain/references";
+import type { FieldName } from "@sincpro/client-framework/domains/fields/entrypoints";
 import {
   type CommandsOfOne,
   defineRecord,
@@ -89,7 +90,7 @@ type Described<T extends object> = {
   /** Its structure. Its collection and its record have it too, when they say none. */
   meta?: MetaOf<T> | undefined;
   /** Which fields are its description, state, picture… when not the conventional ones. */
-  summary?: SummaryFields | undefined;
+  summary?: SummaryFields<FieldName<T>> | undefined;
   /** What a relation of another structure calls it, when it is not its name. */
   aggregate?: string | undefined;
   /** What is said about one of them: messages, notes, who follows it. */
