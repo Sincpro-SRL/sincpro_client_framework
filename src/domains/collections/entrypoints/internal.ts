@@ -12,6 +12,7 @@ export {
   rootKeyOf,
   treeOf,
 } from "@sincpro/client-framework/domains/collections/domain/collection";
+export { unnamedRecords } from "@sincpro/client-framework/domains/collections/domain/group-names";
 export { groupsPageOf } from "@sincpro/client-framework/domains/collections/domain/groups";
 export {
   type CrossedAnswer,

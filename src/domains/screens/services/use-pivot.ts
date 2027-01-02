@@ -3,6 +3,7 @@
 import {
   type Crossing,
   type Figure,
+  type GroupWords,
   type PivotAxes,
   type PivotMeasures,
   sumsOf,
@@ -13,6 +14,7 @@ import {
   type CrossedAnswer,
   crossingOf,
   type PivotShape,
+  unnamedRecords,
   type WorkedOutFigures,
 } from "@sincpro/client-framework/domains/collections/entrypoints/internal";
 import { changeNamesOf } from "@sincpro/client-framework/domains/contracts/entrypoints";
@@ -20,6 +22,7 @@ import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infr
 import { useFigures } from "@sincpro/client-framework/domains/screens/infrastructure/use-figures";
 import { useWrites } from "@sincpro/client-framework/domains/screens/infrastructure/use-writes";
 import type { Collection } from "@sincpro/client-framework/domains/screens/services/use-collection";
+import { useNamesOf } from "@sincpro/client-framework/domains/screens/services/use-name-of";
 import type { Bucket, Criteria } from "@sincpro/criteria";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -77,10 +80,11 @@ function saidBy<T>(
 function useCrossing<T>(
   { answer, shape }: Pick<Held<T>, "answer" | "shape">,
   workedOut: WorkedOutFigures,
+  words: GroupWords,
 ): Crossing<T> {
   const next = useMemo(
-    () => crossingOf(answer, shape, workedOut),
-    [answer, shape, workedOut],
+    () => crossingOf(answer, shape, workedOut, words),
+    [answer, shape, workedOut, words],
   );
   const said = useMemo(
     () =>
@@ -90,10 +94,24 @@ function useCrossing<T>(
       ),
     [next, workedOut],
   );
-  const [kept, keep] = useState({ answer, said, crossing: next });
-  if (kept.answer === answer && kept.said === said) return kept.crossing;
-  keep({ answer, said, crossing: next });
+  const [kept, keep] = useState({ answer, words, said, crossing: next });
+  if (kept.answer === answer && kept.words === words && kept.said === said)
+    return kept.crossing;
+  keep({ answer, words, said, crossing: next });
   return next;
+}
+
+/** How its rows and its columns read: by the structure of its set, in the language of the screen, and
+ *  the records that came with their key alone by their names, asked for together. */
+function useWords<T>(
+  { answer, shape }: Pick<Held<T>, "answer" | "shape">,
+  { meta, locale }: Pick<Collection<object>, "meta" | "locale">,
+): GroupWords {
+  const nameOf = useNamesOf([
+    ...unnamedRecords(answer.crossed, shape.rows, meta),
+    ...unnamedRecords(answer.byColumn, shape.columns, meta),
+  ]);
+  return useMemo(() => ({ meta, locale, nameOf }), [meta, locale, nameOf]);
 }
 
 /**
@@ -109,6 +127,7 @@ function useCrossing<T>(
  *       columns: [["sold_on", "month"]],
  *     });
  *     rows.map((row) => columns.map((column) => cellOf(row, column)?.measures?.amount));
+ *     rows[0].names     // ["Paid"]: what it is called, and every group it is inside of
  *     rows[0].total     // { value: "paid", count: 187, measures, criteria }: that state, in all
  *     total             // { count: 340, measures }: every state
  *     figures[0]        // { name: "amount", label: "Amount", textOf: (value) => "Bs 41,50" }
@@ -171,7 +190,7 @@ export function usePivot<T extends object, const Name extends string = never>(
     return () => aborter.abort();
   }, [read, key, question, asked, waiting, context, writes, times]);
 
-  const crossing = useCrossing(held, workedOut);
+  const crossing = useCrossing(held, workedOut, useWords(held, collection));
   const { status, error } = held;
   return { ...crossing, status, error, figures, reload };
 }

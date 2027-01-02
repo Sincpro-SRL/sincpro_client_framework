@@ -5,7 +5,7 @@ import { changeNamesOf } from "@sincpro/client-framework/domains/contracts/entry
 import { entityFor } from "@sincpro/client-framework/domains/entities/entrypoints";
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
 import { useWrites } from "@sincpro/client-framework/domains/screens/infrastructure/use-writes";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 /**
  * The name of one of a collection, by its key — what a field shows when it holds only the
@@ -47,6 +47,8 @@ export function useNameOf<T extends object>(
  *
  *     const nameOf = useNamesOf([{ target: "directorio.Organo", id: "CONSEJO_TECNICO" }]);
  *     nameOf("directorio.Organo", "CONSEJO_TECNICO")   // "Consejo Técnico", once it answers
+ *
+ * What it answers is the same function until another name arrives.
  */
 export function useNamesOf(
   asked: readonly { target: string; id: string }[],
@@ -61,14 +63,15 @@ export function useNamesOf(
       const collection = entityFor(entities, target, metas.get)?.collection;
       if (collection === undefined || id === "") continue;
       void names.nameOf(collection, id).then((name) => {
-        if (current && name !== undefined)
-          setNamed((was) => new Map(was).set(nameKey(target, id), name));
+        if (!current || name === undefined) return;
+        const key = nameKey(target, id);
+        setNamed((was) => (was.get(key) === name ? was : new Map(was).set(key, name)));
       });
     }
     return () => void (current = false);
     // `context` asks again: another company names its records its own way.
   }, [names, question, context, entities, metas]);
-  return (target, id) => named.get(nameKey(target, id));
+  return useCallback((target, id) => named.get(nameKey(target, id)), [named]);
 }
 
 const nameKey = (target: string, id: string) => `${target}\u0000${id}`;

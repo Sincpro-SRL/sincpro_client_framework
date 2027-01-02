@@ -20,12 +20,17 @@ export type ClientCopy = {
     /** A quarter and a week of the year, whatever the year. */
     quarter: (number: number) => string;
     week: (number: number) => string;
+    /** The same, of one year. */
+    quarterOfYear: (number: number, year: number) => string;
+    weekOfYear: (number: number, year: number) => string;
   };
   list: {
     /** The entity's trash: its archived records (`trashOf`). */
     trash: string;
     /** The group of the records that hold no value in the field grouped by. */
     noValue: string;
+    /** The group of a record the person may not read: how many there are is told, and not whose. */
+    noAccess: string;
     /** A grouped question answered with something that is not groups. */
     notGrouped: string;
   };
@@ -104,10 +109,13 @@ export const ENGLISH_CLIENT_COPY: ClientCopy = {
     items: (count, exact) => `${count}${exact ? "" : "+"} ${count === 1 ? "item" : "items"}`,
     quarter: (number) => `Q${number}`,
     week: (number) => `Week ${number}`,
+    quarterOfYear: (number, year) => `Q${number} ${year}`,
+    weekOfYear: (number, year) => `Week ${number}, ${year}`,
   },
   list: {
     trash: "Trash",
     noValue: "No value",
+    noAccess: "No access",
     notGrouped: "The server did not answer with groups: this list cannot be grouped there.",
   },
   record: {
@@ -180,10 +188,13 @@ export const SPANISH_CLIENT_COPY: ClientCopy = {
       `${count}${exact ? "" : "+"} ${count === 1 ? "elemento" : "elementos"}`,
     quarter: (number) => `T${number}`,
     week: (number) => `Semana ${number}`,
+    quarterOfYear: (number, year) => `T${number} de ${year}`,
+    weekOfYear: (number, year) => `Semana ${number} de ${year}`,
   },
   list: {
     trash: "Papelera",
     noValue: "Sin valor",
+    noAccess: "Sin acceso",
     notGrouped: "El servidor no contestó con grupos: esta lista no se puede agrupar ahí.",
   },
   record: {

@@ -70,6 +70,7 @@ export {
   numberTextOf,
   partTextOf,
   percentTextOf,
+  periodTextOf,
   regionNow,
 } from "@sincpro/client-framework/domains/fields/infrastructure/value-text";
 export {

@@ -237,6 +237,7 @@ export type ReadPivot<T = AnyRecord> = Crossing<T> & { readonly figures: readonl
  *       measures: { Sold: measure.sum("amount") },
  *     });
  *     const [first] = byRegion.rows;
+ *     first.names;                                             // ["North"], as a person reads it
  *     first.total.measures?.Sold;                              // of the region, in all
  *     byRegion.cellOf(first, byRegion.columns[0]!)?.measures;  // of the region, that month
  *     byRegion.total.measures?.Sold;                           // of them all
@@ -256,12 +257,12 @@ export async function readPivot<T extends object, const Name extends string = ne
     asked,
   );
   return {
-    ...crossingOf(answer, asked, workedOutOf(written)),
+    ...crossingOf(answer, asked, workedOutOf(written), { meta, locale }),
     figures: figuresOf(written, meta, locale),
   };
 }
 
-/** How a pivot is read: what is asked of the collection first, and the language its figures read in. */
+/** How a pivot is read: what is asked of the collection first, and the language it is read in. */
 export type PivotCall<T> = UseCaseCall & {
   readonly criteria?: CriteriaLike<T> | undefined;
   readonly locale?: string | undefined;

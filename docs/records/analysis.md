@@ -55,6 +55,9 @@ are often none.
   January because nobody bought in between. It is the arithmetic of
   [criteria's analysis](https://github.com/Sincpro-SRL/sincpro_criteria/blob/main/docs/analysis.md), and one of your own
   goes in by the same door: `compared(["Sold"], rank(), "number")`.
+- **A line says what it is called.** `row.names` is `["North", "Bread"]`, in the words of the structure: «Paid» for
+  `paid`, «November 2026» for a month, «November» inside its year, and a record that came with its key alone by its
+  name. Whoever draws it keeps no table of months.
 - **Cut, it speaks of what it shows.** With `limit` or `whereMeasures` the rows that come are asked first, and what a
   column says is of them.
 - **What is misspelt does not compile**: a field, a figure it is put in order by, one that another is made of.
@@ -129,8 +132,12 @@ const pivot = await readPivot(
   { locale: "en" },
 );
 assert.deepEqual(
-  pivot.rows.map(({ path }) => path.map(({ value }) => value).join(" › ")),
+  pivot.rows.map(({ names }) => names.join(" › ")),
   ["South › Bread", "North › Bread", "North › Milk"],
+);
+assert.deepEqual(
+  pivot.columns.map(({ names }) => names),
+  [["Q1 2026"], ["Q2 2026"]],
 );
 assert.equal(pivot.rowsCount, 3, "two of the three regions came");
 assert.equal(pivot.total.measures?.["Sold"], 500, "what the two sold");
@@ -184,6 +191,7 @@ const pivot = usePivot(collection, {
 pivot.rows.map((row) =>
   pivot.columns.map((column) => pivot.cellOf(row, column)?.measures?.amount),
 );
+pivot.rows[0].names; // ["Paid"]: what a person reads, after every group it is inside of
 pivot.rows[0].total.criteria; // the question that opens the first row: its records
 pivot.total.measures?.amount; // of them all
 pivot.status; // and `error`, `reload()`
@@ -214,7 +222,7 @@ pivot.status; // and `error`, `reload()`
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `usePivot`                               | It on a screen                                                                                                          |
 | `readPivot`                              | Asked with nobody drawing: a report, a script, a test                                                                   |
-| `PivotLine` (`path`, `total`, `key`)     | A row or a column: the groups it is inside of, and its own                                                              |
+| `PivotLine` (`names`, `path`, `total`)   | A row or a column: what it is called, the groups it is inside of, and its own                                           |
 | `cellOf(row, column)`                    | Where they meet; `undefined` where nothing fell                                                                         |
 | `isSubtotal` of a line                   | It holds others that are lines too                                                                                      |
 | `total`                                  | Everything that was crossed, as one more group: how many rows, what each figure came to, and the question that opens it |

@@ -1,7 +1,7 @@
 import { Money } from "@sincpro/client-framework/domains/common/domain/money";
 import { timeZoneNow } from "@sincpro/client-framework/domains/common/infrastructure/time";
 import { clientCopy } from "@sincpro/client-framework/domains/fields/infrastructure/copy";
-import type { Part } from "@sincpro/criteria";
+import type { Grain, Part } from "@sincpro/criteria";
 
 /*
  * How a value is written for a person: a day, an instant, a number, an amount, a money — in the style,
@@ -269,16 +269,21 @@ export function dayTextOf(value: unknown, locale?: string): string | null {
   return Number.isNaN(day.getTime()) ? value : dateText(day, locale, false);
 }
 
-/** How `Intl` names a day of 2024, whose first was a Monday. */
+/** How `Intl` names a day. Of no year in particular, one of 2024, whose first was a Monday. */
 function calendarName(
   locale: string | undefined,
   shape: Intl.DateTimeFormatOptions,
   month: number,
   day: number,
+  year = 2024,
 ): string {
-  const name = new Intl.DateTimeFormat(locale, { ...shape, timeZone: "UTC" }).format(
-    Date.UTC(2024, month - 1, day),
-  );
+  const key = `c|${locale ?? ""}|${Object.entries(shape).join("|")}`;
+  let format = formatters.get(key) as Intl.DateTimeFormat | undefined;
+  if (format === undefined) {
+    format = new Intl.DateTimeFormat(locale, { ...shape, timeZone: "UTC" });
+    formatters.set(key, format);
+  }
+  const name = format.format(Date.UTC(year, month - 1, day));
   return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1);
 }
 
@@ -307,6 +312,65 @@ export function partTextOf(part: Part, value: unknown, locale?: string): string 
       return words.week(number);
     default:
       return String(number);
+  }
+}
+
+/** What whoever groups writes of each period: `2026`, `2026-Q4`, `2026-11`, `2026-W46`, `2026-11-09`. */
+const WRITTEN_PERIOD: Readonly<Record<Grain, RegExp>> = {
+  year: /^(\d{4})$/,
+  quarter: /^(\d{4})-Q([1-4])$/,
+  month: /^(\d{4})-(0[1-9]|1[0-2])$/,
+  week: /^(\d{4})-W(0[1-9]|[1-4]\d|5[0-3])$/,
+  day: /^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/,
+};
+
+/**
+ * A period a date was cut by (criteria's `grain`), as a person reads it.
+ *
+ *     periodTextOf("month", "2026-11", "es")            -> "Noviembre de 2026"
+ *     periodTextOf("month", "2026-11", "es", ["year"])  -> "Noviembre"
+ *     periodTextOf("quarter", "2026-Q4", "es")          -> "T4 de 2026"
+ *
+ * `inside` are the periods it is drawn inside of, which already said theirs: the months of a year do not
+ * repeat it. A text that is no period of that grain is read as it came.
+ *
+ * Context: a group of a month holds «2026-11». It is no date, and read as one it was the last day of
+ * October in La Paz.
+ */
+export function periodTextOf(
+  grain: Grain,
+  value: unknown,
+  locale?: string,
+  inside: readonly Grain[] = [],
+): string | null {
+  if (value === null || value === undefined || value === "") return null;
+  const written = WRITTEN_PERIOD[grain].exec(String(value));
+  if (written === null) return String(value);
+  const [year = 0, number = 1, day = 1] = written.slice(1).map(Number);
+  const words = clientCopy().value;
+  const ofYear = inside.includes("year") ? {} : ({ year: "numeric" } as const);
+  switch (grain) {
+    case "year":
+      return String(year);
+    case "quarter":
+      return inside.includes("year")
+        ? words.quarter(number)
+        : words.quarterOfYear(number, year);
+    case "month":
+      return calendarName(locale, { month: "long", ...ofYear }, number, 1, year);
+    case "week":
+      // Inside a month or a quarter it is known of which year it is.
+      return inside.length > 0 ? words.week(number) : words.weekOfYear(number, year);
+    case "day":
+      return inside.includes("week")
+        ? calendarName(locale, { weekday: "long" }, number, day, year)
+        : calendarName(
+            locale,
+            { weekday: "long", day: "numeric", month: "short", ...ofYear },
+            number,
+            day,
+            year,
+          );
   }
 }
 

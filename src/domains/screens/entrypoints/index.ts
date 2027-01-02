@@ -145,6 +145,10 @@ export {
 } from "@sincpro/client-framework/domains/screens/services/use-record-command";
 export { useRelated } from "@sincpro/client-framework/domains/screens/services/use-related";
 export {
+  type Reorder,
+  useReorder,
+} from "@sincpro/client-framework/domains/screens/services/use-reorder";
+export {
   type ChosenGroup,
   type ListSelection,
   splitOf,

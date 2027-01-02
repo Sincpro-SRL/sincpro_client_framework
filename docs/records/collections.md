@@ -182,6 +182,24 @@ its structure says (`total`). A name that is no field of it does not compile, he
 A million rows of a file are grouped in a fifth of a second, and in a thread of their own the page never stops: how
 each source works, what it was measured with and when to hand them to an engine is [who has the rows](sources.md).
 
+Group by group, each one read when it is opened:
+
+```tsx
+const groups = useGroups(collection, { measures: ["amount"] });
+groups.group(["state", ["sold_on", "month"]]);
+
+groups.buckets.map((group) => (
+  <GroupLine
+    key={groups.nameOf(group)}
+    name={groups.nameOf(group)} // «Paid», «November 2026», and a record by its name
+    count={group.count}
+    detail={detailOf(groups.figures, group.measures)} // «Amount 1,204»
+    onPress={() => groups.toggle(group)}
+  />
+));
+groups.groupsOf(groups.buckets[0]); // its months, once it was opened; `rowsOf`, its rows
+```
+
 ## Reference
 
 | Piece                                           | What it is                                                                            |
@@ -200,7 +218,8 @@ each source works, what it was measured with and when to hand them to an engine 
 | `Measures`, `measuresOf`, `sumsOf`              | What a group works out: fields by what the structure says, or figures of one's own    |
 | `figuresOf`, `detailOf`                         | What each figure is called and how it reads, and all of them in a line                |
 | `exportCollection`, `exportColumnsOf`, `csvOf`  | Every row of a question, and how a spreadsheet opens them in its region               |
-| `reorderingOf`, `movesFor`                      | Rows put in order by hand                                                             |
+| `groupNameOf`, `groupableOf`                    | What a group is called, and the fields a set may be split by, in words                |
+| `useReorder`, `reorderingOf`, `movesFor`        | Rows put in order by hand: the move, and why it was refused                           |
 | `viewsFrom`, `withView`, `SavedViews`           | The views a person keeps                                                              |
 | `stepIn`, `placeOf`                             | The one before and after, also past the page                                          |
 

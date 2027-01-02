@@ -2,18 +2,23 @@
 
 import {
   type Figure,
+  groupNameOf,
   GroupsSession,
   type GroupsSource,
   type Measures,
   nextGroups,
   sumsOf,
 } from "@sincpro/client-framework/domains/collections/entrypoints";
-import { withWorkedOut } from "@sincpro/client-framework/domains/collections/entrypoints/internal";
+import {
+  unnamedRecords,
+  withWorkedOut,
+} from "@sincpro/client-framework/domains/collections/entrypoints/internal";
 import { changeNamesOf } from "@sincpro/client-framework/domains/contracts/entrypoints";
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
 import { useFigures } from "@sincpro/client-framework/domains/screens/infrastructure/use-figures";
 import { useWrites } from "@sincpro/client-framework/domains/screens/infrastructure/use-writes";
 import type { Collection } from "@sincpro/client-framework/domains/screens/services/use-collection";
+import { useNamesOf } from "@sincpro/client-framework/domains/screens/services/use-name-of";
 import {
   type Bucket,
   type Criteria,
@@ -44,6 +49,9 @@ export type Groups<T> = {
   /** The groups of the first level read so far — its pages, in order. */
   buckets: readonly Bucket<T>[];
   error: unknown;
+  /** What a group is called, as a person reads it: «Paid», «November 2026», and a record by its
+   *  name. */
+  nameOf: (bucket: Bucket<T>) => string;
   /** What each group works out, as it is drawn: its name, and its value in words (`detailOf` is all
    *  of them in a line). */
   figures: readonly Figure[];
@@ -115,6 +123,7 @@ export type Groups<T> = {
  *     const groups = useGroups(collection);
  *     groups.group([{ field: "state" }, { field: "invoice_date", grain: "month" }]);
  *     groups.buckets          // the first page of the first level
+ *     groups.nameOf(bucket)   // "Paid"
  *     groups.groupsCount      // how many groups it makes in all
  *     groups.toggle(bucket)   // opens it: the level below, or its first page of rows
  *     groups.groupsOf(bucket) // the level below, once read
@@ -138,7 +147,7 @@ export function useGroups<T extends object>(
 ): Groups<T> {
   const { context } = useGlobalContext();
   const { pageSize = 50, groupPageSize = 80, maxRows = 500 } = options;
-  const { definition, meta, hold, read } = collection;
+  const { definition, meta, locale, hold, read } = collection;
   // The question without what pages it: a cursor or a limit of rows has no meaning for groups.
   const { pagination: _page, ...question } = collection.question;
   const isWaiting = options.measures === undefined && meta === null;
@@ -196,6 +205,14 @@ export function useGroups<T extends object>(
   const asked = JSON.stringify([question, source.measures ?? null, groupPageSize]);
   useEffect(() => session.read(), [session, round, read, asked, context, writes]);
 
+  // A record that came with its key alone is asked what it is called, with every other in hand.
+  const inHand = [root, ...below.values()].flatMap(({ buckets }) => buckets);
+  const nameOf = useNamesOf(
+    inHand.flatMap((bucket) =>
+      unnamedRecords([bucket], session.levelsOf(bucket).slice(-1), meta),
+    ),
+  );
+
   const levelOf = (bucket: Bucket<T>) => below.get(session.keyOf(bucket));
   const readOf = (bucket: Bucket<T>) => rows.get(session.keyOf(bucket));
   const hasMore = (bucket: Bucket<T>) => session.hasMore(bucket);
@@ -208,6 +225,8 @@ export function useGroups<T extends object>(
     status: root.status,
     buckets: root.buckets,
     error: root.error,
+    nameOf: (bucket) =>
+      groupNameOf(bucket, session.levelsOf(bucket), { meta, locale, nameOf }),
     figures,
     groupsCount: root.groupsCount,
     records,

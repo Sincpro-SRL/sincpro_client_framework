@@ -215,6 +215,11 @@ export class GroupsSession<T extends object> {
     return keyOf(this.pathOf(bucket));
   }
 
+  /** The levels it is inside of, the outermost first, and its own last. */
+  levelsOf(bucket: Bucket<T>): readonly Level[] {
+    return this.now.levels.slice(0, this.pathOf(bucket).length);
+  }
+
   /** Whether the group holds rows, not groups. */
   isDeepest(bucket: Bucket<T>): boolean {
     return this.pathOf(bucket).length >= this.now.levels.length;

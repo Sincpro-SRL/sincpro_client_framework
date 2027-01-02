@@ -3,6 +3,10 @@ import {
   type WorkedOutFigures,
 } from "@sincpro/client-framework/domains/collections/domain/calculated";
 import type { Ordering } from "@sincpro/client-framework/domains/collections/domain/collection";
+import {
+  groupNameOf,
+  type GroupWords,
+} from "@sincpro/client-framework/domains/collections/domain/group-names";
 import { groupKeyOf } from "@sincpro/client-framework/domains/collections/domain/groups";
 import type { PivotMeasures } from "@sincpro/client-framework/domains/collections/domain/totals";
 import {
@@ -77,6 +81,8 @@ export type PivotLine<T = AnyRecord> = {
   readonly key: string;
   /** The groups it is inside of, the outermost first, and its own last. */
   readonly path: readonly Bucket<T>[];
+  /** What each of them is called, as a person reads it: `["North", "Bread"]`, `["2026", "November"]`. */
+  readonly names: readonly string[];
   /** Its own group: how many rows, what was worked out over every one of them, and the question
    *  that opens it. */
   readonly total: Bucket<T>;
@@ -129,6 +135,9 @@ const NOTHING_FELL = {} as const;
 /** Where the line of a group that holds others goes; nowhere, when nobody asked for it. */
 type SubtotalsPlace = "before" | "after" | undefined;
 
+/** A line before anybody reads it. */
+type UnnamedLine<T> = Omit<PivotLine<T>, "names">;
+
 /** The lines a side makes: each group of its deepest level, with the ones it is inside of, and those
  *  ones too where they were asked for. */
 function linesOf<T>(
@@ -136,8 +145,8 @@ function linesOf<T>(
   depth: number,
   subtotals?: SubtotalsPlace,
   above: readonly Bucket<T>[] = [],
-): readonly PivotLine<T>[] {
-  return level.flatMap((total): readonly PivotLine<T>[] => {
+): readonly UnnamedLine<T>[] {
+  return level.flatMap((total): readonly UnnamedLine<T>[] => {
     const path = [...above, total];
     const isSubtotal = depth > 1;
     const own = { key: JSON.stringify(path.map(groupKeyOf)), path, total, isSubtotal };
@@ -146,6 +155,18 @@ function linesOf<T>(
     if (subtotals === undefined) return inside;
     return subtotals === "before" ? [own, ...inside] : [...inside, own];
   });
+}
+
+/** The lines of a side, each with what the groups of its path are called. */
+function namedLines<T>(
+  lines: readonly UnnamedLine<T>[],
+  levels: readonly Level[],
+  words: GroupWords,
+): readonly PivotLine<T>[] {
+  return lines.map((line) => ({
+    ...line,
+    names: line.path.map((group, at) => groupNameOf(group, levels.slice(0, at + 1), words)),
+  }));
 }
 
 /** Every column of a row, in the order the columns come, with nothing where nothing fell: what a
@@ -186,11 +207,13 @@ function workedOutTo<T>(
  * 2. A figure made of others is worked out once its whole level is in hand: a row among the rows, a
  *    column among the columns, and a crossing among those of its row, in the order the columns come.
  * 3. Where nothing fell there is no crossing: a hole is not a zero.
+ * 4. Each line says what it is called, in the words of its structure.
  */
 export function crossingOf<T = AnyRecord>(
   { crossed, above, byColumn, total, rowsCount }: CrossedAnswer<T>,
   { rows: down, columns: across, subtotals }: PivotShape,
   figures: WorkedOutFigures = [],
+  words: GroupWords = {},
 ): Crossing<T> {
   const acrossLines = (level: readonly Bucket<T>[]) =>
     linesOf(
@@ -218,8 +241,8 @@ export function crossingOf<T = AnyRecord>(
   const [everything = total] = withWorkedOut([total], figures);
   return {
     levels: { rows: down, columns: across },
-    rows,
-    columns,
+    rows: namedLines(rows, down, words),
+    columns: namedLines(columns, across, words),
     cellOf: (row, column) => cells.get(`${row.key}${column.key}`),
     total: everything,
     rowsCount,

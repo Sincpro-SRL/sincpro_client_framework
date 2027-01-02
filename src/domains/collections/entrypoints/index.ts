@@ -48,6 +48,12 @@ export {
   filterInWallTime,
 } from "@sincpro/client-framework/domains/collections/domain/filter-clock";
 export {
+  type GroupableField,
+  groupableOf,
+  groupNameOf,
+  type GroupWords,
+} from "@sincpro/client-framework/domains/collections/domain/group-names";
+export {
   areGroups,
   groupKeyOf,
   type GroupPage,

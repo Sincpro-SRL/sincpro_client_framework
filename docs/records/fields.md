@@ -121,6 +121,7 @@ text, as every exact number is, so no digit goes through a float.
 | `relationFieldOf`, `relatedOf`, `entityFor`                 | The record a relation points at, and the page of them it brought                     |
 | `textOf`, `shortTextOf`, `recordNameOf`                     | The text of a value, the short one of a chart, and the name of a record              |
 | `moneyTextOf`, `dayTextOf`, `instantTextOf`, `numberTextOf` | A value with no model                                                                |
+| `periodTextOf`, `partTextOf`                                | A period a date was cut by («November 2026»), and a part of one («Wednesday»)        |
 | `holdsFile`, `storedFileOf`, `renditionUrl`                 | A file a record holds                                                                |
 | `installRegion`, `installCurrency`, `installDateStyle`      | How the business writes                                                              |
 | `installClientCopy`, `SPANISH_CLIENT_COPY`, `…_TU`          | The words                                                                            |
