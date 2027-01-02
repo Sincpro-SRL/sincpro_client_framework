@@ -229,13 +229,13 @@ async function broken(seed: number, isAlone: boolean): Promise<string | null> {
     },
     save: () => {
       const { edit } = reading;
-      if (!isReady() || edit.saving || !edit.dirty || edit.conflict) return;
+      if (!isReady() || edit.isSaving || !edit.dirty || edit.conflict) return;
       told.push("save");
       void edit.save();
     },
     saveAndNew: () => {
       const { edit } = reading;
-      if (!isReady() || edit.saving || !edit.dirty || edit.conflict) return;
+      if (!isReady() || edit.isSaving || !edit.dirty || edit.conflict) return;
       if (edit.saveAndNew === undefined) return;
       told.push("save and new");
       // The application may hand the whole record on: the next one is another all the same.
@@ -250,16 +250,16 @@ async function broken(seed: number, isAlone: boolean): Promise<string | null> {
         typed = new Map();
       });
     },
+    // Whatever it stands at, in a conflict too: what was typed is not its to drop.
     reload: () => {
-      if (isReady() && reading.edit.conflict) return;
       told.push("read again");
       reading.reload();
     },
-    readTheirs: () => {
-      if (!isReady() || !reading.edit.conflict || reading.edit.saving) return;
+    takeTheirs: () => {
+      if (!isReady() || !reading.edit.conflict || reading.edit.isSaving) return;
       typed = new Map();
-      told.push("read theirs");
-      reading.reload();
+      told.push("take theirs");
+      reading.edit.takeTheirs();
     },
     somebody: () => {
       const id = oneOf(["A", "B"]);
@@ -297,11 +297,6 @@ async function broken(seed: number, isAlone: boolean): Promise<string | null> {
       );
       file.land(value);
     },
-    readByTheScreen: () => {
-      if (!isReady()) return;
-      told.push("the screen reads again");
-      reading.refresh();
-    },
     openAnother: () => {
       const id = oneOf(["A", "B", ""]);
       if (id === opened) return;
@@ -329,23 +324,22 @@ async function broken(seed: number, isAlone: boolean): Promise<string | null> {
       void reading.edit.keep?.();
     },
     discard: () => {
-      if (!isReady() || reading.edit.saving) return;
+      if (!isReady() || reading.edit.isSaving) return;
       typed = new Map();
       told.push("discard");
       reading.edit.discard();
     },
   };
-  const { type, erase, save, saveAndNew, reload, readTheirs, openAnother, answer, answers } =
+  const { type, erase, save, saveAndNew, reload, takeTheirs, openAnother, answer, answers } =
     gestures;
   const saves = [save, save, saveAndNew, saveAndNew];
-  const common = [type, type, type, type, erase, ...saves, reload, readTheirs];
+  const common = [type, type, type, type, erase, ...saves, reload, reload, takeTheirs];
   const answered = [openAnother, answer, answer, answer, answers];
   const files = [gestures["sendFile"], gestures["fileLands"], gestures["fileLands"]];
   const own = isAlone
     ? [gestures["keep"], gestures["keep"], gestures["discard"]]
     : [gestures["somebody"], gestures["network"]];
-  const read = gestures["readByTheScreen"];
-  const possible = [...common, ...answered, ...files, read, ...own] as (() => void)[];
+  const possible = [...common, ...answered, ...files, ...own] as (() => void)[];
 
   const look = () => {
     if (!isReady()) return;
@@ -379,7 +373,7 @@ async function broken(seed: number, isAlone: boolean): Promise<string | null> {
     await atRest();
   }
   if (!isReady()) rules.push(`at rest it is ${reading.status}`);
-  if (reading.edit.saving) rules.push("at rest it is still saving");
+  if (reading.edit.isSaving) rules.push("at rest it is still saving");
   if (rules.length === 0 && reading.edit.dirty && !reading.edit.conflict) {
     await after(() => void reading.edit.save());
     await atRest();

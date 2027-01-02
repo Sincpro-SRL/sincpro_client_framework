@@ -27,7 +27,7 @@ type AskingOn<Input> =
     : [on: string | OnRecord, asked: Input];
 
 /** One command as a button follows it: run it or rehearse it on whichever record it is told. */
-export type CommandState<Answer, Input = AnyRecord> = CommandProgress & {
+export type CommandState<Answer, Input = AnyRecord> = CommandProgress<Answer> & {
   /** On the record of that key — or in hand, when it is: a use case of the application is handed
    *  the record, and one that is not in hand is read first. */
   run(this: void, ...asking: AskingOn<Input>): Promise<Answer | undefined>;

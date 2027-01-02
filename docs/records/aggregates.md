@@ -229,15 +229,15 @@ assert.throws(
 
 The names are the same on every render: one that may not be there is said by its `opened`, `null`.
 
-| Answer                         | What it is                                                                                                                                                                     |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `records`                      | Each one by its name: what `useRecord` answers, or `status: "absent"`                                                                                                          |
-| `unsaved`, `changes`, `saving` | Of all of them                                                                                                                                                                 |
-| `pending`                      | What a save stores now, in its order                                                                                                                                           |
-| `missing`                      | The required fields left empty, by aggregate: while there are any, nothing travels                                                                                             |
-| `save()`                       | Stores what is unsaved, and resolves with the `outcome`. Pressed twice, it is the same save                                                                                    |
-| `outcome`                      | The last save: `isComplete`, the ones `saved`, the one `refused` — its reason in its own `edit` — and the `failure` of `store`. `null` once discarded or another one is opened |
-| `discard()`, `reload()`        | Of all of them                                                                                                                                                                 |
+| Answer                           | What it is                                                                                                                                                                                                       |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `records`                        | Each one by its name: what `useRecord` answers, or `status: "absent"`                                                                                                                                            |
+| `unsaved`, `changes`, `isSaving` | Of all of them                                                                                                                                                                                                   |
+| `pending`                        | What a save stores now, in its order                                                                                                                                                                             |
+| `missing`                        | The required fields left empty, by aggregate: while there are any, nothing travels                                                                                                                               |
+| `save()`                         | Stores what is unsaved, and resolves with its `answer`. Pressed twice, it is the same save                                                                                                                       |
+| `answer`                         | The last save: `isComplete`, the ones `saved`, the one `refused` — its reason in its own `edit` — and the `failure` of `store`. `undefined` while nothing was saved, and once discarded or another one is opened |
+| `discard()`, `reload()`          | Of all of them                                                                                                                                                                                                   |
 
 The type of any of them, for a piece that takes whichever: `Aggregates`.
 

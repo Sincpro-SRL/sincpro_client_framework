@@ -83,7 +83,7 @@ test("a save pressed again while the first one waits for a file is the same save
   session.set("name", "Ana");
   const first = session.save();
   await settled();
-  expect(session.snapshot().saving, "it waits: the button is still busy").toBe(true);
+  expect(session.snapshot().isSaving, "it waits: the button is still off").toBe(true);
 
   const second = session.save();
   session.set("photo", "up-1");
@@ -400,10 +400,12 @@ describe("what a change makes of the rest of the record", () => {
   });
 });
 
+/** What whoever stores it says when somebody stored it first. */
+class StaleAggregate extends Error {
+  static readonly failureKind = "conflict";
+}
+
 test("a local conflict keeps the draft just like a remote refusal", async () => {
-  class StaleAggregate extends Error {
-    static readonly failureKind = "conflict";
-  }
   const { session, savesSent } = openPerson(() => {
     throw new StaleAggregate("changed elsewhere");
   });
@@ -413,8 +415,43 @@ test("a local conflict keeps the draft just like a remote refusal", async () => 
   expect(savesSent()).toHaveLength(1);
   expect(session.snapshot()).toMatchObject({
     conflict: true,
-    saving: false,
+    isSaving: false,
     failure: null,
     typed: { name: "Ana" },
   });
+});
+
+test("in a conflict `reload` drops nothing: their version is taken by its name", async () => {
+  const { session } = openPerson(() => {
+    throw new StaleAggregate("changed elsewhere");
+  });
+  await settled();
+  session.set("name", "Ana");
+  await session.save();
+  session.reload();
+  await settled();
+  expect(session.snapshot()).toMatchObject({ conflict: true, typed: { name: "Ana" } });
+
+  session.takeTheirs();
+  expect(session.snapshot(), "at once").toMatchObject({ conflict: false, typed: {} });
+  await settled();
+  expect(session.snapshot().reading).toMatchObject({ status: "ready", record: { name: "" } });
+
+  session.set("name", "Eva");
+  session.takeTheirs();
+  await settled();
+  expect(session.snapshot().typed, "there is nothing to settle").toEqual({ name: "Eva" });
+});
+
+test("a save pressed while it is read again waits for what that brings", async () => {
+  const { session, savesSent } = openPerson();
+  await settled();
+  session.set("name", "Ana");
+  session.reload();
+  const pressed = session.save();
+  expect(savesSent()).toHaveLength(0);
+  await settled();
+  expect(await pressed).toBe(true);
+  expect(savesSent()).toHaveLength(1);
+  expect(savesSent()[0]?.["values"]).toMatchObject({ name: "Ana" });
 });

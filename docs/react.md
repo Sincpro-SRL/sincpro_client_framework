@@ -90,7 +90,7 @@ function SaleForm({ sale, store }: { sale: Sale; store: (sale: Partial<Sale>) =>
         value={edit.values.region ?? ""}
         onChange={(event) => edit.set("region", event.target.value)}
       />
-      <button disabled={!edit.dirty || edit.saving} onClick={() => void edit.save()}>
+      <button disabled={!edit.dirty || edit.isSaving} onClick={() => void edit.save()}>
         Save
       </button>
     </section>
@@ -104,7 +104,7 @@ assert.match(form, /value="Oruro".*disabled/s);
 
 The same two are handed a [collection](records/collections.md) and a [record](records/records.md) that say who answers,
 and nothing else of the screen changes. What is neither many nor one — a figure, a charge — is a use case, asked and
-executed:
+run:
 
 ```tsx runnable
 import { apiOf, type OperationTransport, operation } from "@sincpro/client-framework";
@@ -138,8 +138,8 @@ function Due({ id }: { id: string }) {
   const due = useServiceQuery(paymentsClient.read, { due_id: id });
   const charge = useServiceCommand(paymentsClient.charge);
   return (
-    <button disabled={charge.busy} onClick={() => void charge.execute({ due_id: id })}>
-      {due.response === undefined ? "Reading…" : `Charge ${due.response.pending}`}
+    <button disabled={charge.isRunning} onClick={() => void charge.run({ due_id: id })}>
+      {due.answer === undefined ? "Reading…" : `Charge ${due.answer.pending}`}
     </button>
   );
 }
@@ -152,12 +152,30 @@ const html = renderToString(
 assert.match(html, /Reading…/);
 ```
 
+## The same words in every one
+
+Whatever it holds, it is one of three things, and each of them is said with the same words:
+
+| What it is                             | It says                                                           | It does               | Which                                                                                                                                        |
+| -------------------------------------- | ----------------------------------------------------------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A reading**: what is on screen       | `status`: `idle`, `loading`, `ready` or `failed`, and its `error` | `reload()`            | `useCollection`, `useGroups`, `usePivot`, `useStages`, `useLookup`, `useRecord`, `useHistory`, `useConversation`, `useServiceQuery`          |
+| **A run**: what somebody asked for     | `isRunning`, its `answer` and its `error`                         | `run()`, `reset()`    | `useServiceCommand`, `record.commands`, `collection.commands`, `useRecordCommand`, `useCollectionCommand`, `useBatchCommand`, `useBatchEdit` |
+| **An edit**: what somebody is changing | `isSaving`, and why it was refused                                | `save()`, `discard()` | `record.edit`, `useAggregates`                                                                                                               |
+
+- **`error` is `null` when nothing failed**, in all of them, and `answer` is `undefined` while there is none.
+- **What is on screen stays while it is read again.** `loading` is the first reading of something: `reload()` blinks nothing.
+- **An answer stays until the next one.** `isRunning` says that another is on its way, and `reset()` lets go of it and of its
+  error.
+- **`retry()` is sending again what failed**: the ones of a batch, a file, a message. Reading again is `reload()`.
+- **`reload()` never drops what was typed.** When somebody stored first, taking their version and letting go of one's own is
+  `record.edit.takeTheirs()`, and only a person asks for it.
+
 ## Reference
 
 | Hook                                                             | What it holds                                                                   |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | `GlobalContext`, `useGlobalContext`, `ModelDefinitions`          | Who answers, the language, the models, how the business writes                  |
-| `useServiceQuery`, `useServiceCommand`                           | A use case's answer, and one that is executed on a gesture                      |
+| `useServiceQuery`, `useServiceCommand`                           | A use case's answer, and one that is run on a gesture                           |
 | `useRecord`                                                      | [One record](records/records.md): its draft, its conflict, its save             |
 | `useAggregates`, `useAggregate`                                  | [Several](records/aggregates.md), with one save for all                         |
 | `useStored`                                                      | Stores [one](records/records.md), and tells what it became once it is read back |

@@ -8,7 +8,7 @@ how a web application adopts it — a plan, not a claim that it is adopted.
 | Responsibility        | Here                                                                                          | Web                                                                                  |
 | --------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | Application execution | `BoundedContext`, Commands, events, Features, AppServices                                     | —                                                                                    |
-| Pipeline              | interceptors, `onStart` / `onCompletion` / `onFailure`                                        | What a screen shows of a run: busy, done, failed                                     |
+| Pipeline              | interceptors, `onStart` / `onCompletion` / `onFailure`                                        | What a screen shows of a run: it is running, its answer, why it failed               |
 | Observability         | Tracer, ErrorReporter, Logger ports; console by default                                       | `browserTracer`, `sentryReporter` (web-framework), plugged in `main`                 |
 | Context               | levels, `ContextStore`, `memoryContexts()`                                                    | `useContextValues`; a store over `sessionStorage` if it must survive a reload        |
 | Events                | `Publisher`, `Subscriber`, `syncQueue`, the `MessageQueue` port                               | `syncQueue` by default; IndexedDB to work offline; `BroadcastChannel` for other tabs |
@@ -63,22 +63,22 @@ through its handlers. In React there is one hook for each kind of call
 (`@sincpro/client-framework/react`):
 
 - **A command** — what runs when a person presses — is `useServiceCommand(boundedContext,
-CommandX)`: it never runs on mount; `execute(new CommandX(…))` gives the pending state, the
-  Response (typed by the class), the error, and drops the Response of a screen that closed.
+CommandX)`: it never runs on mount; after `run(new CommandX(…))` it says that it `isRunning`, its
+  `answer` (typed by the class) or its `error`, and it drops the answer of a screen that closed.
 - **A query** — what a screen shows — is `useServiceQuery(boundedContext, new CommandX(…), {
 follows })`: the Command is the query, keyed by its bounded context, its identity and its
-  values; it runs on mount, again when its values change (the Response of other values is never
+  values; it runs on mount, again when its values change (the answer to other values is never
   shown), when the process's context changes and when a write touches an entity it follows. Its
-  Response is cached and shared by every screen that runs the same query.
+  `answer` is cached and shared by every screen that runs the same query.
 
 ```ts
 const quote = useServiceCommand(salesBoundedContext, CommandQuote);
-await quote.execute(new CommandQuote(3)); // ResponseTotal; the failure, if any, in `quote.error`
+await quote.run(new CommandQuote(3)); // ResponseTotal; the failure, if any, in `quote.error`
 
 const balance = useServiceQuery(membersBoundedContext, new QueryBalance(memberId), {
   follows: [payments],
 });
-balance.status === "ready" ? balance.response : null; // another member starts as "loading"
+balance.status === "ready" ? balance.answer : null; // another member starts as "loading"
 ```
 
 A page rendered on a server prefetches the same Commands (`prefetchQueries`) and hydrates them
@@ -137,7 +137,7 @@ const subjects = useServiceQuery(
   platformBoundedContext,
   new QueryResolve(payments.map((one) => one.subject)),
 );
-// subjects.response?.records: [{ ref, display: "F-0042", record }], in the order asked
+// subjects.answer?.records: [{ ref, display: "F-0042", record }], in the order asked
 ```
 
 `display` is what a link shows; `record` is `null` when the record is gone. Where a ref opens is
@@ -167,7 +167,7 @@ A web application has no cron: a closed tab runs nothing, and Periodic Backgroun
 Chromium-only, for an installed PWA, at the browser's choosing. What looks like one is something
 else:
 
-- **Keeping a screen fresh** is the screen's — a query's refetch interval, or polling while a
+- **Keeping a screen fresh** is the screen's — a query it reloads every so often, or polling while a
   stream is down (synthesis's execution view) —, executing a Query through its bounded context.
 - **Work that must happen on time** is the backend's `Crons`; the web hears its result as an
   event or reads it.

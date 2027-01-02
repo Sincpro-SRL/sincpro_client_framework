@@ -113,7 +113,7 @@ export type RecordSnapshot<T> = {
   /** What the server's preview said of each field, and what it warned about. */
   states: FieldStates;
   advice: Advice[];
-  saving: boolean;
+  isSaving: boolean;
   /** The last write's refusal, when it was not a conflict. */
   failure: unknown;
   /** Where the record was written since it (`fieldPathOf`): what was refused there no longer holds. */
@@ -243,7 +243,7 @@ export class RecordSession<T extends object> {
    *  brings it back. */
   readonly commands = new RecordCommandRunner(
     () => this.forCommands(),
-    () => this.refresh(),
+    () => this.reload(),
   );
 
   constructor({ source, given, start, retries, read, after, carried }: Opened<T>) {
@@ -277,7 +277,7 @@ export class RecordSession<T extends object> {
       typed,
       values: { ...record, ...typed },
       changed: changesOf((record ?? NOTHING) as AnyRecord, typed),
-      saving: false,
+      isSaving: false,
       rewritten: NO_FIELDS,
       sending: [],
       unsent: NO_FIELDS,
@@ -463,7 +463,7 @@ export class RecordSession<T extends object> {
     if (isOwn) this.sent = null;
     this.put({
       ...change,
-      ...(isOwn ? { saving: this.isWaiting } : {}),
+      ...(isOwn ? { isSaving: this.isWaiting } : {}),
       reading: { status: "ready", record, meta, error: null },
     });
     this.arrive();
@@ -475,7 +475,7 @@ export class RecordSession<T extends object> {
     this.reading = null;
     this.readFor = id;
     this.put({
-      ...(this.sent?.stored === true ? { saving: this.isWaiting } : {}),
+      ...(this.sent?.stored === true ? { isSaving: this.isWaiting } : {}),
       reading: { status: "failed", record: null, meta: this.meta, error },
     });
     this.arrive();
@@ -551,11 +551,25 @@ export class RecordSession<T extends object> {
     return this.now.conflict && this.now.reading.status === "ready";
   }
 
-  /** Reads it again because the person asked. After a conflict it is the one reading that drops
-   *  what was typed, at once: what is typed from here on is over their version. */
+  /** Reads it again: what was typed stays, and a save pressed meanwhile goes over what it brings.
+   *  In a conflict it does nothing: letting go of what was typed is the person's to ask
+   *  (`takeTheirs`). */
   readonly reload = (): void => {
-    if (this.isInConflict()) this.sitAgain();
+    if (this.isReplaced || this.given === null || this.isInConflict()) return;
+    if (this.coming === null) {
+      let land = () => {};
+      const landed = new Promise<void>((resolve) => (land = resolve));
+      this.coming = { landed, land };
+    }
     this.readAgain();
+  };
+
+  /** The conflict is settled with their version: what was typed goes at once, and what is typed from
+   *  here on is over the record as they left it. Without a conflict there is nothing to take. */
+  readonly takeTheirs = (): void => {
+    if (!this.isInConflict()) return;
+    this.sitAgain();
+    this.reload();
   };
 
   /** It was written, whoever did: what is on screen is of before. */
@@ -567,19 +581,11 @@ export class RecordSession<T extends object> {
    *  already —, and only while nothing is typed: losing it is never decided here, and its save still
    *  meets the version it read. */
   catchUp(): void {
-    if (this.isOutdated && Object.keys(this.now.typed).length === 0) this.reload();
+    if (!this.isOutdated || Object.keys(this.now.typed).length > 0) return;
+    // A conflict over nothing typed takes nothing from anybody.
+    if (this.isInConflict()) this.takeTheirs();
+    else this.reload();
   }
-
-  /** Reads it again because the screen did something: what was typed stays. */
-  readonly refresh = (): void => {
-    if (this.isReplaced || this.given === null || this.isInConflict()) return;
-    if (this.coming === null) {
-      let land = () => {};
-      const landed = new Promise<void>((resolve) => (land = resolve));
-      this.coming = { landed, land };
-    }
-    this.readAgain();
-  };
 
   // ── Typing ─────────────────────────────────────────────────────────────────────────────────
 
@@ -788,7 +794,7 @@ export class RecordSession<T extends object> {
       this.sent = null;
       this.hasStored = true;
       this.forget();
-      this.put({ created: answer, saving: false });
+      this.put({ created: answer, isSaving: false });
       return;
     }
     const since = this.typedSince(own);
@@ -882,7 +888,7 @@ export class RecordSession<T extends object> {
     // More may come while the first ones are waited for: another file, a draft being kept.
     while (this.held.size > 0 || this.coming !== null) {
       this.isWaiting = true;
-      this.put({ saving: true });
+      this.put({ isSaving: true });
       const held = [...this.held];
       const answers = await Promise.all(held.map(([work]) => work));
       await this.coming?.landed;
@@ -890,7 +896,7 @@ export class RecordSession<T extends object> {
       if (!this.isOpen()) return false;
       const stopped = held.filter((_, at) => answers[at] === false);
       if (stopped.length > 0 || this.now.reading.status === "failed") {
-        this.put({ saving: false });
+        this.put({ isSaving: false });
         const fields = stopped.flatMap(([, name]) => name ?? []);
         if (fields.length > 0) this.refuse(new FileNotSent([...new Set(fields)]));
         return false;
@@ -921,7 +927,7 @@ export class RecordSession<T extends object> {
     const values = this.valuesOnForm();
     const edit = this.editOf(values, Object.keys(this.changedOnForm()));
     const own = this.send(values);
-    this.put({ saving: true, failure: null });
+    this.put({ isSaving: true, failure: null });
     try {
       const answer = await saveRecord(this.definition, edit, this.callWith());
       own.answer = storedOf(answer, this.meta, key);
@@ -939,7 +945,7 @@ export class RecordSession<T extends object> {
       // A write is never aborted: the server may have done it.
       if (this.isOpen()) {
         this.refuseSent(own, error);
-        this.put({ saving: false });
+        this.put({ isSaving: false });
       }
       return false;
     }
@@ -949,7 +955,7 @@ export class RecordSession<T extends object> {
     if (this.definition.create === undefined) throw notAnswered(this.definition, "create");
     const values = this.valuesOnForm();
     const own = this.send(values);
-    this.put({ saving: true, failure: null, created: null });
+    this.put({ isSaving: true, failure: null, created: null });
     const body = creationOf(this.meta, values);
     const idempotencyKey = this.retries.keyFor(body);
     try {
@@ -963,7 +969,7 @@ export class RecordSession<T extends object> {
       this.retries.settle(error);
       if (this.isOpen()) {
         this.refuseSent(own, error);
-        this.put({ saving: false });
+        this.put({ isSaving: false });
       }
       return false;
     }

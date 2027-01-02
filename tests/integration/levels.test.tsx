@@ -320,7 +320,7 @@ test("a list and a form over services of one's own: what one stores, the other r
   expect(form.record?.concept).toBe("February");
   await after(() => list.next());
   expect(list.rows.map(({ id }) => id)).toEqual(["c-3"]);
-  await after(() => list.prev());
+  await after(() => list.previous());
   askedNow();
   await after(() => form.edit.set("amount", 75));
   await after(() => form.edit.save());
@@ -344,7 +344,10 @@ test("what somebody else stored meanwhile is a conflict, and nothing is written 
   expect(form.edit.conflict).toBe(true);
   expect(held.get("c-2")?.amount).toBe(99);
   await after(() => form.reload());
+  expect(form.edit.values.amount, "reading again drops nothing that was typed").toBe(75);
+  await after(() => form.edit.takeTheirs());
   expect(form.record?.amount).toBe(99);
+  expect(form.edit.conflict).toBe(false);
   await close();
 });
 

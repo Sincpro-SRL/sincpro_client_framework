@@ -275,7 +275,7 @@ export function GlobalContext({
   useEffect(() => changes.follow((change) => names.changed(change)), [changes, names]);
   // Every query that follows what a write touched is old — its screen shown or not.
   useEffect(() => changes.follow((change) => queries.changed(change)), [changes, queries]);
-  // Another company: every cached Response may be another; the screens fetch again.
+  // Another company: every cached answer may be another; the screens fetch again.
   const contextShown = useRef(context);
   useEffect(() => {
     if (contextShown.current === context) return;

@@ -8,7 +8,7 @@ import {
 } from "@sincpro/client-framework";
 import {
   type Aggregates,
-  type AggregatesOutcome,
+  type AggregatesAnswer,
   GlobalContext,
   type RecordReading,
   useAggregates,
@@ -81,9 +81,9 @@ async function walk(seed: number, steps: number) {
   const settle = async () => {
     for (let turn = 0; turn < 60; turn += 1) {
       await soon();
-      const { records, saving } = now();
+      const { records, isSaving } = now();
       const isLoading = Object.values(records).some(({ status }) => status === "loading");
-      if (turn > 2 && !saving && !isLoading) return;
+      if (turn > 2 && !isSaving && !isLoading) return;
     }
     assert.fail(`${seed}: it never settled after ${history.join(" · ")}`);
   };
@@ -127,7 +127,7 @@ async function walk(seed: number, steps: number) {
     type: () => type(of<Which>(["venta", "factura"])),
     save: async () => {
       history.push("save");
-      const answers: AggregatesOutcome[] = [];
+      const answers: AggregatesAnswer[] = [];
       const sent = structuredClone(typed);
       const pressedOn = { sale, id: now().records.venta.id, told: told.length };
       void now()
@@ -146,7 +146,7 @@ async function walk(seed: number, steps: number) {
       if (meanwhile !== "nothing") await gestures[meanwhile]!();
       await settle();
       assert.equal(answers.length, 1, `${seed}: the save never answered`);
-      const [left] = answers as [AggregatesOutcome];
+      const [left] = answers as [AggregatesAnswer];
       for (const id of told.slice(pressedOn.told))
         if (pressedOn.id !== "")
           assert.equal(
@@ -186,10 +186,17 @@ async function walk(seed: number, steps: number) {
     },
     reload: async () => {
       history.push("reload");
-      // In a conflict, reading again is letting go of what was typed.
-      for (const which of ["venta", "factura"] as const)
-        if (now().records[which].edit.conflict) typed[which] = {};
       now().reload();
+      await soon();
+    },
+    takeTheirs: async () => {
+      for (const which of ["venta", "factura"] as const) {
+        const { edit } = now().records[which];
+        if (!edit.conflict) continue;
+        history.push(`take their ${which}`);
+        typed[which] = {};
+        edit.takeTheirs();
+      }
       await soon();
     },
     somebodyElse: async () => {
@@ -208,8 +215,8 @@ async function walk(seed: number, steps: number) {
       sale = next;
       await open(next);
       assert.equal(
-        now().outcome,
-        null,
+        now().answer,
+        undefined,
         `${seed}: what the sale before left — ${history.join(" · ")}`,
       );
     },
@@ -227,6 +234,7 @@ async function walk(seed: number, steps: number) {
         "save",
         "discard",
         "reload",
+        "takeTheirs",
         "somebodyElse",
         "open",
       ])

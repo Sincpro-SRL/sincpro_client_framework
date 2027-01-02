@@ -118,7 +118,7 @@ test("a page that emptied steps back to the one before it", async () => {
   }
   expect(idsOf(session)).toEqual(["I-7"]);
   rows.pop();
-  session.refresh();
+  session.reload();
   await settled();
   expect(session.snapshot().page.index).toBe(2);
   expect(idsOf(session)).toEqual(["I-5", "I-6"]);
@@ -129,7 +129,7 @@ test("«load more» read again keeps as many rows as there were, up to the ceili
   await settled();
   session.more();
   await settled();
-  session.refresh();
+  session.reload();
   await settled();
   expect(idsOf(session)).toHaveLength(4);
   session.more();
@@ -144,7 +144,7 @@ test("held, it asks nothing whatever changes; let go, it asks once", async () =>
   session.hold(true, { value: 40, exact: true });
   session.filter({ field: "name", operator: "=", value: "beta" });
   session.orderBy({ field: "amount" });
-  session.refresh();
+  session.reload();
   await settled();
   expect(askedNow()).toHaveLength(0);
   expect(session.snapshot().count, "who holds it counts it").toEqual({

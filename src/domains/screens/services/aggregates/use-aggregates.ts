@@ -26,7 +26,7 @@ import type { AnyRecord } from "@sincpro/criteria";
 import { useEffect, useRef, useState } from "react";
 
 /** What a save left. */
-export type AggregatesOutcome = {
+export type AggregatesAnswer = {
   /** Everything that was unsaved is stored. */
   isComplete: boolean;
   /** The ones stored, in their order. */
@@ -51,7 +51,7 @@ export type AggregatesOptions<Definitions extends AggregateDefinitions> = {
    * they are read again; one it created is the use case's to open.
    *
    * It answers something, or `null`: `undefined` is how the hooks that keep their own error
-   * (`useServiceCommand`, `useCommand`) say they were refused.
+   * (`useServiceCommand`, `useRecordCommand`) say they were refused.
    */
   store?:
     | ((
@@ -74,15 +74,16 @@ export type Aggregates<Definitions extends AggregateDefinitions = AggregateDefin
   pending: readonly RecordReading<AnyRecord>[];
   /** What a save waits for: the required fields left empty, by aggregate. */
   missing: readonly { reading: RecordReading<AnyRecord>; fields: readonly string[] }[];
-  saving: boolean;
-  /** The last save, while it stands: `null` before the first one and after a `discard()`. */
-  outcome: AggregatesOutcome | null;
+  isSaving: boolean;
+  /** What the last save left, while it stands: `undefined` before the first one and after a
+   *  `discard()`. */
+  answer: AggregatesAnswer | undefined;
   /** Stores what is unsaved, one after the other, until one is refused. Nothing travels while a
    *  required field is empty. */
-  save: () => Promise<AggregatesOutcome>;
+  save: () => Promise<AggregatesAnswer>;
   /** Drops what was typed, in all of them. */
   discard: () => void;
-  /** Reads all of them again. */
+  /** Reads all of them again: what was typed stays, in all of them. */
   reload: () => void;
   /** A record a block read by itself (one of N deliveries) enters the save with the others — after
    *  them — while the block is on screen: what `useJoinedAggregate` calls. */
@@ -91,10 +92,10 @@ export type Aggregates<Definitions extends AggregateDefinitions = AggregateDefin
 };
 
 /** What a save left, with each one as `at` finds it: on this draw, or on the last one. */
-function outcomeOf(
+function answerOf(
   { saved, refused, isComplete, failure }: Left,
   at: (key: string) => AnyReading | undefined,
-): AggregatesOutcome {
+): AggregatesAnswer {
   const one = (key: string) => at(key) as AnyRecordReading | undefined;
   return {
     isComplete,
@@ -152,9 +153,9 @@ export function useAggregates<Definitions extends AggregateDefinitions>(
   options: AggregatesOptions<Definitions> = {},
 ): Aggregates<Definitions> {
   const declared = declarations as DeclaredAggregates;
-  const [saving, setSaving] = useState(false);
+  const [isStoring, setIsStoring] = useState(false);
   const [left, setLeft] = useState<(Left & { opening: number }) | null>(null);
-  const { readings, opening } = useOpenAggregates(declared, saving);
+  const { readings, opening } = useOpenAggregates(declared, isStoring);
   const { until, lookAgain, isHere } = useAfterDraw();
   const { drawn, latest: latestBlocks, join, leave } = useJoinedBlocks(lookAgain);
   const latest = useLatest({ declared, readings, options, left, opening });
@@ -166,7 +167,7 @@ export function useAggregates<Definitions extends AggregateDefinitions>(
     ...[...drawn.values()].filter(isUnsaved),
   ];
   const unsaved = pending.some(({ edit }) => edit.unsaved);
-  const isSaving = saving || pending.some(({ edit }) => edit.saving);
+  const isSaving = isStoring || pending.some(({ edit }) => edit.isSaving);
   // Everything is stored and read back: told after the screen said it holds nothing unsaved, so
   // whoever leaves then is not asked whether to lose it.
   const toTell = useRef<number | null>(null);
@@ -197,10 +198,10 @@ export function useAggregates<Definitions extends AggregateDefinitions>(
     until,
   });
 
-  const inCourse = useRef<Promise<AggregatesOutcome> | null>(null);
-  const store = async (): Promise<AggregatesOutcome> => {
+  const inCourse = useRef<Promise<AggregatesAnswer> | null>(null);
+  const store = async (): Promise<AggregatesAnswer> => {
     const { opening: asked, options: now } = latest.current;
-    setSaving(true);
+    setIsStoring(true);
     setLeft(null);
     try {
       const together = now.store;
@@ -209,19 +210,19 @@ export function useAggregates<Definitions extends AggregateDefinitions>(
         together &&
           (() => together(latest.current.readings as AggregateReadings<Definitions>)),
       );
-      if (!isHere() || latest.current.opening !== asked) return outcomeOf(stored, at);
+      if (!isHere() || latest.current.opening !== asked) return answerOf(stored, at);
       toTell.current = stored.isComplete && stored.saved.length > 0 ? asked : null;
       const said = { ...stored, opening: asked };
       setLeft(said);
       // Answered with each one as the screen draws it then: with its refusal, with its key.
       await until(() => latest.current.left === said);
-      return outcomeOf(stored, at);
+      return answerOf(stored, at);
     } catch (error) {
       if (error instanceof CreatedWithoutIdentity) setLeft({ ...error.left, opening: asked });
       throw error;
     } finally {
       inCourse.current = null;
-      setSaving(false);
+      setIsStoring(false);
     }
   };
 
@@ -237,12 +238,12 @@ export function useAggregates<Definitions extends AggregateDefinitions>(
     missing: pending
       .filter(({ edit }) => edit.missing.length > 0)
       .map((reading) => ({ reading, fields: reading.edit.missing })),
-    saving: isSaving,
+    isSaving,
     // Of another opening — another sale, or the same one again —, it says nothing.
-    outcome:
+    answer:
       left === null || left.opening !== opening
-        ? null
-        : outcomeOf(left, (key) => readings[key] ?? drawn.get(key)),
+        ? undefined
+        : answerOf(left, (key) => readings[key] ?? drawn.get(key)),
     // Pressed twice, it is the same save.
     save: () => (inCourse.current ??= store()),
     discard: () => {

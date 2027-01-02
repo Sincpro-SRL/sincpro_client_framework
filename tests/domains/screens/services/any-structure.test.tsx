@@ -172,7 +172,7 @@ test("several objects with their methods are typed in one screen and stored with
 
   await act(async () => void now.save());
   await settled();
-  assert.equal(now.outcome?.isComplete, true);
+  assert.equal(now.answer?.isComplete, true);
   assert.equal(labelOf(), "v-1 · Depot");
   assert.equal(now.records.due.record?.state, "paid");
 

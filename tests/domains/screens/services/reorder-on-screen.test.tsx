@@ -87,7 +87,7 @@ test("a move that is refused goes back to what is stored, and says why until it 
   expect(list.shown()).toEqual(["sand", "prime", "paint"]);
   expect(list.now().error).toBe(refused);
 
-  await act(async () => list.now().dismiss());
+  await act(async () => list.now().reset());
   expect(list.now().error).toBeNull();
   await list.leave();
 });

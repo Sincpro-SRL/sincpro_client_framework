@@ -128,10 +128,10 @@ async function broken(seed: number): Promise<string | null> {
       collection.orderBy({ field: "id", descending: asked.isDescending });
     },
     turn: () => {
-      if (!collection.page.hasNext && !collection.page.hasPrev) return;
+      if (!collection.page.hasNext && !collection.page.hasPrevious) return;
       told.push(collection.page.hasNext ? "next page" : "previous page");
       if (collection.page.hasNext) collection.next();
-      else collection.prev();
+      else collection.previous();
     },
     session: () => {
       told.push("the session is renewed");

@@ -13,7 +13,7 @@ import {
   type AggregateReading,
   type AggregateReadings,
   type Aggregates,
-  type AggregatesOutcome,
+  type AggregatesAnswer,
   AggregatesProvider,
   type BoundCommands,
   GlobalContext,
@@ -124,7 +124,7 @@ async function sale(
   // Never awaited inside `act`: it draws nothing until it ends, and a save that creates waits for
   // the record it created to be on screen.
   const save = async () => {
-    const answers: AggregatesOutcome[] = [];
+    const answers: AggregatesAnswer[] = [];
     await act(
       () =>
         void now()
@@ -193,7 +193,7 @@ test("one save stores what is unsaved, in the order they are written", async () 
   assert.deepEqual(screen.server.escritos, ["guardar ventas", "guardar facturas"]);
   assert.deepEqual(keysOf(left.saved), [ventas.key, facturas.key]);
   assert.deepEqual([left.isComplete, left.refused], [true, null]);
-  assert.deepEqual([screen.now().unsaved, screen.now().saving], [false, false]);
+  assert.deepEqual([screen.now().unsaved, screen.now().isSaving], [false, false]);
   assert.deepEqual(screen.told, [VENTA]);
 
   // Only what was typed travels.
@@ -210,7 +210,7 @@ test("one refused stops there: what was stored stays, and pressed again only the
   const left = await screen.save();
   assert.deepEqual(keysOf(left.saved), [ventas.key]);
   assert.equal(left.refused?.definition.key, facturas.key);
-  assert.deepEqual([left.isComplete, screen.now().outcome?.isComplete], [false, false]);
+  assert.deepEqual([left.isComplete, screen.now().answer?.isComplete], [false, false]);
   assert.equal(left.refused?.edit.errors["nit"], "El NIT lleva solo números.");
   assert.deepEqual(screen.told, []);
   const { venta, factura } = screen.now().records;
@@ -333,8 +333,8 @@ test("one use case stores them all: both or neither, and what was typed is not l
   await rest();
   await rest();
   assert.deepEqual(server.escritos, []);
-  assert.equal(now().outcome?.isComplete, false);
-  assert.match(String(now().outcome?.failure), /422|nit/i);
+  assert.equal(now().answer?.isComplete, false);
+  assert.match(String(now().answer?.failure), /422|nit/i);
   // None was stored, and no form says what was refused of a field: the sentence does.
   assert.equal(
     refusalOfAggregates(now()),
@@ -350,7 +350,7 @@ test("one use case stores them all: both or neither, and what was typed is not l
   await rest();
   await rest();
   assert.deepEqual(server.escritos, ["corregir ventas y facturas"]);
-  assert.deepEqual([now().outcome?.isComplete, now().unsaved], [true, false]);
+  assert.deepEqual([now().answer?.isComplete, now().unsaved], [true, false]);
   const { venta, factura } = now().records;
   assert.deepEqual([venta.record?.cliente, factura.record?.nit], ["Globex SA", "2048"]);
   await close();

@@ -75,6 +75,7 @@ export type CollectionSnapshot<T> = {
   count: Count | null;
   dropped: Dropped[];
   status: ReadingStatus;
+  /** Why it could not be read the last time, or `null`. */
   error: unknown;
   hasMore: boolean;
   /** «Load more» reached its ceiling. */
@@ -99,7 +100,7 @@ export type PagePlace = {
   size: number;
   from: number;
   to: number;
-  hasPrev: boolean;
+  hasPrevious: boolean;
   hasNext: boolean;
   /** The server's cursors that start each page up to this one (`null` is the first) — and
    *  the one that starts the next: what a record opened from here walks on (`trailOf`). */
@@ -244,7 +245,7 @@ export class CollectionSession<T extends object> {
   /** What is done to the ones chosen of it. */
   readonly commands = new CollectionCommandRunner<T>(
     () => this.forCommands(),
-    () => this.refresh(),
+    () => this.reload(),
   );
 
   constructor({ scope, means, metas, isFlat, after }: Opened<T>) {
@@ -376,7 +377,7 @@ export class CollectionSession<T extends object> {
       count: counted === undefined ? count : counted,
       dropped,
       status,
-      error,
+      error: error ?? null,
       hasMore: !isPaged && more && !capped,
       capped,
       page: {
@@ -384,7 +385,7 @@ export class CollectionSession<T extends object> {
         size,
         from: rows.length === 0 ? 0 : index * size + 1,
         to: index * size + rows.length,
-        hasPrev: isPaged && index > 0,
+        hasPrevious: isPaged && index > 0,
         hasNext: isPaged && cursor !== null,
         cursors,
         after: cursor,
@@ -417,7 +418,7 @@ export class CollectionSession<T extends object> {
     this.means = means;
     this.scope = { ...this.scope, definition };
     if (means.paging !== paging || means.maxRows !== maxRows) this.put();
-    if (definition.rows !== rows) this.refresh();
+    if (definition.rows !== rows) this.reload();
   }
 
   // ── Reading ────────────────────────────────────────────────────────────────────────────────
@@ -497,13 +498,9 @@ export class CollectionSession<T extends object> {
     this.rowsAgain = 0;
   }
 
-  /** Reads it again because the person asked. */
+  /** Reads it again, on the page it is on. Held, nobody draws its rows: they are read once it is let
+   *  go. */
   reload(): void {
-    this.readAgain();
-  }
-
-  /** Reads it again because what it shows may have changed: another company, a session renewed. */
-  refresh(): void {
     if (this.isHeld) this.isStale = true;
     else this.readAgain();
   }
@@ -516,7 +513,7 @@ export class CollectionSession<T extends object> {
   /** Reads it again if something of it was written since it was last asked: whoever wrote it may have
    *  asked for it already. */
   catchUp(): void {
-    if (this.isOutdated) this.refresh();
+    if (this.isOutdated) this.reload();
   }
 
   /** Stops reading its rows while another reading answers for the same set, and counts it. */
@@ -592,9 +589,9 @@ export class CollectionSession<T extends object> {
     if (hasNext) this.turn([...cursors, after]);
   }
 
-  prev(): void {
-    const { hasPrev, cursors } = this.now.page;
-    if (hasPrev) this.turn(cursors.slice(0, -1));
+  previous(): void {
+    const { hasPrevious, cursors } = this.now.page;
+    if (hasPrevious) this.turn(cursors.slice(0, -1));
   }
 
   resize(size: number): void {

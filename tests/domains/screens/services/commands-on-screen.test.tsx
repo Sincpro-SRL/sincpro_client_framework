@@ -175,18 +175,23 @@ test("each command says how it stands, and the others are not touched", async ()
   const seen: boolean[] = [];
   function Screen() {
     record = useRecord(due, "c-1");
-    seen.push(record.commands.settle.busy);
+    seen.push(record.commands.settle.isRunning);
     return null;
   }
   const { after, close } = await onScreen(<Screen />);
+  expect(record.commands.settle.answer, "nobody pressed it").toBeUndefined();
   await after(() => record.commands.settle.run({ method: "cash" }));
   expect(seen).toContain(true);
-  expect(record.commands.settle.busy).toBe(false);
+  expect(record.commands.settle.isRunning).toBe(false);
+  expect(record.commands.settle.answer).toEqual({ receipt: "c-1-cash" });
   await after(() => record.commands.refuse.run());
   expect(record.commands.refuse.error).toMatchObject({ message: "It is closed" });
+  expect(record.commands.refuse.answer).toBeUndefined();
   expect(record.commands.settle.error).toBeNull();
   await after(() => record.commands.refuse.reset());
   expect(record.commands.refuse.error).toBeNull();
+  await after(() => record.commands.settle.reset());
+  expect(record.commands.settle.answer).toBeUndefined();
   await close();
 });
 
@@ -324,7 +329,7 @@ test.each([
     expect(done).toBe(2);
     expect(askedNow()).toEqual(["settle c-1+c-2 cash", "list"]);
     expect(list.rows.map(({ state }) => state)).toEqual(["paid", "paid"]);
-    expect(list.commands.settle.busy).toBe(false);
+    expect(list.commands.settle.isRunning).toBe(false);
     await close();
   },
 );
@@ -412,7 +417,7 @@ test("all that match are read under the record the list lives under", async () =
   await after(() => remind.run(chosen.selection, { text: "hi" }));
   expect(sentNow()).toEqual(reminded);
   await after(() => settle.run(chosen.selection));
-  expect(settle.result?.outcomes.map(({ item, status }) => [item, status])).toEqual([
+  expect(settle.answer?.outcomes.map(({ item, status }) => [item, status])).toEqual([
     ["c-1", "done"],
     ["c-2", "done"],
   ]);
@@ -445,7 +450,7 @@ test("what somebody else wrote is read once the person lets go of what they type
 // ── What the compiler says ───────────────────────────────────────────────────────────────────
 
 /** Any command as a button: what a design system's own piece takes. */
-const drawnAs = (command: BoundCommand) => command.busy;
+const drawnAs = (command: BoundCommand) => command.isRunning;
 
 export function useTyped(question: Criteria<Due>) {
   const { due, dues } = openDues("Due");

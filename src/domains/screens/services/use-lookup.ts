@@ -17,6 +17,7 @@ import {
 } from "@sincpro/client-framework/domains/records/entrypoints";
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
 import {
+  type Collection,
   type CollectionFrom,
   useCollection,
 } from "@sincpro/client-framework/domains/screens/services/use-collection";
@@ -24,14 +25,13 @@ import { type AnyRecord, type Criteria, merge, type Meta } from "@sincpro/criter
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /** The records that may be chosen, as they are searched, and the chosen ones by name. */
-export type Lookup = {
+export type Lookup = Pick<Collection, "status" | "error" | "reload"> & {
   options: LookupOption[];
   text: string;
   search: (text: string) => void;
   /** There is a literal search template: typing asks whoever has them. Without one the
    *  options are filtered where they are. */
   searchable: boolean;
-  loading: boolean;
   /** The options are the answer to what is typed: neither being typed nor asked. Until
    *  then, that nobody is called so is not known. */
   answered: boolean;
@@ -197,13 +197,16 @@ export function useLookup<T extends object>(
   const known = value === "" ? undefined : seen.current.get(value);
   const chosenAll = wanted.map((id) => seen.current.get(id) ?? { id, label: id });
 
+  const { status, error, reload } = collection;
   return {
+    status,
+    error,
+    reload,
     options: choices,
     text: collection.text,
     search: collection.search,
     searchable: meta?.search != null,
-    loading: collection.status === "loading",
-    answered: collection.status === "ready" && !collection.isTyping,
+    answered: status === "ready" && !collection.isTyping,
     hasMore: collection.hasMore,
     more: collection.more,
     chosen: known,

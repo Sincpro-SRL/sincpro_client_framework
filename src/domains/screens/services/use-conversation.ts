@@ -22,14 +22,20 @@ type Sending = { message: ConversationMessage; post: ConversationPost; done: boo
  * its source answers.
  */
 export type Conversation = {
-  /** Oldest first, what is sending at the end. `undefined` while it is not read, without a
-   *  source or a saved record, or when it cannot be read — never an empty one that lies. */
+  /** `idle` while there is nothing to read: without a source, or for a record not saved yet.
+   *  Read again, what is on screen stays until the answer. */
+  status: "idle" | "loading" | "ready" | "failed";
+  /** Why it could not be read the last time, or `null`. */
+  error: unknown;
+  /** Oldest first, what is sending at the end. `undefined` while nobody read it — never an empty
+   *  one that lies. Read again and refused, the ones in hand stay, and so does what a person is
+   *  writing under them. */
   messages: ConversationMessage[] | undefined;
   /** The reader may log internal notes. */
   notes: boolean;
   /** There are older messages to ask for. */
   hasOlder: boolean;
-  loadingOlder: boolean;
+  isLoadingOlder: boolean;
   loadOlder: () => void;
   /** Read it again — after the application wrote it some other way. */
   reload: () => void;
@@ -69,7 +75,8 @@ export function useConversation(
   const [shown, setShown] = useState<ConversationMessage[] | undefined>(undefined);
   const [older, setOlder] = useState<string | undefined>(undefined);
   const [notes, setNotes] = useState(false);
-  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [isLoadingOlder, setIsLoadingOlder] = useState(false);
+  const [failure, setFailure] = useState<{ error: unknown } | null>(null);
   const [sending, setSending] = useState<Sending[]>([]);
   const [asked, setAsked] = useState(0);
   const writes = useWrites(source === undefined || id === "" ? undefined : source.follows);
@@ -77,9 +84,12 @@ export function useConversation(
   const latest = useLatest({ source, id });
   const counter = useRef(0);
 
+  const isAsked = source !== undefined && id !== "";
+
   useEffect(() => {
     if (source === undefined || id === "") {
       setShown(undefined);
+      setFailure(null);
       return;
     }
     const aborter = new AbortController();
@@ -92,10 +102,11 @@ export function useConversation(
         setOlder((current) => current ?? page.older);
         setNotes(page.notes === true);
         setLive(page.live);
+        setFailure(null);
         /* What was sent is in the server's page now: its local copy goes. */
         setSending((list) => list.filter((one) => !one.done));
       },
-      () => aborter.signal.aborted || setShown(undefined),
+      (error: unknown) => aborter.signal.aborted || setFailure({ error }),
     );
     return () => aborter.abort();
   }, [source, id, writes, context, asked]);
@@ -106,6 +117,7 @@ export function useConversation(
     setOlder(undefined);
     setSending([]);
     setLive(undefined);
+    setFailure(null);
   }, [id]);
 
   /* Someone wrote it — another person, another device: the newest page is read again, over
@@ -121,18 +133,18 @@ export function useConversation(
 
   const loadOlder = useCallback(() => {
     const { source: from, id: of } = latest.current;
-    if (from === undefined || older === undefined || loadingOlder) return;
-    setLoadingOlder(true);
+    if (from === undefined || older === undefined || isLoadingOlder) return;
+    setIsLoadingOlder(true);
     const aborter = new AbortController();
     from.read(of, { before: older }, { signal: aborter.signal }).then(
       (page) => {
         setShown((current) => withOlder(current ?? [], page.messages));
         setOlder(page.older);
-        setLoadingOlder(false);
+        setIsLoadingOlder(false);
       },
-      () => setLoadingOlder(false),
+      () => setIsLoadingOlder(false),
     );
-  }, [latest, older, loadingOlder]);
+  }, [latest, older, isLoadingOlder]);
 
   const patch = (key: string, change: Partial<ConversationMessage>) =>
     setShown((current) =>
@@ -272,11 +284,14 @@ export function useConversation(
         ? shown
         : [...shown, ...sending.map((one) => one.message)];
 
+  const stands = failure !== null ? "failed" : shown === undefined ? "loading" : "ready";
   return {
+    status: isAsked ? stands : "idle",
+    error: failure?.error ?? null,
     messages,
     notes,
     hasOlder: older !== undefined,
-    loadingOlder,
+    isLoadingOlder,
     loadOlder,
     reload,
     post: source?.post === undefined ? undefined : post,

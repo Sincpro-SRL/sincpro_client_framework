@@ -87,10 +87,12 @@ export type Collection<T extends object = AnyRecord, Commands = CollectionComman
   count: Count | null;
   dropped: Dropped[];
   status: ReadingStatus;
+  /** Why it could not be read the last time, or `null`: the rows in hand stay. */
   error: unknown;
   hasMore: boolean;
   locale: string | undefined;
   more: () => void;
+  /** Reads it again, on the page it is on: the rows on screen stay until the answer. */
   reload: () => void;
   /** What may be done with the ones chosen, each by its name:
    *  `collection.commands.remind.run(chosen.selection, { text })`. They are taken together, as one
@@ -121,7 +123,7 @@ export type Collection<T extends object = AnyRecord, Commands = CollectionComman
   /** Where the page on screen is — `pages` mode. `from`/`to` count from 1. */
   page: PagePlace;
   next: () => void;
-  prev: () => void;
+  previous: () => void;
   /** Rows per page from now on — the page's range, touched and typed. Another size is another
    *  question: it starts on the first page, its search, filter and order kept. Between 1 and
    *  `maxRows`: a page is what the screen holds, and a size past that is the frozen screen
@@ -245,7 +247,7 @@ function gesturesOf(onScreen: () => CollectionSession<Row>) {
     reload: () => onScreen().reload(),
     more: () => onScreen().more(),
     next: () => onScreen().next(),
-    prev: () => onScreen().prev(),
+    previous: () => onScreen().previous(),
     resize: (size: number) => onScreen().resize(size),
     search: (text: string, options?: { now?: boolean }) => onScreen().search(text, options),
     filter: (selection: Filter | undefined) => onScreen().filter(selection),
@@ -343,7 +345,7 @@ export function useCollection<T extends object, Commands = CollectionCommands>(
     const last = readBy.current;
     if (last.context === context && last.operations === operations) return;
     readBy.current = { context, operations };
-    onScreen.current.refresh();
+    onScreen.current.reload();
   }, [context, operations]);
 
   const { meta } = now;

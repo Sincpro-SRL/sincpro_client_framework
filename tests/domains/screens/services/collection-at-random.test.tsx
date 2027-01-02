@@ -193,9 +193,9 @@ async function broken(seed: number, paging: Paging): Promise<string | null> {
       else collection.more();
     },
     back: () => {
-      if (!collection.page.hasPrev) return;
+      if (!collection.page.hasPrevious) return;
       told.push("previous");
-      collection.prev();
+      collection.previous();
     },
     reload: () => {
       told.push("read again");

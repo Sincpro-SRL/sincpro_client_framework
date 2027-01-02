@@ -17,7 +17,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 export type Upload = {
   /** Whether files can be sent here at all: the application gave `uploads`. */
   available: boolean;
-  busy: boolean;
+  /** One is on its way. */
+  isRunning: boolean;
   /** 0 to 100 while it goes — the scale of `DropZone` and `ProgressBar` —; `null` before. */
   percent: number | null;
   /** Why the last one was not taken, in the copy's words; `null` when nothing failed. */
@@ -34,7 +35,7 @@ export type Upload = {
   retry: () => Promise<Published | undefined>;
 };
 
-const IDLE = { busy: false, percent: null, error: null, retryable: false, name: null };
+const IDLE = { isRunning: false, percent: null, error: null, retryable: false, name: null };
 
 /**
  * A file sent to where the application says (`GlobalContext uploads`, or `own`): its
@@ -42,7 +43,7 @@ const IDLE = { busy: false, percent: null, error: null, retryable: false, name: 
  * reason (`FILE_TOO_LARGE` and its limit, `FILE_TYPE_NOT_ALLOWED` and what it takes).
  *
  *     const upload = useUpload({ entity: "Organo", id, field: "foto" });
- *     <DropZone onFile={(file) => void upload.send(file)} busy={upload.busy}
+ *     <DropZone onFile={(file) => void upload.send(file)} busy={upload.isRunning}
  *       progress={upload.percent ?? 0} error={upload.error} onCancel={upload.cancel}
  *       onSendAgain={upload.retryable ? () => void upload.retry() : undefined} />
  *
@@ -54,7 +55,7 @@ export function useUpload(about: UploadAbout, own?: Uploads): Upload {
   const { transport, uploads: given } = useGlobalContext();
   const uploads = own ?? given;
   const [state, setState] = useState<{
-    busy: boolean;
+    isRunning: boolean;
     percent: number | null;
     error: string | null;
     retryable: boolean;
@@ -75,7 +76,7 @@ export function useUpload(about: UploadAbout, own?: Uploads): Upload {
       const control = new AbortController();
       running.current = control;
       last.current = file;
-      setState({ ...IDLE, busy: true, percent: 0, name: file.name });
+      setState({ ...IDLE, isRunning: true, percent: 0, name: file.name });
       try {
         const published = await sendFile(wire, where, file, target, {
           signal: control.signal,

@@ -17,9 +17,11 @@ import { useCallback, useRef, useState } from "react";
 export type Running<Given extends unknown[], Answer> = {
   run: (...given: Given) => Promise<Answer | undefined>;
   /** A run is on its way. */
-  busy: boolean;
-  /** What the last run answered, until another one starts or `reset`. */
+  isRunning: boolean;
+  /** What the last run answered: it stays while another is on its way, until that one ends or
+   *  `reset`. */
   answer: Answer | undefined;
+  /** Why the last run failed; `null` when it did not. */
   error: unknown;
   reset: () => void;
 };
@@ -28,7 +30,7 @@ export type Running<Given extends unknown[], Answer> = {
 type Run<Given extends unknown[], Answer> = (...given: Given) => Answer | Promise<Answer>;
 
 /**
- * @internal — runs `useCase` on a gesture and keeps its state: busy, the answer, the failure.
+ * @internal — runs `useCase` on a gesture and keeps its state: on its way, the answer, the failure.
  *
  * Context: the span and the report are the use case's: this hook neither opens one nor reports.
  * The last run wins: an answer that arrives after a newer run started is dropped, so a slow first
@@ -39,7 +41,7 @@ type Run<Given extends unknown[], Answer> = (...given: Given) => Answer | Promis
 export function useRunning<Given extends unknown[], Answer>(
   useCase: Run<Given, Answer>,
 ): Running<Given, Awaited<Answer>> {
-  const [busy, setBusy] = useState(false);
+  const [isRunning, setIsRunning] = useState(false);
   const [answer, setAnswer] = useState<Awaited<Answer> | undefined>(undefined);
   const [error, setError] = useState<unknown>(null);
   // The use case as the latest render gave it: a run started from an old callback still runs
@@ -51,7 +53,7 @@ export function useRunning<Given extends unknown[], Answer>(
     async (...given: Given): Promise<Awaited<Answer> | undefined> => {
       const mine = ++runs.current;
       const current = () => runs.current === mine;
-      setBusy(true);
+      setIsRunning(true);
       setError(null);
       try {
         const answered = await latest.current(...given);
@@ -64,7 +66,7 @@ export function useRunning<Given extends unknown[], Answer>(
         }
         return undefined;
       } finally {
-        if (current()) setBusy(false);
+        if (current()) setIsRunning(false);
       }
     },
     [latest],
@@ -72,10 +74,10 @@ export function useRunning<Given extends unknown[], Answer>(
 
   const reset = useCallback(() => {
     runs.current += 1;
-    setBusy(false);
+    setIsRunning(false);
     setAnswer(undefined);
     setError(null);
   }, []);
 
-  return { run, busy, answer, error, reset };
+  return { run, isRunning, answer, error, reset };
 }

@@ -358,7 +358,7 @@ one is for, its level, and which ports a platform implements.
 - **An answer never erases what was typed while it was on its way** (`records/domain/typed-over.ts`). ANY
   Command that names the record reads it again, and a person writes meanwhile. After the caller's OWN save it
   is never a conflict: what was typed since goes over the answer, and a new line takes the id the server gave
-  it. No preview is asked while a save travels; `saving` lasts until the record is read back.
+  it. No preview is asked while a save travels; `isSaving` lasts until the record is read back.
 - **A record's editing is `RecordSession`, a list `CollectionSession` and its groups `GroupsSession`.** Another
   record, or another scope, is another session, made from the one before. Other `operations` are given to the
   same one, which reads again: never a new source. A save that waits or travels is the ONE save there is.
@@ -387,6 +387,11 @@ one is for, its level, and which ports a platform implements.
 - **Reading the same record again keeps it on screen** (`useRecord`): after a save or a
   `reload()` the record stays until the answer; only another id starts as «loading». A record
   that blinked through a skeleton lost its focus and the click that landed then.
+- **One word for each thing, in every hook** ([the table](docs/react.md#the-same-words-in-every-one)): a reading
+  says `status`, `error` and `reload`; a run `isRunning`, `answer`, `error`, `run` and `reset`; an edit
+  `isSaving`, `save` and `discard`. A new hook joins `tests/domains/screens/services/readings.test.tsx`.
+- **`reload()` never drops what was typed.** Settling a conflict with the other person's version is
+  `takeTheirs()`, and only a person's gesture calls it.
 - **Every answer asks whether its session is still open** (`isOpen()`) before it touches the state. A new
   `await` without that check is a save of one record landing on the next one.
 - **A hook holds no rule.** It opens a session, follows it (`useSyncExternalStore`) and closes it; the rule is

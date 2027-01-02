@@ -138,7 +138,7 @@ open.next();
 // commands: { remind: (chosen, { text }: { text: string }, call) => … }, in `defineCollection`
 const { selection } = useSelection(open);
 await open.commands.remind.run(selection, { text: "It is due tomorrow" });
-open.commands.remind.error; // why it was refused; `busy`, whether it is on its way
+open.commands.remind.error; // why it was refused; `isRunning`, whether it is on its way
 ```
 
 What is defined is written outside of the component, once: it is known by being the one it is, and one written inside
@@ -250,9 +250,9 @@ for more, or opens the group again, asks for it again.
 | Piece                                           | What it is                                                                            |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------- |
 | `defineCollection`                              | Who has the rows, how it opens (`criteria`, `order`, `groupBy`, `tree`), its commands |
-| `useCollection`                                 | It on a screen: `search`, `filter`, `orderBy`, `next`, `prev`, `more`, `resize`       |
+| `useCollection`                                 | It on a screen: `search`, `filter`, `orderBy`, `next`, `previous`, `more`, `resize`   |
 | `useGroups`, `usePivot`, `useTree`, `useStages` | The same set split, [crossed](analysis.md), hung from one another, counted by stage   |
-| `useSelection`, `collection.commands`           | The ones chosen, and what is done with them at once: `run`, `rehearse`, `busy`        |
+| `useSelection`, `collection.commands`           | The ones chosen, and what is done with them at once: `run`, `rehearse`, `isRunning`   |
 | `useCollectionCommand`                          | The same, of a collection that is not on screen                                       |
 | `useLookup`, `useRelated`, `useCount`           | Its rows as choices, the ones a record points to, how many                            |
 | `readCollection`, `readFirstPage`, `keysOf`     | Asked with nobody drawing: a script, a server that draws                              |

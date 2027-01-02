@@ -114,20 +114,20 @@ test("the cache fetches a query once for everyone who asks at the same time", as
   assert.equal(fetched, 1);
   assert.deepEqual(cache.getState("k"), {
     status: "ready",
-    response: "ready",
+    answer: "ready",
     error: null,
     stale: false,
   });
 });
 
-test("an invalidated query keeps its Response on screen until the new one lands", async () => {
+test("an invalidated query keeps its answer on screen until the new one lands", async () => {
   const cache = new QueryCache();
   let n = 0;
-  const run = () => Promise.resolve(`response ${++n}`);
+  const run = () => Promise.resolve(`answer ${++n}`);
   cache.fetch("k", run);
   await new Promise((done) => setTimeout(done, 0));
   const seen: string[] = [];
-  cache.subscribe("k", () => seen.push(String(cache.getState("k")?.response)));
+  cache.subscribe("k", () => seen.push(String(cache.getState("k")?.answer)));
 
   cache.invalidate("k");
   assert.equal(cache.getState("k")?.status, "ready");
@@ -135,8 +135,8 @@ test("an invalidated query keeps its Response on screen until the new one lands"
   cache.fetch("k", run);
   await new Promise((done) => setTimeout(done, 0));
 
-  assert.equal(cache.getState("k")?.response, "response 2");
-  assert.deepEqual(seen, ["response 1", "response 2"]);
+  assert.equal(cache.getState("k")?.answer, "answer 2");
+  assert.deepEqual(seen, ["answer 1", "answer 2"]);
 });
 
 test("a write to what a query follows marks it stale even while no screen shows it", async () => {
@@ -154,10 +154,10 @@ test("a write to what a query follows marks it stale even while no screen shows 
   cache.changed({ operation: "shop.ApproveOrder", entities: ["Order"], keys: {} });
   assert.equal(cache.getState("panel")?.stale, true);
 
-  // Back on the panel: the old Response is drawn at once, and fetched again because it is stale.
+  // Back on the panel: the old answer is drawn at once, and fetched again because it is stale.
   cache.fetch("panel", run);
   await new Promise((done) => setTimeout(done, 0));
-  assert.equal(cache.getState("panel")?.response, "pending 2");
+  assert.equal(cache.getState("panel")?.answer, "pending 2");
   assert.equal(cache.getState("panel")?.stale, false);
 });
 
@@ -173,13 +173,13 @@ test("invalidated while it was fetched, a query is fetched again: it may predate
   await new Promise((done) => setTimeout(done, 0));
   assert.deepEqual(cache.getState("k"), {
     status: "ready",
-    response: 2,
+    answer: 2,
     error: null,
     stale: false,
   });
 });
 
-test("a failure leaves no Response, and a use case that throws before it returns is one", async () => {
+test("a failure leaves no answer, and a use case that throws before it returns is one", async () => {
   const cache = new QueryCache();
   const boom = new Error("boom");
   cache.fetch("k", () => {
@@ -189,13 +189,13 @@ test("a failure leaves no Response, and a use case that throws before it returns
 
   assert.deepEqual(cache.getState("k"), {
     status: "failed",
-    response: undefined,
+    answer: undefined,
     error: boom,
     stale: false,
   });
 });
 
-test("cleared, nothing of the last session is shown — not even a Response on its way", async () => {
+test("cleared, nothing of the last session is shown — not even an answer on its way", async () => {
   const cache = new QueryCache();
   cache.fetch("mine", () => Promise.resolve("Ana's orders"));
   await new Promise((done) => setTimeout(done, 0));
@@ -210,10 +210,10 @@ test("cleared, nothing of the last session is shown — not even a Response on i
   answer("Ana's orders, again");
   await new Promise((done) => setTimeout(done, 0));
 
-  assert.equal(cache.getState("mine")?.response, undefined);
+  assert.equal(cache.getState("mine")?.answer, undefined);
   cache.fetch("mine", () => Promise.resolve("Beto's orders"));
   await new Promise((done) => setTimeout(done, 0));
-  assert.equal(cache.getState("mine")?.response, "Beto's orders");
+  assert.equal(cache.getState("mine")?.answer, "Beto's orders");
 });
 
 test("cleared, a query nobody shows is forgotten", async () => {
@@ -224,7 +224,7 @@ test("cleared, a query nobody shows is forgotten", async () => {
   assert.equal(cache.getState("k"), undefined);
 });
 
-test("of the Responses nobody shows, the last hundred left are kept; one on screen always is", async () => {
+test("of the answers nobody shows, the last hundred left are kept; one on screen always is", async () => {
   const cache = new QueryCache();
   const show = async (key: string) => {
     const leave = cache.subscribe(key, () => {});
@@ -247,16 +247,16 @@ test("of the Responses nobody shows, the last hundred left are kept; one on scre
   assert.equal(isKept("the one on screen"), true);
 });
 
-test("a hydrated Response is kept unless the cache already has the query", () => {
+test("a hydrated answer is kept unless the cache already has the query", () => {
   const cache = new QueryCache();
   cache.hydrate("k", "from the server");
   cache.hydrate("k", "another");
-  assert.equal(cache.getState("k")?.response, "from the server");
-  cache.setResponse("k", "prefetched again");
-  assert.equal(cache.getState("k")?.response, "prefetched again");
+  assert.equal(cache.getState("k")?.answer, "from the server");
+  cache.setAnswer("k", "prefetched again");
+  assert.equal(cache.getState("k")?.answer, "prefetched again");
 });
 
-test("prefetched Responses cross as plain JSON, by query key: data, never instances", async () => {
+test("prefetched answers cross as plain JSON, by query key: data, never instances", async () => {
   const { coursesBoundedContext } = coursesContext();
 
   const state = await prefetchQueries([[coursesBoundedContext, new QueryCourses("Oruro")]]);
@@ -269,7 +269,7 @@ test("prefetched Responses cross as plain JSON, by query key: data, never instan
   assert.equal(Object.getPrototypeOf(course), Object.prototype);
 });
 
-test("a page reads a prefetched Response by its query — its title, its description", async () => {
+test("a page reads a prefetched answer by its query — its title, its description", async () => {
   const { coursesBoundedContext } = coursesContext();
   const state = await prefetchQueries([[coursesBoundedContext, new QueryCourses("Oruro")]]);
 
@@ -336,7 +336,7 @@ test("hydrated, the screen renders on the server what was prefetched there, once
   const { coursesBoundedContext, asked } = coursesContext();
   function Next({ city }: { city: string }) {
     const courses = useServiceQuery(coursesBoundedContext, new QueryCourses(city));
-    return <p>{`${courses.status}:${courses.response?.next[0]?.id ?? "-"}`}</p>;
+    return <p>{`${courses.status}:${courses.answer?.next[0]?.id ?? "-"}`}</p>;
   }
 
   const state = await prefetchQueries([[coursesBoundedContext, new QueryCourses("Oruro")]]);

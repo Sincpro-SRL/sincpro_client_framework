@@ -207,7 +207,7 @@ src/
 - **A cron is a platform's door, and only where the platform has a scheduler.** A phone wakes a
   closed app on a schedule (mobile's `CronWorker`); a browser does not — Periodic Background Sync
   is Chromium-only, for an installed PWA, and the browser decides when. On the web, refreshing
-  what a screen shows is the screen's (a query's refetch interval), not a cron, and work on a
+  what a screen shows is the screen's (a query it reloads every so often), not a cron, and work on a
   schedule is the backend's (`Crons`). This package has no cron: the day web needs one, its
   registry and a `Scheduler` port come here.
 - **A bounded context is named for what it is**: `salesBoundedContext`, never `sales` (an
