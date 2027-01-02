@@ -198,6 +198,8 @@ await record.remove?.rehearse(); // what would go, said first; it is there while
 A command that takes something does not compile without it, and `rehearse` asks what it would do with nothing done:
 in the words of whoever does it, when it is an operation that says so (`dryRunnable`).
 
+`due` is written outside of the component, [once](collections.md); an object in hand may be written where it is drawn.
+
 ## What is answered
 
 | Slot                           | It is given                                                  | It answers                                                   |

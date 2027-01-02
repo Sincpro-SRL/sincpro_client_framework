@@ -81,3 +81,15 @@ export function definitionKey(what: string): string {
   defined += 1;
   return `${what}:${defined}`;
 }
+
+/**
+ * What is said of a definition written inside what draws it: every draw makes another one, so none of
+ * them is ever on screen. React would stop it with «Too many re-renders», which says nothing of it.
+ */
+export function definedWhileDrawn(define: string, name: string | undefined): TypeError {
+  const what = name === undefined ? "What is drawn here" : `"${name}"`;
+  return new TypeError(
+    `${what} is defined again on every draw, and each one is another: write its ` +
+      `\`${define}\` outside of the component`,
+  );
+}

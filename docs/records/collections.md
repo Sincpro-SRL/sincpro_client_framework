@@ -141,6 +141,9 @@ await open.commands.remind.run(selection, { text: "It is due tomorrow" });
 open.commands.remind.error; // why it was refused; `busy`, whether it is on its way
 ```
 
+What is defined is written outside of the component, once: it is known by being the one it is, and one written inside
+would be another on every draw. It is refused, saying so. Rows in hand may be written where they are drawn.
+
 ## How each thing is asked
 
 One alone is written alone, several are a list, and a name that is no field of it does not compile.

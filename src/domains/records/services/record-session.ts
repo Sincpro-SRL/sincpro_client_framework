@@ -1,6 +1,9 @@
 import { isCollection } from "@sincpro/client-framework/domains/common/domain/collection";
 import { failureOf } from "@sincpro/client-framework/domains/common/domain/failures";
-import { newEntityId } from "@sincpro/client-framework/domains/common/domain/ids";
+import {
+  definedWhileDrawn,
+  newEntityId,
+} from "@sincpro/client-framework/domains/common/domain/ids";
 import type {
   Draft,
   MetaStore,
@@ -204,6 +207,8 @@ export class RecordSession<T extends object> {
   /** Another one took its place, or its screen went: what was asked for it lands nowhere. */
   private isReplaced = false;
   private isAttended = true;
+  /** Whether it was drawn already, and not only asked for while drawing. */
+  private isOnScreen = false;
   /** The record read last: what is on screen, or was before a reading that failed. */
   private shown: AnyRecord = NOTHING;
   /** The id it was last read for, its reading answered or refused. */
@@ -355,9 +360,14 @@ export class RecordSession<T extends object> {
   }
 
   /** Whether the screen still asks for this record: the same reference, or the id the new one
-   *  took. A new one started with something else is another record. */
+   *  took. A new one started with something else is another record. Asked for another definition
+   *  before it was ever on screen, they are written while drawing. */
   isOf(key: string, given: string | null, start: string | undefined): boolean {
-    if (this.source.definition.key !== key) return false;
+    const { definition } = this.source;
+    if (definition.key !== key) {
+      if (!this.isOnScreen) throw definedWhileDrawn("defineRecord", definition.name);
+      return false;
+    }
     if (given === this.given) return given !== "" || start === this.start;
     return this.now.born !== null && given === this.now.born;
   }
@@ -397,6 +407,7 @@ export class RecordSession<T extends object> {
 
   /** Who answers it now: it may be another under it, and the record stays open. */
   answeredBy(source: RecordSource<T>): void {
+    this.isOnScreen = true;
     this.source = source;
   }
 

@@ -14,6 +14,7 @@ import {
   readCollection,
   rowsInHand,
 } from "@sincpro/client-framework/domains/collections/services/reads";
+import { definedWhileDrawn } from "@sincpro/client-framework/domains/common/domain/ids";
 import type {
   MetaStore,
   OperationTransport,
@@ -216,6 +217,8 @@ export class CollectionSession<T extends object> {
   private readonly listeners = new Set<() => void>();
   private scope: CollectionScope<T>;
   private readonly key: string;
+  /** Whether it was drawn already, and not only asked for while drawing. */
+  private isOnScreen = false;
   private readonly metas: MetaStore;
   private means: CollectionMeans<T>;
   /** What it is narrowed by before anybody touches it. */
@@ -396,8 +399,12 @@ export class CollectionSession<T extends object> {
     for (const listener of [...this.listeners]) listener();
   }
 
-  /** Whether the screen still asks for this one. */
+  /** Whether the screen still asks for this one. Asked for another definition before it was ever on
+   *  screen, they are written while drawing. */
   isOf(scope: CollectionScope<T>): boolean {
+    const { key, name } = scope.definition;
+    if (!this.isOnScreen && this.scope.definition.key !== key)
+      throw definedWhileDrawn("defineCollection", name);
     return this.key === keyOf(scope);
   }
 
@@ -406,6 +413,7 @@ export class CollectionSession<T extends object> {
   given(means: CollectionMeans<T>, definition: CollectionDefinition<T>): void {
     const { paging, maxRows } = this.means;
     const { rows } = this.scope.definition;
+    this.isOnScreen = true;
     this.means = means;
     this.scope = { ...this.scope, definition };
     if (means.paging !== paging || means.maxRows !== maxRows) this.put();
