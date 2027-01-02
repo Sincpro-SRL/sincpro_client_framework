@@ -61,9 +61,10 @@ export function formOf(
         (field.many === true ? pages : fields).push(name);
         continue;
       }
-      // A money is one value; any other value object with a definition is its fields.
-      const money = field.widget === "money" || isMoneyDefinition(field.definition);
-      if (field.many !== true && field.definition && !money) sections.push(name);
+      if (field.many === true) continue;
+      // A money is one value, with a control of its own too; any other value object is its fields.
+      if (field.widget === "money" || isMoneyDefinition(field.definition)) fields.push(name);
+      else if (field.definition) sections.push(name);
       continue;
     }
     if (field.kind === "relation") {

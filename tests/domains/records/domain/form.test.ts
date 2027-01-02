@@ -61,10 +61,22 @@ const pagoMeta = defineMeta({
 });
 
 test("a value the record embeds is a section of its own fields; a money stays a field", () => {
-  const { fields, sections } = formOf(pagoMeta);
-  assert.deepEqual(sections, ["recibo"]);
-  assert.equal(fields.includes("recibo"), false);
-  assert.equal(fields.includes("total"), false);
+  assert.deepEqual(formOf(pagoMeta), {
+    fields: ["concepto", "total"],
+    pages: [],
+    sections: ["recibo"],
+  });
+});
+
+test("several amounts are a list of values: left to the screen, and no field of it", () => {
+  const conPagos = defineMeta({
+    identity: "id",
+    fields: {
+      id: field.text({ readonly: true }),
+      pagados: field.embedded(monto, { many: true }),
+    },
+  });
+  assert.deepEqual(formOf(conPagos), { fields: [], pages: [], sections: [] });
 });
 
 test("a file is one field with its own control, never its key, its name and its size", () => {
