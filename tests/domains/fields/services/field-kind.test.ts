@@ -63,6 +63,20 @@ const saleMeta = defineMeta({
 const kindOf = (name: string, target = undefined as typeof countries | undefined) =>
   fieldKindOf(saleMeta, name, target).kind;
 
+test("a value chosen among the ones a screen has is the key of one of them", () => {
+  const note = fieldKindOf(saleMeta, "note", countries);
+  assert.equal(note.kind, "relation");
+  assert.ok(note.kind === "relation");
+  assert.equal(note.target, countries);
+  const { key, relation, held, many } = note.relation;
+  assert.deepEqual([key, relation, held, many], ["note", "note", false, false]);
+  // What is written with a control of its own stays what it is.
+  assert.deepEqual(
+    ["urgent", "terms", "days"].map((name) => kindOf(name, countries)),
+    ["boolean", "richText", "choices"],
+  );
+});
+
 test("each field of a form is drawn by what it is", () => {
   const said = Object.fromEntries(
     Object.keys(saleMeta.fields).map((name) => [name, kindOf(name)]),

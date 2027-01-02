@@ -57,7 +57,8 @@ function embeddedKind(field: FieldMeta, isInside: boolean): FieldKind {
  *
  * `target` is who answers for what the field points at — the collection, or the entity, its records
  * are searched in. Without one there is no list and no picker: its lines are edited in the record,
- * and its key is the text it is.
+ * and its key is the text it is. Given one, a field that only holds a value holds the key of one of
+ * them, though its structure does not say so: a country chosen among the ones a screen has.
  */
 export function fieldKindOf<Target = never>(
   meta: Meta | null | undefined,
@@ -82,5 +83,15 @@ export function fieldKindOf<Target = never>(
   if (field.type.endsWith("[]") && (field.choices?.length ?? 0) > 0)
     return { kind: "choices" };
   if (field.type === "boolean") return { kind: "boolean" };
-  return { kind: holdsRichText(field) ? "richText" : "plain" };
+  if (holdsRichText(field)) return { kind: "richText" };
+  if (target === undefined) return { kind: "plain" };
+  const keyAlone = {
+    key: name,
+    relation: name,
+    target: name,
+    many: false,
+    held: false,
+    field,
+  };
+  return { kind: "relation", target, relation: keyAlone };
 }

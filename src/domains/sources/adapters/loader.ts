@@ -1,15 +1,16 @@
 import { timeZoneNow } from "@sincpro/client-framework/domains/common/infrastructure/time";
 import { metaOfRows } from "@sincpro/client-framework/domains/contracts/entrypoints";
+import { fromGivenRows } from "@sincpro/client-framework/domains/sources/adapters/given";
 import type {
   DescribedRows,
   LoadedSource,
 } from "@sincpro/client-framework/domains/sources/domain/source";
-import { type AnyRecord, type Awaitable, fromRows } from "@sincpro/criteria";
+import type { AnyRecord, Awaitable } from "@sincpro/criteria";
 
-type Answering<T> = {
+type Answering<T extends object> = {
   zone: string;
   of: readonly T[];
-  source: ReturnType<typeof fromRows<T>>;
+  source: ReturnType<typeof fromGivenRows<T>>;
 };
 
 /**
@@ -31,7 +32,8 @@ type Answering<T> = {
  *
  * Context: joining, deriving and folding are ordinary code over arrays, so there is no language of
  * transformations to learn here: what comes out is a source, and a source is asked as any other.
- * Loaded once for everybody who asks at the same time; what failed is loaded again the next time.
+ * They are answered in the order they were brought, until somebody asks for another. Loaded once for
+ * everybody who asks at the same time; what failed is loaded again the next time.
  * `forget()` lets the rows go, for what changed where they come from.
  */
 export function fromLoader<T extends object = AnyRecord>(
@@ -57,7 +59,7 @@ export function fromLoader<T extends object = AnyRecord>(
     if (answering?.of !== of || answering.zone !== zone) {
       const known = answering?.of === of ? answering.source.meta : undefined;
       const described = typeof meta === "function" ? (known ?? meta(of)) : meta;
-      const source = fromRows(of, {
+      const source = fromGivenRows(of, {
         clock: zone,
         meta: described ?? known ?? metaOfRows(of, identity),
       });

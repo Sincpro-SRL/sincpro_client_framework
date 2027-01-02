@@ -282,7 +282,8 @@ export type MetaSpec<T extends object = AnyRecord> = {
   aggregate?: string;
   /** The field shown beside the identity: what a select and a many2one show. */
   display?: Name<T> | "";
-  /** `"-created_at"`, the way a URL writes it. Without it, the identity ascending. */
+  /** `"-created_at"`, the way a URL writes it. Without it, rows in hand keep the order they were given
+   *  in, and whoever searches them orders them their way. */
   defaultOrder?: string;
   /** The text fields a typed text is looked for in: its search template. */
   search?: readonly Name<T>[];
@@ -321,7 +322,7 @@ export function defineMeta<T extends object>(spec: MetaSpec<T>): MetaOf<T> {
   return {
     aggregate,
     identity: spec.identity,
-    default_order: spec.defaultOrder ?? spec.identity,
+    default_order: spec.defaultOrder ?? "",
     fields: spec.fields as Record<string, FieldMeta>,
     get_id: spec.identity,
     ...(spec.name === undefined ? {} : { name: words(spec.name) }),
@@ -376,6 +377,8 @@ export function metaOfRows(rows: readonly object[], said?: string): Meta {
     texts.find((name) => name !== meta.identity);
   return {
     ...meta,
+    // Nobody said one: they are in the order they came.
+    default_order: "",
     fields: Object.fromEntries(
       Object.entries(meta.fields).map(([name, one]) => [
         name,

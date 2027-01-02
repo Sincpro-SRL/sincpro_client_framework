@@ -41,6 +41,8 @@ Two of them, at the two ends:
 - **What is written is what runs.** `search` is a function that executes a use case, or an operation of a contract.
   Nothing is put in between unseen.
 - **Nothing is sorted, added up or counted in hand**, unless every row is: then it is the whole, and it is answered here.
+- **Rows handed over stay in the order they were given**, until somebody says another: the question, the collection
+  (`order`) or the structure (`defaultOrder`). The lines of an entry are read debit first because they were written so.
 - **What narrows adds up.** A collection's own cut, a search, a filter and an order are asked together; none replaces
   another.
 - **A letter asks nothing; its pause does.** And an answer that comes late, for a question nobody asks any more, lands

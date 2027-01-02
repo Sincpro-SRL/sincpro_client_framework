@@ -25,14 +25,16 @@ import {
   pageOf,
 } from "@sincpro/client-framework/domains/contracts/entrypoints/internal";
 import { screensOperations } from "@sincpro/client-framework/domains/server/entrypoints";
-import { isLoaded } from "@sincpro/client-framework/domains/sources/entrypoints/internal";
+import {
+  fromGivenRows,
+  isLoaded,
+} from "@sincpro/client-framework/domains/sources/entrypoints/internal";
 import {
   type AnyRecord,
   type Criteria,
   type CriteriaFor,
   type CriteriaLike,
   type Expression,
-  fromRows,
   matching,
   type Meta,
   type Page,
@@ -57,7 +59,8 @@ function impliedBy(
   return metaOfRows(rows as readonly AnyRecord[], identity);
 }
 
-/** Every row there is, as a source that searches, orders, pages and groups them here. */
+/** Every row there is, as a source that searches, orders, pages and groups them here. They are in the
+ *  order they were given until somebody says another. */
 function sourceOf(
   rows: readonly unknown[],
   { meta, identity }: Pick<CollectionDefinition, "meta" | "identity">,
@@ -66,7 +69,7 @@ function sourceOf(
   const read = inHand.get(rows);
   if (read !== undefined && read.meta === meta && read.zone === zone) return read.source;
   const records = rows as readonly AnyRecord[];
-  const source = fromRows(records, {
+  const source = fromGivenRows(records, {
     clock: zone,
     meta: meta ?? metaOfRows(records, identity),
   });
