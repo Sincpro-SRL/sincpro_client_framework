@@ -334,15 +334,14 @@ test("the display limit leaves the total whole, an explicit limit cuts it", asyn
   });
   expect(questions.map(({ grouping }) => grouping?.pagination)).toEqual([
     { limit: 100 },
-    { limit: 100, strategy: { rows: 100 } },
-    { limit: 5, strategy: { rows: 200 } },
+    { limit: 10_000 },
   ]);
   const top = await readPivot(many, { ...axes, limit: 2 });
   expect(top.total).toMatchObject({ count: 2, measures: { Sold: 409 } });
-  expect(questions).toHaveLength(4);
+  expect(questions).toHaveLength(3);
 });
 
-test("when neither side fits, only the shorter remainder is asked, without cells or records", async () => {
+test("when neither side fits, the shorter one is asked once, with no cells nor records", async () => {
   const { sales: many, questions } = asked(MANY);
   const pivot = await readPivot(many, {
     rows: "region",
@@ -356,31 +355,77 @@ test("when neither side fits, only the shorter remainder is asked, without cells
   expect(questions[2]).toMatchObject({
     grouping: {
       group_by: [{ field: "product" }],
-      pagination: { limit: 3, strategy: { rows: 100 } },
+      pagination: { limit: 10_000 },
     },
     pagination: { limit: 0 },
   });
   expect(questions[2]?.grouping?.order).toBeUndefined();
 });
 
-test("an empty or repeated page before the group count cannot supply a total", async () => {
-  const source = fromRows(MANY.slice(0, 200), { meta: saleMeta });
-  for (const repeat of [false, true]) {
-    let first: Page<Bucket<Sale>> | undefined;
-    const incomplete = defineCollection({
-      meta: saleMeta,
-      search: () => [],
-      group: async (question: Criteria<Sale>) => {
-        if (first) return repeat ? first : { rows: [] };
-        first = await source.group!(question);
-        return first;
-      },
-    });
-    await expect(readPivot(incomplete, { rows: "region" })).rejects.toThrow(NotGrouped);
-  }
+/** Whoever has the rows of `rows`, when it answers groups its own way. */
+function answeredBy(
+  rows: readonly Sale[],
+  own: (page: Page<Bucket<Sale>>, question: Criteria<Sale>) => Page<Bucket<Sale>>,
+) {
+  const held = fromRows(rows, { meta: saleMeta });
+  return defineCollection({
+    meta: saleMeta,
+    search: async (question: Criteria<Sale>) => held.read(question),
+    group: async (question: Criteria<Sale>) => own(await held.group!(question), question),
+  });
+}
+
+test("one that does not say how many groups there are is asked for the rest of them too", async () => {
+  const uncounted = answeredBy(MANY, ({ rows }) => ({ rows }) as Page<Bucket<Sale>>);
+  const pivot = await readPivot(uncounted, { rows: "region", measures: { Sold } });
+  expect([pivot.rows.length, pivot.rowsCount]).toEqual([100, null]);
+  expect(pivot.total).toMatchObject({ count: 205, measures: { Sold: 21115 } });
 });
 
-test("cancelling a report stops the next page even when the source ignores the signal", async () => {
+test("a product born while it is read is no failure: the total is of all of them by then", async () => {
+  let times = 0;
+  const born = fromRows([...MANY, sale(205, "R205", "P205", "2026-01-05", 1000, 0)], {
+    meta: saleMeta,
+  });
+  const growing = defineCollection({
+    meta: saleMeta,
+    search: () => [],
+    group: async (question: Criteria<Sale>) =>
+      times++ === 0
+        ? fromRows(MANY, { meta: saleMeta }).group!(question)
+        : born.group!(question),
+  });
+  const pivot = await readPivot(growing, { rows: "region", measures: { Sold } });
+  expect(pivot.total).toMatchObject({ count: 206, measures: { Sold: 22115 } });
+});
+
+test("a part of the groups tells no figure of everything, and how many rows there are", async () => {
+  // It answers a hundred at most, however many it is asked for.
+  const capped = answeredBy(MANY, ({ rows, ...page }) => ({
+    ...page,
+    rows: rows.slice(0, 100),
+  }));
+  const pivot = await readPivot(capped, { rows: "region", measures: { Sold } });
+  expect([pivot.rows.length, pivot.rowsCount]).toEqual([100, 205]);
+  expect(pivot.total).toMatchObject({ count: 205, measures: { Sold: null }, criteria: {} });
+});
+
+test("past ten thousand groups on both sides, none of them is brought to be added up", async () => {
+  const limits: unknown[] = [];
+  const countless = answeredBy(MANY, (page, { grouping }) => {
+    limits.push(grouping?.pagination?.limit);
+    return { ...page, groupsCount: 20_000 };
+  });
+  const pivot = await readPivot(countless, {
+    rows: "region",
+    columns: "product",
+    measures: { Sold },
+  });
+  expect(limits).toEqual([100, 100]);
+  expect(pivot.total).toMatchObject({ count: 205, measures: { Sold: null } });
+});
+
+test("a report that is cancelled asks nothing more, though who answers it ignores the signal", async () => {
   const aborter = new AbortController();
   const source = fromRows(MANY, { meta: saleMeta });
   let calls = 0;
@@ -621,6 +666,10 @@ test("what cannot be asked nor made says so", async () => {
       measures: { Ticket: calculated(["Solt" as never], (sold) => sold), Sold },
     }),
   ).rejects.toThrow('"Ticket" is made of "Solt", which nothing written before it works out');
+  const flat = defineCollection<Sale>({ search: async () => ({ rows: [...SALES] }) });
+  await expect(readPivot(flat, { rows: "region", measures: { Sold } })).rejects.toThrow(
+    NotGrouped,
+  );
 });
 
 // ── Against the plainest way of working it out ───────────────────────────────────────────────

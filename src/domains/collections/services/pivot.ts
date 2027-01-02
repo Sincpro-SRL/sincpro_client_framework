@@ -8,12 +8,11 @@ import {
 } from "@sincpro/client-framework/domains/collections/domain/collection";
 import {
   areGroups,
-  groupKeyOf,
   groupsPageOf,
   levelQuestion,
-  nextGroups,
   NotGrouped,
   readyToOpen,
+  rowsQuestion,
 } from "@sincpro/client-framework/domains/collections/domain/groups";
 import {
   type CrossedAnswer,
@@ -57,6 +56,10 @@ import { describeMeasures, measured } from "@sincpro/criteria/engine";
  *  list. */
 const MOST_LINES = 100;
 
+/** The most groups brought to add up what everything came to, when neither side came whole. Past them
+ *  no figure of everything is told: one of a part of it is another number, and nothing says so. */
+const MOST_ADDED_UP = 10_000;
+
 /** A pivot as it is asked. */
 export type AskedPivot = PivotShape & {
   readonly measures: Readonly<Record<string, Measure>>;
@@ -95,12 +98,19 @@ const OF_ITS_GROUPS: Readonly<Partial<Record<MeasureFunction, MeasureFunction>>>
 
 const UNDESCRIBED: Meta = { aggregate: "", identity: "", default_order: "", fields: {} };
 
+/** Whether these are all the groups there are: as many as were counted or, when nobody counts them, not
+ *  just as many as were asked for. */
+function cameWhole({ rows, groupsCount }: Page<unknown>, asked: number): boolean {
+  return groupsCount == null ? rows.length !== asked : rows.length >= groupsCount;
+}
+
 /** Everything a page of groups holds, as one that is of no level: an exact amount is added up digit by
- *  digit. */
+ *  digit. When they are a part of the groups there are, no figure of everything is told. */
 function totalOf<T>(
   { rows: groups, meta }: Page<Bucket<T>>,
   measures: AskedPivot["measures"],
   criteria: Criteria<T>,
+  isWhole = true,
 ): Bucket<T> {
   const everything = { field: "", value: null, criteria };
   const [only, ...others] = groups;
@@ -109,7 +119,7 @@ function totalOf<T>(
   const folds: Record<string, Measure> = {};
   for (const [name, { function: asked }] of Object.entries(measures)) {
     const again = OF_ITS_GROUPS[asked];
-    if (again !== undefined) folds[name] = { function: again, field: name };
+    if (isWhole && again !== undefined) folds[name] = { function: again, field: name };
   }
   const described = describeMeasures({ measures: { ...measures } }, meta ?? UNDESCRIBED);
   return {
@@ -136,6 +146,7 @@ type Ask<T> = (question: Criteria<T>) => Promise<Page<Bucket<T>>>;
  * 2. The set grouped by both sides, and by the columns alone; with subtotals, by each level of rows that
  *    holds others and the columns. No row and no column is added up here: an average of averages is not
  *    an average.
+ * 3. What everything came to, out of a side that came whole (`totalAcross`).
  *
  * A cut is a condition on the rows, and «every Monday» is no condition on a date: a side that starts
  * with a part of one (`part`) is not cut, and says so.
@@ -180,43 +191,39 @@ export async function askPivot<T extends object>(
 
   const [outermost, ...inner] = rows;
   if (outermost === undefined) throw new TypeError("A pivot says what its rows are");
-  // A complete side already knows the total. Otherwise finish the shorter side, one page
-  // of outer groups at a time. Each page folds into a single bucket and brings no cells.
+  /**
+   * What everything came to, of the side that came whole. When none did, of the shorter one, asked again
+   * with nothing inside its groups and in one question: between two pages of it somebody may write.
+   */
   const totalAcross = async (
     of: Criteria<T>,
     crossed: Page<Bucket<T>>,
-    byColumn?: Page<Bucket<T>>,
+    byColumn: Page<Bucket<T>> | undefined,
   ): Promise<Bucket<T>> => {
-    const left = (page: Page<Bucket<T>>) =>
-      Math.max(0, (page.groupsCount ?? Infinity) - page.rows.length);
     const [column] = columns;
-    const onColumns =
-      column !== undefined && byColumn !== undefined && left(byColumn) < left(crossed);
-    const first = onColumns ? byColumn : crossed;
-    const level = onColumns ? column : outermost;
-    const options = { measures, order: onColumns ? [] : (order as readonly Sort<T>[]) };
-    let total = totalOf(first, measures, of);
-    let [previous] = first.rows;
-    let offset = first.rows.length;
-    for (;;) {
-      const size = nextGroups(offset, first.groupsCount, MOST_LINES);
-      if (!size) return total;
-      signal?.throwIfAborted();
-      const page = await ask(levelQuestion(of, level, { limit: size, offset }, options));
-      const [head] = page.rows;
-      if (
-        !areGroups(page.rows) ||
-        head === undefined ||
-        previous === undefined ||
-        groupKeyOf(head) === groupKeyOf(previous) ||
-        page.rows.length > size ||
-        (page.groupsCount != null && page.groupsCount !== first.groupsCount)
-      )
-        throw new NotGrouped(key);
-      previous = head;
-      total = totalOf({ ...first, rows: [total, ...page.rows] }, measures, of);
-      offset += page.rows.length;
+    const sides = [
+      { level: outermost, page: crossed },
+      ...(column && byColumn ? [{ level: column, page: byColumn }] : []),
+    ];
+    const whole = sides.find(({ page }) => cameWhole(page, MOST_LINES));
+    if (whole !== undefined) return totalOf(whole.page, measures, of);
+    signal?.throwIfAborted();
+    const sizeOf = ({ groupsCount }: Page<unknown>) => groupsCount ?? MOST_ADDED_UP;
+    const shorter = sides.reduce((one, other) =>
+      sizeOf(other.page) < sizeOf(one.page) ? other : one,
+    );
+    if (sizeOf(shorter.page) <= MOST_ADDED_UP) {
+      const all = await ask(
+        levelQuestion(of, shorter.level, { limit: MOST_ADDED_UP }, { measures }),
+      );
+      if (!areGroups(all.rows)) throw new NotGrouped(key);
+      const groupsCount = all.groupsCount ?? shorter.page.groupsCount;
+      if (cameWhole({ ...all, groupsCount }, MOST_ADDED_UP))
+        return totalOf(all, measures, of);
     }
+    const part = totalOf(shorter.page, measures, of, false);
+    const { count } = await ask({ ...rowsQuestion(part, 0), count: "exact" });
+    return { ...part, count: count?.value ?? part.count };
   };
   /** Each level of rows that holds others: what it is in all comes with the ones inside it, and what
    *  it is in each column has to be asked. */
@@ -237,7 +244,11 @@ export async function askPivot<T extends object>(
       crossed: crossed.rows,
       above: above.map(({ rows: level }) => level),
       byColumn: byColumn?.rows ?? [],
-      total: await totalAcross(of, crossed, byColumn),
+      // Cut, the rows that came are every one it is asked of.
+      total:
+        most === undefined
+          ? await totalAcross(of, crossed, byColumn)
+          : totalOf(crossed, measures, of),
       rowsCount,
     };
   };

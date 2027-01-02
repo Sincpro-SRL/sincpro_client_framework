@@ -48,7 +48,9 @@ export type PivotAxes<T = AnyRecord, Name extends string = string> = {
   /** The most rows of the outermost level, with everything inside them. What it says of a column is
    *  then of the rows that came. */
   limit?: number | undefined;
-  /** Only the rows of the outermost level that hold it: `["Sold", ">", 1000]`. */
+  /** Only the rows of the outermost level that hold it: `["Sold", ">", 1000]`. A hundred come when no
+   *  `limit` says another, and what it says of a column and of everything is of them: `rowsCount` says
+   *  how many hold it. */
   whereMeasures?: Filter<Readonly<Record<Figure<T, Name> | "count", unknown>>> | undefined;
   /** Also a line for each group that holds others, on either side: each region before its products,
    *  each year after its quarters. */
@@ -87,7 +89,8 @@ export type Crossing<T = AnyRecord> = {
   readonly cellOf: (row: PivotLine<T>, column: PivotLine<T>) => Bucket<T> | undefined;
   /** Everything that was crossed, as one group: what each figure came to, and the question that opens
    *  it. A figure that cannot be told from those of its groups — an average, a median, how many
-   *  different ones — is `null`. */
+   *  different ones — is `null`; so is every one of them when both sides have more than ten thousand
+   *  groups. */
   readonly total: Bucket<T>;
   /** How many rows the outermost level makes in all, with the ones that did not come; `null` when
    *  nobody said. */

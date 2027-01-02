@@ -59,7 +59,7 @@ are often none.
   `paid`, «November 2026» for a month, «November» inside its year, and a record that came with its key alone by its
   name. Whoever draws it keeps no table of months.
 - **Cut, it speaks of what it shows.** With `limit` or `whereMeasures` the rows that come are asked first, and what a
-  column says is of them.
+  column and the total say is of them.
 - **What is misspelt does not compile**: a field, a figure it is put in order by, one that another is made of.
 
 ### Which records a total opens
@@ -68,15 +68,16 @@ are often none.
 survives in `total.criteria` for drill-down. Row pagination is dropped. On screen, `usePivot` includes
 descendants even when a tree only shows its roots. A pinned filter still narrows the pivot.
 
-By default a paged axis shows up to 100 outer groups. With 205 regions and 103 products, the total
-covers all 205 regions. The pivot reads the three missing product groups to finish it. If either
-axis already covers every group, the existing answers suffice. An explicit `limit` or `whereMeasures`
-selects the outer rows first. When none survive, opening the total returns no records.
+A side shows up to a hundred of its outermost groups, and the total is of every one all the same. When
+a side came whole — twelve months across, however many products down —, it says the total. When none
+did, the shorter one is asked for once more, in one question and with nothing inside its groups. An
+explicit `limit` or `whereMeasures` picks the rows first, and the total is of them; when none is left,
+opening it returns no records.
 
-A source that pages groups should report `groupsCount` (`groups_count` on the wire) and honor group
-offsets in a stable order. The pivot reads the shorter remainder in pages of up to 100 outer groups,
-without requesting their records or nested groups. Many distinct groups can still require many reads.
-If neither axis reports a count, the pivot can only total the groups it received.
+Past ten thousand groups on both sides they are not brought: every figure of the total is `null`, for
+one of a part of them would be another number, and its `count` is still how many rows there are.
+Whoever answers groups says how many they are (`groupsCount`, `groups_count` on the wire): a hundred
+with nothing said may be all of them or not, and cost one question more.
 
 ## Executable example
 
