@@ -14,6 +14,7 @@ import {
   explain,
   FileNotSent,
   installClientCopy,
+  refusalOf,
   SPANISH_CLIENT_COPY,
   WordedError,
 } from "@sincpro/client-framework/records";
@@ -234,6 +235,7 @@ test("a program's own request with no network is «could not reach the server»,
   ]) {
     const said = explain(new TypeError(words));
     assert.equal(said.heading, SPANISH_CLIENT_COPY.failure.unreachable, words);
+    assert.equal(said.sentence, SPANISH_CLIENT_COPY.failure.next.unavailable, words);
     assert.equal(said.retryable, true);
   }
 });
@@ -261,6 +263,50 @@ test("an error already in words for a person is said in them, under its own head
     sentence: "Ábrela antes de cobrar.",
     retryable: false,
   });
+
+  // One of something that passes says so with its kind, and is offered again.
+  class ScaleIsOff extends WordedError {
+    static readonly failureKind = "unavailable";
+    readonly heading = "La balanza no contesta";
+  }
+  assert.deepEqual(explain(new ScaleIsOff("Enciéndela y vuelve a pesar.")), {
+    heading: "La balanza no contesta",
+    sentence: "Enciéndela y vuelve a pesar.",
+    retryable: true,
+  });
+});
+
+/** What a service answers when it says nothing of its own but the kind. */
+const refusedWith = (kind: string, said: { detail?: string | null } = {}) =>
+  new TransportError("/v1/dues", 503, {
+    type: "about:blank",
+    title: "Service unavailable",
+    status: 503,
+    kind,
+    reason: "SERVICE_UNAVAILABLE",
+    retryable: true,
+    extensions: {},
+    ...said,
+  } as never);
+
+test("in one line it always says what happened, and then what to do", () => {
+  const { kind, next, unreachable } = SPANISH_CLIENT_COPY.failure;
+  const unavailable = `${kind.unavailable}. ${next.unavailable}`;
+  // Nobody said what happened this time: the kind of failure does.
+  assert.equal(refusalOf(new CircuitOpen("billing", 30)), unavailable);
+  assert.equal(refusalOf(refusedWith("unavailable", { detail: null })), unavailable);
+  assert.equal(
+    refusalOf(new TypeError("Failed to fetch")),
+    `${unreachable}. ${next.unavailable}`,
+  );
+  // Somebody did: in their words, with the full stop a server seldom writes.
+  assert.equal(
+    refusalOf(refusedWith("unavailable", { detail: "Impuestos no contesta" })),
+    `Impuestos no contesta. ${next.unavailable}`,
+  );
+  assert.equal(refusalOf(new Error("El mes está cerrado")), "El mes está cerrado");
+  // Under a heading, it is not said twice.
+  assert.equal(explain(new CircuitOpen("billing", 30)).sentence, next.unavailable);
 });
 
 test("a file the service did not take is said in the client's words, never in its English and its bytes", () => {

@@ -221,8 +221,9 @@ what `get` answers, and a command says what it takes: `close: (one: Visit, { rea
 ## What a person is told
 
 `explain(error)` answers a heading, a sentence and whether trying again makes sense, in the installed
-language, whatever the wire. A program's message is never shown. An error of the application's own that is
-already written for a person extends `WordedError`:
+language, whatever the wire; `refusalOf(error)`, the same in one line, where there is no place for a heading. A
+program's message is never shown. An error of the application's own that is already written for a person extends
+`WordedError`, and with a `failureKind` of something that passes (`unavailable`) it is offered again:
 
 ```ts
 class CashIsClosed extends WordedError {
@@ -247,7 +248,8 @@ throw new CashIsClosed("Open it before collecting.");
 | `editableLines`, `linesAnswered`, `blankLine` | The lines a record holds                                                         |
 | `stagesOf`, `stagesAhead`                     | The way a record goes, and what the next stage asks for                          |
 | `historyOf`                                   | What happened to it, field by field                                              |
-| `explain`, `errorAt`, `adviceAt`              | What was refused, and where                                                      |
+| `explain`, `refusalOf`                        | What a person is told of a failure: under a heading, or in one line              |
+| `errorAt`, `adviceAt`                         | What was said of a field                                                         |
 | `sendFile`, `uploadRefusalOf`, `FileNotSent`  | A file on its way, and why it was not taken                                      |
 | `entityConversationSource`, `chatsSource`     | What is said about a record, and a person's conversations                        |
 

@@ -81,9 +81,11 @@ function reasonOf({ edit, meta, locale }: AnyRecordReading): string {
  *  says; or, when nobody said anything, what kind of refusal it was. */
 function reasonOfAll(failure: unknown): string {
   if (failure == null) return "";
-  const { heading, sentence } = explain(failure);
-  const said = [sentence, ...Object.values(fieldErrorsOf(failure))].filter(Boolean);
-  return said.length === 0 ? heading : said.join(" ");
+  const ofFields = Object.values(fieldErrorsOf(failure));
+  // What was said of a field says already what happened.
+  return ofFields.length === 0
+    ? refusalOf(failure)
+    : [explain(failure).sentence, ...ofFields].filter(Boolean).join(" ");
 }
 
 /**
