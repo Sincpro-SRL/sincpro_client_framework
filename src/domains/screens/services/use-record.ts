@@ -166,7 +166,7 @@ export type RecordInHand<T extends object> = Omit<
 >;
 
 /** The form of a record as its session has it now, and what is done with it. */
-function editingOf<T extends AnyRecord>(
+function editingOf<T extends object>(
   session: RecordSession<T>,
   now: RecordSnapshot<T>,
   definition: RecordDefinition<T>,
@@ -462,7 +462,7 @@ export function useRecord(
 /** What was read before, when it is THIS record — the definition and the id it opens with, a stored
  *  one with its record. Read only as it mounts: an `initial` that arrives later, or one read for
  *  another record, is never shown. */
-function readFor<T extends AnyRecord>(
+function readFor<T extends object>(
   key: string,
   given: string | null,
   initial: RecordRead<T> | undefined,

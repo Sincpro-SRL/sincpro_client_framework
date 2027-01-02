@@ -77,7 +77,7 @@ export type RecordState<T> =
 
 /** Where a record is read and written: it may change under it — another transport —, and the
  *  record stays open. */
-export type RecordSource<T extends AnyRecord> = {
+export type RecordSource<T extends object> = {
   definition: RecordDefinition<T>;
   /** Who carries a server's operations; none outside an application. */
   operations: OperationTransport | undefined;
@@ -129,7 +129,7 @@ type Sent = { values: AnyRecord; stored: boolean; answer: AnyRecord | null };
 /** Where the screen goes once a new record is stored: `key` is its identity, when it is known. */
 type Landing = (own: Sent, key: string | null, answer: unknown) => void;
 
-type Opened<T extends AnyRecord> = {
+type Opened<T extends object> = {
   source: RecordSource<T>;
   /** The id it is opened with: `""` a new one, `null` none at all. */
   given: string | null;
@@ -185,7 +185,7 @@ const newRecordOf = (
  *
  * No React here: `useRecord` opens it, says when to read, and draws it.
  */
-export class RecordSession<T extends AnyRecord> {
+export class RecordSession<T extends object> {
   private now: RecordSnapshot<T>;
   private readonly listeners = new Set<() => void>();
   private source: RecordSource<T>;
@@ -241,7 +241,7 @@ export class RecordSession<T extends AnyRecord> {
         : ((read?.record ?? newRecordOf(meta, start, carried)) as T);
     if (record !== null) {
       this.readFor = given;
-      this.shown = record;
+      this.shown = record as AnyRecord;
     }
     if (read !== undefined) this.answered = this.questionOf(given ?? "", 0);
     // A server that answers the record FROM the draft (sincpro_framework) sends no values apart:
@@ -255,7 +255,7 @@ export class RecordSession<T extends AnyRecord> {
       round: 0,
       typed,
       values: { ...record, ...typed },
-      changed: changesOf(record ?? NOTHING, typed),
+      changed: changesOf((record ?? NOTHING) as AnyRecord, typed),
       saving: false,
       rewritten: NO_FIELDS,
       sending: [],
@@ -277,12 +277,12 @@ export class RecordSession<T extends AnyRecord> {
     const next = { ...this.now, ...change };
     const isMoved = "reading" in change || "computed" in change || "typed" in change;
     if (isMoved) {
-      const record = next.reading.record ?? NOTHING;
+      const record = (next.reading.record ?? NOTHING) as AnyRecord;
       next.values = { ...record, ...next.computed, ...next.typed };
       next.changed = changesOf(record, next.typed);
     }
     // A reading that failed leaves nothing on screen; what was read last is what was typed over.
-    if (next.reading.record !== null) this.shown = next.reading.record;
+    if (next.reading.record !== null) this.shown = next.reading.record as AnyRecord;
     this.now = next;
     for (const listener of [...this.listeners]) listener();
   }
@@ -310,7 +310,7 @@ export class RecordSession<T extends AnyRecord> {
 
   /** How its records are asked for and written, now: who answers may change under it. */
   private get definition(): RecordDefinition {
-    return this.source.definition;
+    return this.source.definition as RecordDefinition;
   }
 
   /** How it is asked and written: who carries a server's operations, and who is told. */
@@ -453,7 +453,7 @@ export class RecordSession<T extends AnyRecord> {
   ): void {
     const { shown } = this;
     const { typed, draft, reading } = this.now;
-    const read = answer.record ?? NOTHING;
+    const read = (answer.record ?? NOTHING) as AnyRecord;
     const own = this.sent?.stored === true ? this.sent : null;
     // Typed and put back is not typed.
     const typedStill = changesOf(shown, typed);

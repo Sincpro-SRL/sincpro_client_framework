@@ -179,7 +179,7 @@ export const STAMPS: ReadonlySet<string> = new Set([
  */
 export function nameHeldBy(
   meta: Meta | null | undefined,
-  record: AnyRecord,
+  record: object,
   locale?: string,
 ): string | null {
   const display = meta?.display;
@@ -187,7 +187,8 @@ export function nameHeldBy(
     ? textOf(meta, display, valueAt(meta, record, display), locale)
     : null;
   if (displayed !== null) return displayed;
-  const conventional = record["display_name"] ?? record["name"];
+  const values = record as AnyRecord;
+  const conventional = values["display_name"] ?? values["name"];
   return typeof conventional === "string" && conventional !== "" ? conventional : null;
 }
 
@@ -205,7 +206,7 @@ export function nameHeldBy(
  */
 export function recordNameOf(
   meta: Meta | null | undefined,
-  record: AnyRecord,
+  record: object,
   locale?: string,
 ): string {
   return nameHeldBy(meta, record, locale) ?? recordKeyOf(meta, record);
@@ -312,7 +313,7 @@ export function textOf(
     }
     case "many2one":
       return typeof value === "object"
-        ? recordNameOf(field.definition, value as AnyRecord, locale) || null
+        ? recordNameOf(field.definition, value, locale) || null
         : String(value);
     case "embedded":
       // A value object reads through its definition; a money, the one every ERP holds, as one.

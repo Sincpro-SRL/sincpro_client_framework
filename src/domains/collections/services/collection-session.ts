@@ -14,7 +14,6 @@ import type {
 } from "@sincpro/client-framework/domains/contracts/entrypoints";
 import { knownModelOf } from "@sincpro/client-framework/domains/fields/entrypoints";
 import {
-  type AnyRecord,
   type Count,
   type Criteria,
   type Dropped,
@@ -110,7 +109,7 @@ export type Narrowing<T> = {
 };
 
 /** What is on screen of a collection: another one is another set, read from its first page. */
-export type CollectionScope<T extends AnyRecord> = {
+export type CollectionScope<T extends object> = {
   definition: CollectionDefinition<T>;
   /** What its search takes beside the criteria. */
   params: Readonly<Record<string, string>>;
@@ -130,7 +129,7 @@ export type CollectionMeans<T> = {
   page: Page<T> | undefined;
 };
 
-type Opened<T extends AnyRecord> = {
+type Opened<T extends object> = {
   scope: CollectionScope<T>;
   means: CollectionMeans<T>;
   metas: MetaStore;
@@ -168,13 +167,12 @@ function showsTree<T>(by: Narrowing<T>): boolean {
 }
 
 /** What is asked of a collection under what a person narrows it by. */
-function questionUnder<T extends AnyRecord>(
+function questionUnder<T extends object>(
   { base, tree }: CollectionScope<T>,
   by: Narrowing<T>,
   meta: Meta | null,
 ): Criteria<T> {
-  let criteria =
-    tree !== undefined && showsTree(by) ? firstLevelOf<T & AnyRecord>(base, tree) : base;
+  let criteria = tree !== undefined && showsTree(by) ? firstLevelOf<T>(base, tree) : base;
   for (const selection of [
     searchOver<T>(meta, by.text),
     by.selection,
@@ -182,14 +180,15 @@ function questionUnder<T extends AnyRecord>(
     by.pinned,
   ])
     if (selection !== undefined) criteria = merge<T>(criteria, { selection });
-  if (by.order.length > 0) criteria = merge<T>(criteria, { order: [...by.order] });
+  if (by.order.length > 0)
+    criteria = merge<T>(criteria, { order: [...by.order] as Sort<T>[] });
   if (by.size !== undefined)
     criteria = { ...criteria, pagination: { ...criteria.pagination, limit: by.size } };
   return criteria;
 }
 
 /** A scope by its content: a screen writes it inline, new on every render. */
-const keyOf = <T extends AnyRecord>({
+const keyOf = <T extends object>({
   definition,
   params,
   base,
@@ -197,7 +196,7 @@ const keyOf = <T extends AnyRecord>({
 }: CollectionScope<T>): string =>
   JSON.stringify([definition.key, params, tree ?? null, pack(plain(base))]);
 
-export class CollectionSession<T extends AnyRecord> {
+export class CollectionSession<T extends object> {
   private now: CollectionSnapshot<T>;
   private readonly listeners = new Set<() => void>();
   private scope: CollectionScope<T>;

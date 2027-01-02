@@ -89,7 +89,7 @@ export function relationFieldOf(
  */
 export function relatedKeyOf(
   meta: Meta | null | undefined,
-  record: AnyRecord,
+  record: object,
   name: string,
 ): unknown {
   const relation = relationFieldOf(meta, name);
@@ -177,14 +177,14 @@ export function isPlaceOf(
  * does not say. It reads the keys as @sincpro/client-framework's `relatedCriteria` asks by them.
  */
 export function backReference(
-  record: AnyRecord | null,
+  record: object | null,
   field: FieldMeta | undefined,
   identity: string,
 ): { field: string; value: unknown } | null {
   const there = field?.related_field ?? field?.identified_by;
   if (record === null || !there) return null;
   const here = field?.related_field ? (field.parent_field ?? identity) : identity;
-  return { field: there, value: record[here] };
+  return { field: there, value: (record as AnyRecord)[here] };
 }
 
 /** Whether a value can point a relation at a record: an empty key points at the orphans. */
@@ -202,8 +202,8 @@ export function isKeyValue(value: unknown): boolean {
  *       ->  criteria AND customer_id = customer.id          (identified_by)
  *       ->  criteria AND customer_code = customer.code      (parent_field / related_field)
  */
-export function relatedScope<T extends AnyRecord>(
-  record: AnyRecord | null,
+export function relatedScope<T extends object>(
+  record: object | null,
   field: FieldMeta | undefined,
   identity: string,
   criteria?: Criteria<T>,

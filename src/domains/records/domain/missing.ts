@@ -166,16 +166,17 @@ export type StageNeed = { name: string; done: boolean };
  */
 export function needsToReach(
   meta: Meta | null | undefined,
-  values: AnyRecord,
+  record: object,
   change: AnyRecord,
 ): StageNeed[] {
+  const values = record as AnyRecord;
   const there = { ...values, ...change };
-  const record: LookedAt = { meta, values, isNew: recordKeyOf(meta, values) === "" };
+  const here: LookedAt = { meta, values, isNew: recordKeyOf(meta, values) === "" };
   return writtenFieldsOf(meta).flatMap((name) => {
     if (name in change) return [];
     const now = fieldStateOf(meta, name, values);
     const next = fieldStateOf(meta, name, there);
     const isAsked = next.required && next.visible && now.visible && !now.required;
-    return isAsked ? [{ name, done: unwrittenOf(record, name).length === 0 }] : [];
+    return isAsked ? [{ name, done: unwrittenOf(here, name).length === 0 }] : [];
   });
 }

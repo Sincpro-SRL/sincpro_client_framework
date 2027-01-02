@@ -33,13 +33,13 @@ export function ListScopeProvider({
  * The cut the screen gave for the lists of `key` as the criteria it ANDs — its `selection`, and
  * its `archived` when a chooser over a trash or an «every record» list asked for it —, or none.
  */
-export function useListScope<T extends AnyRecord = AnyRecord>(
+export function useListScope<T extends object = AnyRecord>(
   key: string,
 ): Criteria<T> | undefined {
   const scope = useContext(Scope);
   if (scope === null || scope.key !== key) return undefined;
   return {
-    selection: scope.selection,
+    selection: scope.selection as Expression<T> | undefined,
     archived: scope.archived,
   };
 }

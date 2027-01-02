@@ -12,7 +12,7 @@ import { changeNamesOf } from "@sincpro/client-framework/domains/contracts/entry
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
 import { useWrites } from "@sincpro/client-framework/domains/screens/infrastructure/use-writes";
 import type { Collection } from "@sincpro/client-framework/domains/screens/services/use-collection";
-import type { AnyRecord, Bucket } from "@sincpro/criteria";
+import type { Bucket } from "@sincpro/criteria";
 import {
   useCallback,
   useEffect,
@@ -107,7 +107,7 @@ export type Groups<T> = {
  *     groups.groupsOf(bucket) // the level below, once read
  *     groups.rowsOf(bucket)   // its rows, once read (the deepest level)
  */
-export function useGroups<T extends AnyRecord>(
+export function useGroups<T extends object>(
   collection: Collection<T>,
   options: {
     /** Rows a group reads at a time. 50 by default. */

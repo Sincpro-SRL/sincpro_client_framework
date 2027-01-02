@@ -128,12 +128,12 @@ export type InHand<T> = { meta: Meta; page(criteria: Criteria<T>): Page<T> | und
  * The rows a collection was given, answering at once: what a list draws the first time, on a server
  * too. `undefined` when somebody has to be asked.
  */
-export function rowsInHand<T extends AnyRecord>(
+export function rowsInHand<T extends object>(
   definition: CollectionDefinition<T>,
 ): InHand<T> | undefined {
   const { rows } = definition;
   if (rows === undefined) return undefined;
-  const source = sourceOf(rows, definition);
+  const source = sourceOf(rows, definition as CollectionDefinition);
   return {
     meta: source.meta,
     page: (criteria) => {
@@ -156,7 +156,7 @@ export function rowsInHand<T extends AnyRecord>(
  * A chooser's cut (`ListScopeProvider`) lives in the screen and is not read here: a collection
  * under one is asked with it by the screen, as a single-page application does.
  */
-export function readFirstPage<T extends AnyRecord>(
+export function readFirstPage<T extends object>(
   definition: CollectionDefinition<T>,
   own: CollectionQuestion<T> = {},
   call: UseCaseCall = {},
@@ -188,7 +188,7 @@ export function readFirstPage<T extends AnyRecord>(
  * What is searched in them is their structure's to say. One that nobody said comes with their first
  * answer, which is asked for before the text.
  */
-export async function readMatching<T extends AnyRecord>(
+export async function readMatching<T extends object>(
   definition: CollectionDefinition<T>,
   text: string,
   call: UseCaseCall = {},

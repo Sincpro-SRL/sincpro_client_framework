@@ -14,10 +14,10 @@ import type { AnyRecord } from "@sincpro/criteria";
 export type AggregateRecords = Readonly<Record<string, AnyRecord>>;
 
 /** One of the aggregates: what `useRecord` answers, or that there is none. */
-export type AggregateReading<T extends AnyRecord> = RecordReading<T> | AbsentRecord<T>;
+export type AggregateReading<T extends object> = RecordReading<T> | AbsentRecord<T>;
 
 /** One that is not on its way any more: its record, or that there is none. */
-export type SettledAggregate<T extends AnyRecord> = ReadyRecord<T> | AbsentRecord<T>;
+export type SettledAggregate<T extends object> = ReadyRecord<T> | AbsentRecord<T>;
 
 /** Each aggregate as it is read, by its name. */
 export type AggregateReadings<Records extends AggregateRecords> = {
@@ -36,7 +36,7 @@ export type AggregateOpened = string | NewRecord | null | undefined;
  * One aggregate of a screen of several: what it is and who answers for it, which record it is open
  * with, and what it takes from the ones before.
  */
-export type AggregateDeclaration<T extends AnyRecord, Records extends AggregateRecords> = {
+export type AggregateDeclaration<T extends object, Records extends AggregateRecords> = {
   record: RecordDefinition<T>;
   /** Which one, or how to read it off the ones written before it. */
   opened: AggregateOpened | ((before: SettledAggregates<Records>) => AggregateOpened);

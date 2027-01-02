@@ -31,11 +31,11 @@ import {
 } from "@sincpro/criteria";
 
 /** When something is offered on a record: a function of it, or an expression read with its model. */
-export type OfferedWhen<Record extends AnyRecord> =
+export type OfferedWhen<Record extends object> =
   ((record: Record) => boolean) | Expression<Record>;
 
 /** Whether `record` holds `when`; an expression's «today» is the day it is on the clock in use. */
-export function holdsOn<Record extends AnyRecord>(
+export function holdsOn<Record extends object>(
   when: OfferedWhen<Record> | undefined,
   record: Record,
   meta: Meta | null,
@@ -49,7 +49,7 @@ export function holdsOn<Record extends AnyRecord>(
 type ClientMethod = { readonly operation: Operation };
 
 /** What an action on a record says of itself; `Look` is what each platform draws it with. */
-export type RecordActionSpec<Record extends AnyRecord, Look = unknown> = {
+export type RecordActionSpec<Record extends object, Look = unknown> = {
   /** Unique among the actions of its entity, and by custom its bounded context's name first:
    *  `payments.charge`. */
   id: string;
@@ -157,7 +157,7 @@ function saysWhich(operation: Operation, input: AnyRecord, id: string): void {
  * browser and a phone offer it their own way. A module may publish one on another's entity: whoever
  * owns the record imports nobody.
  */
-export function defineAction<Record extends AnyRecord, Look = unknown>(
+export function defineAction<Record extends object, Look = unknown>(
   entity: Entity<Record>,
   spec: RecordActionSpec<Record, Look>,
 ): RecordAction<Look> {
@@ -195,7 +195,7 @@ export function defineAction<Record extends AnyRecord, Look = unknown>(
     return whole;
   };
   return {
-    entity: entity,
+    entity: entity as Entity,
     id,
     operation,
     isRehearsable,

@@ -6,7 +6,7 @@ import { notRead } from "@sincpro/client-framework/domains/queries/entrypoints/i
 import type { RecordDefinition } from "@sincpro/client-framework/domains/records/domain/definition";
 import { readRecord } from "@sincpro/client-framework/domains/records/services/asking";
 import { screensOperations } from "@sincpro/client-framework/domains/server/entrypoints";
-import type { AnyRecord, Meta } from "@sincpro/criteria";
+import type { Meta } from "@sincpro/criteria";
 
 /**
  * One record and its structure, as the server that renders a page read it: what
@@ -57,7 +57,7 @@ export type RecordRead<T> = {
  * Plain logic, with no React: a route's loader, a Server Component and a script import it from
  * `@sincpro/client-framework/records` without loading any screen.
  */
-export async function readRecordOnServer<T extends AnyRecord>(
+export async function readRecordOnServer<T extends object>(
   definition: RecordDefinition<T>,
   id: string,
   { what, ...call }: UseCaseCall & { what?: string } = {},

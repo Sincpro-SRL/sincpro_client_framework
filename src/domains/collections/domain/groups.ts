@@ -5,7 +5,6 @@ import {
   WordedError,
 } from "@sincpro/client-framework/domains/fields/entrypoints";
 import {
-  type AnyRecord,
   type Bucket,
   type Criteria,
   GROUP_COUNT,
@@ -81,7 +80,7 @@ export type GroupPage = { limit: number; offset?: number };
  *     levelQuestion(collection.question, { field: "state" }, { limit: 80 }, { counted: true })
  *     levelQuestion(bucket.criteria, { field: "month" }, { limit: 80, offset: 80 })
  */
-export function levelQuestion<T extends AnyRecord>(
+export function levelQuestion<T extends object>(
   base: Criteria<T>,
   level: GroupLevel,
   page: GroupPage,
@@ -126,7 +125,7 @@ export function levelQuestion<T extends AnyRecord>(
  * The question for the rows of a group of the deepest level: its own criteria, a page of rows.
  * Whatever grouped or counted it is left out — the rows of a group are a plain list.
  */
-export function rowsQuestion<T extends AnyRecord>(
+export function rowsQuestion<T extends object>(
   bucket: Bucket<T>,
   limit: number,
 ): Criteria<T> {

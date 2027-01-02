@@ -64,8 +64,8 @@ export function reorderingOf(
   return { handle, group: active.slice(0, at).map((sort) => sort.field) };
 }
 
-const positionOf = (row: AnyRecord, handle: string): number => {
-  const value = Number(row[handle]);
+const positionOf = (row: object, handle: string): number => {
+  const value = Number((row as AnyRecord)[handle]);
   return Number.isFinite(value) ? value : 0;
 };
 
@@ -78,7 +78,7 @@ const positionOf = (row: AnyRecord, handle: string): number => {
  * 2. A neighbour of another group does not count; with none of its own, it is elsewhere.
  * 3. Final: halfway between the two, a gap past the one, or — without room — the group respaced.
  */
-export function movesFor<T extends AnyRecord>(
+export function movesFor<T extends object>(
   rows: readonly T[],
   keyOf: (row: T) => string,
   { handle, group }: Reordering,

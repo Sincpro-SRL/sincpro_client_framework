@@ -57,6 +57,7 @@ export function keyTextOf(value: unknown): string {
 
 /** The key of one record, as text — of one that came without the field its model names, the `id`
  *  every record carries —; `""` for one that has none yet. */
-export function recordKeyOf(meta: KeySource | null | undefined, record: AnyRecord): string {
-  return keyTextOf(record[keyFieldOf(meta)] ?? record["id"]);
+export function recordKeyOf(meta: KeySource | null | undefined, record: object): string {
+  const values = record as AnyRecord;
+  return keyTextOf(values[keyFieldOf(meta)] ?? values["id"]);
 }

@@ -12,7 +12,6 @@ import {
   rowsQuestion,
 } from "@sincpro/client-framework/domains/collections/domain/groups";
 import {
-  type AnyRecord,
   type Bucket,
   type Criteria,
   type Measure,
@@ -89,7 +88,7 @@ type Rows<T> = Held<T> &
 type Mode = "first" | "more" | "again" | "next" | "prev";
 
 /** What the screen groups, now: the list, its question and how much of it is read at a time. */
-export type GroupsSource<T extends AnyRecord> = {
+export type GroupsSource<T extends object> = {
   /** The key of the collection whose rows are grouped. */
   key: string;
   /** Reads a page of it: of its rows, or of the groups a grouped question makes. */
@@ -156,7 +155,7 @@ function placeOf(
   return { place: FIRST_PAGE, cursor: null };
 }
 
-export class GroupsSession<T extends AnyRecord> {
+export class GroupsSession<T extends object> {
   private now: GroupsSnapshot<T>;
   private readonly listeners = new Set<() => void>();
   private source: GroupsSource<T>;

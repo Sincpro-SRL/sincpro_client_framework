@@ -97,14 +97,15 @@ export function fieldMetaOf(
  *  (`recibo.numero`). */
 export function valueAt(
   meta: Meta | null | undefined,
-  record: Readonly<Record<string, unknown>> | null | undefined,
+  record: object | null | undefined,
   name: string,
 ): unknown {
   if (record === null || record === undefined) return undefined;
+  const values = record as AnyRecord;
   if (!name.includes(".") || meta?.fields[name] !== undefined || Object.hasOwn(record, name))
-    return record[name];
+    return values[name];
   const { holder, part } = stepOf(name);
-  const held = record[holder];
+  const held = values[holder];
   return isRecord(held) ? valueAt(meta?.fields[holder]?.definition, held, part) : undefined;
 }
 
@@ -120,13 +121,13 @@ export function valueAt(
  */
 export function changeAt(
   meta: Meta | null | undefined,
-  record: Readonly<Record<string, unknown>>,
+  record: object,
   name: string,
   next: unknown,
 ): AnyRecord {
   if (fieldAt(meta, name).meta === meta) return { [name]: next };
   const { holder, part } = stepOf(name);
-  const held = record[holder];
+  const held = (record as AnyRecord)[holder];
   const whole = isRecord(held) ? held : {};
   const field = meta?.fields[holder];
   const written = { ...whole, ...changeAt(field?.definition, whole, part, next) };
@@ -138,12 +139,12 @@ export function changeAt(
  *  over what the record holds in the rest of it. */
 export const recordWith = (
   meta: Meta | null | undefined,
-  record: AnyRecord,
+  record: object,
   values: AnyRecord,
 ): AnyRecord =>
-  Object.entries(values).reduce(
+  Object.entries(values).reduce<AnyRecord>(
     (now, [name, next]) => ({ ...now, ...changeAt(meta, now, name, next) }),
-    record,
+    record as AnyRecord,
   );
 
 /** Where the server points at a field (`pathOf`): `receipt.number` is `receipt/number`. */

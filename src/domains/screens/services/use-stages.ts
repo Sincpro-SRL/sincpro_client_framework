@@ -15,7 +15,7 @@ import {
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
 import { useWrites } from "@sincpro/client-framework/domains/screens/infrastructure/use-writes";
 import type { Collection } from "@sincpro/client-framework/domains/screens/services/use-collection";
-import type { AnyRecord, Bucket, Criteria, Measure } from "@sincpro/criteria";
+import type { Bucket, Criteria, Measure } from "@sincpro/criteria";
 import { useEffect, useState } from "react";
 
 /** A stage and how many records stand in it. */
@@ -51,7 +51,7 @@ const RETIRED_VALUES = 20;
  * looking at one stage does not empty the others, and it follows every write and the process's
  * context.
  */
-export function useStages<T extends AnyRecord>(
+export function useStages<T extends object>(
   collection: Collection<T>,
   field: string,
   options: Pick<StagesAsked, "exits" | "only"> & {

@@ -62,7 +62,7 @@ export type NamedFilter<T> = {
 };
 
 /** What a named list shows of its entity: its words, its columns, its cuts. */
-export type ListLook<T extends AnyRecord> = {
+export type ListLook<T extends object> = {
   /** Unique within its entity: `"por-cobrar"`. */
   readonly id: string;
   readonly title: string;
@@ -103,13 +103,13 @@ export type ListLook<T extends AnyRecord> = {
 };
 
 /** What `defineList` is told of a list: its look, and how it opens. */
-export type ListSpec<T extends AnyRecord> = ListLook<T> & CollectionOpening<T>;
+export type ListSpec<T extends object> = ListLook<T> & CollectionOpening<T>;
 
 /**
  * A named list, as `defineList` makes it: its entity's collection under a fixed cut, with a title,
  * columns, filters, facets and views of its own. It is a collection: `useCollection(unpaid)`.
  */
-export type ListDefinition<T extends AnyRecord = AnyRecord> = CollectionDefinition<T> &
+export type ListDefinition<T extends object = AnyRecord> = CollectionDefinition<T> &
   ListLook<T> & {
     readonly entity: ListedEntity<T>;
     /** Where the workspace opens it: a kind of its own, so ⌘K can offer it by name. */
@@ -139,7 +139,7 @@ export type ListDefinition<T extends AnyRecord = AnyRecord> = CollectionDefiniti
  *       filters: [{ id: "vencidas", label: "Vencidas", selection: … }],
  *     });
  */
-export function defineList<T extends AnyRecord>(
+export function defineList<T extends object>(
   entity: ListedEntity<T>,
   spec: ListSpec<T>,
 ): ListDefinition<T> {
@@ -172,7 +172,7 @@ function cutOf(always: Criteria | undefined, own: Criteria | undefined) {
 }
 
 /** Whether a collection is a named list. */
-export function isList<T extends AnyRecord>(
+export function isList<T extends object>(
   given: CollectionDefinition<T> | Entity<T>,
 ): given is ListDefinition<T> {
   return isCollectionDefinition(given) && "entity" in given && "title" in given;
@@ -191,7 +191,7 @@ export function isList<T extends AnyRecord>(
  * and the screen the application wrote for it did not. The reference says the same as the
  * entity's chooser — `pick`, the text, the cut, `archived` — under the list's kind.
  */
-export function listChooserRef<T extends AnyRecord>(
+export function listChooserRef<T extends object>(
   list: ListDefinition<T>,
   query?: string,
   scope?: Expression,
@@ -212,7 +212,7 @@ export function listChooserRef<T extends AnyRecord>(
  * back. A search, a filter or an order the screen adds keeps it: `merge` keeps the cut's
  * `archived`.
  */
-export function trashOf<T extends AnyRecord>(
+export function trashOf<T extends object>(
   entity: ListedEntity<T>,
   options: { title?: string } = {},
 ): ListDefinition<T> {

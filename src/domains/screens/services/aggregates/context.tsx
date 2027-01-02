@@ -69,7 +69,7 @@ export function useAggregatesContext(): Aggregates {
  * Two of one definition — who buys and who receives — are told apart by the name they were declared
  * with: `useAggregate(contact, "recipient")`. Without it, two are an error, never the first one.
  */
-export function useAggregate<T extends AnyRecord>(
+export function useAggregate<T extends object>(
   definition: RecordDefinition<T, unknown>,
   name?: string,
 ): AggregateReading<T> {
@@ -86,7 +86,7 @@ export function useAggregate<T extends AnyRecord>(
 }
 
 /** The aggregate of a definition among several, or `undefined` when none is. */
-export function aggregateIn<T extends AnyRecord>(
+export function aggregateIn<T extends object>(
   records: Aggregates["records"],
   definition: RecordDefinition<T, unknown>,
   name?: string,
@@ -106,11 +106,11 @@ export function aggregateIn<T extends AnyRecord>(
  * A record a block read by itself — each of the N deliveries of a sale — enters the save of the
  * aggregates around while the block is on screen. Where there are none, it saves on its own.
  */
-export function useJoinedAggregate<T extends AnyRecord>(reading: RecordReading<T>): void {
+export function useJoinedAggregate<T extends object>(reading: RecordReading<T>): void {
   const aggregates = useContext(AggregatesContext);
   const block = useId();
   const { join, leave } = aggregates ?? {};
   // On every drawing: what a save reads is what is on screen.
-  useLayoutEffect(() => join?.(block, reading));
+  useLayoutEffect(() => join?.(block, reading as RecordReading<AnyRecord>));
   useEffect(() => () => leave?.(block), [leave, block]);
 }

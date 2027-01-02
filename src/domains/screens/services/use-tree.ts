@@ -72,7 +72,7 @@ export type TreeOptions = {
  * under its scope. What is open stays open, and is read again, when anyone writes, when the
  * order changes and when the company does.
  */
-export function useTree<T extends AnyRecord>(
+export function useTree<T extends object>(
   collection: Collection<T>,
   options: TreeOptions = {},
 ): TreeBranches<T> {
@@ -96,7 +96,7 @@ export function useTree<T extends AnyRecord>(
     awaited.current.set(id, own);
     const isAwaited = () => awaited.current.get(id) === own;
     // A record points at its parent by its identity, whatever key it is opened by.
-    const pointed = keyTextOf(parent[identityFieldOf(meta ?? definition)]);
+    const pointed = keyTextOf((parent as AnyRecord)[identityFieldOf(meta ?? definition)]);
     const question = branchQuestion(
       collection.searched ?? collection.question,
       tree,
@@ -174,7 +174,7 @@ export function useTree<T extends AnyRecord>(
     hasChildren: (row) => {
       const held = branches.get(idOf(row));
       if (held !== undefined) return held.rows.length > 0;
-      return tree?.holds === undefined ? true : Boolean(row[tree.holds]);
+      return tree?.holds === undefined ? true : Boolean((row as AnyRecord)[tree.holds]);
     },
     countOf: (row) => branches.get(idOf(row))?.count,
     hasMore: (row) => {

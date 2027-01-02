@@ -135,7 +135,7 @@ export function categoriesOf(
  *  record it points at. Empty when it has none. */
 export function categoryOf(
   meta: Meta | null | undefined,
-  record: AnyRecord,
+  record: object,
   name: string,
 ): string {
   return keyTextOf(relatedKeyOf(meta, record, name) ?? valueAt(meta, record, name));
@@ -144,7 +144,7 @@ export function categoryOf(
 /** A coordinate from two fields. `null` when either is missing: the record is unplaced. */
 export function pointOf(
   meta: Meta | null | undefined,
-  record: Readonly<Record<string, unknown>>,
+  record: object,
   lat: string,
   lng: string,
 ): CatalogPoint | null {
@@ -158,7 +158,7 @@ export function pointOf(
 /** A box from percent fields. Width and height default to 10. `null` when x or y is missing. */
 export function boxOf(
   meta: Meta | null | undefined,
-  record: Readonly<Record<string, unknown>>,
+  record: object,
   x: string,
   y: string,
   width?: string,

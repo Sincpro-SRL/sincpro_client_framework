@@ -190,7 +190,7 @@ const isEvery = <Row>(answer: RowsAnswer<Row>): answer is readonly Row[] =>
   Array.isArray(answer);
 
 /** What happened to a record: its events, a page of them. */
-export async function readHistory<Event extends AnyRecord = AnyRecord>(
+export async function readHistory<Event extends object = AnyRecord>(
   definition: RecordDefinition,
   id: string,
   asked: Criteria,

@@ -32,7 +32,7 @@ export type ChosenGroup = {
  * What is chosen in a list, and how a screen changes it — one state, reachable from outside the
  * list: a bulk action reads it, a screen sets it, a chooser answers it.
  */
-export type ListSelection<T extends AnyRecord = AnyRecord> = {
+export type ListSelection<T extends object = AnyRecord> = {
   /** The value (@sincpro/client-framework's `Selection`): these keys, or every record the
    *  list's question matches but some. */
   selection: Selection<T>;
@@ -169,9 +169,7 @@ export const splitOf = (levels: readonly GroupLevel[]): string => JSON.stringify
  * Another question is another set: a selection made under one filter is forgotten when the
  * list's question changes — what was chosen is not among what is on screen anymore.
  */
-export function useSelection<T extends AnyRecord>(
-  collection: Collection<T>,
-): ListSelection<T> {
+export function useSelection<T extends object>(collection: Collection<T>): ListSelection<T> {
   const asked = collection.question.selection;
   // Drawn as a tree or flat —another face, a grouping— it is the same set: only the first level
   // is asked for, and what was chosen in one is chosen in the other.
@@ -350,7 +348,7 @@ export function useSelection<T extends AnyRecord>(
  *     const groups = useGroups(collection);
  *     useChosenGroups(chosen, groups);
  */
-export function useChosenGroups<T extends AnyRecord>(
+export function useChosenGroups<T extends object>(
   chosen: Pick<ListSelection<T>, "follow">,
   groups: Pick<
     Groups<T>,

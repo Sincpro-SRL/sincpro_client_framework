@@ -10,7 +10,7 @@ import {
   textOf,
   valueAt,
 } from "@sincpro/client-framework/domains/fields/entrypoints";
-import type { AnyRecord, Meta } from "@sincpro/criteria";
+import type { Meta } from "@sincpro/criteria";
 
 /**
  * What is known about ANY record, the same for every entity: its name and, when it has them,
@@ -60,7 +60,7 @@ const PARTS = Object.keys(CONVENTION) as SummaryPart[];
  *  record that came alone), the record's own keys. */
 export function summaryFieldsOf(
   meta: Meta | null | undefined,
-  record: AnyRecord,
+  record: object,
   declared: SummaryFields = {},
 ): Partial<Record<SummaryPart, string>> {
   const holds = (name: string) =>
@@ -87,7 +87,7 @@ export function pictureOf(value: unknown): string | null {
  */
 export function summaryOf(
   meta: Meta | null | undefined,
-  record: AnyRecord,
+  record: object,
   options: { fields?: SummaryFields; locale?: string } = {},
 ): RecordSummary {
   const { fields = {}, locale } = options;

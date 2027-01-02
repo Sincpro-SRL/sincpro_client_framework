@@ -11,7 +11,7 @@ import { changeNamesOf } from "@sincpro/client-framework/domains/contracts/entry
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
 import { useWrites } from "@sincpro/client-framework/domains/screens/infrastructure/use-writes";
 import type { Collection } from "@sincpro/client-framework/domains/screens/services/use-collection";
-import type { AnyRecord, Bucket, Criteria, Measure } from "@sincpro/criteria";
+import type { Bucket, Criteria, Measure } from "@sincpro/criteria";
 import { useCallback, useEffect, useState } from "react";
 
 /** The two fields a set is crossed by, and what is added up in each crossing. */
@@ -53,7 +53,7 @@ const MAX_KEYS = 100;
  *     pivot.crossed   // [{ value: "paid", count: 187, measures, groups: [{ value: "cash", … }] }]
  *     pivot.columns   // [{ value: "cash", count: 340, measures }, …]
  */
-export function usePivot<T extends AnyRecord>(
+export function usePivot<T extends object>(
   collection: Collection<T>,
   axes: PivotAxes | null,
 ): PivotReading<T> {

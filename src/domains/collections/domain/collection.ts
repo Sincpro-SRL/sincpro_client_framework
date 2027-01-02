@@ -45,7 +45,7 @@ export function treeOf(
 }
 
 /** The rows of the first level of a question: those that hang from none. */
-export function firstLevelOf<T extends AnyRecord>(
+export function firstLevelOf<T extends object>(
   question: Criteria<T>,
   tree: CollectionTree,
 ): Criteria<T> {
@@ -55,7 +55,7 @@ export function firstLevelOf<T extends AnyRecord>(
 }
 
 /** What hangs from ONE row of a question, in its order: a page of them, counted. */
-export function branchQuestion<T extends AnyRecord>(
+export function branchQuestion<T extends object>(
   question: Criteria<T>,
   tree: CollectionTree,
   above: string,
@@ -291,7 +291,7 @@ export type CollectionQuestion<T> = {
  * Context: `useCollection` asks it on mount and `readFirstPage` asks it on a server, so a page read
  * there is the very page the screen would have asked for, and hydrating it reads nothing twice.
  */
-export function firstQuestion<T extends AnyRecord>(
+export function firstQuestion<T extends object>(
   { opening }: Pick<CollectionDefinition<T>, "opening">,
   own: CollectionQuestion<T> = {},
   cut?: Criteria<T>,
