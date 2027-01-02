@@ -150,8 +150,9 @@ export type Collection<T extends object = AnyRecord, Commands = CollectionComman
    * hand (a story's, a test's) still type-checks.
    */
   pinned?: Expression<T> | undefined;
-  /** A transient condition owned by a presentation, independent of the search and pin. */
-  setViewport?: (selection: Expression<T> | undefined) => void;
+  /** What the drawing itself leaves out — the week of a calendar, the part of a map on screen —,
+   *  written as any condition, apart from the search and the pin. */
+  setViewport?: (selection: Filter<T> | undefined) => void;
   viewport?: Expression<T> | undefined;
   pin?: (cut: Filter<T> | undefined) => void;
   /** The question on screen without the pin: what a figure counts, so pressing one does not
@@ -247,7 +248,7 @@ function gesturesOf(onScreen: () => CollectionSession<Row>) {
     filter: (selection: Filter | undefined) => onScreen().filter(selection),
     orderBy: (order: Ordering<Row> | null) => onScreen().orderBy(order),
     pin: (cut: Filter | undefined) => onScreen().pin(cut),
-    setViewport: (selection: Expression | undefined) => onScreen().setViewport(selection),
+    setViewport: (selection: Filter | undefined) => onScreen().setViewport(selection),
     hold: (on: boolean, counted?: Count | null) => onScreen().hold(on, counted),
     showTree: (on: boolean) => onScreen().showTree(on),
   };

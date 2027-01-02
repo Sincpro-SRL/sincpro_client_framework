@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 import { defineMeta, field } from "@sincpro/client-framework";
 import { newChoiceOf } from "@sincpro/client-framework/records";
-import type { Expression } from "@sincpro/criteria";
+import type { Filter } from "@sincpro/criteria";
 import { test } from "vitest";
 
 import { clienteMeta, facturaMeta } from "../../../support/screens/ventas";
@@ -19,11 +19,7 @@ const contactMeta = defineMeta({
     debt: field.number({ readonly: true }),
   },
 });
-const of = (customer: string): Expression => ({
-  field: "customer_id",
-  operator: "=",
-  value: customer,
-});
+const of = (customer: string): Filter => ["customer_id", "=", customer];
 
 test("a name makes a record when nothing else is asked for", () => {
   assert.deepEqual(newChoiceOf(clienteMeta, "  Globex Sucre "), {
@@ -49,9 +45,7 @@ test("the new one holds what narrows the picker", () => {
     values: { customer_id: "C-4", name: "Ana" },
     isWhole: true,
   });
-  const all: Expression = {
-    all: [of("C-4"), { field: "kind", operator: "=", value: "company" }],
-  };
+  const all: Filter = { all: [of("C-4"), ["kind", "=", "company"]] };
   assert.deepEqual(newChoiceOf(contactMeta, "Ana", all).values, {
     customer_id: "C-4",
     kind: "company",
@@ -60,16 +54,14 @@ test("the new one holds what narrows the picker", () => {
 });
 
 test("one that would still be outside the cut is not stored from its name", () => {
-  const inDebt: Expression = {
-    all: [of("C-4"), { field: "debt", operator: ">", value: 0 }],
-  };
+  const inDebt: Filter = { all: [of("C-4"), ["debt", ">", 0]] };
   const choice = newChoiceOf(contactMeta, "Ana", inDebt);
   assert.equal(choice.isWhole, false);
   assert.deepEqual(choice.values, { customer_id: "C-4", name: "Ana" });
 });
 
 test("«none» is not written in the new one, whose default would take its place", () => {
-  const nobodys: Expression = { field: "customer_id", operator: "=", value: null };
+  const nobodys: Filter = ["customer_id", "=", null];
   const withCustomer = (options: { default?: string }) =>
     defineMeta({
       aggregate: "Contact",

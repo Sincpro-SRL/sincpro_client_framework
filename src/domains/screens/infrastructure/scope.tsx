@@ -1,6 +1,12 @@
 "use client";
 
-import type { AnyRecord, Archived, Criteria, Expression } from "@sincpro/criteria";
+import {
+  type AnyRecord,
+  type Archived,
+  type Criteria,
+  type Filter,
+  readFilter,
+} from "@sincpro/criteria";
 import { createContext, type ReactNode, useContext } from "react";
 
 /**
@@ -14,7 +20,11 @@ import { createContext, type ReactNode, useContext } from "react";
  * that entity only — a list of another entity inside the same view is not touched. Like any
  * scope it narrows what is offered; the server still decides what may be stored.
  */
-export type ListScope = { key: string; selection?: Expression; archived?: Archived };
+export type ListScope = {
+  key: string;
+  selection?: Filter | undefined;
+  archived?: Archived | undefined;
+};
 
 const Scope = createContext<ListScope | null>(null);
 
@@ -39,7 +49,7 @@ export function useListScope<T extends object = AnyRecord>(
   const scope = useContext(Scope);
   if (scope === null || scope.key !== key) return undefined;
   return {
-    selection: scope.selection as Expression<T> | undefined,
+    selection: scope.selection && readFilter<T>(scope.selection as Filter<T>),
     archived: scope.archived,
   };
 }

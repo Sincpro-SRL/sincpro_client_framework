@@ -557,7 +557,8 @@ export class CollectionSession<T extends object> {
     this.narrow({ pinned: cut && readFilter<T>(cut) });
   }
 
-  setViewport(viewport: Expression<T> | undefined): void {
+  setViewport(shown: Filter<T> | undefined): void {
+    const viewport = shown && readFilter<T>(shown);
     if (JSON.stringify(viewport) !== JSON.stringify(this.kept.narrowing.viewport))
       this.narrow({ viewport });
   }

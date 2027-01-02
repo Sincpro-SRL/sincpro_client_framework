@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
 import {
+  ListScopeProvider,
   useCollection,
   useGroups,
   usePivot,
@@ -19,7 +20,7 @@ import {
   type RecordOf,
 } from "@sincpro/client-framework/records";
 import { criteria, measure, selection } from "@sincpro/criteria";
-import { act } from "react";
+import { act, Fragment, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { test } from "vitest";
 
@@ -50,8 +51,11 @@ const saleEntity = defineEntity({
   collection: sales,
 });
 
-/** What a hook answers on a screen that draws nothing. */
-async function onScreen<Answer>(useWhat: () => Answer) {
+/** What a hook answers on a screen that draws nothing, inside whatever holds it. */
+async function onScreen<Answer>(
+  useWhat: () => Answer,
+  Holder: (held: { children: ReactNode }) => ReactNode = Fragment,
+) {
   const { container } = installDocument();
   const root = createRoot(container());
   let now!: Answer;
@@ -60,7 +64,13 @@ async function onScreen<Answer>(useWhat: () => Answer) {
     return null;
   }
   const settled = () => act(() => new Promise<void>((done) => setTimeout(done, 5)));
-  await act(async () => root.render(<Screen />));
+  await act(async () =>
+    root.render(
+      <Holder>
+        <Screen />
+      </Holder>,
+    ),
+  );
   await settled();
   return { now: () => now, settled, leave: () => act(async () => root.unmount()) };
 }
@@ -69,7 +79,7 @@ test("a condition, an order and a cut are written as criteria writes them", asyn
   const { now, settled, leave } = await onScreen(() =>
     useCollection(sales, {
       order: ["state", "-amount"],
-      criteria: criteria<Sale>().selection(["amount", ">", 10]),
+      criteria: ["amount", ">", 10],
     }),
   );
   const ids = () => now().rows.map(({ id }) => id);
@@ -92,6 +102,30 @@ test("a condition, an order and a cut are written as criteria writes them", asyn
   await act(async () => now().orderBy(null));
   await settled();
   assert.deepEqual(ids(), ["3", "4", "2"]);
+
+  // What a figure pressed leaves, and the week or the part of a map that is drawn
+  await act(async () => now().pin?.(["customer", "!=", "Ana"]));
+  await act(async () => now().setViewport?.(["sold_on", ">=", "2026-02-10"]));
+  await settled();
+  assert.deepEqual(ids(), ["4"]);
+  assert.deepEqual(now().viewport, {
+    field: "sold_on",
+    operator: ">=",
+    value: "2026-02-10",
+  });
+  await leave();
+});
+
+test("what a screen lets its list show is a condition as any other", async () => {
+  const onlyPaid = { key: sales.key, selection: ["state", "=", "paid"] } as const;
+  const { now, leave } = await onScreen(
+    () => useCollection(sales, { criteria: ["amount", "<", 50] }),
+    ({ children }) => <ListScopeProvider value={onlyPaid}>{children}</ListScopeProvider>,
+  );
+  assert.deepEqual(
+    now().rows.map(({ id }) => id),
+    ["2", "4"],
+  );
   await leave();
 });
 

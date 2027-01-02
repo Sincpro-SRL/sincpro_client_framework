@@ -18,12 +18,14 @@ import { retryKeys } from "@sincpro/client-framework/domains/server/entrypoints"
 import {
   type AnyRecord,
   type Expression,
+  type Filter,
   InvalidCriteria,
   isAll,
   isCondition,
   isDynamic,
   matches,
   type Meta,
+  readFilter,
 } from "@sincpro/criteria";
 
 /** A new record as a picker would make it, from what was typed in it. */
@@ -63,7 +65,7 @@ function isUnder(cut: Expression | undefined, values: AnyRecord, meta: Meta): bo
  *
  *     newChoiceOf(customerMeta, "Globex")
  *       ->  { values: { name: "Globex" }, isWhole: true }
- *     newChoiceOf(contactMeta, "Ana", { field: "customer_id", operator: "=", value: "C-4" })
+ *     newChoiceOf(contactMeta, "Ana", ["customer_id", "=", "C-4"])
  *       ->  { values: { customer_id: "C-4", name: "Ana" }, isWhole: true }
  *     newChoiceOf(invoiceMeta, "Globex")
  *       ->  { values: {}, isWhole: false }     // it displays its number, which is the server's
@@ -78,9 +80,10 @@ function isUnder(cut: Expression | undefined, values: AnyRecord, meta: Meta): bo
 export function newChoiceOf(
   meta: Meta | null | undefined,
   typed: string,
-  cut?: Expression,
+  narrowedTo?: Filter,
 ): NewChoice {
   if (meta == null) return { values: {}, isWhole: false };
+  const cut = narrowedTo && readFilter(narrowedTo);
   const name = meta.display;
   const field = name === undefined ? undefined : meta.fields[name];
   const isWritten =
