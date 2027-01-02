@@ -2,12 +2,10 @@
 
 import {
   type Figure,
-  figuresOf,
   groupKeyOf,
   isGroupedAnswer,
   levelQuestion,
   type Measures,
-  measuresOf,
 } from "@sincpro/client-framework/domains/collections/entrypoints";
 import { changeNamesOf } from "@sincpro/client-framework/domains/contracts/entrypoints";
 import {
@@ -16,10 +14,11 @@ import {
   stagesOf,
 } from "@sincpro/client-framework/domains/records/entrypoints";
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
+import { useFigures } from "@sincpro/client-framework/domains/screens/infrastructure/use-figures";
 import { useWrites } from "@sincpro/client-framework/domains/screens/infrastructure/use-writes";
 import type { Collection } from "@sincpro/client-framework/domains/screens/services/use-collection";
-import type { Bucket, Criteria, Fields, Measure } from "@sincpro/criteria";
-import { useEffect, useMemo, useState } from "react";
+import type { Bucket, Criteria, Fields } from "@sincpro/criteria";
+import { useEffect, useState } from "react";
 
 /** A stage and how many records stand in it. */
 export type CountedStage = RecordStage & {
@@ -84,11 +83,7 @@ export function useStages<T extends object>(
   // names and old records still hold: each takes a group, and could leave a stage out.
   const known = stagesOf(meta, field).length;
   const limit = known + 1 + RETIRED_VALUES;
-  const measures = JSON.stringify(measuresOf((options.measures ?? []) as Measures, meta));
-  const figures = useMemo(
-    () => figuresOf(JSON.parse(measures) as Record<string, Measure>, meta, locale),
-    [measures, meta, locale],
-  );
+  const { measures, figures } = useFigures(collection, (options.measures ?? []) as Measures);
 
   useEffect(() => {
     // The model says which stages there are: before it, there is nothing to count.
@@ -108,7 +103,7 @@ export function useStages<T extends object>(
         JSON.parse(question) as Criteria<T>,
         { field },
         { limit },
-        { counted: true, measures: JSON.parse(measures) as Record<string, Measure> },
+        { counted: true, measures },
       ) as never,
       aborter.signal,
     ).then(

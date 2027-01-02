@@ -3,15 +3,14 @@
 import {
   areGroups,
   type Figure,
-  figuresOf,
   type Measures,
-  measuresOf,
   NotGrouped,
   sumsOf,
 } from "@sincpro/client-framework/domains/collections/entrypoints";
 import { groupsPageOf } from "@sincpro/client-framework/domains/collections/entrypoints/internal";
 import { changeNamesOf } from "@sincpro/client-framework/domains/contracts/entrypoints";
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
+import { useFigures } from "@sincpro/client-framework/domains/screens/infrastructure/use-figures";
 import { useWrites } from "@sincpro/client-framework/domains/screens/infrastructure/use-writes";
 import type { Collection } from "@sincpro/client-framework/domains/screens/services/use-collection";
 import {
@@ -19,11 +18,10 @@ import {
   type Bucket,
   type Criteria,
   type Level,
-  type Measure,
   readLevel,
   type WrittenLevel,
 } from "@sincpro/criteria";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 /** The two fields a set is crossed by, and what is added up in each crossing. */
 export type PivotAxes<T = AnyRecord> = {
@@ -82,14 +80,10 @@ export function usePivot<T extends object>(
   });
   const { pagination: _page, ...unpaged } = collection.question;
   const question = JSON.stringify(unpaged);
-  const { meta, locale } = collection;
-  // As text: written where it is drawn, it is another object on every draw that says the same.
-  const measured = JSON.stringify(
-    measuresOf<AnyRecord>((axes?.measures ?? sumsOf(meta)) as Measures, meta),
-  );
-  const figures = useMemo(
-    () => figuresOf(JSON.parse(measured) as Record<string, Measure>, meta, locale),
-    [measured, meta, locale],
+  const { meta } = collection;
+  const { measures, figures } = useFigures(
+    collection,
+    (axes?.measures ?? sumsOf(meta)) as Measures,
   );
   const shape =
     axes === null ? "" : JSON.stringify([readLevel(axes.rows), readLevel(axes.columns)]);
@@ -114,9 +108,7 @@ export function usePivot<T extends object>(
         ...(JSON.parse(question) as Criteria<T>),
         grouping: {
           group_by: levels.map((level) => ({ ...level })),
-          ...(measured === "{}"
-            ? {}
-            : { measures: JSON.parse(measured) as Record<string, Measure> }),
+          ...(Object.keys(measures).length === 0 ? {} : { measures }),
           pagination: page.groups,
         },
         ...(page.rows === undefined ? {} : { pagination: page.rows }),
@@ -150,7 +142,7 @@ export function usePivot<T extends object>(
       },
     );
     return () => aborter.abort();
-  }, [read, key, question, shape, measured, waiting, context, writes, asked]);
+  }, [read, key, question, shape, measures, waiting, context, writes, asked]);
 
   return { ...state, figures, reload };
 }

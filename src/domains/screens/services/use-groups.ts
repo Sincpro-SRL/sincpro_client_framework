@@ -2,30 +2,22 @@
 
 import {
   type Figure,
-  figuresOf,
   GroupsSession,
   type GroupsSource,
   type Measures,
-  measuresOf,
   nextGroups,
   sumsOf,
 } from "@sincpro/client-framework/domains/collections/entrypoints";
 import { changeNamesOf } from "@sincpro/client-framework/domains/contracts/entrypoints";
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
+import { useFigures } from "@sincpro/client-framework/domains/screens/infrastructure/use-figures";
 import { useWrites } from "@sincpro/client-framework/domains/screens/infrastructure/use-writes";
 import type { Collection } from "@sincpro/client-framework/domains/screens/services/use-collection";
-import {
-  type Bucket,
-  type Level,
-  type Measure,
-  readLevel,
-  type WrittenLevel,
-} from "@sincpro/criteria";
+import { type Bucket, type Level, readLevel, type WrittenLevel } from "@sincpro/criteria";
 import {
   useCallback,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -137,24 +129,20 @@ export function useGroups<T extends object>(
 ): Groups<T> {
   const { context } = useGlobalContext();
   const { pageSize = 50, groupPageSize = 80, maxRows = 500 } = options;
-  const { definition, meta, locale, hold, read } = collection;
+  const { definition, meta, hold, read } = collection;
   // The question without what pages it: a cursor or a limit of rows has no meaning for groups.
   const { pagination: _page, ...question } = collection.question;
   const isWaiting = options.measures === undefined && meta === null;
-  // As text: written where it is drawn, it is another object on every draw that says the same.
-  const measured = JSON.stringify(
-    measuresOf((options.measures ?? sumsOf(meta)) as Measures, meta),
-  );
-  const figures = useMemo(
-    () => figuresOf(JSON.parse(measured) as Record<string, Measure>, meta, locale),
-    [measured, meta, locale],
+  const { measures, figures } = useFigures(
+    collection,
+    (options.measures ?? sumsOf(meta)) as Measures,
   );
   const source: GroupsSource<T> = {
     key: definition.key,
     read: (asked, signal) => read(asked as never, signal),
     question,
     opening: definition.opening,
-    measures: isWaiting ? undefined : (JSON.parse(measured) as Record<string, Measure>),
+    measures: isWaiting ? undefined : measures,
     groupPageSize,
     pageSize,
     maxRows,
