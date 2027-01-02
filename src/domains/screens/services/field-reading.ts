@@ -8,10 +8,7 @@ import {
   errorAt,
   type FieldState,
 } from "@sincpro/client-framework/domains/records/entrypoints";
-import type {
-  Editing,
-  RecordReading,
-} from "@sincpro/client-framework/domains/screens/services/use-record";
+import type { RecordReading } from "@sincpro/client-framework/domains/screens/services/use-record";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 
 /**
@@ -32,7 +29,7 @@ export type FieldsHolder = {
   refusalOf: (name: string) => string | undefined;
   /** Where the server points at a field: `receipt/number`, `lines/2/qty`. */
   pathOf: (name: string) => string;
-  set: Editing["set"];
+  set: (name: string, value: unknown) => void;
   /** A record chosen in a relation stays beside its key: a line travels whole, and its cell names
    *  what was chosen at once. A record's own form writes the key alone. */
   keepsChosen: boolean;
@@ -42,13 +39,9 @@ export type FieldsHolder = {
 };
 
 /** The fields of a record being edited. */
-export function fieldsOfRecord<T extends object>({
-  meta,
-  locale,
-  edit,
-  definition,
-  id: storedId,
-}: RecordReading<T>): FieldsHolder {
+export function fieldsOfRecord<T extends object>(record: RecordReading<T>): FieldsHolder {
+  const { meta, locale, definition, id: storedId } = record;
+  const { edit } = record as RecordReading<AnyRecord>;
   // A new one has an id before it is stored, the one it was given here (`newEntityId`).
   const id = storedId === "" ? edit.values[keyFieldOf(meta ?? definition)] : storedId;
   return {

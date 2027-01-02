@@ -11,7 +11,7 @@ import {
   useCollection,
 } from "@sincpro/client-framework/domains/screens/services/use-collection";
 import type { RecordReading } from "@sincpro/client-framework/domains/screens/services/use-record";
-import type { AnyRecord, Criteria } from "@sincpro/criteria";
+import { type AnyRecord, type Criteria, type Fields, plain } from "@sincpro/criteria";
 
 /**
  * The ones a relation of ONE record points to, as a collection of their own.
@@ -28,17 +28,18 @@ import type { AnyRecord, Criteria } from "@sincpro/criteria";
  */
 export function useRelated<Parent extends object, T extends object>(
   record: Pick<RecordReading<Parent>, "record" | "meta">,
-  name: string,
+  name: Fields<NoInfer<Parent>>,
   related: CollectionFrom<T>,
   options: CollectionOptions<T> = {},
 ): Collection<T> {
   const field = record.meta?.fields[name];
   const own = keyFieldOf(record.meta);
+  const criteria = options.criteria && plain<T>(options.criteria);
   const asked = relatedScope(
     record.record as AnyRecord | null,
     field,
     own,
-    options.criteria as Criteria | undefined,
+    criteria as Criteria | undefined,
   ) as Criteria<T> | null;
   // No key to ask by yet — the record or its definition has not arrived, or the record is new: a
   // question that matches nothing (an empty `in`), never one that would list every orphan. It is
@@ -46,7 +47,7 @@ export function useRelated<Parent extends object, T extends object>(
   // that one, and it may have no `id`.
   const nothing = field?.related_field || field?.identified_by || "id";
   const scope: Criteria<T> = asked ?? {
-    ...options.criteria,
+    ...criteria,
     selection: { field: nothing, operator: "in", value: [] } as never,
   };
   return useCollection(related, { pageSize: 10, ...options, criteria: scope });

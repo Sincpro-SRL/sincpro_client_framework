@@ -17,6 +17,9 @@ export type ClientCopy = {
     no: string;
     /** Several records or values in one cell: how many, `exact: false` meaning «at least». */
     items: (count: number, exact: boolean) => string;
+    /** A quarter and a week of the year, whatever the year. */
+    quarter: (number: number) => string;
+    week: (number: number) => string;
   };
   list: {
     /** The entity's trash: its archived records (`trashOf`). */
@@ -97,6 +100,8 @@ export const ENGLISH_CLIENT_COPY: ClientCopy = {
     yes: "yes",
     no: "no",
     items: (count, exact) => `${count}${exact ? "" : "+"} ${count === 1 ? "item" : "items"}`,
+    quarter: (number) => `Q${number}`,
+    week: (number) => `Week ${number}`,
   },
   list: {
     trash: "Trash",
@@ -170,6 +175,8 @@ export const SPANISH_CLIENT_COPY: ClientCopy = {
     no: "no",
     items: (count, exact) =>
       `${count}${exact ? "" : "+"} ${count === 1 ? "elemento" : "elementos"}`,
+    quarter: (number) => `T${number}`,
+    week: (number) => `Semana ${number}`,
   },
   list: {
     trash: "Papelera",

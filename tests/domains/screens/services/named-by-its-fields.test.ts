@@ -1,0 +1,136 @@
+import {
+  type Collection,
+  type RecordReading,
+  useBatchEdit,
+  useGroups,
+  usePivot,
+  useRecord,
+  useRelated,
+  useStages,
+} from "@sincpro/client-framework/react";
+import {
+  defineAction,
+  defineCollection,
+  defineEntity,
+  defineList,
+  defineRecord,
+} from "@sincpro/client-framework/records";
+import { criteria, measure, selection } from "@sincpro/criteria";
+import { expectTypeOf, test } from "vitest";
+
+/** What a screen writes names the fields of its structure: held by the compiler, never run. */
+interface Sale {
+  id: string;
+  concept: string;
+  state: "open" | "paid";
+  amount: number;
+  sold_on: string;
+  receipt: { number: string } | null;
+  lines: readonly { sku: string }[];
+}
+const sale = defineRecord<Sale>({ get: () => undefined });
+const sales = defineCollection<Sale>({
+  rows: [],
+  order: ["state", "-amount"],
+  groupBy: ["state", ["sold_on", "month"]],
+  groupOrder: "-count",
+  criteria: criteria<Sale>().selection(["state", "=", "open"]),
+});
+const saleEntity = defineEntity({
+  boundedContext: "shop",
+  name: "Sale",
+  collection: sales,
+  record: sale,
+});
+
+/** A piece that takes any record is handed one of sales. */
+const change = (any: Pick<RecordReading<object>, "edit">) => any.edit.set("whatever", 1);
+
+export function useOne(id: string) {
+  const reading = useRecord(sale, id);
+  const { edit } = reading;
+  expectTypeOf(edit.values.amount).toEqualTypeOf<number | undefined>();
+  edit.set("concept", "Bread");
+  edit.set("receipt.number", "0042");
+  edit.set("amount", null);
+  edit.state("receipt.number");
+  edit.cell("lines", 0, "sku");
+  // @ts-expect-error — no sale has it
+  edit.set("concpt", "Bread");
+  // @ts-expect-error — nor its receipt
+  edit.set("receipt.numbr", "0042");
+  // @ts-expect-error — an amount is a number
+  edit.set("amount", "sixty");
+  // @ts-expect-error — one of its states
+  edit.set("state", "lost");
+  // @ts-expect-error — no sale has it
+  void edit.values.concpt;
+  // @ts-expect-error — no sale has it
+  edit.state("concpt");
+  change(reading);
+  useRelated(reading, "lines", [{ sku: "bread" }]);
+  // @ts-expect-error — no relation of a sale
+  useRelated(reading, "line", [{ sku: "bread" }]);
+}
+
+export function useMany(collection: Collection<Sale>) {
+  collection.orderBy("-amount");
+  collection.orderBy(["state", { field: "amount", descending: true }]);
+  collection.orderBy(null);
+  // @ts-expect-error — no sale has it
+  collection.orderBy("-amont");
+  collection.filter(["amount", ">", 10]);
+  collection.filter(selection.any<Sale>(["state", "=", "open"], ["amount", ">", 10]));
+  // @ts-expect-error — no sale has it
+  collection.filter(["amont", ">", 10]);
+
+  const groups = useGroups(collection, { measures: ["amount"] });
+  groups.group(["state", ["sold_on", "month"], { field: "sold_on", part: "day_of_week" }]);
+  // @ts-expect-error — no sale has it
+  groups.group(["stat"]);
+  // @ts-expect-error — no sale has it
+  useGroups(collection, { measures: ["amont"] });
+  useGroups(collection, { measures: { "Average ticket": measure.avg<Sale>("amount") } });
+  // @ts-expect-error — no sale has it
+  useGroups(collection, { measures: { "Average ticket": measure.avg<Sale>("amont") } });
+
+  usePivot(collection, {
+    rows: "state",
+    columns: ["sold_on", "month"],
+    measures: ["amount"],
+  });
+  // @ts-expect-error — no sale has it
+  usePivot(collection, { rows: "stat", columns: "state" });
+  // @ts-expect-error — no sale has it
+  usePivot(collection, { rows: "state", columns: "state", measures: ["amont"] });
+
+  useStages(collection, "state", { measures: ["amount"] });
+  // @ts-expect-error — no sale has it
+  useStages(collection, "stat");
+
+  const batch = useBatchEdit(sales, sale);
+  void batch.run({ by: "keys", keys: ["s-1"] }, { amount: 5, "receipt.number": "0042" });
+  // @ts-expect-error — no sale has it
+  void batch.run({ by: "keys", keys: ["s-1"] }, { amont: 5 });
+}
+
+export const open = defineList(saleEntity, {
+  id: "open",
+  title: "Open",
+  criteria: criteria<Sale>().selection(["state", "=", "open"]),
+  filters: [{ id: "dear", label: "Dear", selection: ["amount", ">", 100] }],
+});
+export const charge = defineAction(saleEntity, {
+  id: "shop.charge",
+  label: "Charge",
+  command: () => undefined,
+  when: ["state", "=", "open"],
+});
+// @ts-expect-error — no sale has it
+defineCollection<Sale>({ rows: [], order: "-amont" });
+// @ts-expect-error — no sale has it
+defineCollection<Sale>({ rows: [], groupBy: ["stat"] });
+// @ts-expect-error — no sale has it
+defineCollection<Sale>({ rows: [], tree: "parent" });
+
+test("what a screen writes of a record names its fields", () => undefined);

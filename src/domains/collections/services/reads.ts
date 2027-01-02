@@ -165,8 +165,9 @@ export function readFirstPage<T extends object>(
   call: UseCaseCall = {},
 ): Promise<Page<T>> {
   const { groupBy, tree: says } = definition.opening;
+  const said = own.tree === undefined ? says : treeOf<T>(own.tree);
   // One that opens grouped is read flat: its groups hold every level.
-  const tree = (groupBy ?? []).length > 0 ? undefined : treeOf(own.tree ?? says);
+  const tree = groupBy.length > 0 ? undefined : said;
   const question = firstQuestion(definition, own);
   const asked = tree === undefined ? question : firstLevelOf(question, tree);
   const { operations, params } = call;
@@ -245,7 +246,7 @@ export async function readEveryRow<T extends object>(
     criteria,
     limit = EVERY_ROW,
     ...call
-  }: UseCaseCall & { criteria?: Criteria<T>; limit?: number } = {},
+  }: UseCaseCall & { criteria?: CriteriaLike<T> | undefined; limit?: number } = {},
 ): Promise<readonly T[]> {
   const { rows, source, search, key, opening } = definition;
   const isWhole = criteria === undefined && opening.criteria === undefined;
@@ -256,7 +257,7 @@ export async function readEveryRow<T extends object>(
     return held;
   }
   const asked = firstQuestion(definition as CollectionDefinition, {
-    criteria: criteria as Criteria | undefined,
+    criteria: criteria as CriteriaLike | undefined,
     pageSize: isOperation(search) ? Math.min(ROWS_PER_PAGE, limit + 1) : limit + 1,
   });
   const pages: T[][] = [];

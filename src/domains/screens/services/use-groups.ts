@@ -1,9 +1,11 @@
 "use client";
 
-import type { GroupLevel } from "@sincpro/client-framework/domains/collections/entrypoints";
 import {
+  type Figure,
+  figuresOf,
   GroupsSession,
   type GroupsSource,
+  type Measures,
   measuresOf,
   nextGroups,
   sumsOf,
@@ -12,11 +14,18 @@ import { changeNamesOf } from "@sincpro/client-framework/domains/contracts/entry
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
 import { useWrites } from "@sincpro/client-framework/domains/screens/infrastructure/use-writes";
 import type { Collection } from "@sincpro/client-framework/domains/screens/services/use-collection";
-import type { Bucket } from "@sincpro/criteria";
+import {
+  type Bucket,
+  type Level,
+  type Measure,
+  readLevel,
+  type WrittenLevel,
+} from "@sincpro/criteria";
 import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -26,14 +35,18 @@ import {
  * it opens.
  */
 export type Groups<T> = {
-  levels: readonly GroupLevel[];
-  /** Split by these levels, outermost first; none is no grouping. */
-  group: (levels: readonly GroupLevel[]) => void;
+  levels: readonly Level<T>[];
+  /** Split by these levels, outermost first — `["state", ["sold_on", "month"]]` —; none is no
+   *  grouping. */
+  group: (levels: readonly WrittenLevel<T>[]) => void;
   /** The first level's reading. */
   status: "idle" | "loading" | "ready" | "failed";
   /** The groups of the first level read so far — its pages, in order. */
   buckets: readonly Bucket<T>[];
   error: unknown;
+  /** What each group works out, as it is drawn: its name, and its value in words (`detailOf` is all
+   *  of them in a line). */
+  figures: readonly Figure[];
   /** How many groups the first level makes in all; `null` when the server did not say. */
   groupsCount: number | null;
   /** How many records the groups hold in all; `null` when the server did not say. */
@@ -114,9 +127,9 @@ export function useGroups<T extends object>(
     pageSize?: number;
     /** Groups a level reads at a time — 80 by default, as Odoo's grouped list. */
     groupPageSize?: number;
-    /** The fields each group adds up, over every row of it (`detailOf` reads them). Without
-     *  it, the figures the model computes (`sumsOf`); `[]` adds nothing up. */
-    sums?: readonly string[];
+    /** What each group works out, over every row of it: fields, or figures of one's own by their
+     *  name (`Measures`). Without it, the ones the model computes (`sumsOf`); `[]` is none. */
+    measures?: Measures<NoInfer<T>> | undefined;
     /** The most rows ONE group grows to with «more» — 500, the list's ceiling. Past it a group
      *  is narrowed with the search, as a list is. */
     maxRows?: number;
@@ -124,16 +137,24 @@ export function useGroups<T extends object>(
 ): Groups<T> {
   const { context } = useGlobalContext();
   const { pageSize = 50, groupPageSize = 80, maxRows = 500 } = options;
-  const { definition, meta, hold, read } = collection;
+  const { definition, meta, locale, hold, read } = collection;
   // The question without what pages it: a cursor or a limit of rows has no meaning for groups.
   const { pagination: _page, ...question } = collection.question;
-  const isWaiting = options.sums === undefined && meta === null;
+  const isWaiting = options.measures === undefined && meta === null;
+  // As text: written where it is drawn, it is another object on every draw that says the same.
+  const measured = JSON.stringify(
+    measuresOf((options.measures ?? sumsOf(meta)) as Measures, meta),
+  );
+  const figures = useMemo(
+    () => figuresOf(JSON.parse(measured) as Record<string, Measure>, meta, locale),
+    [measured, meta, locale],
+  );
   const source: GroupsSource<T> = {
     key: definition.key,
     read: (asked, signal) => read(asked as never, signal),
     question,
-    opening: definition.opening as GroupsSource<T>["opening"],
-    measures: isWaiting ? undefined : measuresOf(options.sums ?? sumsOf(meta), meta),
+    opening: definition.opening,
+    measures: isWaiting ? undefined : (JSON.parse(measured) as Record<string, Measure>),
     groupPageSize,
     pageSize,
     maxRows,
@@ -146,9 +167,9 @@ export function useGroups<T extends object>(
   // A tree's groups hold every level of it: grouped, the set is asked flat.
   const showTree = collection.tree?.show;
   const group = useCallback(
-    (levels: readonly GroupLevel[]) => {
+    (levels: readonly WrittenLevel<T>[]) => {
       showTree?.(levels.length === 0);
-      session.group(levels);
+      session.group(levels.map((one) => readLevel<T>(one) as Level));
     },
     [session, showTree],
   );
@@ -178,12 +199,13 @@ export function useGroups<T extends object>(
   const isDeepest = (bucket: Bucket<T>) => session.isDeepest(bucket);
   const next = nextGroups(root.buckets.length, root.groupsCount, groupPageSize);
   return {
-    levels,
+    levels: levels as readonly Level<T>[],
     group,
     reload: session.reload,
     status: root.status,
     buckets: root.buckets,
     error: root.error,
+    figures,
     groupsCount: root.groupsCount,
     records,
     moreGroups: session.moreGroups,

@@ -10,6 +10,7 @@ import {
   defineCollection,
   firstQuestion,
   isCollectionDefinition,
+  type Ordering,
   type Paging,
   readCollection,
 } from "@sincpro/client-framework/domains/collections/entrypoints";
@@ -37,6 +38,7 @@ import type {
   CriteriaLike,
   Dropped,
   Expression,
+  Filter,
   Meta,
   Page,
   ReadingStatus,
@@ -93,12 +95,14 @@ export type Collection<T extends object = AnyRecord> = {
   search: (text: string, options?: { now?: boolean }) => void;
   /** What the search bar put, as criteria's `selection`; `undefined` is nothing. */
   selection: Expression<T> | undefined;
-  filter: (selection: Expression<T> | undefined) => void;
+  /** By a condition — `["state", "=", "open"]` —, or by several put together (`selection.any`);
+   *  `undefined` is all of them. */
+  filter: (selection: Filter<T> | undefined) => void;
   /** The order a person asked for, by one field then the next; empty is the one it opens in. */
-  order: readonly Sort[];
-  /** One field, several (`[{ field: "state" }, { field: "amount_total", descending: true }]`),
-   *  or `null` / `[]` for the one it opens in — always a question to whoever has the rows. */
-  orderBy: (order: Sort | readonly Sort[] | null) => void;
+  order: readonly Sort<T>[];
+  /** By one field — `"-amount"` —, by several — `["state", "-amount"]` —, or `null` / `[]` for the
+   *  one it opens in: always a question to whoever has the rows. */
+  orderBy: (order: Ordering<T> | null) => void;
   /** How the set is walked: a page at a time, or «load more» up to a ceiling. */
   paging: Paging;
   /** Where the page on screen is — `pages` mode. `from`/`to` count from 1. */
@@ -139,7 +143,7 @@ export type Collection<T extends object = AnyRecord> = {
   /** A transient condition owned by a presentation, independent of the search and pin. */
   setViewport?: (selection: Expression<T> | undefined) => void;
   viewport?: Expression<T> | undefined;
-  pin?: (cut: Expression<T> | undefined) => void;
+  pin?: (cut: Filter<T> | undefined) => void;
   /** The question on screen without the pin: what a figure counts, so pressing one does not
    *  change what the others say. Of a tree, every level of it. */
   searched?: Criteria<T>;
@@ -230,9 +234,9 @@ function gesturesOf(onScreen: () => CollectionSession<Row>) {
     prev: () => onScreen().prev(),
     resize: (size: number) => onScreen().resize(size),
     search: (text: string, options?: { now?: boolean }) => onScreen().search(text, options),
-    filter: (selection: Expression | undefined) => onScreen().filter(selection),
-    orderBy: (order: Sort | readonly Sort[] | null) => onScreen().orderBy(order),
-    pin: (cut: Expression | undefined) => onScreen().pin(cut),
+    filter: (selection: Filter | undefined) => onScreen().filter(selection),
+    orderBy: (order: Ordering<Row> | null) => onScreen().orderBy(order),
+    pin: (cut: Filter | undefined) => onScreen().pin(cut),
     setViewport: (selection: Expression | undefined) => onScreen().setViewport(selection),
     hold: (on: boolean, counted?: Count | null) => onScreen().hold(on, counted),
     showTree: (on: boolean) => onScreen().showTree(on),
@@ -273,14 +277,15 @@ export function useCollection<T extends object>(
   const question = own as CollectionQuestion<Row>;
   const base = firstQuestion(asked, question, cut);
   // Under a screen's cut the rows are flat: what it leaves may hang from a row it does not.
-  const tree = cut === undefined ? treeOf(own.tree ?? definition.opening.tree) : undefined;
+  const said = own.tree === undefined ? definition.opening.tree : treeOf<T>(own.tree);
+  const tree = cut === undefined ? said : undefined;
   const params = own.params ?? NO_PARAMS;
   const scope: CollectionScope<Row> = { definition: asked, params, base, tree };
   const { paging = "pages", maxRows = 500 } = own;
   const page = own.page as Page<Row> | undefined;
   const means: CollectionMeans<Row> = { operations, paging, maxRows, page };
   // One that opens grouped is read flat from the start: its groups hold every level of a tree.
-  const isFlat = (definition.opening.groupBy ?? []).length > 0;
+  const isFlat = definition.opening.groupBy.length > 0;
 
   const [held, setSession] = useState(
     () => new CollectionSession<Row>({ scope, means, metas, isFlat }),

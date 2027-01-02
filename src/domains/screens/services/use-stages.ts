@@ -1,9 +1,12 @@
 "use client";
 
 import {
+  type Figure,
+  figuresOf,
   groupKeyOf,
   isGroupedAnswer,
   levelQuestion,
+  type Measures,
   measuresOf,
 } from "@sincpro/client-framework/domains/collections/entrypoints";
 import { changeNamesOf } from "@sincpro/client-framework/domains/contracts/entrypoints";
@@ -15,20 +18,22 @@ import {
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
 import { useWrites } from "@sincpro/client-framework/domains/screens/infrastructure/use-writes";
 import type { Collection } from "@sincpro/client-framework/domains/screens/services/use-collection";
-import type { Bucket, Criteria, Measure } from "@sincpro/criteria";
-import { useEffect, useState } from "react";
+import type { Bucket, Criteria, Fields, Measure } from "@sincpro/criteria";
+import { useEffect, useMemo, useState } from "react";
 
 /** A stage and how many records stand in it. */
 export type CountedStage = RecordStage & {
   /** `undefined` until it is counted, and when it could not be: never a zero nobody counted. */
   count: number | undefined;
-  /** What they add up to, by field (`sums`): the backend's figures. None in an empty stage. */
+  /** What was worked out of them, by its name (`measures`). None in an empty stage. */
   measures: Readonly<Record<string, unknown>> | undefined;
 };
 
 /** How many records stand in each stage, and how that reading went. */
 export type StageCounts = {
   stages: readonly CountedStage[];
+  /** What each stage works out, as it is drawn: its name, and its value in words. */
+  figures: readonly Figure[];
   /** The first count is on its way. Asked again, the counts on screen stay until the answer. */
   loading: boolean;
 };
@@ -42,7 +47,7 @@ const RETIRED_VALUES = 20;
  *
  *     const { stages } = useStages(collection, "state", { exits: ["cancelled"] });
  *
- * `sums` names the fields each stage adds up in that same question — how many AND how much.
+ * `measures` is what each stage works out in that same question — how many AND how much.
  *
  * Context: an application showed its process as a figure per state, over a list of states copied
  * from the backend: one added there was missing here, in silence. To ask once instead of once per
@@ -53,10 +58,11 @@ const RETIRED_VALUES = 20;
  */
 export function useStages<T extends object>(
   collection: Collection<T>,
-  field: string,
+  field: Fields<NoInfer<T>>,
   options: Pick<StagesAsked, "exits" | "only"> & {
-    /** The fields added up in each stage, by the server. None by default. */
-    sums?: readonly string[] | undefined;
+    /** What is worked out of each stage: fields, or figures of one's own by their name. None by
+     *  default. */
+    measures?: Measures<NoInfer<T>> | undefined;
   } = {},
 ): StageCounts {
   const { context } = useGlobalContext();
@@ -78,7 +84,11 @@ export function useStages<T extends object>(
   // names and old records still hold: each takes a group, and could leave a stage out.
   const known = stagesOf(meta, field).length;
   const limit = known + 1 + RETIRED_VALUES;
-  const measures = JSON.stringify(measuresOf(options.sums ?? [], meta));
+  const measures = JSON.stringify(measuresOf((options.measures ?? []) as Measures, meta));
+  const figures = useMemo(
+    () => figuresOf(JSON.parse(measures) as Record<string, Measure>, meta, locale),
+    [measures, meta, locale],
+  );
 
   useEffect(() => {
     // The model says which stages there are: before it, there is nothing to count.
@@ -122,6 +132,7 @@ export function useStages<T extends object>(
         counts === null ? undefined : (counts.get(one.id)?.count ?? (isCut ? undefined : 0)),
       measures: counts?.get(one.id)?.measures,
     })),
+    figures,
     loading,
   };
 }

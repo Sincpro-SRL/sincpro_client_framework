@@ -2,6 +2,8 @@ import {
   type CollectionDefinition,
   type CollectionTree,
   firstLevelOf,
+  type Ordering,
+  orderingOf,
   rootKeyOf,
 } from "@sincpro/client-framework/domains/collections/domain/collection";
 import {
@@ -18,11 +20,13 @@ import {
   type Criteria,
   type Dropped,
   type Expression,
+  type Filter,
   merge,
   type Meta,
   pack,
   type Page,
   plain,
+  readFilter,
   Reading,
   type ReadingStatus,
   resumingFrom,
@@ -98,7 +102,7 @@ export type Narrowing<T> = {
   /** What is searched for: what was typed, once the typing paused. */
   text: string;
   selection: Expression<T> | undefined;
-  order: readonly Sort[];
+  order: readonly Sort<T>[];
   /** Rows per page asked from the range; `undefined` is the collection's own. */
   size?: number;
   /** A cut pinned under the search (`pin`). */
@@ -180,8 +184,7 @@ function questionUnder<T extends object>(
     by.pinned,
   ])
     if (selection !== undefined) criteria = merge<T>(criteria, { selection });
-  if (by.order.length > 0)
-    criteria = merge<T>(criteria, { order: [...by.order] as Sort<T>[] });
+  if (by.order.length > 0) criteria = merge<T>(criteria, { order: [...by.order] });
   if (by.size !== undefined)
     criteria = { ...criteria, pagination: { ...criteria.pagination, limit: by.size } };
   return criteria;
@@ -498,16 +501,16 @@ export class CollectionSession<T extends object> {
     else this.pause();
   }
 
-  filter(selection: Expression<T> | undefined): void {
-    this.narrow({ selection });
+  filter(selection: Filter<T> | undefined): void {
+    this.narrow({ selection: selection && readFilter<T>(selection) });
   }
 
-  orderBy(order: Sort | readonly Sort[] | null): void {
-    this.narrow({ order: order === null ? [] : Array.isArray(order) ? order : [order] });
+  orderBy(order: Ordering<T> | null): void {
+    this.narrow({ order: orderingOf<T>(order) });
   }
 
-  pin(cut: Expression<T> | undefined): void {
-    this.narrow({ pinned: cut });
+  pin(cut: Filter<T> | undefined): void {
+    this.narrow({ pinned: cut && readFilter<T>(cut) });
   }
 
   setViewport(viewport: Expression<T> | undefined): void {

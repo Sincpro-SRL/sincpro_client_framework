@@ -12,19 +12,19 @@ import {
   type AnyRecord,
   type Bucket,
   type Criteria,
+  type CriteriaLike,
   type Expression,
-  type Grain,
+  type Fields,
+  type Level,
   merge,
   type OrderBy,
   parseOrder,
+  plain,
+  readLevel,
   type Sort,
   type Source,
+  type WrittenLevel,
 } from "@sincpro/criteria";
-
-type Name<T> = Extract<keyof T, string>;
-
-/** One level of a grouping: by which field, and by which cut of time when it is a date. */
-export type GroupLevel<T = AnyRecord> = { field: FieldName<T>; grain?: Grain };
 
 /**
  * The rows of a collection that hang from one another — accounts, places, categories, the parts of
@@ -34,14 +34,15 @@ export type GroupLevel<T = AnyRecord> = { field: FieldName<T>; grain?: Grain };
  * has them KEEPS — a count of what hangs from it, or whether anything does —: without it every
  * row offers to open, and one that holds nothing says so by opening on nothing.
  */
-export type CollectionTree = { parent: string; holds?: string };
+export type CollectionTree<T = AnyRecord> = { parent: FieldName<T>; holds?: FieldName<T> };
 
 /** What was given as a tree, whole: `"parent_id"` is `{ parent: "parent_id" }`. */
-export function treeOf(
-  given: string | CollectionTree | false | undefined,
+export function treeOf<T>(
+  given: FieldName<T> | CollectionTree<T> | false | undefined,
 ): CollectionTree | undefined {
   if (given === false) return undefined;
-  return typeof given === "string" ? { parent: given } : given;
+  return (typeof given === "string" ? { parent: given } : given) as
+    CollectionTree | undefined;
 }
 
 /** The rows of the first level of a question: those that hang from none. */
@@ -86,14 +87,28 @@ export type CollectionCommands = Readonly<
   Record<string, AnsweredBy<[chosen: never, asked: never], unknown>>
 >;
 
+type Ordered<T> = OrderBy<Fields<T>> | Sort<T>;
+
+/** An order, as a URL writes it — `"-due_date"` — or as criteria does; by one field, or by several:
+ *  `["state", "-amount"]`. */
+export type Ordering<T> = Ordered<T> | readonly Ordered<T>[];
+
+/** An order as criteria writes it. */
+export function orderingOf<T>(given: Ordering<T> | null | undefined): readonly Sort<T>[] {
+  if (given === undefined || given === null) return [];
+  const all = Array.isArray(given) ? (given as readonly Ordered<T>[]) : [given as Ordered<T>];
+  return all.flatMap((one) => (typeof one === "string" ? parseOrder<T>(one) : [one]));
+}
+
 /** How a collection opens, before anybody touches it. */
 export type CollectionOpening<T> = {
   /** What it always asks: under everything a person searches, filters or groups. */
-  readonly criteria?: Criteria<T> | undefined;
+  readonly criteria?: CriteriaLike<T> | undefined;
   /** The order it opens in, before anyone clicks a header. */
   readonly order?: Ordering<T> | undefined;
-  /** Grouped from the start: whoever has the rows counts the groups. */
-  readonly groupBy?: readonly GroupLevel<T>[] | undefined;
+  /** Grouped from the start, outermost first: `["state", ["sold_on", "month"]]`. Whoever has the
+   *  rows counts the groups. */
+  readonly groupBy?: readonly WrittenLevel<T>[] | undefined;
   /**
    * How many groups of `groupBy`'s first level start open — each reading ONE page of what it
    * holds, so the ceiling stays. Without it every group starts closed: right for a million rows,
@@ -105,20 +120,33 @@ export type CollectionOpening<T> = {
    * the list adds up, or by `count`. A sort that names none of them for a level is left out of
    * that level's question. Without it, by the group's value.
    */
-  readonly groupOrder?: readonly Sort<T>[] | undefined;
+  readonly groupOrder?: Ordering<T & { readonly count: unknown }> | undefined;
   /** Its rows hang from one another: each opens in place, and a search, a filter or a grouping
    *  reads them flat. */
-  readonly tree?: string | CollectionTree | undefined;
+  readonly tree?: FieldName<T> | CollectionTree<T> | undefined;
 };
 
-/** An order, as a URL writes it — `"-due_date"` — or as criteria does. */
-export type Ordering<T> = OrderBy<Name<T>> | Sort<T> | readonly Sort<T>[];
+/** How a collection opens, as whoever asks it reads it: written any way, here it is what travels. */
+export type OpeningQuestion = {
+  readonly criteria: Criteria | undefined;
+  readonly order: readonly Sort[];
+  readonly groupBy: readonly Level[];
+  readonly open: number;
+  readonly groupOrder: readonly Sort[];
+  readonly tree: CollectionTree | undefined;
+};
 
-/** An order as criteria writes it. */
-export function orderingOf<T>(given: Ordering<T> | undefined): readonly Sort<T>[] {
-  if (given === undefined) return [];
-  if (typeof given === "string") return parseOrder<T>(given);
-  return Array.isArray(given) ? (given as readonly Sort<T>[]) : [given as Sort<T>];
+/** What was written of how it opens, as it is asked. */
+export function openingOf<T>(written: CollectionOpening<T>): OpeningQuestion {
+  const { criteria, order, groupBy = [], open = 0, groupOrder, tree } = written;
+  return {
+    criteria: criteria && (plain<T>(criteria) as Criteria),
+    order: orderingOf(order) as readonly Sort[],
+    groupBy: groupBy.map((one) => readLevel<T>(one) as Level),
+    open,
+    groupOrder: orderingOf(groupOrder) as readonly Sort[],
+    tree: treeOf<T>(tree),
+  };
 }
 
 /** Who has the rows: one of the three, never two. */
@@ -154,7 +182,7 @@ export type CollectionSpec<T extends object, Commands> = CollectionOpening<T> &
     /** The structure of its rows: their labels, what may be filtered and grouped. */
     readonly meta?: MetaOf<T> | undefined;
     /** The field that tells one row from another, when no `meta` says it: `"id"`. */
-    readonly identity?: Name<T> | undefined;
+    readonly identity?: Fields<T> | undefined;
     /** Which fields are a row's description, state, picture… when not the conventional ones. */
     readonly summary?: SummaryFields | undefined;
     /**
@@ -190,7 +218,7 @@ export type CollectionDefinition<T extends object = object, Commands = Collectio
   readonly group?: AnsweredBy<[asked: never], RowsAnswer<Bucket<never>>> | undefined;
   readonly export?: AnsweredBy<[asked: never], unknown> | undefined;
   readonly commands: Commands;
-  readonly opening: CollectionOpening<AnyRecord>;
+  readonly opening: OpeningQuestion;
   /** The key of the collection this one is a cut of (`defineList`): what is known of that one — its
    *  structure, what narrows it on screen — is known of this one. */
   readonly cutOf?: string | undefined;
@@ -236,7 +264,6 @@ export function defineCollection<
     throw new TypeError(
       `${spec.search.identity} writes: a collection is searched by a query`,
     );
-  const { criteria, order, groupBy, open, groupOrder, tree } = spec;
   return {
     key: key ?? definitionKey("collection"),
     name,
@@ -249,14 +276,7 @@ export function defineCollection<
     group: spec.group as CollectionDefinition<T>["group"],
     export: spec.export,
     commands: (commands ?? {}) as Commands,
-    opening: {
-      criteria,
-      order,
-      groupBy,
-      open,
-      groupOrder,
-      tree,
-    } as CollectionOpening<AnyRecord>,
+    opening: openingOf<T>(spec),
   };
 }
 
@@ -271,14 +291,14 @@ export type CollectionQuestion<T> = {
    *  `{ tenant_id: "acme" }`. */
   params?: Readonly<Record<string, string>> | undefined;
   /** What it always asks here — a scope. Search, filter and order AND it. */
-  criteria?: Criteria<T> | undefined;
+  criteria?: CriteriaLike<T> | undefined;
   /** The order it opens in here. */
   order?: Ordering<T> | undefined;
   /** Rows per page. 50 by default. */
   pageSize?: number | undefined;
   /** The rows hang from one another: the page is of the first level. `false` reads flat a
    *  collection that says they do. */
-  tree?: string | CollectionTree | false | undefined;
+  tree?: FieldName<T> | CollectionTree<T> | false | undefined;
 };
 
 /**
@@ -293,13 +313,13 @@ export function firstQuestion<T extends object>(
   own: CollectionQuestion<T> = {},
   cut?: Criteria<T>,
 ): Criteria<T> {
-  const always = orderingOf(opening.order) as readonly Sort<T>[];
+  const always = opening.order as readonly Sort<T>[];
   const here = orderingOf(own.order);
   const parts = [
     opening.criteria as Criteria<T> | undefined,
     always.length === 0 ? undefined : { order: [...always] },
     cut,
-    own.criteria,
+    own.criteria && plain<T>(own.criteria),
     here.length === 0 ? undefined : { order: [...here] },
   ].filter((one): one is Criteria<T> => one !== undefined);
   const asked =

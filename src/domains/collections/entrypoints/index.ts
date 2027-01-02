@@ -23,8 +23,8 @@ export {
   type CommandsOfMany,
   defineCollection,
   firstQuestion,
-  type GroupLevel,
   isCollectionDefinition,
+  type OpeningQuestion,
   type Ordering,
 } from "@sincpro/client-framework/domains/collections/domain/collection";
 export {
@@ -90,6 +90,9 @@ export {
 export {
   detailOf,
   fieldTotalOf,
+  type Figure,
+  figuresOf,
+  type Measures,
   measuresOf,
   sumsOf,
 } from "@sincpro/client-framework/domains/collections/domain/totals";

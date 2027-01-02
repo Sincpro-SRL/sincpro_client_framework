@@ -6,6 +6,8 @@ export {
   type FieldName,
   fieldNameOf,
   fieldPathOf,
+  type FieldValue,
+  type FieldValues,
   isWithin,
   valueAt,
 } from "@sincpro/client-framework/domains/fields/domain/field-place";
@@ -66,6 +68,7 @@ export {
   moneyTextOf,
   namesOfCurrency,
   numberTextOf,
+  partTextOf,
   regionNow,
 } from "@sincpro/client-framework/domains/fields/infrastructure/value-text";
 export {

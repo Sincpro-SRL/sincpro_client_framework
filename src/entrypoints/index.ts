@@ -23,7 +23,6 @@ export {
   type CommandsOfMany,
   criteriaOf,
   defineCollection,
-  type GroupLevel,
   isChosen,
   isCollectionDefinition,
   isEmpty,

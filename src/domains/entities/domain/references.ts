@@ -4,7 +4,9 @@ import {
   ARCHIVED,
   type Archived,
   type Expression,
+  type Filter,
   readExpression,
+  readFilter,
 } from "@sincpro/criteria";
 
 /**
@@ -128,14 +130,14 @@ export type References = {
    */
   chooserRef<T extends object = AnyRecord>(
     query?: string,
-    scope?: Expression<T>,
+    scope?: Filter<T>,
     archived?: Archived,
   ): ResourceRef;
   /**
    * Its list under a cut: «María's payments», «March's dues». Opened at the URL too, the cut with
    * it; the list ANDs it under everything, and `name` is what says whose it is.
    */
-  listRef<T extends object = AnyRecord>(cut: Expression<T>, name?: string): ResourceRef;
+  listRef<T extends object = AnyRecord>(cut: Filter<T>, name?: string): ResourceRef;
 };
 
 /** The references of what is opened as `kind` of `domain`. */
@@ -160,7 +162,7 @@ export function referencesOf(domain: string, kind: string): References {
         ...(query === undefined || query.trim() === ""
           ? {}
           : { [QUERY_PARAM]: query.trim() }),
-        ...(scope === undefined ? {} : { [SCOPE_PARAM]: JSON.stringify(scope) }),
+        ...(scope === undefined ? {} : { [SCOPE_PARAM]: JSON.stringify(readFilter(scope)) }),
         ...(archived === undefined ? {} : { [ARCHIVED_PARAM]: archived }),
       },
     }),
@@ -168,7 +170,7 @@ export function referencesOf(domain: string, kind: string): References {
       domain,
       kind,
       params: {
-        [SCOPE_PARAM]: JSON.stringify(cut),
+        [SCOPE_PARAM]: JSON.stringify(readFilter(cut)),
         ...(name === undefined || name.trim() === "" ? {} : { [SCOPE_NAME_PARAM]: name }),
       },
     }),

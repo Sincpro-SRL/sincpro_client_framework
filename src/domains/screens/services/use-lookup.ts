@@ -22,6 +22,7 @@ import {
   type CriteriaLike,
   merge,
   type Meta,
+  plain,
 } from "@sincpro/criteria";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -102,7 +103,7 @@ export function useLookup<T extends object>(
      * Which ones may be chosen at all — the contacts OF the chosen customer, the warehouses
      * OF the branch. Applied under whatever is typed; a new scope starts over.
      */
-    criteria?: Criteria<T> | undefined;
+    criteria?: CriteriaLike<T> | undefined;
     /** The key of the chosen one, to keep its name (`chosen`). */
     value?: string | undefined;
     /** The keys chosen in a many2many, to keep their names (`chosenAll`). */
@@ -124,7 +125,8 @@ export function useLookup<T extends object>(
     learned.root === root
       ? learned.meta
       : knownModelOf(metas, { key: root, meta: described });
-  const scope = excluding(options.criteria, options.exclude, keyed);
+  const under = options.criteria && plain<T>(options.criteria);
+  const scope = excluding(under, options.exclude, keyed);
   // «More», not pages: a choice list grows downwards, and its ceiling keeps it light.
   const collection = useCollection(from, {
     paging: "more",

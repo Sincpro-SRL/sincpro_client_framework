@@ -4,14 +4,14 @@ import {
   type CollectionFrom,
   useCollection,
 } from "@sincpro/client-framework/domains/screens/services/use-collection";
-import type { Count, Criteria } from "@sincpro/criteria";
+import type { Count, CriteriaLike } from "@sincpro/criteria";
 
 /**
  * How many of a collection a criteria holds, counted by WHOEVER HAS THEM: «this member's
  * payments (2)», the number of a smart button. `null` until it answers — and while it fails —,
  * which reads as «—», never as 0.
  *
- *     const pagos = useCount(payments, { selection: { field: "member_id", value: member.id } });
+ *     const pagos = useCount(payments, criteria<Payment>().selection(["member_id", "=", member.id]));
  *     <SmartButton icon={Wallet} label="Pagos" count={pagos?.value} onClick={…} />
  *
  * Context: an application counted «this member's payments» with a hook of its own over a list
@@ -22,7 +22,7 @@ import type { Count, Criteria } from "@sincpro/criteria";
  */
 export function useCount<T extends object>(
   from: CollectionFrom<T>,
-  criteria?: Criteria<T>,
+  criteria?: CriteriaLike<T>,
 ): Count | null {
   const collection = useCollection(from, { pageSize: 1, tree: false, criteria });
   return collection.status === "failed" ? null : collection.count;

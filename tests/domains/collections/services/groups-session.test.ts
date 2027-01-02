@@ -45,7 +45,7 @@ function openGroups(own: Partial<GroupsSource<Import>> = {}) {
         waiting.push({ question, signal, land: land as (what: unknown) => void, fail });
       }),
     question: {},
-    opening: {},
+    opening: { groupBy: [], groupOrder: [], open: 0 },
     measures: {},
     groupPageSize: 2,
     pageSize: 2,

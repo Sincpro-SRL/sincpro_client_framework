@@ -1,10 +1,10 @@
 import {
   type CollectionDefinition,
-  type CollectionOpening,
   type CollectionSpec,
   type CommandsOfMany,
   defineCollection,
   isCollectionDefinition,
+  type OpeningQuestion,
 } from "@sincpro/client-framework/domains/collections/entrypoints";
 import {
   entityKeyOf,
@@ -96,8 +96,7 @@ type Made<T extends object, Commands, Mark extends object> = Mark & {
   readonly _record?: T;
 };
 type GivenCollection<T extends object, Commands> =
-  | CollectionSpec<T, Commands>
-  | Made<T, Commands, { readonly opening: CollectionOpening<AnyRecord> }>;
+  CollectionSpec<T, Commands> | Made<T, Commands, { readonly opening: OpeningQuestion }>;
 type GivenRecord<T extends object, Commands> =
   | RecordSpec<T, Commands>
   | Made<T, Commands, { readonly drafts: RecordDefinition["drafts"] }>;

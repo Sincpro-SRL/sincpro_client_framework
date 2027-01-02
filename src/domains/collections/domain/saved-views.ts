@@ -1,5 +1,4 @@
-import type { GroupLevel } from "@sincpro/client-framework/domains/collections/domain/collection";
-import type { Sort } from "@sincpro/criteria";
+import type { Level, Sort } from "@sincpro/criteria";
 
 /** One thing the search bar holds — a filter, a literal search —, as the bar wrote it: how it
  *  reads and what it asks. Plain data, kept and put back whole. */
@@ -25,7 +24,7 @@ export type SavedView = {
   id: string;
   name: string;
   filters: readonly SavedFilter[];
-  levels: readonly GroupLevel[];
+  levels: readonly Level[];
   order: readonly Sort[];
   /** The face: `table`, `board`, or one of the screen's own. */
   face: string;

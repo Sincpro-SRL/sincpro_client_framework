@@ -4,7 +4,6 @@ import {
   allMatching,
   chosen,
   groupKeyOf,
-  type GroupLevel,
   isChosen,
   NOTHING_CHOSEN,
   type Selection,
@@ -14,7 +13,7 @@ import {
 import { keyFieldOf } from "@sincpro/client-framework/domains/fields/entrypoints";
 import type { Collection } from "@sincpro/client-framework/domains/screens/services/use-collection";
 import type { Groups } from "@sincpro/client-framework/domains/screens/services/use-groups";
-import type { AnyRecord, Bucket, Expression } from "@sincpro/criteria";
+import type { AnyRecord, Bucket, Expression, Level } from "@sincpro/criteria";
 import { useCallback, useEffect, useState } from "react";
 
 /** A group of a grouped list, as the selection keeps it once chosen whole: where it is in the
@@ -147,7 +146,7 @@ function valueOf<T>({ wholes, extra, paths }: Parts, identity: string) {
 }
 
 /** What a list is split by, as text: what `ChosenGroup.split` keeps. */
-export const splitOf = (levels: readonly GroupLevel[]): string => JSON.stringify(levels);
+export const splitOf = <T>(levels: readonly Level<T>[]): string => JSON.stringify(levels);
 
 /**
  * The selection of a list: ticking chooses keys, «Elegir los 187 que coinciden» chooses the

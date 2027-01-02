@@ -111,8 +111,10 @@ async function sale(
   const Screen = screenOfTheSale(seen);
   const screen = await mounted(<Screen id={id}>{children}</Screen>, server);
   const now = () => seen.now!;
-  const type = (which: keyof Records, field: string, value: unknown) =>
-    act(() => now().records[which].edit.set(field, value));
+  const type = (which: keyof Records, field: string, value: unknown) => {
+    const { edit }: Pick<RecordReading<object>, "edit"> = now().records[which];
+    return act(() => edit.set(field, value));
+  };
   // Never awaited inside `act`: it draws nothing until it ends, and a save that creates waits for
   // the record it created to be on screen.
   const save = async () => {

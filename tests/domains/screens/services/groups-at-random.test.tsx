@@ -71,7 +71,7 @@ async function broken(seed: number): Promise<string | null> {
     groups = useGroups(collection, {
       pageSize: PAGE,
       groupPageSize: GROUP_PAGE,
-      sums: ["amount"],
+      measures: ["amount"],
     });
     chosen = useSelection(collection);
     useChosenGroups(chosen, groups);

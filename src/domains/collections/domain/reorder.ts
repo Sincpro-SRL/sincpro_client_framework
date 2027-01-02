@@ -52,13 +52,14 @@ export function handleOf(meta: Meta | null | undefined): string | undefined {
 
 /** Whether the rows in `order` (the Search's; empty, the model's own) may be dragged, and
  *  within which group. */
-export function reorderingOf(
+export function reorderingOf<T>(
   meta: Meta | null | undefined,
-  order: readonly Sort[],
+  order: readonly Sort<T>[],
 ): Reordering | undefined {
   const handle = handleOf(meta);
   if (handle === undefined || meta == null) return undefined;
-  const active = order.length > 0 ? order : parseOrder(meta.default_order ?? "");
+  const active: readonly { field: string; descending?: boolean }[] =
+    order.length > 0 ? order : parseOrder(meta.default_order ?? "");
   const at = active.findIndex((sort) => sort.field === handle);
   if (at < 0 || active[at]?.descending === true) return undefined;
   return { handle, group: active.slice(0, at).map((sort) => sort.field) };

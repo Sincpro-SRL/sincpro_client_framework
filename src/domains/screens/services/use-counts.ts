@@ -6,11 +6,11 @@ import {
 } from "@sincpro/client-framework/domains/collections/entrypoints";
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
 import { useLatest } from "@sincpro/client-framework/domains/screens/infrastructure/use-latest";
-import type { Expression } from "@sincpro/criteria";
+import { type Expression, type Filter, readFilter } from "@sincpro/criteria";
 import { useEffect, useState } from "react";
 
 /** One question to count: the ones of `collection` that `where` keeps. */
-export type CountAsked = { collection: CollectionDefinition; where: Expression };
+export type CountAsked = { collection: CollectionDefinition; where: Filter };
 
 /**
  * How many each question keeps, asked together — a record's smart buttons («Sus pagos 4», «Cuotas
@@ -18,7 +18,7 @@ export type CountAsked = { collection: CollectionDefinition; where: Expression }
  * answered.
  *
  *     const [paid, pending] = useCounts([
- *       { collection: payments, where: { field: "member_id", operator: "=", value: id } },
+ *       { collection: payments, where: ["member_id", "=", id] },
  *       { collection: dues, where: pendingOf(id) },
  *     ]);
  *
@@ -29,7 +29,9 @@ export type CountAsked = { collection: CollectionDefinition; where: Expression }
  */
 export function useCounts(asked: readonly CountAsked[]): readonly (number | null)[] {
   const { operations, context } = useGlobalContext();
-  const key = JSON.stringify(asked.map((one) => [one.collection.key, one.where]));
+  const key = JSON.stringify(
+    asked.map(({ collection, where }) => [collection.key, readFilter(where)]),
+  );
   const collections = useLatest(asked.map((one) => one.collection));
   const [counted, setCounted] = useState<{ key: string; values: (number | null)[] }>();
   useEffect(() => {

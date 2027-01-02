@@ -3,6 +3,7 @@
 import type { CollectionDefinition } from "@sincpro/client-framework/domains/collections/entrypoints";
 import {
   clientCopy,
+  type FieldValues,
   knownModelOf,
   placeLabelsOf,
   valueAt,
@@ -47,7 +48,7 @@ export function useBatchEdit<T extends object>(
   collection: CollectionDefinition<T, unknown>,
   one: RecordDefinition<T, unknown>,
   options: BatchOptions = {},
-): BatchState<unknown, AnyRecord, T> {
+): BatchState<unknown, FieldValues<T>, T> {
   const { operations, changes, metas, locale } = useGlobalContext();
   const definition = one as RecordDefinition<AnyRecord>;
   const send = useCallback(

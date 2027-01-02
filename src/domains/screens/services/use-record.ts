@@ -7,6 +7,8 @@ import {
   metaOfRows,
 } from "@sincpro/client-framework/domains/contracts/entrypoints";
 import {
+  type FieldName,
+  type FieldValue,
   keyTextOf,
   knownModelOf,
 } from "@sincpro/client-framework/domains/fields/entrypoints";
@@ -54,11 +56,17 @@ import {
 /**
  * What is typed over a record: its values on screen, what each field lets a person do, what was
  * refused, and how to save it, keep it or let it go.
+ *
+ * Its fields are the record's: `set("due_dat", …)` does not compile, and `values.amount` is what
+ * the structure says of an amount. Any of them may be missing: it is being read, or it is new.
+ *
+ * Context: those that take a field's name are written as methods for a piece that takes any record
+ * — a bar with «Save» — to be handed one of dues. None of them reads `this`.
  */
-export type Editing = {
+export type Editing<T = AnyRecord> = {
   /** The record as on screen: what was read, what the server computed, what was typed. */
-  values: AnyRecord;
-  changed: AnyRecord;
+  values: Readonly<Partial<T>>;
+  changed: Readonly<Partial<T>>;
   dirty: boolean;
   /** It is new and was opened with values — the name typed in a picker, the customer it is added
    *  to —: it can be stored before anything is typed. */
@@ -71,18 +79,28 @@ export type Editing = {
    *  before. A new record keeps it when it is stored. */
   key: string;
   /** Writes a field — or a part of a value the record embeds, by its path (`receipt.number`): the
-   *  rest of that value stays. */
-  set: (name: string, value: unknown) => void;
+   *  rest of that value stays. Emptied, it is `null`. */
+  set<Name extends FieldName<T>>(
+    this: void,
+    name: Name,
+    value: FieldValue<T, Name> | null | undefined,
+  ): void;
   /** Whether somebody stores this record at all — `create` for a new one, `save` for a stored
    *  one. Without it every field is read only (`state`), the hints aside. */
   writable: boolean;
   /** Whether a field — or a part of an embedded value — shows, is read only, has to be given. */
-  state: (name: string) => FieldState;
+  state(this: void, name: FieldName<T>): FieldState;
   /** A cell of a list of records — line `index` of `name`, its `field`, or a part of a value the
    *  line embeds by its path: the line model's hints over that line, refined by what the server's
    *  preview said of it (`items`, by the line's identity, by its position when it has none).
    *  `line` is that line as it is being written apart — a dialog's draft, not in the list yet. */
-  cell: (name: string, index: number, field: string, line?: AnyRecord) => FieldState;
+  cell(
+    this: void,
+    name: FieldName<T>,
+    index: number,
+    field: string,
+    line?: object,
+  ): FieldState;
   /** The server's word on what did not validate, by where it points (`pathOf`): `discount`,
    *  `lines/1/qty`. Read a field's — its lines' included — with `errorAt`. */
   errors: Record<string, string>;
@@ -105,7 +123,7 @@ export type Editing = {
    *  (its supplier, its date; never its identity, nor what only the server writes). `null` when it
    *  did not: refused, or something is still of the one stored, which stays open with it — typed
    *  while it travelled, a file that did not get there. Only while it is new. */
-  saveAndNew?: (next?: (stored: AnyRecord) => AnyRecord) => Promise<StoredRecord | null>;
+  saveAndNew?(this: void, next?: (stored: T) => Partial<T>): Promise<StoredRecord | null>;
   discard: () => void;
   /** Store the current edit as a draft — only when somebody keeps them (`drafts`), and the record
    *  exists or is born by `Edit` under the key minted for it. */
@@ -115,10 +133,10 @@ export type Editing = {
   /** What a save waits for — a file on its way to the field `name` —: it answers whether to go
    *  on. Pressed meanwhile, «Save» stores the record with it; when it answers no, nothing is
    *  stored and the field says so. */
-  hold: (work: Promise<boolean>, name?: string) => void;
+  hold(this: void, work: Promise<boolean>, name?: FieldName<T>): void;
   /** A control says whether it shows a file of `name` that did not get there, to be sent again
    *  or taken out: it is of this record, which is not left behind without a word. */
-  notSent: (name: string, is: boolean) => void;
+  notSent(this: void, name: FieldName<T>, is: boolean): void;
 };
 
 /** What a record's reading gives besides the record: whose it is, and what is done with it. */
@@ -135,7 +153,7 @@ export type RecordHandle<T> = {
   /** Reads it again because the screen did something — ran a Command, sent a file —: what was
    *  typed stays, and in a conflict it does nothing: reading theirs is the person's to ask. */
   refresh: () => void;
-  edit: Editing;
+  edit: Editing<T>;
 };
 
 /** One record as `useRecord` answers it: how its reading stands, the record, and its edit. */
@@ -197,7 +215,7 @@ function editingOf<T extends object>(
     state: (name) => said(fieldStateOf(meta, name, values, states)),
     cell: (name, index, field, draft) => {
       const lines: readonly unknown[] = Array.isArray(values[name]) ? values[name] : [];
-      const line = draft ?? (lines[index] as AnyRecord | undefined);
+      const line = (draft ?? lines[index]) as AnyRecord | undefined;
       const list = meta?.fields[name];
       return said(
         fieldStateOf(

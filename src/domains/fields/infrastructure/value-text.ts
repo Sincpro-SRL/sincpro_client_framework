@@ -1,5 +1,7 @@
 import { Money } from "@sincpro/client-framework/domains/common/domain/money";
 import { timeZoneNow } from "@sincpro/client-framework/domains/common/infrastructure/time";
+import { clientCopy } from "@sincpro/client-framework/domains/fields/infrastructure/copy";
+import type { Part } from "@sincpro/criteria";
 
 /*
  * How a value is written for a person: a day, an instant, a number, an amount, a money — in the style,
@@ -240,6 +242,47 @@ export function dayTextOf(value: unknown, locale?: string): string | null {
   if (typeof value !== "string") return String(value);
   const day = localDate(value.slice(0, 10));
   return Number.isNaN(day.getTime()) ? value : dateText(day, locale, false);
+}
+
+/** How `Intl` names a day of 2024, whose first was a Monday. */
+function calendarName(
+  locale: string | undefined,
+  shape: Intl.DateTimeFormatOptions,
+  month: number,
+  day: number,
+): string {
+  const name = new Intl.DateTimeFormat(locale, { ...shape, timeZone: "UTC" }).format(
+    Date.UTC(2024, month - 1, day),
+  );
+  return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1);
+}
+
+/**
+ * A part taken out of a date (criteria's `part`), as a person reads it: «Wednesday», «March», «15:00».
+ *
+ *     partTextOf("day_of_week", 3, "es")   -> "Miércoles"
+ *     partTextOf("quarter", 2, "es")       -> "T2"
+ *
+ * Context: a group of every Wednesday holds a 3, whatever the year: it is no date, and was read as «3».
+ */
+export function partTextOf(part: Part, value: unknown, locale?: string): string | null {
+  const number = value === null || value === undefined || value === "" ? NaN : Number(value);
+  if (Number.isNaN(number)) return null;
+  const words = clientCopy().value;
+  switch (part) {
+    case "day_of_week":
+      return calendarName(locale, { weekday: "long" }, 1, number);
+    case "month":
+      return calendarName(locale, { month: "long" }, number, 1);
+    case "hour":
+      return `${String(number).padStart(2, "0")}:00`;
+    case "quarter":
+      return words.quarter(number);
+    case "iso_week":
+      return words.week(number);
+    default:
+      return String(number);
+  }
 }
 
 /** An instant as a person reads it, on the wall clock of the zone the application installed. */

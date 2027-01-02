@@ -69,7 +69,7 @@ async function broken(seed: number, paging: Paging): Promise<string | null> {
       pageSize: SIZE,
       criteria: { selection: { field: "customer", operator: "=", value: customer } },
     });
-    stages = useStages(collection, "state", { sums: ["amount"] });
+    stages = useStages(collection, "state", { measures: ["amount"] });
     chosen = useSelection(collection);
     return null;
   }

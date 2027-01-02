@@ -25,14 +25,16 @@ import {
 import {
   type AnyRecord,
   type Awaitable,
-  type Expression,
+  type Filter,
   matches,
   type Meta,
+  readFilter,
 } from "@sincpro/criteria";
 
-/** When something is offered on a record: a function of it, or an expression read with its model. */
+/** When something is offered on a record: a function of it, or a condition read with its structure:
+ *  `["state", "=", "open"]`. */
 export type OfferedWhen<Record extends object> =
-  ((record: Record) => boolean) | Expression<Record>;
+  ((record: Record) => boolean) | Filter<Record>;
 
 /** Whether `record` holds `when`; an expression's «today» is the day it is on the clock in use. */
 export function holdsOn<Record extends object>(
@@ -42,7 +44,8 @@ export function holdsOn<Record extends object>(
 ): boolean {
   if (when === undefined) return true;
   if (typeof when === "function") return when(record);
-  return meta === null || matches(record, when, meta, { timeZone: timeZoneNow() });
+  if (meta === null) return true;
+  return matches(record, readFilter<Record>(when), meta, { timeZone: timeZoneNow() });
 }
 
 /** A method of a generated client: it says which operation it calls. */
@@ -133,7 +136,7 @@ function saysWhich(operation: Operation, input: AnyRecord, id: string): void {
  *       id: "payments.charge",
  *       label: "Charge",
  *       command: operations.ChargeDue,
- *       when: { field: "state", operator: "=", value: "open" },
+ *       when: ["state", "=", "open"],
  *     });
  *     // a use case of one's own, in the same place
  *     export const settle = defineAction(dueEntity, {

@@ -3,6 +3,7 @@ import {
   type CollectionOpening,
   isCollectionDefinition,
 } from "@sincpro/client-framework/domains/collections/entrypoints";
+import { openingOf } from "@sincpro/client-framework/domains/collections/entrypoints/internal";
 import type {
   Entity,
   ListedEntity,
@@ -12,13 +13,7 @@ import {
   clientCopy,
   type FieldName,
 } from "@sincpro/client-framework/domains/fields/entrypoints";
-import {
-  type AnyRecord,
-  type Archived,
-  type Criteria,
-  type Expression,
-  merge,
-} from "@sincpro/criteria";
+import { type Archived, type Criteria, type Filter, merge } from "@sincpro/criteria";
 
 /**
  * What a chooser of SEVERAL is asked: the entity's list opened to
@@ -42,8 +37,8 @@ export function choosesMany(question: unknown): boolean {
 export type NamedFilter<T> = {
   id: string;
   label: string;
-  /** What it keeps, as criteria's `selection`. */
-  selection: Expression<T>;
+  /** What it keeps: `["state", "=", "paid"]`, or several put together (`selection.any`). */
+  selection: Filter<T>;
   /**
    * The cuts of one question share a group — «Pedidos», «Trabajando», «Terminados» are values of
    * the same status. Odoo's rule: set together, the filters of a group ADD UP (one chip, «Pedidos
@@ -133,10 +128,10 @@ export type ListDefinition<T extends object = object> = CollectionDefinition<T> 
  *     export const porCobrar = defineList(facturas, {
  *       id: "por-cobrar",
  *       title: "Por cobrar",
- *       criteria: { selection: { field: "state", operator: "=", value: "posted" } },
+ *       criteria: criteria<Factura>().selection(["state", "=", "posted"]),
  *       order: "-due_date",
  *       columns: ["number", "customer", "due_date", "amount_total"],
- *       filters: [{ id: "vencidas", label: "Vencidas", selection: … }],
+ *       filters: [{ id: "vencidas", label: "Vencidas", selection: ["due_date", "<", hoy] }],
  *     });
  */
 export function defineList<T extends object>(
@@ -149,8 +144,7 @@ export function defineList<T extends object>(
   const { collection, boundedContext: domain } = entity;
   const kind = `${entity.kind}-${look.id}`;
   const always = collection.opening;
-  const own = { order, groupBy, open, groupOrder, tree } as CollectionOpening<AnyRecord>;
-  const said = Object.entries(own).filter(([, one]) => one !== undefined);
+  const own = openingOf<T>({ criteria, order, groupBy, open, groupOrder, tree });
   return {
     ...collection,
     ...look,
@@ -158,9 +152,12 @@ export function defineList<T extends object>(
     key: `${domain}:${kind}`,
     cutOf: collection.key,
     opening: {
-      ...always,
-      ...Object.fromEntries(said),
-      criteria: cutOf(always.criteria, criteria as Criteria | undefined),
+      criteria: cutOf(always.criteria, own.criteria),
+      order: order === undefined ? always.order : own.order,
+      groupBy: groupBy === undefined ? always.groupBy : own.groupBy,
+      open: open === undefined ? always.open : own.open,
+      groupOrder: groupOrder === undefined ? always.groupOrder : own.groupOrder,
+      tree: tree === undefined ? always.tree : own.tree,
     },
     ref: () => ({ domain, kind }),
   };
@@ -194,7 +191,7 @@ export function isList<T extends object>(
 export function listChooserRef<T extends object>(
   list: ListDefinition<T>,
   query?: string,
-  scope?: Expression,
+  scope?: Filter,
   archived?: Archived,
 ): ResourceRef {
   return { ...list.entity.chooserRef(query, scope, archived), kind: list.ref().kind };

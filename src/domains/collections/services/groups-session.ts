@@ -1,7 +1,4 @@
-import type {
-  CollectionOpening,
-  GroupLevel,
-} from "@sincpro/client-framework/domains/collections/domain/collection";
+import type { OpeningQuestion } from "@sincpro/client-framework/domains/collections/domain/collection";
 import {
   areGroups,
   groupKeyOf,
@@ -14,9 +11,11 @@ import {
 import {
   type Bucket,
   type Criteria,
+  type Level,
   type Measure,
   type Page,
   resumingFrom,
+  type Sort,
 } from "@sincpro/criteria";
 
 /**
@@ -37,13 +36,13 @@ import {
  */
 export type GroupsSnapshot<T> = {
   /** Split by these, outermost first; none is no grouping. */
-  levels: readonly GroupLevel[];
+  levels: readonly Level[];
   /** How many times it was split another way or asked for again: each one is a reading (`read`). */
   round: number;
   /** The first level. */
   root: Root<T>;
   /** What was read under each open group, by its path: its level below, or its rows. */
-  below: ReadonlyMap<string, Level<T>>;
+  below: ReadonlyMap<string, LevelBelow<T>>;
   rows: ReadonlyMap<string, Rows<T>>;
   opened: ReadonlySet<string>;
 };
@@ -68,7 +67,7 @@ type Held<T> = {
 };
 
 /** A level read below an open group: its groups so far and how many it makes in all. */
-type Level<T> = Held<T> & { buckets: readonly Bucket<T>[]; count: number | null };
+type LevelBelow<T> = Held<T> & { buckets: readonly Bucket<T>[]; count: number | null };
 
 /** Where a page of rows starts: its place among the group's, and the cursor it is read from
  *  (`null`: the first page). */
@@ -96,7 +95,7 @@ export type GroupsSource<T extends object> = {
   /** What the groups split: the list's question, without what pages it. */
   question: Criteria<T>;
   /** How it opens, and the order of its groups. */
-  opening: Pick<CollectionOpening<T>, "groupBy" | "groupOrder" | "open">;
+  opening: Pick<OpeningQuestion, "groupBy" | "groupOrder" | "open">;
   /** What each group adds up, by the function the model adds it up with; `undefined` while the
    *  model that says it is not known: asked now and again when it arrives, the groups on screen
    *  would be replaced under the pointer. */
@@ -173,7 +172,7 @@ export class GroupsSession<T extends object> {
   private startedOpen: string | null = null;
 
   constructor(source: GroupsSource<T>) {
-    const levels = (source.opening.groupBy ?? []) as readonly GroupLevel[];
+    const levels = source.opening.groupBy;
     this.source = source;
     this.split = JSON.stringify(levels);
     this.now = { ...NOTHING_HELD, levels, round: 0, root: UNREAD };
@@ -191,7 +190,7 @@ export class GroupsSession<T extends object> {
     for (const listener of [...this.listeners]) listener();
   }
 
-  private putLevel(key: string, level: Level<T>): void {
+  private putLevel(key: string, level: LevelBelow<T>): void {
     this.put({ below: new Map(this.now.below).set(key, level) });
   }
 
@@ -257,12 +256,12 @@ export class GroupsSession<T extends object> {
   /** The question for a page of the groups of `level`, under what they split. */
   private groupsQuestion(
     under: Criteria<T>,
-    level: GroupLevel,
+    level: Level,
     page: { limit: number; offset?: number },
     counted = false,
   ): Criteria<T> {
     const { opening, measures } = this.source;
-    const order = opening.groupOrder;
+    const order = opening.groupOrder as readonly Sort<T>[];
     return levelQuestion(under, level, page, {
       counted,
       order,
@@ -336,7 +335,7 @@ export class GroupsSession<T extends object> {
 
   /** The grouping it opens with opens its first `open` groups, the first time it arrives. */
   private startOpen(buckets: readonly Bucket<T>[]): void {
-    const { groupBy = [], open = 0 } = this.source.opening;
+    const { groupBy, open } = this.source.opening;
     if (
       open <= 0 ||
       this.startedOpen === this.split ||
@@ -465,7 +464,7 @@ export class GroupsSession<T extends object> {
   // ── What a person does ─────────────────────────────────────────────────────────────────────
 
   /** Splits it by these levels; another reading starts with them. */
-  group(levels: readonly GroupLevel[]): void {
+  group(levels: readonly Level[]): void {
     if (JSON.stringify(levels) === JSON.stringify(this.now.levels)) return;
     // What is on its way answers to the split of before.
     this.asking.abort();
@@ -475,6 +474,8 @@ export class GroupsSession<T extends object> {
   readonly reload = (): void => this.put({ round: this.now.round + 1 });
 
   readonly open = (bucket: Bucket<T>): void => {
+    // Every Wednesday is no question that reads rows: there is nothing to open it on.
+    if (bucket.openable === false) return;
     const key = this.keyOf(bucket);
     const { opened, rows, below } = this.now;
     if (!opened.has(key)) this.put({ opened: new Set(opened).add(key) });

@@ -378,14 +378,14 @@ export function sortKeyOf(
 export function placeLabelOf(
   meta: Meta | null | undefined,
   place: string,
-  values: AnyRecord,
+  values: object,
   locale?: string,
 ): string | undefined {
   const [head = "", ...rest] = fieldPathOf(place).split("/");
   const field = meta?.fields[head];
   if (field === undefined) return undefined;
   const label = fieldLabelOf(meta, head, locale);
-  const held = values[head];
+  const held = (values as AnyRecord)[head];
   const inside = (path: readonly string[], within: unknown): string => {
     const part =
       path.length === 0
@@ -408,7 +408,7 @@ export function placeLabelOf(
 export function placeLabelsOf(
   meta: Meta | null | undefined,
   places: readonly string[],
-  values: AnyRecord,
+  values: object,
   locale?: string,
 ): string[] {
   return places.flatMap((place) => placeLabelOf(meta, place, values, locale) ?? []);

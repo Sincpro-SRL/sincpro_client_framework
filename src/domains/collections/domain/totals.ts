@@ -3,9 +3,32 @@ import {
   BOOKKEEPING,
   fieldLabelOf,
   fieldMetaOf,
+  numberTextOf,
+  shortTextOf,
   textOf,
 } from "@sincpro/client-framework/domains/fields/entrypoints";
-import { type Measure, measure, type Meta } from "@sincpro/criteria";
+import { compactTextOf } from "@sincpro/client-framework/domains/fields/entrypoints/internal";
+import {
+  type AnyRecord,
+  type Fields,
+  type Measure,
+  measure,
+  type MeasureFunction,
+  type Meta,
+} from "@sincpro/criteria";
+
+/**
+ * What is worked out of each group, over every row of it: fields, each by the function its
+ * structure says (`total`), or figures of one's own under the name a person reads.
+ *
+ *     measures: ["amount"]
+ *     measures: {
+ *       "Average ticket": measure.avg("amount"),
+ *       Customers: measure.countDistinct("customer_id"),
+ *     }
+ */
+export type Measures<T = AnyRecord> =
+  readonly Fields<T>[] | Readonly<Record<string, Measure<T>>>;
 
 const TOTALS: ReadonlySet<string> = new Set(["sum", "avg", "min", "max"]);
 
@@ -70,33 +93,76 @@ function foldOf(meta: Meta | null | undefined, field: string): Measure | undefin
   }
 }
 
-/** The grouping's measures for these fields, each under its own name — by the function the
- *  model adds it up with (`total`), a sum when it names none, and nothing the field's
- *  `aggregates` do not take. */
-export function measuresOf(
-  fields: readonly string[],
+/** The grouping's measures, each by its name. Of a field, by the function the model adds it up with
+ *  (`total`), a sum when it names none, and nothing its `aggregates` do not take; one of one's own
+ *  goes as it was written, and who has the rows says whether it works it out. */
+export function measuresOf<T = AnyRecord>(
+  asked: Measures<T>,
   meta?: Meta | null,
 ): Record<string, Measure> {
+  if (!Array.isArray(asked)) return { ...(asked as Readonly<Record<string, Measure>>) };
   return Object.fromEntries(
-    fields.flatMap((field) => {
+    (asked as readonly string[]).flatMap((field) => {
       const fold = foldOf(meta, field);
       return fold === undefined ? [] : [[field, fold] as const];
     }),
   );
 }
 
-/** What a group's measures read as: «Total 1.204.933,00 · Saldo 12,50». */
-export function detailOf(
+/** What was worked out of a group, as it is drawn: what it is called, and its value in words. */
+export type Figure = {
+  /** Its name among what a group holds (`bucket.measures`). */
+  readonly name: string;
+  /** What a person reads: its field's label, or the name it was asked under. */
+  readonly label: string;
+  /** Two groups together are the sum of theirs: of a sum and a count, never of an average. */
+  readonly isAdditive: boolean;
+  /** «Bs 1.204.933,00»; `null` when there is none. */
+  readonly textOf: (value: unknown) => string | null;
+  /** «Bs 1,2 M», where room is short. */
+  readonly shortTextOf: (value: unknown) => string | null;
+};
+
+const COUNTS: ReadonlySet<MeasureFunction> = new Set(["count", "count_distinct"]);
+const ADDITIVE: ReadonlySet<MeasureFunction> = new Set(["sum", "count"]);
+
+/**
+ * How what was worked out reads — its name, its value with its field's currency and decimals —, for
+ * whoever draws a group, a crossing or a stage.
+ *
+ *     const [average] = figuresOf({ "Average ticket": measure.avg("amount") }, saleMeta, "es-BO");
+ *     `${average.label} ${average.textOf(bucket.measures["Average ticket"])}`   // «Average ticket Bs 41,50»
+ */
+export function figuresOf(
+  measures: Readonly<Record<string, Measure>>,
   meta: Meta | null | undefined,
-  measures: Readonly<Record<string, unknown>> | undefined,
   locale?: string,
+): readonly Figure[] {
+  return Object.entries(measures).map(([name, { function: folds, field }]): Figure => {
+    // How many is a whole number, whatever the field it was counted over holds.
+    const isCount = COUNTS.has(folds);
+    return {
+      name,
+      label: fieldMetaOf(meta, name) === undefined ? name : fieldLabelOf(meta, name, locale),
+      isAdditive: ADDITIVE.has(folds),
+      textOf: (value) =>
+        isCount ? numberTextOf(value, locale) : textOf(meta, field, value, locale),
+      shortTextOf: (value) =>
+        isCount
+          ? compactTextOf(Number(value), locale)
+          : shortTextOf(meta, field, value, locale),
+    };
+  });
+}
+
+/** What a group's figures read as: «Total 1.204.933,00 · Saldo 12,50». */
+export function detailOf(
+  figures: readonly Figure[],
+  values: Readonly<Record<string, unknown>> | undefined,
 ): string | undefined {
-  if (measures === undefined) return undefined;
-  const parts = Object.entries(measures)
-    .map(([field, value]) => {
-      const text = textOf(meta, field, value, locale);
-      return text === null ? null : `${fieldLabelOf(meta, field, locale)} ${text}`;
-    })
-    .filter((part): part is string => part !== null);
+  const parts = figures.flatMap(({ name, label, textOf: written }) => {
+    const text = written(values?.[name]);
+    return text === null ? [] : [`${label} ${text}`];
+  });
   return parts.length === 0 ? undefined : parts.join(" · ");
 }

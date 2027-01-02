@@ -10,9 +10,11 @@ import {
   type Aggregates,
   type AggregatesOutcome,
   GlobalContext,
+  type RecordReading,
   useAggregates,
 } from "@sincpro/client-framework/react";
 import { memoryLogger } from "@sincpro/client-framework/testing";
+import type { AnyRecord } from "@sincpro/criteria";
 import { beforeEach, test } from "vitest";
 
 import { installDocument } from "../../../../support/screens/document";
@@ -117,7 +119,8 @@ async function walk(seed: number, steps: number) {
     const value = field === "nit" && of([true, false, false]) ? "10X" : String(number());
     history.push(`${which}.${field} = ${value}`);
     typed[which][field] = value;
-    now().records[which].edit.set(field, value);
+    const { edit }: Pick<RecordReading<object>, "edit"> = now().records[which];
+    edit.set(field, value);
     await soon();
   };
 
@@ -232,9 +235,11 @@ async function walk(seed: number, steps: number) {
     await settle();
     const said = `${seed}: after ${history.slice(-12).join(" · ")}`;
     const { records, unsaved } = now();
-    for (const which of ["venta", "factura"] as const)
+    for (const which of ["venta", "factura"] as const) {
+      const values: AnyRecord = records[which].edit.values;
       for (const [field, value] of Object.entries(typed[which]))
-        assert.equal(records[which].edit.values[field], value, `${said}: ${which}.${field}`);
+        assert.equal(values[field], value, `${said}: ${which}.${field}`);
+    }
     const isTyped = Object.values(typed).some((fields) => Object.keys(fields).length > 0);
     if (isTyped) assert.equal(unsaved, true, `${said}: it says nothing is unsaved`);
     const { venta, factura } = records;

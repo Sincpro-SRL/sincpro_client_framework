@@ -61,6 +61,27 @@ export type FieldName<T, Depth extends 0 | 1 | 2 = 2> = [keyof T] extends [never
           [Name in Fields<T>]-?: PartName<Name, NonNullable<T[Name]>, Depth>;
         }[Fields<T>];
 
+/**
+ * What a field holds, by the name every piece takes: a field of the record, or a part of a value it
+ * embeds.
+ *
+ *     FieldValue<Sale, "note">            ->  string
+ *     FieldValue<Sale, "receipt.number">  ->  string
+ *     FieldValue<AnyRecord, "note">       ->  unknown: nobody said what it holds
+ */
+export type FieldValue<T, Name extends string> = string extends keyof T
+  ? unknown
+  : Name extends keyof T
+    ? T[Name]
+    : Name extends `${infer Holder}.${infer Part}`
+      ? Holder extends keyof T
+        ? FieldValue<NonNullable<T[Holder]>, Part>
+        : unknown
+      : unknown;
+
+/** Several fields of a record, each by its name and with what it holds: `{ "receipt.number": "0042" }`. */
+export type FieldValues<T> = { [Name in FieldName<T>]?: FieldValue<T, Name> | null };
+
 /** The field of the record and the rest of the path: `receipt.number` → `receipt`, `number`. */
 function stepOf(name: string): { holder: string; part: string } {
   const dot = name.indexOf(".");

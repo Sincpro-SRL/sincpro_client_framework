@@ -1,4 +1,3 @@
-import type { GroupLevel } from "@sincpro/client-framework/domains/collections/domain/collection";
 import {
   clientCopy,
   keyTextOf,
@@ -8,7 +7,9 @@ import {
   type Bucket,
   type Criteria,
   GROUP_COUNT,
+  type Level,
   type Measure,
+  type Pagination,
   type Sort,
 } from "@sincpro/criteria";
 
@@ -60,6 +61,24 @@ export class NotGrouped extends WordedError {
   }
 }
 
+/**
+ * How much comes with some groups: a page of them, and no record — a group's rows are read when it is
+ * opened.
+ *
+ * Context: two kinds of level take less, and the engine refuses the rest by name. «Every Wednesday» is
+ * no condition on a date, so its groups have no page of rows, not even one of none; and a level that
+ * lists the values nothing fell in (`fill`) cannot say on which page they are.
+ */
+export function groupsPageOf(
+  levels: readonly Level[],
+  page: Pagination,
+): { groups?: Pagination; rows?: Pagination } {
+  return {
+    ...(levels.some(({ fill }) => fill === true) ? {} : { groups: page }),
+    ...(levels.some(({ part }) => part != null) ? {} : { rows: { limit: 0 } }),
+  };
+}
+
 /** Where a page of groups starts: the first, or past the groups already in hand. */
 export type GroupPage = { limit: number; offset?: number };
 
@@ -72,9 +91,8 @@ export type GroupPage = { limit: number; offset?: number };
  * the first level of a grouping and answers `groups_count` for it — asking all the levels at
  * once brought every sub-group of every group, unpaged.
  *
- * No record comes with the groups (`pagination: { limit: 0 }`): a group's rows are read when it
- * is opened. A page of one record, as before, made the backend read one record per group, all
- * of them. `counted` asks the total of records beside the groups — the first level's summary
+ * No record comes with the groups (`groupsPageOf`): a page of one made the backend read one
+ * record per group, all of them. `counted` asks the total of records beside the groups — the first level's summary
  * («800 grupos · 2 329 registros»); below it every bucket already says its own `count`.
  *
  *     levelQuestion(collection.question, { field: "state" }, { limit: 80 }, { counted: true })
@@ -82,7 +100,7 @@ export type GroupPage = { limit: number; offset?: number };
  */
 export function levelQuestion<T extends object>(
   base: Criteria<T>,
-  level: GroupLevel,
+  level: Level,
   page: GroupPage,
   options: {
     measures?: Readonly<Record<string, Measure>>;
@@ -103,6 +121,10 @@ export function levelQuestion<T extends object>(
       one.field === GROUP_COUNT ||
       (options.measures !== undefined && one.field in options.measures),
   );
+  const { groups, rows } = groupsPageOf([level], {
+    limit: page.limit,
+    ...(offset > 0 ? { strategy: { rows: offset } } : {}),
+  });
   return {
     ...own,
     count: options.counted === true ? "exact" : "none",
@@ -112,12 +134,9 @@ export function levelQuestion<T extends object>(
         ? {}
         : { measures: { ...options.measures } }),
       ...(order.length === 0 ? {} : { order: order.map((one) => ({ ...one })) }),
-      pagination: {
-        limit: page.limit,
-        ...(offset > 0 ? { strategy: { rows: offset } } : {}),
-      },
+      ...(groups === undefined ? {} : { pagination: groups }),
     },
-    pagination: { limit: 0 },
+    ...(rows === undefined ? {} : { pagination: rows }),
   } as Criteria<T>;
 }
 

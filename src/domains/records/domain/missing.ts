@@ -40,7 +40,7 @@ import type { AnyRecord, Meta } from "@sincpro/criteria";
 export function isEmptyField(
   meta: Meta | null | undefined,
   name: string,
-  values: AnyRecord,
+  values: object,
 ): boolean {
   const relation = relationFieldOf(meta, name);
   const isKeyed = relation?.many === false && fieldMetaOf(meta, relation.key) !== undefined;

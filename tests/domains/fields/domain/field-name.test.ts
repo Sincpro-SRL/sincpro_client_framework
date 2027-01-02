@@ -1,12 +1,8 @@
 import assert from "node:assert/strict";
 
 import { defineCollection, defineEntity, type ListedEntity } from "@sincpro/client-framework";
-import {
-  defineList,
-  type FieldName,
-  type GroupLevel,
-} from "@sincpro/client-framework/records";
-import type { AnyRecord } from "@sincpro/criteria";
+import { defineList, type FieldName } from "@sincpro/client-framework/records";
+import type { AnyRecord, WrittenLevel } from "@sincpro/criteria";
 import { test } from "vitest";
 
 type Sale = {
@@ -44,9 +40,9 @@ const names: readonly FieldName<Sale>[] = [
   // @ts-expect-error — a page of records: its items are records of their own
   "lines.items",
 ];
-const byField: GroupLevel<Sale> = { field: "receipt.number", grain: "month" };
+const byField: WrittenLevel<Sale> = { field: "receipt.number", grain: "month" };
 // @ts-expect-error — a level names a field of the record too
-const byNothing: GroupLevel<Sale> = { field: "recipt" };
+const byNothing: WrittenLevel<Sale> = { field: "recipt" };
 // A record nobody typed takes any name.
 const anything: FieldName<AnyRecord> = "whatever";
 
@@ -75,7 +71,7 @@ test("a field is named by the record's own, and a list that names one it does no
   assert.deepEqual(list.columns, ["id", "receipt.number"]);
   // @ts-expect-error — a column no sale has
   defineList(sales, { id: "wrong", title: "Wrong", columns: ["amount"] });
-  assert.equal([...names, anything, byNothing.field].length, 13);
+  assert.equal([...names, anything, byNothing].length, 13);
 });
 
 test("a template over any record names the fields every one of them has", () => {

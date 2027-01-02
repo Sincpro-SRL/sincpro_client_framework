@@ -1,11 +1,12 @@
 import {
   type AnyRecord,
   describeRows,
-  type Expression,
   type FieldMeta,
   type FieldType,
+  type Filter,
   type Meta,
   type Operator,
+  readFilter,
 } from "@sincpro/criteria";
 
 /**
@@ -58,10 +59,11 @@ export type FieldOptions = {
    *  ascending and last descending, and the keyset walks past it. */
   nullable?: boolean;
   default?: unknown;
-  /** Form hints over the record, as sincpro_framework's `Presentation` publishes them. */
-  readonlyWhen?: Expression;
-  requiredWhen?: Expression;
-  visibleWhen?: Expression;
+  /** Form hints over the record — `["is_urgent", "=", true]` —, as sincpro_framework's
+   *  `Presentation` publishes them. */
+  readonlyWhen?: Filter;
+  requiredWhen?: Filter;
+  visibleWhen?: Filter;
   /** How a form shows the field, when not the way its kind is shown: any name a client
    *  registers a component under (`"textarea"`) — what sincpro_framework's `presentation`
    *  publishes as the field's `widget`. A name, never a component: which component answers it
@@ -89,9 +91,9 @@ function said(options: FieldOptions): Partial<FieldMeta> {
     ...(options.required === undefined ? {} : { required: options.required }),
     ...(options.readonly === undefined ? {} : { readonly: options.readonly }),
     ...(options.default === undefined ? {} : { default: options.default }),
-    ...(options.readonlyWhen ? { readonly_when: options.readonlyWhen } : {}),
-    ...(options.requiredWhen ? { required_when: options.requiredWhen } : {}),
-    ...(options.visibleWhen ? { visible_when: options.visibleWhen } : {}),
+    ...(options.readonlyWhen ? { readonly_when: readFilter(options.readonlyWhen) } : {}),
+    ...(options.requiredWhen ? { required_when: readFilter(options.requiredWhen) } : {}),
+    ...(options.visibleWhen ? { visible_when: readFilter(options.visibleWhen) } : {}),
   };
 }
 
