@@ -1,4 +1,5 @@
 import {
+  useAggregates,
   useBatchCommand,
   useBatchEdit,
   useCollection,
@@ -162,7 +163,16 @@ export function useObjects(inHand: Visit) {
   const held = useRecord(inHand, { commands: { close: (one) => one.describe() } });
   expectTypeOf(held.record).toEqualTypeOf<Visit | null>();
 
-  return held;
+  const several = useAggregates({
+    visit: { record: visit, opened: "v-1" },
+    due: { record: dueOfVisit, opened: ({ visit }) => visit.record?.due_id },
+  });
+  expectTypeOf(several.records.visit.record).toEqualTypeOf<Visit | null>();
+  expectTypeOf(several.records.due.record).toEqualTypeOf<Due | null>();
+  void several.records.visit.commands.close.run({ reason: "late" });
+  // @ts-expect-error — nor here is it asked without one
+  void several.records.visit.commands.close.run({ why: "late" });
+  return several;
 }
 
 const dueMeta = defineMeta({

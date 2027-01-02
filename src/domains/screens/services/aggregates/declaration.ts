@@ -1,6 +1,7 @@
 import { isPlaceOf } from "@sincpro/client-framework/domains/fields/entrypoints";
 import type {
   NewRecord,
+  RecordCommands,
   RecordDefinition,
 } from "@sincpro/client-framework/domains/records/entrypoints";
 import type {
@@ -10,24 +11,43 @@ import type {
 } from "@sincpro/client-framework/domains/screens/services/use-record";
 import type { AnyRecord } from "@sincpro/criteria";
 
-/** The aggregates of a screen by the name each is declared with, and what each one is. */
-export type AggregateRecords = Readonly<Record<string, AnyRecord>>;
+/** The aggregates of a screen by the name each is declared with: what each one is, as `defineRecord`
+ *  answers it. */
+export type AggregateDefinitions = Readonly<
+  Record<string, RecordDefinition<object, unknown>>
+>;
 
 /** One of the aggregates: what `useRecord` answers, or that there is none. */
-export type AggregateReading<T extends object> = RecordReading<T> | AbsentRecord<T>;
+export type AggregateReading<T extends object, Commands = RecordCommands> =
+  RecordReading<T, Commands> | AbsentRecord<T, Commands>;
 
 /** One that is not on its way any more: its record, or that there is none. */
-export type SettledAggregate<T extends object> = ReadyRecord<T> | AbsentRecord<T>;
+export type SettledAggregate<T extends object, Commands = RecordCommands> =
+  ReadyRecord<T, Commands> | AbsentRecord<T, Commands>;
 
 /** Each aggregate as it is read, by its name. */
-export type AggregateReadings<Records extends AggregateRecords> = {
-  readonly [Name in keyof Records]: AggregateReading<Records[Name]>;
+export type AggregateReadings<Definitions extends AggregateDefinitions> = {
+  readonly [Name in keyof Definitions]: Definitions[Name] extends RecordDefinition<
+    infer T,
+    infer Commands
+  >
+    ? AggregateReading<T, Commands>
+    : never;
 };
 
 /** The aggregates written before one, by name, none of them on its way any more. */
-export type SettledAggregates<Records extends AggregateRecords> = {
-  readonly [Name in keyof Records]: SettledAggregate<Records[Name]>;
+export type SettledAggregates<Definitions extends AggregateDefinitions> = {
+  readonly [Name in keyof Definitions]: Definitions[Name] extends RecordDefinition<
+    infer T,
+    infer Commands
+  >
+    ? SettledAggregate<T, Commands>
+    : never;
 };
+
+/** What a definition is of. */
+type RecordOfDefinition<Definition> =
+  Definition extends RecordDefinition<infer T, unknown> ? T : never;
 
 /** Which record it is open with: a key, a new one (`{ new: {…} }`), or none. */
 export type AggregateOpened = string | NewRecord | null | undefined;
@@ -36,18 +56,23 @@ export type AggregateOpened = string | NewRecord | null | undefined;
  * One aggregate of a screen of several: what it is and who answers for it, which record it is open
  * with, and what it takes from the ones before.
  */
-export type AggregateDeclaration<T extends object, Records extends AggregateRecords> = {
-  record: RecordDefinition<T>;
+export type AggregateDeclaration<
+  Definition extends RecordDefinition<object, unknown>,
+  Definitions extends AggregateDefinitions,
+> = {
+  record: Definition;
   /** Which one, or how to read it off the ones written before it. */
-  opened: AggregateOpened | ((before: SettledAggregates<Records>) => AggregateOpened);
+  opened: AggregateOpened | ((before: SettledAggregates<Definitions>) => AggregateOpened);
   /** What a NEW one takes from the ones written before it when it is stored: the key it points at
    *  them by. Until then it is not asked of the person. */
-  foreignKeys?: ((before: SettledAggregates<Records>) => Partial<T>) | undefined;
+  foreignKeys?:
+    | ((before: SettledAggregates<Definitions>) => Partial<RecordOfDefinition<Definition>>)
+    | undefined;
 };
 
 /** The aggregates of a screen by name, in the order they are read and stored. */
-export type AggregateDeclarations<Records extends AggregateRecords> = {
-  readonly [Name in keyof Records]: AggregateDeclaration<Records[Name], Records>;
+export type AggregateDeclarations<Definitions extends AggregateDefinitions> = {
+  readonly [Name in keyof Definitions]: AggregateDeclaration<Definitions[Name], Definitions>;
 };
 
 /**
@@ -58,7 +83,10 @@ export type AnyReading = AggregateReading<AnyRecord>;
 /** One that is there, whatever its record. */
 export type AnyRecordReading = RecordReading<AnyRecord>;
 /** One as it is declared, whatever its record. */
-export type AnyDeclaration = AggregateDeclaration<AnyRecord, AggregateRecords>;
+export type AnyDeclaration = AggregateDeclaration<
+  RecordDefinition<AnyRecord>,
+  AggregateDefinitions
+>;
 
 /** What is declared and what is read of it, by name — in the order they are written. */
 export type DeclaredAggregates = Readonly<Record<string, AnyDeclaration>>;
@@ -86,7 +114,7 @@ export function writtenBefore(
   declared: DeclaredAggregates,
   readings: ReadingsByName,
   onRead: (aggregate: string) => void,
-): SettledAggregates<AggregateRecords> {
+): SettledAggregates<AggregateDefinitions> {
   const names = Object.keys(declared);
   const before = names.slice(0, names.indexOf(name));
   return Object.defineProperties(

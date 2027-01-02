@@ -1,9 +1,12 @@
 "use client";
 
-import type { RecordDefinition } from "@sincpro/client-framework/domains/records/entrypoints";
 import type {
+  RecordCommands,
+  RecordDefinition,
+} from "@sincpro/client-framework/domains/records/entrypoints";
+import type {
+  AggregateDefinitions,
   AggregateReading,
-  AggregateRecords,
 } from "@sincpro/client-framework/domains/screens/services/aggregates/declaration";
 import type { Aggregates } from "@sincpro/client-framework/domains/screens/services/aggregates/use-aggregates";
 import type { RecordReading } from "@sincpro/client-framework/domains/screens/services/use-record";
@@ -24,8 +27,8 @@ export const AggregatesContext = createContext<Aggregates | null>(null);
  * What an `<AggregatesProvider>` takes: the aggregates of the screen, as `useAggregates`
  * answers them.
  */
-export type AggregatesProviderProps<Records extends AggregateRecords> = {
-  aggregates: Aggregates<Records>;
+export type AggregatesProviderProps<Definitions extends AggregateDefinitions> = {
+  aggregates: Aggregates<Definitions>;
   children?: ReactNode;
 };
 
@@ -43,10 +46,10 @@ export type AggregatesProviderProps<Records extends AggregateRecords> = {
  *
  * It draws nothing. `AggregatesScreen` is this with a heading, a bar of actions and a save.
  */
-export function AggregatesProvider<Records extends AggregateRecords>({
+export function AggregatesProvider<Definitions extends AggregateDefinitions>({
   aggregates,
   children,
-}: AggregatesProviderProps<Records>) {
+}: AggregatesProviderProps<Definitions>) {
   return (
     <AggregatesContext.Provider value={aggregates}>{children}</AggregatesContext.Provider>
   );
@@ -69,10 +72,10 @@ export function useAggregatesContext(): Aggregates {
  * Two of one definition — who buys and who receives — are told apart by the name they were declared
  * with: `useAggregate(contact, "recipient")`. Without it, two are an error, never the first one.
  */
-export function useAggregate<T extends object>(
-  definition: RecordDefinition<T, unknown>,
+export function useAggregate<T extends object, Commands = RecordCommands>(
+  definition: RecordDefinition<T, Commands>,
   name?: string,
-): AggregateReading<T> {
+): AggregateReading<T, Commands> {
   const { records } = useAggregatesContext();
   const found = aggregateIn(records, definition, name);
   if (found === undefined)
@@ -86,11 +89,11 @@ export function useAggregate<T extends object>(
 }
 
 /** The aggregate of a definition among several, or `undefined` when none is. */
-export function aggregateIn<T extends object>(
+export function aggregateIn<T extends object, Commands = RecordCommands>(
   records: Aggregates["records"],
-  definition: RecordDefinition<T, unknown>,
+  definition: RecordDefinition<T, Commands>,
   name?: string,
-): AggregateReading<T> | undefined {
+): AggregateReading<T, Commands> | undefined {
   const found = Object.entries(records).filter(
     ([one, reading]) => reading.definition.key === definition.key && (name ?? one) === one,
   );
@@ -99,7 +102,7 @@ export function aggregateIn<T extends object>(
       `Several aggregates of "${definition.key}": say which one — ` +
         `${found.map(([one]) => `"${one}"`).join(" or ")}.`,
     );
-  return found[0]?.[1] as AggregateReading<T> | undefined;
+  return found[0]?.[1] as AggregateReading<T, Commands> | undefined;
 }
 
 /**

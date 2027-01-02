@@ -13,6 +13,7 @@ import {
   type Aggregates,
   type AggregatesOutcome,
   AggregatesProvider,
+  type BoundCommands,
   GlobalContext,
   type RecordReading,
   useAggregate,
@@ -43,7 +44,7 @@ import {
 
 /** Several aggregates under one hook: which ones, one save for all, and what a refusal leaves. */
 
-type Records = { venta: Venta; factura: Factura };
+type Records = { venta: typeof ventas.record; factura: typeof facturas.record };
 
 beforeEach(() => void configureProcess({ logger: { engine: memoryLogger() } }));
 
@@ -346,7 +347,7 @@ test("one use case stores them all: both or neither, and what was typed is not l
 });
 
 test("a function that reads nobody is the screen's own: another opened starts over", async () => {
-  const seen: { now?: Aggregates<{ venta: Venta }> } = {};
+  const seen: { now?: Aggregates<Pick<Records, "venta">> } = {};
   function Screen({ id }: { id: string }) {
     seen.now = useAggregates({ venta: { record: ventas.record, opened: () => id } });
     return null;
@@ -507,14 +508,20 @@ test("the types follow the entities, with nothing annotated", () => {
       },
       {
         onSaved: (records) =>
-          expectTypeOf(records).toEqualTypeOf<
-            AggregateReadings<{ venta: Venta; factura: Factura }>
-          >(),
+          expectTypeOf(records).toEqualTypeOf<AggregateReadings<Records>>(),
       },
     );
-  expectTypeOf(useDeclared).returns.toEqualTypeOf<
-    Aggregates<{ venta: Venta; factura: Factura }>
-  >();
+  expectTypeOf(useDeclared).returns.toEqualTypeOf<Aggregates<Records>>();
+
+  // What may be done with each one is the one it was defined with, here and in a section of its own.
+  type Commands = BoundCommands<typeof ventas.record.commands>;
+  const useSale = () => useDeclared().records.venta.commands;
+  expectTypeOf(useSale).returns.toEqualTypeOf<Commands>();
+  const useSection = () => useAggregate(ventas.record).commands;
+  expectTypeOf(useSection).returns.toEqualTypeOf<Commands>();
+  // @ts-expect-error — nothing of a sale is called that
+  const useMistaken = () => useDeclared().records.venta.commands.corregri;
+  expectTypeOf(useMistaken).toBeFunction();
 
   // A record that may not be there says so, and one that is always asked for does not.
   const useMaybe = <T extends AnyRecord>(record: RecordDefinition<T>, id: string | null) =>

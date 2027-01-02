@@ -25,7 +25,6 @@ import {
   facturas,
   servidorDeLaVenta,
   VENTA,
-  type Venta,
   VENTA_SIN_FACTURA,
   ventas,
 } from "../../../../support/screens/venta";
@@ -37,7 +36,7 @@ import {
  * invoice on screen is the one of the sale on screen.
  */
 
-type Records = { venta: Venta; factura: Factura };
+type Records = { venta: typeof ventas.record; factura: typeof facturas.record };
 type Which = keyof Records;
 
 beforeEach(() => void configureProcess({ logger: { engine: memoryLogger() } }));

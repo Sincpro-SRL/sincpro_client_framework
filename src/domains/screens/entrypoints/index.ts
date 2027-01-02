@@ -49,10 +49,10 @@ export {
 export type {
   AggregateDeclaration,
   AggregateDeclarations,
+  AggregateDefinitions,
   AggregateOpened,
   AggregateReading,
   AggregateReadings,
-  AggregateRecords,
   SettledAggregate,
   SettledAggregates,
 } from "@sincpro/client-framework/domains/screens/services/aggregates/declaration";

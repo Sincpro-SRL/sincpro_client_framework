@@ -3,8 +3,8 @@
 import { useLatest } from "@sincpro/client-framework/domains/screens/infrastructure/use-latest";
 import {
   type AggregateDeclarations,
+  type AggregateDefinitions,
   type AggregateReadings,
-  type AggregateRecords,
   type AnyReading,
   type AnyRecordReading,
   type DeclaredAggregates,
@@ -42,9 +42,9 @@ export type AggregatesOutcome = {
  * What happens when several aggregates are stored, and by what: one save each, or one use case
  * for all.
  */
-export type AggregatesOptions<Records extends AggregateRecords> = {
+export type AggregatesOptions<Definitions extends AggregateDefinitions> = {
   /** Everything was stored: each one with its key, the ones just created too. */
-  onSaved?: ((records: AggregateReadings<Records>) => void) | undefined;
+  onSaved?: ((records: AggregateReadings<Definitions>) => void) | undefined;
   /**
    * Stores them all with ONE use case of the backend, both or neither, in place of one save each.
    * Refused, it throws, and nothing typed is lost. Once it answers, what was typed is let go and
@@ -55,7 +55,7 @@ export type AggregatesOptions<Records extends AggregateRecords> = {
    */
   store?:
     | ((
-        records: AggregateReadings<Records>,
+        records: AggregateReadings<Definitions>,
       ) => Promise<NonNullable<unknown> | null | undefined>)
     | undefined;
 };
@@ -63,9 +63,9 @@ export type AggregatesOptions<Records extends AggregateRecords> = {
 /**
  * Several aggregates governed together: each one, what is unsaved in any, and one save for all.
  */
-export type Aggregates<Records extends AggregateRecords = AggregateRecords> = {
+export type Aggregates<Definitions extends AggregateDefinitions = AggregateDefinitions> = {
   /** Each one by its name. */
-  records: AggregateReadings<Records>;
+  records: AggregateReadings<Definitions>;
   /** Whether leaving now would lose something, in any of them. */
   unsaved: boolean;
   /** How many fields changed, in all of them. */
@@ -147,10 +147,10 @@ function outcomeOf(
  *         ),
  *     });
  */
-export function useAggregates<Records extends AggregateRecords>(
-  declarations: AggregateDeclarations<Records>,
-  options: AggregatesOptions<Records> = {},
-): Aggregates<Records> {
+export function useAggregates<Definitions extends AggregateDefinitions>(
+  declarations: AggregateDeclarations<Definitions>,
+  options: AggregatesOptions<Definitions> = {},
+): Aggregates<Definitions> {
   const declared = declarations as DeclaredAggregates;
   const [saving, setSaving] = useState(false);
   const [left, setLeft] = useState<(Left & { opening: number }) | null>(null);
@@ -176,7 +176,7 @@ export function useAggregates<Records extends AggregateRecords>(
     toTell.current = null;
     // Another sale was opened before it could be told: this one is not the one that was saved.
     if (isAnother) return;
-    options.onSaved?.(readings as AggregateReadings<Records>);
+    options.onSaved?.(readings as AggregateReadings<Definitions>);
   });
 
   const at = (key: string): AnyReading | undefined =>
@@ -206,7 +206,8 @@ export function useAggregates<Records extends AggregateRecords>(
       const together = now.store;
       const stored = await storeAll(
         onScreen(asked),
-        together && (() => together(latest.current.readings as AggregateReadings<Records>)),
+        together &&
+          (() => together(latest.current.readings as AggregateReadings<Definitions>)),
       );
       if (!isHere() || latest.current.opening !== asked) return outcomeOf(stored, at);
       toTell.current = stored.isComplete && stored.saved.length > 0 ? asked : null;
@@ -229,7 +230,7 @@ export function useAggregates<Records extends AggregateRecords>(
     ...latestBlocks().values(),
   ];
   return {
-    records: readings as AggregateReadings<Records>,
+    records: readings as AggregateReadings<Definitions>,
     unsaved,
     changes: pending.reduce((sum, { edit }) => sum + Object.keys(edit.changed).length, 0),
     pending,

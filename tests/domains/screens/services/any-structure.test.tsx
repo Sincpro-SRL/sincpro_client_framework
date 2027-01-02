@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
 import {
+  useAggregates,
   useCollection,
   useGroups,
   usePivot,
@@ -13,6 +14,7 @@ import {
   defineCollection,
   defineEntity,
   defineList,
+  defineRecord,
   readFirstPage,
   recordKeyOf,
   recordNameOf,
@@ -113,4 +115,66 @@ test("so does what is asked with nobody drawing, and what says how one reads", a
   assert.equal(recordNameOf(null, shop!), "Shop");
   assert.equal(valueAt(null, shop!, "label"), "v-1 · Shop");
   assert.equal(summaryOf(null, DUES[0]!).state, "paid");
+});
+
+test("several objects with their methods are typed in one screen and stored with one save", async () => {
+  const { container } = installDocument();
+  const root = createRoot(container());
+  const visits = new Map([["v-1", new Visit("v-1", "Shop")]]);
+  const dues = new Map<string, Due>([["d-2", DUES[1]!]]);
+  const visit = defineRecord({
+    get: (id) => visits.get(id),
+    // Whoever stores an object answers it; whoever answers nothing is read again.
+    save: ({ id, form }) => {
+      const left = new Visit(id, String(form.name));
+      visits.set(id, left);
+      return left;
+    },
+    commands: {
+      close: (one: Visit, { reason }: { reason: string }) => `${one.label} ${reason}`,
+    },
+  });
+  const due = defineRecord({
+    get: (id) => dues.get(id),
+    save: ({ id, original, values }) => {
+      dues.set(id, { ...(original as Due), ...values });
+    },
+  });
+  function useScreen() {
+    return useAggregates({
+      visit: { record: visit, opened: "v-1" },
+      due: { record: due, opened: ({ visit }) => visit.record && "d-2" },
+    });
+  }
+  let now!: ReturnType<typeof useScreen>;
+  function Screen() {
+    now = useScreen();
+    return null;
+  }
+  const settled = () => act(() => new Promise<void>((done) => setTimeout(done, 5)));
+  await act(async () => root.render(<Screen />));
+  await settled();
+  const labelOf = () => now.records.visit.record?.label;
+  assert.equal(labelOf(), "v-1 · Shop");
+
+  await act(async () => {
+    now.records.visit.edit.set("name", "Depot");
+    now.records.due.edit.set("state", "paid");
+  });
+  // What is typed is beside the object, which stays what it was until it is stored.
+  assert.equal(labelOf(), "v-1 · Shop");
+  assert.deepEqual([now.unsaved, now.changes], [true, 2]);
+
+  await act(async () => void now.save());
+  await settled();
+  assert.equal(now.outcome?.isComplete, true);
+  assert.equal(labelOf(), "v-1 · Depot");
+  assert.equal(now.records.due.record?.state, "paid");
+
+  const closed: unknown[] = [];
+  await act(async () => {
+    closed.push(await now.records.visit.commands.close.run({ reason: "late" }));
+  });
+  assert.deepEqual(closed, ["v-1 · Depot late"]);
+  await act(async () => root.unmount());
 });
