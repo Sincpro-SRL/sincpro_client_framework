@@ -84,7 +84,7 @@ assert.deepEqual(Object.keys(files).sort(), [
   "domain/generated/models.ts",
 ]);
 assert.match(
-  files["adapters/generated/client.ts"],
+  String(files["adapters/generated/client.ts"]),
   /CommandCancelIssue: operation<dto\.CommandCancelIssue, dto\.ResponseCancelIssue>\(\{/,
 );
 ```

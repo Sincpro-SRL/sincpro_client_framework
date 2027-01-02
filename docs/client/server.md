@@ -96,8 +96,8 @@ const billing = apiOf(
 
 const answer = await billing.invoice.issue({ customer: "ACME", amount: 60 });
 assert.deepEqual(answer, { number: "F-1" });
-assert.equal(sent[0].method, "billing.issue_invoice");
-assert.deepEqual(sent[0].params, { customer: "ACME", amount: 60 });
+assert.equal(sent[0]?.method, "billing.issue_invoice");
+assert.deepEqual(sent[0]?.params, { customer: "ACME", amount: 60 });
 ```
 
 ## Reference: transports, entities and writes
