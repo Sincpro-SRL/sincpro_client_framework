@@ -129,7 +129,7 @@ export class NotChangeable extends WordedError {
  */
 export function notChangeableOf(
   meta: Meta | null | undefined,
-  record: AnyRecord,
+  record: object,
   values: AnyRecord,
 ): { readonly: string[]; missing: string[] } | null {
   const readonly = Object.keys(values).filter((name) => {
@@ -137,7 +137,7 @@ export function notChangeableOf(
     return state.readonly || !state.visible;
   });
   // Only what THIS change leaves missing: a record stored without one before is not its fault.
-  const before = missingOf(meta, record);
+  const before = missingOf(meta, record as AnyRecord);
   const missing = missingOf(meta, recordWith(meta, record, values)).filter(
     (name) => !before.includes(name),
   );

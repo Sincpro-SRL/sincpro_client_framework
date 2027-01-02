@@ -104,16 +104,16 @@ export type RecordAction<Look = unknown> = {
   readonly destructive: boolean;
   readonly hint: string | undefined;
   readonly look: Look | undefined;
-  labelOn(record: AnyRecord): string;
-  isOfferedOn(record: AnyRecord, meta: Meta | null): boolean;
-  isDisabledOn(record: AnyRecord): boolean;
+  labelOn(record: object): string;
+  isOfferedOn(record: object, meta: Meta | null): boolean;
+  isDisabledOn(record: object): boolean;
   /** What its command is asked for `record`: its key where an operation names it, its `body` and
    *  what a person was asked. */
-  inputFor(record: AnyRecord, meta: Meta | null, asked?: AnyRecord): AnyRecord;
+  inputFor(record: object, meta: Meta | null, asked?: AnyRecord): AnyRecord;
   /** Runs its command on `record`, and answers what it answers. */
-  run(record: AnyRecord, call: ActionCall): Promise<unknown>;
+  run(record: object, call: ActionCall): Promise<unknown>;
   /** What running it on `record` would do, and nothing is touched. */
-  rehearse(record: AnyRecord, call: ActionCall): Promise<Rehearsal>;
+  rehearse(record: object, call: ActionCall): Promise<Rehearsal>;
 };
 
 /** Whether an operation is told which record it acts on: said before it is sent to nobody. */
@@ -174,15 +174,15 @@ export function defineAction<Record extends object, Look = unknown>(
     );
   const { key, name, meta: own } = entity;
   const of = (entity.record ?? defineRecord({ key, name, meta: own })) as RecordDefinition;
-  const said = (record: AnyRecord, asked: AnyRecord = {}) => ({
+  const said = (record: object, asked: AnyRecord = {}) => ({
     ...body?.(record as Record),
     ...asked,
   });
-  const onOf = (record: AnyRecord, meta: Meta | null | undefined) => ({
+  const onOf = (record: object, meta: Meta | null | undefined) => ({
     id: recordKeyOf(meta ?? entity, record),
     record,
   });
-  const inputFor = (record: AnyRecord, meta: Meta | null, asked?: AnyRecord) => {
+  const inputFor = (record: object, meta: Meta | null, asked?: AnyRecord) => {
     const input = said(record, asked);
     if (operation === undefined) return input;
     const { id: recordId } = onOf(record, meta);
@@ -195,7 +195,7 @@ export function defineAction<Record extends object, Look = unknown>(
     return whole;
   };
   return {
-    entity: entity as Entity,
+    entity: entity,
     id,
     operation,
     isRehearsable,

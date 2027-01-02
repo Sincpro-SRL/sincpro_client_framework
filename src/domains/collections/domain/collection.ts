@@ -178,10 +178,7 @@ export type CollectionSpec<T extends object, Commands> = CollectionOpening<T> &
  * function takes is checked where it is defined: here they are of any `T`, so one of dues fits where
  * any collection does.
  */
-export type CollectionDefinition<
-  T extends object = AnyRecord,
-  Commands = CollectionCommands,
-> = {
+export type CollectionDefinition<T extends object = object, Commands = CollectionCommands> = {
   readonly key: string;
   readonly name?: string | undefined;
   readonly meta?: MetaOf<T> | undefined;

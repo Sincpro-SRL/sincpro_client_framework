@@ -115,7 +115,7 @@ export async function storeNew(
     const id = newEntityId();
     const changed = Object.keys(values);
     const edit = { id, original: {}, form: born, values: body, changed, draft: null };
-    await saveRecord(definition, edit, call);
+    await saveRecord(definition as RecordDefinition<AnyRecord>, edit, call);
     return id;
   }
   const idempotencyKey = retryKeys().keyFor(body);

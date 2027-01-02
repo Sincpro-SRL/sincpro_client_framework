@@ -133,7 +133,7 @@ export function rowsInHand<T extends object>(
 ): InHand<T> | undefined {
   const { rows } = definition;
   if (rows === undefined) return undefined;
-  const source = sourceOf(rows, definition as CollectionDefinition);
+  const source = sourceOf(rows, definition);
   return {
     meta: source.meta,
     page: (criteria) => {

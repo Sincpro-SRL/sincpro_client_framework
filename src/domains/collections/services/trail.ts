@@ -71,7 +71,7 @@ async function page(
     ...trail.question,
     pagination: { ...trail.question.pagination, limit: trail.size },
   };
-  const answer = await readCollection<AnyRecord>(
+  const answer = await readCollection<object, AnyRecord>(
     trail.collection,
     resumingFrom(sized, cursor),
     { ...call, params: trail.params },

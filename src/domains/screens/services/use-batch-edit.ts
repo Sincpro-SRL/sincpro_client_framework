@@ -49,7 +49,7 @@ export function useBatchEdit<T extends object>(
   options: BatchOptions = {},
 ): BatchState<unknown, AnyRecord, T> {
   const { operations, changes, metas, locale } = useGlobalContext();
-  const definition = one as RecordDefinition;
+  const definition = one as RecordDefinition<AnyRecord>;
   const send = useCallback(
     async (key: string, given: AnyRecord, idempotencyKey: string): Promise<unknown> => {
       const copy = clientCopy();

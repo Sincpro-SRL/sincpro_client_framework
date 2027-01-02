@@ -114,9 +114,9 @@ export async function readRecord<T extends object>(
 }
 
 /** Stores what changed of a record: its edit answers, or refuses. */
-export async function saveRecord(
-  definition: RecordDefinition,
-  edit: RecordEdit,
+export async function saveRecord<T extends object>(
+  definition: RecordDefinition<T>,
+  edit: RecordEdit<NoInfer<T>>,
   call: RecordCall = {},
 ): Promise<unknown> {
   const { save } = definition;
@@ -207,7 +207,7 @@ export async function readHistory<Event extends object = AnyRecord>(
 }
 
 /** The record something is done with: its key, and itself when it is in hand. */
-export type OnRecord = { readonly id: string; readonly record?: AnyRecord | undefined };
+export type OnRecord = { readonly id: string; readonly record?: object | undefined };
 
 /**
  * The input of an operation done with one record: its key, and what else it names of it.
@@ -235,7 +235,7 @@ async function inHand(
   definition: RecordDefinition,
   { id, record }: OnRecord,
   call: UseCaseCall,
-): Promise<AnyRecord> {
+): Promise<object> {
   return record ?? (await readRecord(definition, id, call)).record;
 }
 
@@ -280,7 +280,7 @@ export type RecordMove = "remove" | "archive" | "restore";
 
 /** What an operation that moves a record is sent: its key, and the version that was seen. */
 function moveOf(definition: RecordDefinition, operation: Operation, on: OnRecord) {
-  return inputOf(definition, operation, on, seen(on.record ?? {}));
+  return inputOf(definition, operation, on, seen((on.record ?? {}) as AnyRecord));
 }
 
 /** Removes a record, archives it, or restores it. */

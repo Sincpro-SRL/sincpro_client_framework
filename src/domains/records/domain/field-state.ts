@@ -60,9 +60,10 @@ function holds(values: AnyRecord, condition: unknown, meta: Meta): boolean {
 export function fieldStateOf(
   meta: Meta | null | undefined,
   name: string,
-  values: AnyRecord,
+  record: object,
   fromServer?: FieldStates,
 ): FieldState {
+  const values = record as AnyRecord;
   const [own, other] = fieldAliasesOf(meta, name);
   const state = saidStateOf(meta, own, values, fromServer);
   if (other === undefined) return state;
@@ -91,7 +92,7 @@ function saidStateOf(
     const part = fieldStateOf(
       meta?.fields[holder]?.definition,
       name.slice(holder.length + 1),
-      typeof held === "object" && held !== null ? (held as AnyRecord) : {},
+      typeof held === "object" && held !== null ? held : {},
     );
     return {
       visible: whole.visible && part.visible,

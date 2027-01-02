@@ -37,11 +37,12 @@ export function targeted(
  */
 export function withTargetsOf(
   operation: { targets: Readonly<Record<string, string>> },
-  record: AnyRecord,
+  record: object,
   input: AnyRecord,
 ): AnyRecord {
+  const held = record as AnyRecord;
   const taken = Object.values(operation.targets).filter(
-    (field) => input[field] === undefined && record[field] !== undefined,
+    (field) => input[field] === undefined && held[field] !== undefined,
   );
-  return { ...Object.fromEntries(taken.map((field) => [field, record[field]])), ...input };
+  return { ...Object.fromEntries(taken.map((field) => [field, held[field]])), ...input };
 }

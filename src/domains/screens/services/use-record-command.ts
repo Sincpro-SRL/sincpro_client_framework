@@ -54,7 +54,7 @@ const onOf = (on: string | OnRecord = ""): OnRecord =>
  * that with —: the hook is still called, and running it is refused.
  */
 export function useRecordCommand<Command extends CommandOfRecord>(
-  definition: RecordDefinition<AnyRecord, unknown>,
+  definition: RecordDefinition<object, unknown>,
   command: Command | undefined,
 ): CommandState<CommandAnswer<Command>, CommandInput<Command>> {
   const { operations, changes } = useGlobalContext();

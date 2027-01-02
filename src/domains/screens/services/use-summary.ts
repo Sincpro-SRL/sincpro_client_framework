@@ -7,7 +7,7 @@ import {
   summaryOf,
 } from "@sincpro/client-framework/domains/records/entrypoints";
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
-import type { AnyRecord, Meta } from "@sincpro/criteria";
+import type { Meta } from "@sincpro/criteria";
 import { useCallback } from "react";
 
 /** What says which fields of a record are its summary: a collection, a record or an entity. */
@@ -30,7 +30,7 @@ type Summarized = {
  */
 export function useSummaryOf(
   of: Summarized,
-): (record: AnyRecord, meta?: Meta | null) => RecordSummary {
+): (record: object, meta?: Meta | null) => RecordSummary {
   const { metas, locale } = useGlobalContext();
   return useCallback(
     (record, meta) =>

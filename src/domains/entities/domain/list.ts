@@ -109,7 +109,7 @@ export type ListSpec<T extends object> = ListLook<T> & CollectionOpening<T>;
  * A named list, as `defineList` makes it: its entity's collection under a fixed cut, with a title,
  * columns, filters, facets and views of its own. It is a collection: `useCollection(unpaid)`.
  */
-export type ListDefinition<T extends object = AnyRecord> = CollectionDefinition<T> &
+export type ListDefinition<T extends object = object> = CollectionDefinition<T> &
   ListLook<T> & {
     readonly entity: ListedEntity<T>;
     /** Where the workspace opens it: a kind of its own, so ⌘K can offer it by name. */

@@ -37,7 +37,7 @@ import type { AnyRecord } from "@sincpro/criteria";
  * from here.
  */
 export type Entity<
-  T extends object = AnyRecord,
+  T extends object = object,
   Many = CollectionDefinition<T> | undefined,
   One = RecordDefinition<T> | undefined,
 > = References & {
@@ -60,12 +60,12 @@ export type Entity<
 };
 
 /** An entity whose records somebody searches: what a list, a picker and a relation ask for. */
-export type ListedEntity<T extends object = AnyRecord> = Entity<T> & {
+export type ListedEntity<T extends object = object> = Entity<T> & {
   readonly collection: CollectionDefinition<T>;
 };
 
 /** An entity whose records somebody answers one by one: what a form asks for. */
-export type OpenedEntity<T extends object = AnyRecord> = Entity<T> & {
+export type OpenedEntity<T extends object = object> = Entity<T> & {
   readonly record: RecordDefinition<T>;
 };
 

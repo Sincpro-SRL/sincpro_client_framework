@@ -15,7 +15,7 @@ import {
   valueAt,
 } from "@sincpro/client-framework/domains/fields/entrypoints";
 import { relatedKeyOf } from "@sincpro/client-framework/domains/fields/entrypoints/internal";
-import { type AnyRecord, choiceLabelOf, type Expression, type Meta } from "@sincpro/criteria";
+import { choiceLabelOf, type Expression, type Meta } from "@sincpro/criteria";
 
 /**
  * How a record's fields become the catalog faces: a day, a figure, a lane, a place.
@@ -107,7 +107,7 @@ export function categoriesOf(
   meta: Meta | null | undefined,
   name: string,
   locale?: string,
-  records?: readonly AnyRecord[],
+  records?: readonly object[],
 ): { id: string; label: string }[] | undefined {
   const place = fieldAt(meta, name);
   const choices = place.meta?.fields[place.name]?.choices ?? [];

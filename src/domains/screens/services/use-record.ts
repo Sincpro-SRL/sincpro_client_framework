@@ -365,7 +365,7 @@ export function useRecord(
     isDefined ? undefined : from,
     isDefined ? undefined : (second as RecordInHand<AnyRecord>),
   );
-  const definition = isDefined ? from : object.definition;
+  const definition = (isDefined ? from : object.definition) as RecordDefinition<AnyRecord>;
   const opened = isDefined ? (second as string | NewRecord | null) : object.id;
   const initial = isDefined ? options.initial : object.read;
   const { key } = definition;

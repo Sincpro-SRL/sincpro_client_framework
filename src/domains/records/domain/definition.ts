@@ -125,7 +125,7 @@ type Taking<Answer = unknown> = AnsweredBy<[given: never], Answer> | undefined;
  * function takes is checked where it is defined: here they are of any `T`, so one of dues fits where
  * any record does.
  */
-export type RecordDefinition<T extends object = AnyRecord, Commands = RecordCommands> = {
+export type RecordDefinition<T extends object = object, Commands = RecordCommands> = {
   readonly key: string;
   readonly name?: string | undefined;
   readonly meta?: MetaOf<T> | undefined;

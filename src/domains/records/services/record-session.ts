@@ -309,8 +309,8 @@ export class RecordSession<T extends object> {
   }
 
   /** How its records are asked for and written, now: who answers may change under it. */
-  private get definition(): RecordDefinition {
-    return this.source.definition as RecordDefinition;
+  private get definition(): RecordDefinition<AnyRecord> {
+    return this.source.definition as RecordDefinition<AnyRecord>;
   }
 
   /** How it is asked and written: who carries a server's operations, and who is told. */

@@ -206,13 +206,13 @@ export function useDefinition<T extends object>(
   const rows = useSameRows(isRows(from) ? from : NO_ROWS);
   const given = isRows(from) ? rows : from;
   return useMemo(() => {
-    if (isCollectionDefinition(given)) return given as CollectionDefinition<T>;
+    if (isCollectionDefinition(given)) return given;
     const described = { key, meta, identity, summary };
     return isRows(given)
       ? defineCollection<T, CollectionDefinition["commands"]>({ ...described, rows: given })
       : defineCollection<T, CollectionDefinition["commands"]>({
           ...described,
-          source: given as Source<T>,
+          source: given,
         });
   }, [given, key, meta, identity, summary]);
 }
@@ -266,7 +266,7 @@ export function useCollection<T extends object>(
 ): Collection<T> {
   const { operations, locale, metas, context } = useGlobalContext();
   const definition = useDefinition(from, own);
-  const asked = definition as CollectionDefinition;
+  const asked = definition as CollectionDefinition<Row>;
   const root = rootKeyOf(definition);
   // The cut the screen around gave for these (a chooser's), ANDed under their own.
   const cut = useListScope(root);
