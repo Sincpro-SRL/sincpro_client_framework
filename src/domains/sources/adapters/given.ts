@@ -27,7 +27,7 @@ function broughtOf(specification: Criteria["specification"], { identity, display
  *
  * Context: with no order asked, the engine orders by the identity, the newest first, as a table is
  * read. Whoever hands rows over has them in the order they want: the lines of an accounting entry were
- * drawn upside down. Nothing is sorted either: the first page of a million costs a fifth.
+ * drawn upside down. Nothing is sorted for it, which a million rows in no order of their key notice.
  */
 export function fromGivenRows<T extends object>(
   rows: readonly T[],
