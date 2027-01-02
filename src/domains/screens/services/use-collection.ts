@@ -98,9 +98,10 @@ export type Collection<T extends object = AnyRecord, Commands = CollectionComman
    *  `collection.commands.remind.run(chosen.selection, { text })`. They are taken together, as one
    *  use case; done or refused, the collection is read again. */
   commands: CollectionCommandStates<Commands, T>;
-  /** Asks it something else, apart from what is on screen: a page of its rows, or of the groups a
-   *  grouped question makes. It is another function when what it reads of is another. */
-  read: <Row = T>(criteria: Asking<Row>, signal?: AbortSignal) => Promise<Page<Row>>;
+  /** Asks it something else, under what it always asks and apart from what is on screen: a page of its
+   *  rows, or of the groups a grouped question makes. It is another function when what it reads of is
+   *  another. */
+  read: <Row = T>(criteria: Asking<NoInfer<Row>>, signal?: AbortSignal) => Promise<Page<Row>>;
   /** What was typed in the search box. */
   text: string;
   /** It was typed since the last pause: the rows still answer what was in the box before. */

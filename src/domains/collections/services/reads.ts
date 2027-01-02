@@ -5,6 +5,7 @@ import {
   type CollectionQuestion,
   firstLevelOf,
   firstQuestion,
+  questionOf,
   treeOf,
 } from "@sincpro/client-framework/domains/collections/domain/collection";
 import {
@@ -96,20 +97,19 @@ const isEvery = <Row>(answer: RowsAnswer<Row>): answer is readonly Row[] =>
   Array.isArray(answer);
 
 /**
- * A page of a collection: of its rows, or of the groups a grouped question makes of them.
+ * Asks whoever has the rows, and the question as it is written: what the collection always asks is not
+ * put in it (`readCollection` does).
  *
- *     const { rows, cursor } = await readCollection(dues, { pagination: { limit: 20 } });
- *
- * Context: the one place that asks whoever has the rows — every row in hand, a source, a use case
- * or a server's operation —, so a list, its groups, its pivot, its counts and a batch ask all four
- * alike.
+ * Context: the one place that asks them — every row in hand, a source, a use case or a server's
+ * operation —, so a list, its groups, its pivot, its counts and a batch ask all four alike. By itself
+ * it is for naming a record by its key: a due says whose it is, when that customer is no longer among
+ * the active ones too.
  */
-export async function readCollection<T extends object, Row = T>(
+export async function askCollection<T extends object, Row = T>(
   definition: CollectionDefinition<T>,
-  criteria: Asking<NoInfer<Row>>,
+  asked: Criteria,
   call: UseCaseCall = {},
 ): Promise<Page<Row>> {
-  const asked = askingOf(criteria as Asking<AnyRecord>);
   const { rows, source, search, group, key } = definition;
   const meta = call.meta ?? definition.meta ?? null;
   const described = { ...definition, meta: meta ?? undefined } as CollectionDefinition;
@@ -126,6 +126,21 @@ export async function readCollection<T extends object, Row = T>(
   }
   const whole = sourceOf(answer, described);
   return (await askedSource(whole, asked, definition, call.signal)) as Page<Row>;
+}
+
+/**
+ * A page of a collection: of its rows, or of the groups a grouped question makes of them, under what
+ * it always asks.
+ *
+ *     const { rows, cursor } = await readCollection(dues, { pagination: { limit: 20 } });
+ */
+export async function readCollection<T extends object, Row = T>(
+  definition: CollectionDefinition<T>,
+  criteria: Asking<NoInfer<Row>>,
+  call: UseCaseCall = {},
+): Promise<Page<Row>> {
+  const asked = questionOf(definition, askingOf(criteria as Asking<AnyRecord>));
+  return askCollection<T, Row>(definition, asked, call);
 }
 
 /**
@@ -326,7 +341,10 @@ export async function exportCollection<T extends object>(
 ): Promise<readonly string[]> {
   const { export: who, key } = definition;
   if (who === undefined) throw new TypeError(`${key} says nobody who exports it`);
-  const { pagination: _page, ...asked } = askingOf(criteria as Asking<AnyRecord>);
+  const { pagination: _page, ...asked } = questionOf(
+    definition,
+    askingOf(criteria as Asking<AnyRecord>),
+  );
   const answer = isOperation(who)
     ? await askOperation<Exported>(
         who,
