@@ -180,6 +180,7 @@ export function usePivot<T extends object, const Name extends string = never>(
       key,
       JSON.parse(question) as Criteria<T>,
       pivot,
+      aborter.signal,
     ).then(
       (answer) => {
         if (!aborter.signal.aborted)
