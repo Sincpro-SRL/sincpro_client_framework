@@ -297,11 +297,10 @@ export async function readPivot<T extends object, const Name extends string = ne
   const meta = call.meta ?? definition.meta ?? null;
   const written = writtenOf((axes.measures ?? sumsOf(meta)) as PivotMeasures, meta);
   const asked = askedPivotOf(axes as PivotAxes, measuresOf(written, meta));
-  const { order: _order, ...question } = firstQuestion(definition, { criteria });
   const answer = await askPivot<T>(
     (question) => readCollection<T, Bucket<T>>(definition, question as never, call),
     definition,
-    question,
+    firstQuestion(definition, { criteria }),
     asked,
     call.signal,
   );

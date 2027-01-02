@@ -260,10 +260,19 @@ test("a report keeps the collection's scope when filtering and opening the total
   });
   const axes = { rows: "region", columns: "product", measures: { Sold } } as const;
   expect((await readPivot(bread, axes)).total.count).toBe(3);
-  const pivot = await readPivot(bread, axes, { criteria: ["region", "=", "North"] });
+  const pivot = await readPivot(bread, axes, {
+    criteria: {
+      selection: { field: "region", operator: "=", value: "North" },
+      order: [{ field: "amount", descending: true }],
+      pagination: { limit: 1 },
+    },
+  });
   expect(pivot.total).toMatchObject({ count: 2, measures: { Sold: 250 } });
   expect(pivot.columns.map(({ names }) => names)).toEqual([["Bread"]]);
-  expect((await readCollection(sales, pivot.total.criteria)).rows).toEqual(SALES.slice(0, 2));
+  expect((await readCollection(sales, pivot.total.criteria)).rows).toEqual([
+    SALES[1],
+    SALES[0],
+  ]);
 });
 
 test("an exact amount is added up digit by digit", async () => {

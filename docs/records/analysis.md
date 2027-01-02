@@ -47,7 +47,7 @@ are often none.
   an exact amount digit by digit. An average or how many different ones is not, and is `null`. Written as made of others
   it is told too: `calculated(["Sold", "Sales"], (sold, sales) => sold / sales)`.
 - **A side is a list of levels**, written as a grouping is: `["region", "product"]`, `[["sold_on", "quarter"]]`. One field
-  alone is its name. With no columns each row has its own figures, in a single question.
+  alone is its name. With no columns each row has its own figures.
 - **A figure has the name a person reads**, and is measured or made of others. One made of others (`calculated`) is handed
   what was already added up: a margin is profit over sales of the whole region.
 - **What compares a group with the ones beside it** — its share, what there is up to it, how much it grew — is worked out
@@ -61,6 +61,22 @@ are often none.
 - **Cut, it speaks of what it shows.** With `limit` or `whereMeasures` the rows that come are asked first, and what a
   column says is of them.
 - **What is misspelt does not compile**: a field, a figure it is put in order by, one that another is made of.
+
+### Which records a total opens
+
+`readPivot` combines the collection's permanent criteria with the report filter. The order of records
+survives in `total.criteria` for drill-down. Row pagination is dropped. On screen, `usePivot` includes
+descendants even when a tree only shows its roots. A pinned filter still narrows the pivot.
+
+By default a paged axis shows up to 100 outer groups. With 205 regions and 103 products, the total
+covers all 205 regions. The pivot reads the three missing product groups to finish it. If either
+axis already covers every group, the existing answers suffice. An explicit `limit` or `whereMeasures`
+selects the outer rows first. When none survive, opening the total returns no records.
+
+A source that pages groups should report `groupsCount` (`groups_count` on the wire) and honor group
+offsets in a stable order. The pivot reads the shorter remainder in pages of up to 100 outer groups,
+without requesting their records or nested groups. Many distinct groups can still require many reads.
+If neither axis reports a count, the pivot can only total the groups it received.
 
 ## Executable example
 
@@ -260,4 +276,4 @@ hundred says nothing.
 - It changes no row before counting it: what is worked out of each sale — its margin, its week — is a field of a
   [source made of others](sources.md).
 - It cuts no side that starts with a part of a date: «the three weekdays that sell most» is not a condition on a date.
-- It brings a hundred outermost rows and a hundred columns at most: past that, it is a list.
+- For browsing individual groups past the default display limit, use a grouped list.
