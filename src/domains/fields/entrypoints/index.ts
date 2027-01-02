@@ -9,6 +9,7 @@ export {
   type FieldValue,
   type FieldValues,
   isWithin,
+  type LineOf,
   valueAt,
 } from "@sincpro/client-framework/domains/fields/domain/field-place";
 export {

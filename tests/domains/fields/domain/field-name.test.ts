@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { defineCollection, defineEntity, type ListedEntity } from "@sincpro/client-framework";
 import { defineList, type FieldName } from "@sincpro/client-framework/records";
 import type { AnyRecord, WrittenLevel } from "@sincpro/criteria";
-import { test } from "vitest";
+import { expectTypeOf, test } from "vitest";
 
 type Sale = {
   id: string;
@@ -45,6 +45,13 @@ const byField: WrittenLevel<Sale> = { field: "receipt.number", grain: "month" };
 const byNothing: WrittenLevel<Sale> = { field: "recipt" };
 // A record nobody typed takes any name.
 const anything: FieldName<AnyRecord> = "whatever";
+
+/** What takes a name, of a record nobody told it. */
+declare function named<T extends object = AnyRecord>(names: readonly FieldName<T>[]): T;
+
+/** A name never says what the record is: it would be one that has the field misspelt. */
+export const unsaid = () =>
+  expectTypeOf(named(["concpt"])["anything"]).toEqualTypeOf<unknown>();
 
 type Fact = { label: string; actor: { name: string } | null };
 

@@ -6,6 +6,8 @@ import {
   type Filter,
   type Meta,
   type Operator,
+  type OrderBy,
+  parseOrder,
   readFilter,
 } from "@sincpro/criteria";
 
@@ -284,9 +286,10 @@ export type MetaSpec<T extends object = AnyRecord> = {
   aggregate?: string;
   /** The field shown beside the identity: what a select and a many2one show. */
   display?: Name<T> | "";
-  /** `"-created_at"`, the way a URL writes it. Without it, rows in hand keep the order they were given
-   *  in, and whoever searches them orders them their way. */
-  defaultOrder?: string;
+  /** Their order when nobody asks for one: `"-created_at"`, or by several, `["state", "-amount"]`.
+   *  Without it, rows in hand keep the order they were given in, and whoever searches them orders
+   *  them their way. */
+  defaultOrder?: OrderBy<Name<T>> | readonly OrderBy<Name<T>>[];
   /** The text fields a typed text is looked for in: its search template. */
   search?: readonly Name<T>[];
 };
@@ -309,10 +312,12 @@ function searchTemplate(fields: readonly string[]): Record<string, unknown> | nu
 /** A whole structure, from its fields. See the file header. */
 export function defineMeta<T extends object>(spec: MetaSpec<T>): MetaOf<T> {
   const { aggregate = "" } = spec;
+  const order = [spec.defaultOrder ?? []].flat().join(",");
   const named: readonly (string | undefined)[] = [
     spec.identity,
     spec.display,
     ...(spec.search ?? []),
+    ...parseOrder(order).map(({ field }) => field),
   ];
   const missing = named.filter(
     (name) => name !== undefined && name !== "" && !(name in spec.fields),
@@ -324,7 +329,7 @@ export function defineMeta<T extends object>(spec: MetaSpec<T>): MetaOf<T> {
   return {
     aggregate,
     identity: spec.identity,
-    default_order: spec.defaultOrder ?? "",
+    default_order: order,
     fields: spec.fields as Record<string, FieldMeta>,
     get_id: spec.identity,
     ...(spec.name === undefined ? {} : { name: words(spec.name) }),

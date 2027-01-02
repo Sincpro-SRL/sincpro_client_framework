@@ -11,6 +11,7 @@ import {
   type FieldValue,
   keyTextOf,
   knownModelOf,
+  type LineOf,
 } from "@sincpro/client-framework/domains/fields/entrypoints";
 import type { Advice } from "@sincpro/client-framework/domains/records/entrypoints";
 import {
@@ -101,11 +102,11 @@ export type Editing<T = AnyRecord> = {
    *  line embeds by its path: the line model's hints over that line, refined by what the server's
    *  preview said of it (`items`, by the line's identity, by its position when it has none).
    *  `line` is that line as it is being written apart — a dialog's draft, not in the list yet. */
-  cell(
+  cell<Name extends FieldName<T>>(
     this: void,
-    name: FieldName<T>,
+    name: Name,
     index: number,
-    field: string,
+    field: FieldName<LineOf<T, Name>>,
     line?: object,
   ): FieldState;
   /** The server's word on what did not validate, by where it points (`pathOf`): `discount`,
@@ -202,10 +203,10 @@ export type RecordInHand<T extends object, Commands = CommandsOfOne<T>> = Omit<
 >;
 
 /** The form of a record as its session has it now, and what is done with it. */
-function editingOf<T extends object>(
-  session: RecordSession<T>,
-  now: RecordSnapshot<T>,
-  definition: RecordDefinition<T>,
+function editingOf(
+  session: RecordSession<AnyRecord>,
+  now: RecordSnapshot<AnyRecord>,
+  definition: RecordDefinition<AnyRecord>,
   isNew: boolean,
   isAbsent: boolean,
 ): Editing {

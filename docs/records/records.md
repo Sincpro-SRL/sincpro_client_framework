@@ -237,7 +237,7 @@ throw new CashIsClosed("Open it before collecting.");
 | `record.commands`                             | What may be done with it, each by its name: `run`, `rehearse`, `busy`, `error`   |
 | `record.remove`, `archive`, `restore`         | The same for what takes it away or brings it back, while it can be done          |
 | `useRecordCommand`                            | A command of a record that is not on screen: a row's, one known by its key       |
-| `RecordSession`                               | What the hook follows, without React                                             |
+| `RecordSession`                               | What the hook follows, without React: its fields are the record's too            |
 | `readRecord`, `saveRecord`, `runOnRecord`     | Asked and written with nobody drawing                                            |
 | `formOf`, `summaryOf`                         | What a form shows when nobody says, and what a record says of itself             |
 | `fieldStateOf`, `missingOf`, `needsToReach`   | What is required, hidden or read only now, and what keeps it from its next stage |

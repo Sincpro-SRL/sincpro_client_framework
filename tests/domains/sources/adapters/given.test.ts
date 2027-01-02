@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { defineMeta, field, fromLoader } from "@sincpro/client-framework";
 import {
   defineCollection,
+  type MetaSpec,
   readCollection,
   readFirstPage,
 } from "@sincpro/client-framework/records";
@@ -79,13 +80,20 @@ test("the collection and the structure may say one", async () => {
   const byAccount = defineCollection({ rows: LINES, order: [{ field: "account" }] });
   assert.equal((await readFirstPage(byAccount)).rows[0]?.account, "Cash");
   const fields = { id: field.integer(), account: field.text(), debit: field.number() };
-  const described = (defaultOrder?: string) =>
+  const described = (defaultOrder?: MetaSpec<Line>["defaultOrder"]) =>
     defineCollection<Line>({
       rows: LINES,
-      meta: defineMeta({ identity: "id", fields, defaultOrder }),
+      meta: defineMeta<Line>({ identity: "id", fields, defaultOrder }),
     });
   assert.deepEqual((await idsOf(described(), {})).ids, [7, 2, 9, 4]);
   assert.deepEqual((await idsOf(described("-id"), {})).ids, [9, 7, 4, 2]);
+  const byBoth = [...LINES].sort(
+    (one, other) => one.account.localeCompare(other.account) || other.id - one.id,
+  );
+  assert.deepEqual(
+    (await idsOf(described(["account", "-id"]), {})).ids,
+    byBoth.map(({ id }) => id),
+  );
 });
 
 test("the identity travels with what is asked of each, and a reference has its name", async () => {

@@ -9,7 +9,9 @@ import type {
 import {
   changeAt,
   fieldAliasesOf,
+  type FieldName,
   fieldPathOf,
+  type FieldValue,
   keyFieldOf,
   knownModelOf,
 } from "@sincpro/client-framework/domains/fields/entrypoints";
@@ -587,7 +589,10 @@ export class RecordSession<T extends object> {
 
   /** Writes a field, or a part of a value the record embeds (`receipt.number`): the rest of that
    *  value stays as it is on screen now. */
-  readonly set = (name: string, value: unknown): void => {
+  readonly set = <Name extends FieldName<T>>(
+    name: Name,
+    value: FieldValue<T, Name> | null | undefined,
+  ): void => {
     // Written by a screen that waited —a range being read, an «undo»— for the record of before.
     if (this.isReplaced || this.given === null) return;
     const { typed, values, failure, rewritten } = this.now;
@@ -668,7 +673,7 @@ export class RecordSession<T extends object> {
 
   // ── What a save waits for ──────────────────────────────────────────────────────────────────
 
-  readonly hold = (work: Promise<boolean>, name?: string): void => {
+  readonly hold = (work: Promise<boolean>, name?: FieldName<T>): void => {
     const { held } = this;
     // One that breaks holds nothing for ever: it did not go well, and says so by itself.
     const settled = work.catch(() => false);
@@ -683,7 +688,7 @@ export class RecordSession<T extends object> {
     });
   };
 
-  readonly notSent = (name: string, is: boolean): void => {
+  readonly notSent = (name: FieldName<T>, is: boolean): void => {
     const { unsent } = this.now;
     if (this.isReplaced || unsent.has(name) === is) return;
     this.put({

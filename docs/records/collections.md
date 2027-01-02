@@ -148,7 +148,7 @@ One alone is written alone, several are a list, and a name that is no field of i
 | What               | Written                                                                                   | Where                                                                        |
 | ------------------ | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | Which ones         | `["state", "=", "open"]`, or `{ any: […] }`, `{ all: […] }` of them                       | `criteria`, `filter`, `useCount(dues, …)`, `readCollection(dues, …)`, `when` |
-| In what order      | `"-amount"`, or `["state", "-amount"]`                                                    | `order`, `orderBy`                                                           |
+| In what order      | `"-amount"`, or `["state", "-amount"]`                                                    | `order`, `orderBy`, a structure's `defaultOrder`                             |
 | Split by what      | `"state"`, `["sold_on", "month"]`, `{ field: "sold_on", part: "day_of_week" }`, or a list | `groupBy`, `groups.group(…)`, each side of a [pivot](analysis.md)            |
 | What it adds up to | `["amount"]`, or `{ "Average ticket": measure.avg("amount") }`                            | `measures`                                                                   |
 

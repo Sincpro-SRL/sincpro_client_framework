@@ -33,11 +33,15 @@ a file instead of the server, the three are written again.
   device stores and what a screen has in its hand.
 - **It is the backend's own shape.** One built with sincpro_framework publishes it, and the generator writes it
   (`domain/generated/metas.ts`). By hand it is only needed for what no backend describes.
+- **What does not hold together is said at once.** An identity, a display or an order that names a field it does not
+  declare is refused where the structure is written (`defineMeta`), not in the list that reads it.
 - **Its type is written any way**: a `type`, an `interface`, or a class with what it knows how to do. The instances that
   the tables of a phone answer are the very rows a list draws.
 - **Every name a screen writes is one of its fields.** A column, an order, a filter, a group, what is typed over a
-  record: a name it does not have does not compile, and the editor offers the ones it has. For rows typed by hand say
-  whose they are, `defineCollection<Due>({ … })`, and their values are checked too.
+  record or over one of its lines: a name it does not have does not compile, and the editor offers the ones it has. For
+  rows typed by hand say whose they are, `defineCollection<Due>({ … })`, and their values are checked too. What a field
+  is compared with is not: `["state", "=", "opne"]` compiles, and finds none. Neither is anything of a record whose type
+  nobody said.
 - **It is never required.** Data nobody described are read by themselves: `unit_price` is «Unit price», a text names
   each one and is what they are searched by. It is a guess, and writing it is what takes its place.
 

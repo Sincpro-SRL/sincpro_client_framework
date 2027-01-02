@@ -92,7 +92,7 @@ export type ListLook<T extends object> = {
       )[]
     | undefined;
   /** The fields «Group by» offers, in this order — among those the model lets split the set. */
-  readonly groupable?: readonly string[] | undefined;
+  readonly groupable?: readonly FieldName<T>[] | undefined;
   /** The entity's trash (`trashOf`): each row offers «Restore» when its record says who does it. */
   readonly trash?: boolean | undefined;
 };

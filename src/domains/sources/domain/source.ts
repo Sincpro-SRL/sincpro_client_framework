@@ -12,7 +12,7 @@ export type DescribedRows<T extends object = AnyRecord> = {
    *  when they decide it — a file somebody chose, a month in each column. */
   readonly meta?: MetaOf<T> | ((rows: readonly T[]) => MetaOf<T>) | undefined;
   /** The field that tells one from another, when no `meta` says it. */
-  readonly identity?: string | undefined;
+  readonly identity?: Extract<keyof T, string> | undefined;
 };
 
 /** One that lets go of what it holds: the next question is answered from nothing. */

@@ -51,15 +51,20 @@ type PartName<Name extends string, Held, Depth extends 0 | 1 | 2> = Held extends
  * Context: names were plain text, so `columns={["due_dat"]}` compiled and the list was drawn with an
  * empty column. The record's type comes from its contract; a name it does not have is an error where
  * it is written, and the ones it has are offered while writing.
+ *
+ * A name never says what the record is (`NoInfer`): from `["due_dat"]` the compiler would make up a
+ * record that has a `due_dat`.
  */
-export type FieldName<T, Depth extends 0 | 1 | 2 = 2> = [keyof T] extends [never]
-  ? string
-  : string extends keyof T
+export type FieldName<T, Depth extends 0 | 1 | 2 = 2> = NoInfer<
+  [keyof T] extends [never]
     ? string
-    : | (keyof T & string)
-      | {
-          [Name in Fields<T>]-?: PartName<Name, NonNullable<T[Name]>, Depth>;
-        }[Fields<T>];
+    : string extends keyof T
+      ? string
+      : | (keyof T & string)
+        | {
+            [Name in Fields<T>]-?: PartName<Name, NonNullable<T[Name]>, Depth>;
+          }[Fields<T>]
+>;
 
 /**
  * What a field holds, by the name every piece takes: a field of the record, or a part of a value it
@@ -78,6 +83,15 @@ export type FieldValue<T, Name extends string> = string extends keyof T
         ? FieldValue<NonNullable<T[Holder]>, Part>
         : unknown
       : unknown;
+
+/** One record of the list a field holds: `LineOf<Sale, "lines">` is a line of a sale, whether the
+ *  field holds them or a page of them. */
+export type LineOf<T, Name extends string> =
+  NonNullable<FieldValue<T, Name>> extends
+    | readonly (infer Line extends object)[]
+    | { readonly items: readonly (infer Line extends object)[] }
+    ? Line
+    : AnyRecord;
 
 /** Several fields of a record, each by its name and with what it holds: `{ "receipt.number": "0042" }`. */
 export type FieldValues<T> = { [Name in FieldName<T>]?: FieldValue<T, Name> | null };

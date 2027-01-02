@@ -1,3 +1,4 @@
+import { fromLoader } from "@sincpro/client-framework";
 import {
   type Collection,
   type RecordReading,
@@ -23,6 +24,7 @@ import {
   readCollection,
   readEveryRow,
   readPivot,
+  type RecordSession,
   shareOf,
 } from "@sincpro/client-framework/records";
 import { criteria, measure, selection } from "@sincpro/criteria";
@@ -66,6 +68,8 @@ export function useOne(id: string) {
   edit.set("amount", null);
   edit.state("receipt.number");
   edit.cell("lines", 0, "sku");
+  // @ts-expect-error — no line of a sale has it
+  edit.cell("lines", 0, "skuu");
   // @ts-expect-error — no sale has it
   edit.set("concpt", "Bread");
   // @ts-expect-error — nor its receipt
@@ -82,6 +86,22 @@ export function useOne(id: string) {
   useRelated(reading, "lines", [{ sku: "bread" }]);
   // @ts-expect-error — no relation of a sale
   useRelated(reading, "line", [{ sku: "bread" }]);
+}
+
+/** The same record with nobody drawing it. */
+export function typedOver(session: RecordSession<Sale>) {
+  session.set("concept", "Bread");
+  session.set("receipt.number", "0042");
+  session.set("amount", null);
+  // @ts-expect-error — no sale has it
+  session.set("concpt", "Bread");
+  // @ts-expect-error — an amount is a number
+  session.set("amount", "sixty");
+  session.hold(Promise.resolve(true), "concept");
+  // @ts-expect-error — no sale has it
+  session.hold(Promise.resolve(true), "concpt");
+  // @ts-expect-error — no sale has it
+  session.notSent("concpt", true);
 }
 
 /** What a screen always asks of them: a condition by itself, several, or a whole criteria. */
@@ -260,5 +280,13 @@ defineCollection<Sale>({ rows: [], groupBy: ["stat"] });
 defineCollection<Sale>({ rows: [], groupBy: "stat" });
 // @ts-expect-error — no sale has it
 defineCollection<Sale>({ rows: [], tree: "parent" });
+defineList(saleEntity, { id: "split", title: "Split", groupable: ["state", "sold_on"] });
+// @ts-expect-error — no sale has it
+defineList(saleEntity, { id: "split", title: "Split", groupable: ["stat"] });
+/** Rows somebody loads: what tells one from another is a field of them. */
+const load = (): readonly Sale[] => [];
+fromLoader(load, { identity: "concept" });
+// @ts-expect-error — no sale has it
+fromLoader(load, { identity: "code" });
 
 test("what a screen writes of a record names its fields", () => undefined);

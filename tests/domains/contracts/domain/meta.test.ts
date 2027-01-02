@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
 import { defineMeta, field, type RecordOf } from "@sincpro/client-framework";
-import { fieldTotalOf, sumsOf } from "@sincpro/client-framework/records";
+import { fieldTotalOf, type MetaSpec, sumsOf } from "@sincpro/client-framework/records";
 import { fieldsThatFilter, fieldsThatSort, labelOf, searchOver } from "@sincpro/criteria";
 import { test } from "vitest";
 
@@ -65,6 +65,31 @@ test("naming a field that is not declared is caught when the definition is writt
       }),
     /name named but not declared/,
   );
+  assert.throws(
+    () =>
+      defineMeta({
+        aggregate: "T",
+        identity: "id",
+        // @ts-expect-error — nor one to put them in order by
+        defaultOrder: ["id", "-created_at"],
+        fields: { id: field.text() },
+      }),
+    /created_at named but not declared/,
+  );
+});
+
+test("their order by default is one field, or several, and travels as a URL writes it", () => {
+  const order = (
+    defaultOrder?: MetaSpec<{ state: string; amount: number }>["defaultOrder"],
+  ) =>
+    defineMeta({
+      identity: "state",
+      fields: { state: field.text(), amount: field.number() },
+      defaultOrder,
+    }).default_order;
+  assert.equal(order(), "");
+  assert.equal(order("-amount"), "-amount");
+  assert.equal(order(["state", "-amount"]), "state,-amount");
 });
 
 test("a field says how a form shows it, as the framework publishes it — and only when it says so", () => {
