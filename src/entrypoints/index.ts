@@ -55,7 +55,6 @@ export {
   type RecordEdit,
   type RecordPreview,
   type RecordSpec,
-  type Rehearsal,
 } from "@sincpro/client-framework/domains/records/entrypoints";
 export * from "@sincpro/client-framework/domains/server/entrypoints";
 export * from "@sincpro/client-framework/domains/sources/entrypoints";

@@ -25,8 +25,15 @@ import { useCallback, useRef, useState } from "react";
 /** The most records a batch runs on at once from a screen, unless the screen says otherwise. */
 export const BATCH_LIMIT = 200;
 
-/** How many records a batch takes at most, and how many it writes at a time. */
-export type BatchOptions = { limit?: number | undefined; concurrency?: number | undefined };
+/** How many records a batch takes at most, how many it writes at a time, and what its list lives
+ *  under. */
+export type BatchOptions = {
+  limit?: number | undefined;
+  concurrency?: number | undefined;
+  /** What the collection's search takes beside the criteria, as the list on screen says it
+   *  (`collection.params`): «all that match» are read under it. */
+  params?: Readonly<Record<string, string>> | undefined;
+};
 
 /**
  * One write per record of a selection, as a screen follows it: how far it is, how each one
@@ -61,7 +68,7 @@ export type BatchState<Answer, Body = AnyRecord, T extends object = AnyRecord> =
 export function useBatch<Answer, Body, T extends object>(
   collection: CollectionDefinition<T, unknown>,
   send: (key: string, body: AnyRecord, idempotencyKey: string) => Promise<Answer>,
-  { limit = BATCH_LIMIT, concurrency = 1 }: BatchOptions = {},
+  { limit = BATCH_LIMIT, concurrency = 1, params }: BatchOptions = {},
 ): BatchState<Answer, Body, T> {
   const { operations, metas } = useGlobalContext();
   const [running, setRunning] = useState(false);
@@ -117,6 +124,7 @@ export function useBatch<Answer, Body, T extends object>(
       try {
         keys = await keysOf(collection as CollectionDefinition<T>, selection, {
           operations,
+          params,
           meta,
           identity: keyFieldOf(meta ?? collection),
           limit,

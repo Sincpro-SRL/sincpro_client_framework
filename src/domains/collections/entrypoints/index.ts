@@ -105,7 +105,10 @@ export {
 } from "@sincpro/client-framework/domains/collections/services/collection-session";
 export {
   type ChosenCall,
+  type CollectionCommandRunner,
+  type CollectionGesture,
   type CommandOfCollection,
+  rehearseOnChosen,
   runOnChosen,
 } from "@sincpro/client-framework/domains/collections/services/commands";
 export {

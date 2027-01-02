@@ -62,6 +62,13 @@ export {
   type AggregatesOutcome,
   useAggregates,
 } from "@sincpro/client-framework/domains/screens/services/aggregates/use-aggregates";
+export type {
+  BoundCommand,
+  BoundCommands,
+  CollectionCommandState,
+  CollectionCommandStates,
+  RecordMoves,
+} from "@sincpro/client-framework/domains/screens/services/bound-commands";
 export {
   type FieldReading,
   type FieldsHolder,
@@ -84,7 +91,7 @@ export {
   useDefinition,
 } from "@sincpro/client-framework/domains/screens/services/use-collection";
 export {
-  type CollectionCommandState,
+  type CollectionCommandOptions,
   useCollectionCommand,
 } from "@sincpro/client-framework/domains/screens/services/use-collection-command";
 export {
@@ -137,11 +144,6 @@ export {
   type CommandState,
   useRecordCommand,
 } from "@sincpro/client-framework/domains/screens/services/use-record-command";
-export {
-  type LifecycleAction,
-  type RecordLifecycleActions,
-  useRecordLifecycle,
-} from "@sincpro/client-framework/domains/screens/services/use-record-lifecycle";
 export { useRelated } from "@sincpro/client-framework/domains/screens/services/use-related";
 export {
   type ChosenGroup,

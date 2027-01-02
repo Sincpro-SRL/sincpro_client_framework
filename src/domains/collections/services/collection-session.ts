@@ -7,6 +7,10 @@ import {
   rootKeyOf,
 } from "@sincpro/client-framework/domains/collections/domain/collection";
 import {
+  CollectionCommandRunner,
+  type CollectionNow,
+} from "@sincpro/client-framework/domains/collections/services/commands";
+import {
   readCollection,
   rowsInHand,
 } from "@sincpro/client-framework/domains/collections/services/reads";
@@ -14,7 +18,11 @@ import type {
   MetaStore,
   OperationTransport,
 } from "@sincpro/client-framework/domains/contracts/entrypoints";
-import { knownModelOf } from "@sincpro/client-framework/domains/fields/entrypoints";
+import {
+  keyFieldOf,
+  knownModelOf,
+} from "@sincpro/client-framework/domains/fields/entrypoints";
+import type { ChangeFeed } from "@sincpro/client-framework/domains/server/entrypoints";
 import {
   type Count,
   type Criteria,
@@ -126,6 +134,10 @@ export type CollectionScope<T extends object> = {
 export type CollectionMeans<T> = {
   /** Who carries a server's operations; none outside an application. */
   operations: OperationTransport | undefined;
+  /** Who is told of a write of the application's own. */
+  changes?: ChangeFeed | undefined;
+  /** The most a command of it takes at once, when a server's operation is handed their keys. */
+  commandLimit: number;
   paging: Paging;
   /** The most rows on screen, and in one page. */
   maxRows: number;
@@ -219,11 +231,18 @@ export class CollectionSession<T extends object> {
   private isStale: boolean;
   /** Searched before the model was known: the text had no template to fill, so it asked nothing. */
   private isUnfiltered: boolean;
+  /** Something of it was written since it was last asked. */
+  private isOutdated = false;
   /** Whether what was asked last is a tree's first level, and whether the rows on screen are. */
   private asksFirstLevel: boolean;
   private holdsFirstLevel: boolean;
   /** «Load more» read again: as many rows as were on screen, never back to the first page. */
   private rowsAgain = 0;
+  /** What is done to the ones chosen of it. */
+  readonly commands = new CollectionCommandRunner<T>(
+    () => this.forCommands(),
+    () => this.refresh(),
+  );
 
   constructor({ scope, means, metas, isFlat, after }: Opened<T>) {
     const { definition } = scope;
@@ -275,6 +294,18 @@ export class CollectionSession<T extends object> {
     );
     this.status = this.reading.status;
     this.now = this.drawn();
+  }
+
+  /** What its commands are run on, now: under the record it hangs from, when it hangs from one. */
+  private forCommands(): CollectionNow<T> {
+    const { definition, params } = this.scope;
+    const { operations, changes, commandLimit } = this.means;
+    const meta = this.known();
+    const identity = keyFieldOf(meta ?? definition);
+    return {
+      definition,
+      call: { operations, changes, params, meta, identity, limit: commandLimit },
+    };
   }
 
   /** Its structure, as the screens know it. */
@@ -437,11 +468,13 @@ export class CollectionSession<T extends object> {
       return;
     }
     this.asksFirstLevel = showsTree(narrowing);
+    this.isOutdated = false;
     void this.reading.refine(this.now.question);
   }
 
   private turn(cursors: readonly (string | null)[]): void {
     this.put({ cursors });
+    this.isOutdated = false;
     void this.reading.refine(resumingFrom(this.now.question, cursors.at(-1) ?? null));
   }
 
@@ -450,6 +483,7 @@ export class CollectionSession<T extends object> {
   private readAgain(adding = 0): void {
     const { paging, maxRows } = this.means;
     if (paging === "more") this.rowsAgain = Math.min(maxRows, this.now.rows.length + adding);
+    this.isOutdated = false;
     // It leaves at once, with the rows asked again.
     void this.reading.reload();
     this.rowsAgain = 0;
@@ -460,11 +494,21 @@ export class CollectionSession<T extends object> {
     this.readAgain();
   }
 
-  /** Reads it again because what it shows may have changed: another company, a session renewed, a
-   *  write to what it lists. */
+  /** Reads it again because what it shows may have changed: another company, a session renewed. */
   refresh(): void {
     if (this.isHeld) this.isStale = true;
     else this.readAgain();
+  }
+
+  /** Something of it was written, whoever did: what is on screen is of before. */
+  outdate(): void {
+    this.isOutdated = true;
+  }
+
+  /** Reads it again if something of it was written since it was last asked: whoever wrote it may have
+   *  asked for it already. */
+  catchUp(): void {
+    if (this.isOutdated) this.refresh();
   }
 
   /** Stops reading its rows while another reading answers for the same set, and counts it. */

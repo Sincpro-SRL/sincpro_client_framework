@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  type CollectionCommands,
   type CollectionDefinition,
   type CollectionMeans,
   type CollectionQuestion,
@@ -31,6 +32,11 @@ import { useListScope } from "@sincpro/client-framework/domains/screens/infrastr
 import { useLatest } from "@sincpro/client-framework/domains/screens/infrastructure/use-latest";
 import { useSameRows } from "@sincpro/client-framework/domains/screens/infrastructure/use-same-rows";
 import { useWrites } from "@sincpro/client-framework/domains/screens/infrastructure/use-writes";
+import {
+  type CollectionCommandStates,
+  useCollectionCommands,
+} from "@sincpro/client-framework/domains/screens/services/bound-commands";
+import { BATCH_LIMIT } from "@sincpro/client-framework/domains/screens/services/use-batch";
 import type {
   AnyRecord,
   Count,
@@ -61,9 +67,9 @@ import {
  * It is what a list, a table, a board, a pivot or a picker is handed, whatever draws it and whoever
  * has the rows.
  */
-export type Collection<T extends object = AnyRecord> = {
+export type Collection<T extends object = AnyRecord, Commands = CollectionCommands> = {
   /** What it is of, and who answers it. */
-  definition: CollectionDefinition<T>;
+  definition: CollectionDefinition<T, Commands>;
   /** What its search takes beside the criteria — the record it lives under (`{ tenant_id }`). */
   params: Readonly<Record<string, string>>;
   /**
@@ -83,6 +89,10 @@ export type Collection<T extends object = AnyRecord> = {
   locale: string | undefined;
   more: () => void;
   reload: () => void;
+  /** What may be done with the ones chosen, each by its name:
+   *  `collection.commands.remind.run(chosen.selection, { text })`. They are taken together, as one
+   *  use case; done or refused, the collection is read again. */
+  commands: CollectionCommandStates<Commands, T>;
   /** Asks it something else, apart from what is on screen: a page of its rows, or of the groups a
    *  grouped question makes. It is another function when what it reads of is another. */
   read: <Row = T>(criteria: CriteriaLike<Row>, signal?: AbortSignal) => Promise<Page<Row>>;
@@ -183,8 +193,8 @@ export type CollectionOptions<T extends object> = CollectionQuestion<T> & {
 };
 
 /** What a collection is opened from: its rows, whatever answers them, or one already defined. */
-export type CollectionFrom<T extends object> =
-  readonly T[] | Source<T> | CollectionDefinition<T>;
+export type CollectionFrom<T extends object, Commands = CollectionCommands> =
+  readonly T[] | Source<T> | CollectionDefinition<T, Commands>;
 
 const NO_ROWS: readonly never[] = [];
 
@@ -264,12 +274,12 @@ function gesturesOf(onScreen: () => CollectionSession<Row>) {
  * it itself. It is read again by itself when something it is told by changed (`name`, or what a
  * server's operation says it is about); another `search` function asks nothing by itself.
  */
-export function useCollection<T extends object>(
-  from: CollectionFrom<T>,
+export function useCollection<T extends object, Commands = CollectionCommands>(
+  from: CollectionFrom<T, Commands>,
   own: CollectionOptions<T> = {},
-): Collection<T> {
-  const { operations, locale, metas, context } = useGlobalContext();
-  const definition = useDefinition(from, own);
+): Collection<T, Commands> {
+  const { operations, locale, metas, context, changes } = useGlobalContext();
+  const definition = useDefinition(from as CollectionFrom<T>, own);
   const asked = definition as CollectionDefinition<Row>;
   const root = rootKeyOf(definition);
   // The cut the screen around gave for these (a chooser's), ANDed under their own.
@@ -283,7 +293,17 @@ export function useCollection<T extends object>(
   const scope: CollectionScope<Row> = { definition: asked, params, base, tree };
   const { paging = "pages", maxRows = 500 } = own;
   const page = own.page as Page<Row> | undefined;
-  const means: CollectionMeans<Row> = { operations, paging, maxRows, page };
+  const means = useMemo(
+    (): CollectionMeans<Row> => ({
+      operations,
+      changes,
+      commandLimit: BATCH_LIMIT,
+      paging,
+      maxRows,
+      page,
+    }),
+    [operations, changes, paging, maxRows, page],
+  );
   // One that opens grouped is read flat from the start: its groups hold every level of a tree.
   const isFlat = definition.opening.groupBy.length > 0;
 
@@ -304,23 +324,23 @@ export function useCollection<T extends object>(
   const known = knownModelOf(metas, { key: root, meta: definition.meta });
   useLayoutEffect(() => {
     onScreen.current = session;
-    session.given({ operations, paging, maxRows, page }, asked);
+    session.given(means, asked);
     if (known !== undefined) session.learn(known);
-  }, [session, asked, operations, paging, maxRows, page, known]);
+  }, [session, asked, means, known]);
   useEffect(() => session.attend(), [session]);
 
   // Another company (the process's context changed), a session renewed (other operations), or a
   // write to what it lists — anyone's: a save, a use case, a panel beside —: the same question
   // read again, its filter, order and page kept, never a reading started over.
-  const writes = useWrites(changeNamesOf(definition));
-  const askedFor = useRef({ context, writes, operations });
+  const writes = useWrites(changeNamesOf(definition), () => onScreen.current.outdate());
+  useEffect(() => onScreen.current.catchUp(), [writes]);
+  const readBy = useRef({ context, operations });
   useEffect(() => {
-    const last = askedFor.current;
-    if (last.context === context && last.writes === writes && last.operations === operations)
-      return;
-    askedFor.current = { context, writes, operations };
+    const last = readBy.current;
+    if (last.context === context && last.operations === operations) return;
+    readBy.current = { context, operations };
     onScreen.current.refresh();
-  }, [context, writes, operations]);
+  }, [context, operations]);
 
   const { meta } = now;
   const latest = useLatest(definition);
@@ -340,6 +360,7 @@ export function useCollection<T extends object>(
     [latest, key, rows, operations, written, meta],
   );
 
+  const commands = useCollectionCommands(session, asked);
   const { narrowing, text, isFirstLevel, ...drawn } = now;
   const { showTree, ...driven } = gestures;
   const live: Collection = {
@@ -348,6 +369,7 @@ export function useCollection<T extends object>(
     locale,
     paging,
     read,
+    commands,
     ...drawn,
     text,
     isTyping: text !== narrowing.text,
@@ -360,7 +382,7 @@ export function useCollection<T extends object>(
       : { tree: { ...tree, isShown: isFirstLevel, show: showTree } }),
     ...driven,
   };
-  return live as Collection<T>;
+  return live as Collection<T, Commands>;
 }
 
 const NO_PARAMS: Readonly<Record<string, string>> = {};

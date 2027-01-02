@@ -3,13 +3,13 @@ import type {
   OperationTransport,
   RemoteOperation,
 } from "@sincpro/client-framework/domains/contracts/entrypoints";
-import { touchesOperation } from "@sincpro/client-framework/domains/queries/domain/changes";
 import {
   bindableOperations,
   type Change,
   changeOf,
   markedAs,
 } from "@sincpro/client-framework/domains/server/entrypoints";
+import { touchesOperation } from "@sincpro/client-framework/domains/server/entrypoints/internal";
 
 /** What `cachedOperations` answers: the operations it wraps, and how to make them forget. */
 export type CachedOperations = OperationTransport & {

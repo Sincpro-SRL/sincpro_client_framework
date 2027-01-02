@@ -62,6 +62,10 @@ import {
 } from "@sincpro/client-framework/domains/records/services/asking";
 import { PausedQuestion } from "@sincpro/client-framework/domains/records/services/paused-question";
 import { previewRead } from "@sincpro/client-framework/domains/records/services/preview-answer";
+import {
+  RecordCommandRunner,
+  type RecordNow,
+} from "@sincpro/client-framework/domains/records/services/record-commands";
 import type { RecordRead } from "@sincpro/client-framework/domains/records/services/server-render";
 import type {
   ChangeFeed,
@@ -84,6 +88,8 @@ export type RecordSource<T extends object> = {
   /** Who is told when a use case of the application stored it. */
   changes?: ChangeFeed | undefined;
   metas: MetaStore;
+  /** The language its name is read in. */
+  locale?: string | undefined;
 };
 
 /** Everything a record's form shows, now. */
@@ -219,11 +225,19 @@ export class RecordSession<T extends object> {
   private coming: { landed: Promise<void>; land: () => void } | null = null;
   /** The reading in flight: the caller's own write is read back by the one asked after it. */
   private reading: AbortController | null = null;
+  /** It was written, by whoever did, since it was last asked. */
+  private isOutdated = false;
   /** The question the server that rendered the screen answered: it is not asked again. */
   private answered: readonly unknown[] | null = null;
   private readonly preview = new PausedQuestion(PREVIEW_PAUSE);
   /** The fields changed that no preview has answered for yet. */
   private unasked: readonly string[] = [];
+  /** What is done to it, beside what is typed over it: its commands, and what takes it away or
+   *  brings it back. */
+  readonly commands = new RecordCommandRunner(
+    () => this.forCommands(),
+    () => this.refresh(),
+  );
 
   constructor({ source, given, start, retries, read, after, carried }: Opened<T>) {
     this.source = source;
@@ -317,6 +331,20 @@ export class RecordSession<T extends object> {
   private callWith(call: RecordCall = {}): RecordCall {
     const { operations, changes } = this.source;
     return { ...call, operations, changes };
+  }
+
+  /** What its commands are run on, now. */
+  private forCommands(): RecordNow {
+    const { reading, typed } = this.now;
+    return {
+      definition: this.definition,
+      id: this.id,
+      record: reading.record as AnyRecord | null,
+      meta: reading.meta,
+      locale: this.source.locale,
+      isTyped: Object.keys(typed).length > 0,
+      call: this.callWith(),
+    };
   }
 
   /** Whether a person's edit of it can be kept and come back to. */
@@ -499,6 +527,7 @@ export class RecordSession<T extends object> {
   }
 
   private readAgain(): void {
+    this.isOutdated = false;
     this.reading?.abort();
     this.put({ round: this.now.round + 1 });
   }
@@ -515,6 +544,18 @@ export class RecordSession<T extends object> {
     if (this.isInConflict()) this.sitAgain();
     this.readAgain();
   };
+
+  /** It was written, whoever did: what is on screen is of before. */
+  outdate(): void {
+    this.isOutdated = true;
+  }
+
+  /** Reads it again if it was written since it was last asked — whoever wrote it may have asked for it
+   *  already —, and only while nothing is typed: losing it is never decided here, and its save still
+   *  meets the version it read. */
+  catchUp(): void {
+    if (this.isOutdated && Object.keys(this.now.typed).length === 0) this.reload();
+  }
 
   /** Reads it again because the screen did something: what was typed stays. */
   readonly refresh = (): void => {
@@ -953,7 +994,8 @@ export class RecordSession<T extends object> {
     // The draft lives on the server: discarding only here would bring it back on the next read.
     // One being kept right now is dropped once it is known.
     const isKept = this.now.draft !== null || before.length > 0;
-    if (!this.keepsDrafts || !isKept) return;
+    // Written by somebody meanwhile, what is left under what was typed is of before.
+    if (!this.keepsDrafts || !isKept) return this.catchUp();
     this.hold(this.discardDraft(before));
   };
 

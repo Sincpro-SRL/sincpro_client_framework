@@ -5,6 +5,7 @@ import {
   type One,
   type Operation,
   recordOf,
+  type Rehearsal,
   type RowsAnswer,
   targeted,
   type UseCaseCall,
@@ -12,6 +13,7 @@ import {
 } from "@sincpro/client-framework/domains/contracts/entrypoints";
 import {
   askPage,
+  canRehearse,
   pageOf,
 } from "@sincpro/client-framework/domains/contracts/entrypoints/internal";
 import type {
@@ -19,7 +21,6 @@ import type {
   RecordDefinition,
   RecordEdit,
   RecordPreview,
-  Rehearsal,
 } from "@sincpro/client-framework/domains/records/domain/definition";
 import type { Preview } from "@sincpro/client-framework/domains/records/domain/preview";
 import type { ChangeFeed } from "@sincpro/client-framework/domains/server/entrypoints";
@@ -267,7 +268,7 @@ export async function rehearseOnRecord(
   asked: AnyRecord = {},
   call: UseCaseCall = {},
 ): Promise<Rehearsal> {
-  if (!isOperation(command) || command.dryRunnable !== true)
+  if (!canRehearse(command))
     throw new TypeError(
       `${isOperation(command) ? command.identity : definition.key} does not declare dry-run support`,
     );
@@ -306,7 +307,7 @@ export async function rehearseMove(
   call: UseCaseCall = {},
 ): Promise<Rehearsal> {
   const answering = definition[move];
-  if (!isOperation(answering)) throw notAnswered(definition, `${move}, rehearsed`);
+  if (!canRehearse(answering)) throw notAnswered(definition, `${move}, rehearsed`);
   const input = { ...moveOf(definition, answering, on), dry_run: true };
   return askOperation<Rehearsal>(answering, input, call);
 }

@@ -19,6 +19,7 @@ export {
   metaOfRows,
   type MetaSpec,
   type RecordOf,
+  type Rehearsal,
   type SummaryFields,
   type Total,
   type Words,

@@ -1,4 +1,5 @@
 import {
+  type CollectionCommands,
   type CollectionDefinition,
   type CollectionSpec,
   type CommandsOfMany,
@@ -21,6 +22,7 @@ import {
   type CommandsOfOne,
   defineRecord,
   isRecordDefinition,
+  type RecordCommands,
   type RecordDefinition,
   type RecordSpec,
 } from "@sincpro/client-framework/domains/records/entrypoints";
@@ -59,14 +61,19 @@ export type Entity<
   readonly _record?: T;
 };
 
-/** An entity whose records somebody searches: what a list, a picker and a relation ask for. */
-export type ListedEntity<T extends object = object> = Entity<T> & {
-  readonly collection: CollectionDefinition<T>;
+/** An entity whose records somebody searches: what a list, a picker and a relation ask for. Its
+ *  `Commands` are its collection's. */
+export type ListedEntity<
+  T extends object = object,
+  Commands = CollectionCommands,
+> = Entity<T> & {
+  readonly collection: CollectionDefinition<T, Commands>;
 };
 
-/** An entity whose records somebody answers one by one: what a form asks for. */
-export type OpenedEntity<T extends object = object> = Entity<T> & {
-  readonly record: RecordDefinition<T>;
+/** An entity whose records somebody answers one by one: what a form asks for. Its `Commands` are
+ *  its record's. */
+export type OpenedEntity<T extends object = object, Commands = RecordCommands> = Entity<T> & {
+  readonly record: RecordDefinition<T, Commands>;
 };
 
 /** Whether somebody searches its records. */

@@ -52,7 +52,13 @@ function openImports({ paging = "pages" as Paging } = {}) {
     base: { pagination: { limit: PAGE } },
     tree: undefined,
   };
-  const means: CollectionMeans<Import> = { operations, paging, maxRows: 5, page: undefined };
+  const means: CollectionMeans<Import> = {
+    operations,
+    commandLimit: 200,
+    paging,
+    maxRows: 5,
+    page: undefined,
+  };
   const session = new CollectionSession<Import>({ scope, means, metas, isFlat: false });
   const leave = session.attend();
   return { session, leave, rows, scope, means, metas, askedNow: () => asked.splice(0) };
@@ -149,6 +155,28 @@ test("held, it asks nothing whatever changes; let go, it asks once", async () =>
   await settled();
   expect(askedNow()).toHaveLength(1);
   expect(idsOf(session)).toEqual(["I-2", "I-4"]);
+});
+
+test("what was written is read once, whoever asks for it first", async () => {
+  const { session, askedNow } = openImports();
+  session.attend();
+  await settled();
+  askedNow();
+  session.catchUp();
+  await settled();
+  expect(askedNow(), "nothing was written").toHaveLength(0);
+  session.outdate();
+  session.catchUp();
+  session.catchUp();
+  await settled();
+  expect(askedNow()).toHaveLength(1);
+  // Whoever wrote it asked for it in the same breath: the news that comes after asks nothing.
+  session.outdate();
+  session.reload();
+  await settled();
+  session.catchUp();
+  await settled();
+  expect(askedNow()).toHaveLength(1);
 });
 
 test("another scope keeps what the person narrows by; another collection does not", async () => {

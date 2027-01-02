@@ -81,6 +81,9 @@ An application may follow any of them at its own level. What it is asked is who 
   browser, a UI, and React outside the one domain that is an entry apart.
 - **Where data comes from is said once, at its door.** Rows in hand, a file, a service, a server or the ORM of a phone
   answer the same collection and the same record: nothing above asks which.
+- **What may be done is on what it is done to.** A record and a collection on screen are objects with their methods —
+  `record.edit.save()`, `record.commands.settle.run(…)`, `collection.next()` —, and a level above is handed the object:
+  a button takes a command, a form a record, a table a collection.
 - **Going down a level loses nothing.** The record drawn by hand is the same record, with its draft
   and its conflict, and what it stores goes through the same use case.
 - **The application layer always governs.** A button, a ready-made form, a job, a queue and an event

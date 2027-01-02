@@ -16,7 +16,6 @@ export {
   type RecordEdit,
   type RecordPreview,
   type RecordSpec,
-  type Rehearsal,
 } from "@sincpro/client-framework/domains/records/domain/definition";
 export {
   canCreate,
@@ -121,6 +120,10 @@ export {
   newChoiceOf,
   storeNew,
 } from "@sincpro/client-framework/domains/records/services/new-choice";
+export type {
+  RecordCommandRunner,
+  RecordGesture,
+} from "@sincpro/client-framework/domains/records/services/record-commands";
 export {
   RecordSession,
   type RecordSnapshot,

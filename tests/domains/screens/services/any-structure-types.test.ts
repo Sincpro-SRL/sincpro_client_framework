@@ -8,7 +8,6 @@ import {
   useNameOf,
   useRecord,
   useRecordCommand,
-  useRecordLifecycle,
   useSelection,
   useStored,
 } from "@sincpro/client-framework/react";
@@ -79,7 +78,8 @@ export async function asked(one: Due) {
 export function useAsked(one: Due, collection: ReturnType<typeof useCollection<Due>>) {
   const reading = useRecord(due, one.id);
   useRecordCommand(due, pay);
-  useRecordLifecycle(reading);
+  void reading.commands["pay"]?.run();
+  void reading.archive?.run();
   useCollectionCommand(collection.definition, close);
   useBatchCommand(collection.definition, due, pay);
   useBatchEdit(collection.definition, due);

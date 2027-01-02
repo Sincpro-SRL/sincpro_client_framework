@@ -111,11 +111,11 @@ export const shopClient = clientOf(boundedContextOperations(shopBoundedContext))
 <GlobalContext operations={boundedContextOperations(shopBoundedContext, accountsBoundedContext)}>
 ```
 
-| The screen…                                            | Writes                                                                                                            |
-| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| lists, opens, edits or runs a command of a record      | `useCollection(dueEntity.collection)`, `useRecord(dueEntity.record, id)`, `useRecordCommand(definition, command)` |
-| asks one operation                                     | the typed client: `shopClient.product.publish({ … })`                                                             |
-| runs something of the application's own, several calls | a Command and its `Feature` or `ApplicationService`, read with `useServiceQuery` or run with `useServiceCommand`  |
+| The screen…                                            | Writes                                                                                                           |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| lists, opens, edits or runs a command of a record      | `useCollection(dueEntity.collection)`, `useRecord(dueEntity.record, id)`, `record.commands.charge.run(…)`        |
+| asks one operation                                     | the typed client: `shopClient.product.publish({ … })`                                                            |
+| runs something of the application's own, several calls | a Command and its `Feature` or `ApplicationService`, read with `useServiceQuery` or run with `useServiceCommand` |
 
 A Feature that asks the server uses `this.client`, or extends `AnsweredByServer` and calls
 `super.execute(command)`; never the client made over its own bounded context, which would run it

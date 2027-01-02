@@ -4,7 +4,7 @@ import { type Change, operation } from "@sincpro/client-framework";
 import {
   touches,
   touchesOperation,
-} from "@sincpro/client-framework/domains/queries/domain/changes";
+} from "@sincpro/client-framework/domains/server/domain/changes";
 import { test } from "vitest";
 
 import { clientes, facturas } from "../../../support/screens/ventas";

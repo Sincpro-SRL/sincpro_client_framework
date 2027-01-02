@@ -523,5 +523,7 @@ test("the types follow the entities, with nothing annotated", () => {
     RecordReading<Venta> | AbsentRecord<Venta>
   >();
   const useAlways = () => useRecord(ventas.record, VENTA);
-  expectTypeOf(useAlways).returns.toEqualTypeOf<RecordReading<Venta>>();
+  expectTypeOf(useAlways).returns.toEqualTypeOf<
+    RecordReading<Venta, typeof ventas.record.commands>
+  >();
 });

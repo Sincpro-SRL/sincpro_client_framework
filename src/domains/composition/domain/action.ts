@@ -2,6 +2,7 @@ import { timeZoneNow } from "@sincpro/client-framework/domains/common/infrastruc
 import {
   isOperation,
   type Operation,
+  type Rehearsal,
   targeted,
   type UseCaseCall,
   withTargetsOf,
@@ -14,7 +15,6 @@ import {
   type RecordCall,
   type RecordCommand,
   type RecordDefinition,
-  type Rehearsal,
   rehearseOnRecord,
   runOnRecord,
 } from "@sincpro/client-framework/domains/records/entrypoints";

@@ -14,6 +14,7 @@ export {
   changeNamesOf,
   isOperation,
   NobodyAnswers,
+  type Rehearsal,
   type UseCaseCall,
 } from "@sincpro/client-framework/domains/contracts/domain/answering";
 export {

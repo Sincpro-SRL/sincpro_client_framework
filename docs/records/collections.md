@@ -48,6 +48,9 @@ Two of them, at the two ends:
 - **A letter asks nothing; its pause does.** And an answer that comes late, for a question nobody asks any more, lands
   nowhere.
 - **A group is a question.** Opening it asks for its rows; what it adds up to is said by whoever has them.
+- **What may be done with many is on it.** A `command` of a collection takes the ones chosen — the keys ticked, or «all
+  that match», never read for a use case of the application — as one use case: it is done or it is not. When it is over
+  the collection is read again, once. What is done to each, one by one, is a command of [the record](records.md).
 - **A name is how one hears of another.** With `name`, what a record of the same name stores is read again here. Without
   it, `reload()` is called by whoever knows.
 
@@ -127,6 +130,11 @@ open.search("jan");
 open.filter(["state", "=", "open"]); // by a condition, or several: selection.any(…, …)
 open.orderBy(["state", "-amount"]);
 open.next();
+
+// commands: { remind: (chosen, { text }: { text: string }, call) => … }, in `defineCollection`
+const { selection } = useSelection(open);
+await open.commands.remind.run(selection, { text: "It is due tomorrow" });
+open.commands.remind.error; // why it was refused; `busy`, whether it is on its way
 ```
 
 ## Who has the rows
@@ -180,7 +188,8 @@ each source works, what it was measured with and when to hand them to an engine 
 | `defineCollection`                              | Who has the rows, how it opens (`criteria`, `order`, `groupBy`, `tree`), its commands |
 | `useCollection`                                 | It on a screen: `search`, `filter`, `orderBy`, `next`, `prev`, `more`, `resize`       |
 | `useGroups`, `usePivot`, `useTree`, `useStages` | The same set split, crossed, hung from one another, counted by stage                  |
-| `useSelection`, `useCollectionCommand`          | The ones chosen, and what is done with them at once                                   |
+| `useSelection`, `collection.commands`           | The ones chosen, and what is done with them at once: `run`, `rehearse`, `busy`        |
+| `useCollectionCommand`                          | The same, of a collection that is not on screen                                       |
 | `useLookup`, `useRelated`, `useCount`           | Its rows as choices, the ones a record points to, how many                            |
 | `readCollection`, `readFirstPage`, `keysOf`     | Asked with nobody drawing: a script, a server that draws                              |
 | `readGroups`                                    | The same, of a question that groups: each group, with what was worked out of it       |

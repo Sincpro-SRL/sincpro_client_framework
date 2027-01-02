@@ -1,6 +1,6 @@
 import { markRepeatable } from "@sincpro/client-framework/domains/common/domain/repeatable";
-import { touches } from "@sincpro/client-framework/domains/queries/domain/changes";
 import type { Call, Change } from "@sincpro/client-framework/domains/server/entrypoints";
+import { touches } from "@sincpro/client-framework/domains/server/entrypoints/internal";
 import {
   type BoundedContext,
   type Command,

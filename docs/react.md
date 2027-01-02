@@ -163,7 +163,7 @@ assert.match(html, /Reading…/);
 | `fieldsOfRecord`, `readField`                                    | What [each of its fields](records/fields.md) says now, for whoever draws it     |
 | `useCollection`, `useGroups`, `usePivot`, `useTree`, `useStages` | [Many](records/collections.md): pages, groups, a pivot, levels                  |
 | `useSelection`, `useCount`, `useCounts`                          | Which were chosen, and how many answer a question                               |
-| `useRecordCommand`, `useCollectionCommand`, `useRecordLifecycle` | What can be done to one, to the chosen, and with one's life                     |
+| `useRecordCommand`, `useCollectionCommand`                       | A command of one, or of the chosen, that are not what is on screen              |
 | `useHistory`, `useRelated`, `useLookup`, `useNameOf`             | What hangs from a record                                                        |
 | `useUpload`, `useUploads`                                        | A file on its way: its progress, its refusal, sending it again                  |
 | `useConversation`, `useEntityConversation`, `useInteraction`     | What is said about a record, and a process in steps                             |

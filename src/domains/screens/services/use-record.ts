@@ -15,6 +15,7 @@ import {
 import type { Advice } from "@sincpro/client-framework/domains/records/entrypoints";
 import {
   canCreate,
+  type CommandsOfOne,
   defineRecord,
   fieldErrorsOf,
   type FieldState,
@@ -24,6 +25,7 @@ import {
   lineStatesOf,
   missingOf,
   type NewRecord,
+  type RecordCommands,
   type RecordDefinition,
   type RecordEdit,
   type RecordRead,
@@ -42,6 +44,11 @@ import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infr
 import { useLatest } from "@sincpro/client-framework/domains/screens/infrastructure/use-latest";
 import { useSameRows } from "@sincpro/client-framework/domains/screens/infrastructure/use-same-rows";
 import { useWrites } from "@sincpro/client-framework/domains/screens/infrastructure/use-writes";
+import {
+  type BoundCommands,
+  type RecordMoves,
+  useRecordCommands,
+} from "@sincpro/client-framework/domains/screens/services/bound-commands";
 import { retryKeys } from "@sincpro/client-framework/domains/server/entrypoints";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import {
@@ -140,9 +147,9 @@ export type Editing<T = AnyRecord> = {
 };
 
 /** What a record's reading gives besides the record: whose it is, and what is done with it. */
-export type RecordHandle<T> = {
+export type RecordHandle<T, Commands = RecordCommands> = RecordMoves & {
   /** What it is one of, and who answers for it. */
-  definition: RecordDefinition<T & AnyRecord>;
+  definition: RecordDefinition<T & AnyRecord, Commands>;
   /** The record's key — `""` while it is new, its identity once created. */
   id: string;
   /** It does not exist yet. */
@@ -154,16 +161,26 @@ export type RecordHandle<T> = {
    *  typed stays, and in a conflict it does nothing: reading theirs is the person's to ask. */
   refresh: () => void;
   edit: Editing<T>;
+  /** What may be done with it, each by its name: `record.commands.settle.run({ method: "cash" })`.
+   *  Run on the record as it is when it is pressed; done or refused, the record is read again, and
+   *  what was typed stays. One that is new is refused: there is none to run it on. */
+  commands: BoundCommands<Commands>;
 };
 
-/** One record as `useRecord` answers it: how its reading stands, the record, and its edit. */
-export type RecordReading<T> = RecordState<T> & RecordHandle<T>;
+/** One record as `useRecord` answers it: how its reading stands, the record, its edit and its
+ *  commands. */
+export type RecordReading<T, Commands = RecordCommands> = RecordState<T> &
+  RecordHandle<T, Commands>;
 
 /** A record that is on screen: read, never loading or failed. */
-export type ReadyRecord<T> = RecordReading<T> & { status: "ready"; record: T; error: null };
+export type ReadyRecord<T, Commands = RecordCommands> = RecordReading<T, Commands> & {
+  status: "ready";
+  record: T;
+  error: null;
+};
 
 /** There is no record to read: `useRecord(invoice, null)`. */
-export type AbsentRecord<T> = RecordHandle<T> & {
+export type AbsentRecord<T, Commands = RecordCommands> = RecordHandle<T, Commands> & {
   status: "absent";
   record: null;
   meta: Meta | null;
@@ -177,10 +194,11 @@ export type RecordOptions<T> = {
   initial?: RecordRead<T> | undefined;
 };
 
-/** Who stores an object in hand, and what it is: what `defineRecord` is told, but who reads it. */
-export type RecordInHand<T extends object> = Omit<
-  RecordSpec<T, never>,
-  "key" | "get" | "create" | "commands" | "name"
+/** Who stores an object in hand, what it is and what may be done with it: what `defineRecord` is
+ *  told, but who reads it. */
+export type RecordInHand<T extends object, Commands = CommandsOfOne<T>> = Omit<
+  RecordSpec<T, Commands>,
+  "key" | "get" | "create" | "name"
 >;
 
 /** The form of a record as its session has it now, and what is done with it. */
@@ -279,7 +297,7 @@ function useObject<T extends object>(
     [meta, said, held],
   );
   const definition = useMemo(() => {
-    const own = defineRecord<T, Record<string, never>>({
+    const own = defineRecord<T>({
       ...told,
       key,
       meta: described,
@@ -349,6 +367,11 @@ function useObject<T extends object>(
  *     not a skeleton — and in the browser nothing is asked on mount. Only for the record it was
  *     read for, and only when it mounts, as `useState`'s first value.
  *
+ *   - **doing** — what its definition says may be done with it is on it, by its name:
+ *     `record.commands.settle.run({ method: "cash" })`, and `record.remove`, `archive` and `restore`
+ *     while they can be done. Each says whether it is on its way and why it was refused, and the
+ *     record is read again when it is over.
+ *
  * With `null` there is no record: nothing is asked, nothing can be typed, and its status is
  * `absent`. An empty text is a NEW one, so a key that may be missing is never written `id ?? ""`:
  * that would draw the form of a record nobody asked to create.
@@ -356,22 +379,22 @@ function useObject<T extends object>(
  * Context: it knows no entity. MANY of them are `useCollection`, with their own life: one is not the
  * other with a row in it.
  */
-export function useRecord<T extends object>(
-  definition: RecordDefinition<T, unknown>,
+export function useRecord<T extends object, Commands = RecordCommands>(
+  definition: RecordDefinition<T, Commands>,
   opened: string | NewRecord<T>,
   options?: RecordOptions<T>,
-): RecordReading<T>;
+): RecordReading<T, Commands>;
 /** The same for a record that may not be there: a key that is `null` answers an `absent` one. */
-export function useRecord<T extends object>(
-  definition: RecordDefinition<T, unknown>,
+export function useRecord<T extends object, Commands = RecordCommands>(
+  definition: RecordDefinition<T, Commands>,
   opened: string | NewRecord<T> | null,
   options?: RecordOptions<T>,
-): RecordReading<T> | AbsentRecord<T>;
+): RecordReading<T, Commands> | AbsentRecord<T, Commands>;
 /** An object in hand, and who stores it: there is nothing to read. */
-export function useRecord<T extends object>(
-  value: T,
-  told?: RecordInHand<T>,
-): RecordReading<T>;
+export function useRecord<
+  T extends object,
+  Commands extends CommandsOfOne<T> = CommandsOfOne<T>,
+>(value: T, told?: RecordInHand<T, Commands>): RecordReading<T, Commands>;
 export function useRecord(
   from: RecordDefinition | AnyRecord,
   second: string | NewRecord | null | RecordInHand<AnyRecord> = {},
@@ -395,7 +418,7 @@ export function useRecord(
     opened === null || typeof opened === "string" || Object.keys(opened.new).length === 0
       ? undefined
       : JSON.stringify(opened.new);
-  const source: RecordSource<AnyRecord> = { definition, operations, metas, changes };
+  const source: RecordSource<AnyRecord> = { definition, operations, metas, changes, locale };
   const [retries] = useState(() => retryKeys());
   const [held, setSession] = useState(
     () =>
@@ -449,13 +472,14 @@ export function useRecord(
   // typed — losing it is never the framework's decision, and its save still meets the version
   // it read (a 409 when someone saved). Its own save reads it again by itself.
   const names = changeNamesOf(definition);
-  const writes = useWrites(isNew || isAbsent ? undefined : names);
-  const askedFor = useRef({ context, writes });
+  const writes = useWrites(isNew || isAbsent ? undefined : names, () => session.outdate());
+  useEffect(() => session.catchUp(), [session, writes]);
+  const readIn = useRef(context);
   useEffect(() => {
-    if (askedFor.current.context === context && askedFor.current.writes === writes) return;
-    askedFor.current = { context, writes };
+    if (readIn.current === context) return;
+    readIn.current = context;
     if (Object.keys(session.snapshot().typed).length === 0) session.reload();
-  }, [context, writes, session]);
+  }, [context, session]);
 
   const edit = useMemo((): Editing => {
     const form = editingOf(session, now, definition, isNew, isAbsent);
@@ -463,7 +487,11 @@ export function useRecord(
       ? { ...form, saveAndNew: (next) => session.saveAndNew(next, setSession) }
       : form;
   }, [session, now, definition, isNew, isAbsent]);
+  const inReach = isNew || isAbsent ? null : reading.record;
+  const { commands, moves } = useRecordCommands(session, definition, inReach);
   const handle: RecordHandle<AnyRecord> = {
+    ...moves,
+    commands,
     definition,
     id,
     isNew,

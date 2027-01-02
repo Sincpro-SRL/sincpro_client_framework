@@ -37,6 +37,9 @@ server, a key and an entity it does not have.
   collection with one row in it.
 - **Who answers is written.** `get`, `save`, `create`, `remove`: each is a function that executes a use case, or an
   operation of a contract. One that is not there is not offered: without `save`, every field is read only.
+- **What may be done with it is on it.** A `command` is written where the record is defined and is found on the one on
+  screen, by its name: `record.commands.settle.run({ method: "cash" })`. Nobody says again which record it is, nor of
+  what. It is done to the record as it is when it is pressed, and when it is over the record is read again, once.
 - **What was typed is over what was read.** When the record changes elsewhere, the reading is renewed and what the
   person typed stays.
 - **A conflict is told, never resolved by itself.** Whoever stores it refuses with `failureKind = "conflict"` (a server,
@@ -121,11 +124,25 @@ payments.feature(
   },
 );
 
-// One due: who reads it, and who stores it
+// One due: who reads it, who stores it, and what else may be done with it
 const due = defineRecord({
   meta: dueMeta,
   get: (id, call) => payments.execute(new GetDue(id), call),
   save: (edit, call) => payments.execute(new EditDue(edit), call),
+  commands: {
+    postpone: ({ id }, { until }: { until: string }, call) =>
+      payments.execute(
+        new EditDue({
+          id,
+          original: stored,
+          form: stored,
+          values: { due_date: until },
+          changed: ["due_date"],
+          draft: null,
+        }),
+        call,
+      ),
+  },
 });
 
 // What `useRecord(due, "due-1")` follows
@@ -143,6 +160,12 @@ session.set("due_date", "2027-01-31");
 assert.deepEqual(session.snapshot().changed, { due_date: "2027-01-31" });
 assert.equal(await session.save(), true);
 assert.equal(stored.due_date, "2027-01-31");
+
+// What is done with it is on it: read again once it is over
+await session.commands.named("postpone").run({ until: "2027-02-28" });
+session.read();
+await new Promise((done) => setTimeout(done, 5));
+assert.equal(session.snapshot().values["due_date"], "2027-02-28");
 
 // What a person is told of a refusal
 const refused = new TransportError("/dues/due-1", 409, {
@@ -165,7 +188,15 @@ const line = useRecord(expense, { meta: expenseMeta, save: (edit) => change(edit
 
 record.edit.set("due_date", "2027-01-31");
 await record.edit.save();
+
+const { postpone } = record.commands; // what it takes and what it answers are the command's
+await postpone.run({ until: "2027-02-28" }); // `undefined` when it was refused: why, in `postpone.error`
+postpone.busy; // its own: the others are not turned off
+await record.remove?.rehearse(); // what would go, said first; it is there while it can be done
 ```
+
+A command that takes something does not compile without it, and `rehearse` asks what it would do with nothing done:
+in the words of whoever does it, when it is an operation that says so (`dryRunnable`).
 
 ## What is answered
 
@@ -178,7 +209,7 @@ await record.edit.save();
 | `remove`, `archive`, `restore` | The record                                                   | Nothing                                                      |
 | `history`                      | The key, and a criteria                                      | Its events                                                   |
 | `drafts`                       | `read`, `save`, `discard`; `true` with the contract's `Edit` | The draft                                                    |
-| `commands`                     | The record, what a person was asked                          | What it does: `useRecordCommand(due, due.commands.settle)`   |
+| `commands`                     | The record, what a person was asked                          | What it does: `record.commands.settle.run({ method })`       |
 
 Each also takes `call`, last: handed to `execute` as it is.
 
@@ -203,7 +234,9 @@ throw new CashIsClosed("Open it before collecting.");
 | --------------------------------------------- | -------------------------------------------------------------------------------- |
 | `defineRecord`                                | Who reads it, who stores it, and what else may be done with it                   |
 | `useRecord`                                   | It on a screen: `edit.set`, `edit.save`, `edit.discard`, `edit.keep`, `reload`   |
-| `useRecordCommand`, `useRecordLifecycle`      | A command of it, and what removes, archives or restores it, said first           |
+| `record.commands`                             | What may be done with it, each by its name: `run`, `rehearse`, `busy`, `error`   |
+| `record.remove`, `archive`, `restore`         | The same for what takes it away or brings it back, while it can be done          |
+| `useRecordCommand`                            | A command of a record that is not on screen: a row's, one known by its key       |
 | `RecordSession`                               | What the hook follows, without React                                             |
 | `readRecord`, `saveRecord`, `runOnRecord`     | Asked and written with nobody drawing                                            |
 | `formOf`, `summaryOf`                         | What a form shows when nobody says, and what a record says of itself             |

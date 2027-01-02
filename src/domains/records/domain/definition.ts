@@ -40,9 +40,6 @@ export type RecordPreview<T extends object = AnyRecord> = Pick<
   readonly id: string | null;
 };
 
-/** What a use case would do, in the words of whoever would do it: nothing was touched. */
-export type Rehearsal = { text: string; data: Record<string, unknown> };
-
 /** A person's edit between visits: read with the record, stored while they type, and let go. */
 export type RecordDrafts<T extends object = AnyRecord> = {
   read(id: string, call: UseCaseCall): Awaitable<Draft | null>;

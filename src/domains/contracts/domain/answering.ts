@@ -50,6 +50,15 @@ export function isOperation(given: unknown): given is Operation {
   );
 }
 
+/** What a use case would do, in the words of whoever would do it: nothing was touched. */
+export type Rehearsal = { text: string; data: Record<string, unknown> };
+
+/** Whether who answers says by itself what it would do. Asked to one that does not, a dry run would
+ *  be the real one. */
+export function canRehearse(given: unknown): given is Operation {
+  return isOperation(given) && given.dryRunnable === true;
+}
+
 /** Nobody was given to carry a server's operations. */
 export class NobodyAnswers extends Error {
   static readonly failureKind = "unavailable";
