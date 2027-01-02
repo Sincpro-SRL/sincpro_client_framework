@@ -35,6 +35,7 @@ type Placing<T, Name extends string> = Readonly<
  *       measures: { Sold: measure.sum("amount"), Share: shareOf("Sold") },
  *       order: "-Sold",
  *       limit: 10,                            // the ten regions that sold most, with all their products
+ *       subtotals: true,                      // and what each of the ten sold in all
  *     }
  */
 export type PivotAxes<T = AnyRecord, Name extends string = string> = {
@@ -52,6 +53,9 @@ export type PivotAxes<T = AnyRecord, Name extends string = string> = {
   limit?: number | undefined;
   /** Only the rows of the outermost level that hold it: `["Sold", ">", 1000]`. */
   whereMeasures?: Filter<Readonly<Record<NoInfer<Name> | "count", unknown>>> | undefined;
+  /** Also a line for each group that holds others, on either side: each region before its products,
+   *  each year after its quarters. */
+  subtotals?: boolean | undefined;
 };
 
 /** The levels of a side, as they are asked; none of one that is not there. */
@@ -71,6 +75,9 @@ export type PivotLine<T = AnyRecord> = {
   /** Its own group: how many rows, what was worked out over every one of them, and the question
    *  that opens it. */
   readonly total: Bucket<T>;
+  /** It holds others that are lines too: a region, among its products. Only when `subtotals` were
+   *  asked for. */
+  readonly isSubtotal: boolean;
 };
 
 /** What each side of a pivot is split by, the outermost first: what a value is read with. */
@@ -87,6 +94,10 @@ export type Crossing<T = AnyRecord> = {
   readonly columns: readonly PivotLine<T>[];
   /** Where a row meets a column; `undefined` where nothing fell. */
   readonly cellOf: (row: PivotLine<T>, column: PivotLine<T>) => Bucket<T> | undefined;
+  /** Everything that was crossed, as one group: what each figure came to, and the question that opens
+   *  it. A figure that cannot be told from those of its groups — an average, a median, how many
+   *  different ones — is `null`. */
+  readonly total: Bucket<T>;
   /** How many rows the outermost level makes in all, with the ones that did not come; `null` when
    *  nobody said. */
   readonly rowsCount: number | null;
@@ -96,23 +107,39 @@ export type Crossing<T = AnyRecord> = {
 export type CrossedAnswer<T = AnyRecord> = {
   /** Grouped by the rows, then by the columns. */
   crossed: readonly Bucket<T>[];
+  /** The levels of the rows that hold others, each grouped by the columns: the outermost alone, then
+   *  with the one inside it. None when no subtotal meets a column. */
+  above: readonly (readonly Bucket<T>[])[];
   /** Grouped by the columns alone: what each one is in all. */
   byColumn: readonly Bucket<T>[];
+  total: Bucket<T>;
   rowsCount: number | null;
 };
 
+/** What a pivot is split by, and whether a group that holds others is a line of its own. */
+export type PivotShape = PivotLevels & { readonly subtotals: boolean };
+
 const NOTHING_FELL = {} as const;
 
-/** The lines a side makes: each group of its deepest level, with the ones it is inside of. */
+/** Where the line of a group that holds others goes; nowhere, when nobody asked for it. */
+type SubtotalsPlace = "before" | "after" | undefined;
+
+/** The lines a side makes: each group of its deepest level, with the ones it is inside of, and those
+ *  ones too where they were asked for. */
 function linesOf<T>(
   level: readonly Bucket<T>[],
   depth: number,
+  subtotals?: SubtotalsPlace,
   above: readonly Bucket<T>[] = [],
 ): readonly PivotLine<T>[] {
   return level.flatMap((total): readonly PivotLine<T>[] => {
     const path = [...above, total];
-    if (depth > 1) return linesOf(total.groups ?? [], depth - 1, path);
-    return [{ key: JSON.stringify(path.map(groupKeyOf)), path, total }];
+    const isSubtotal = depth > 1;
+    const own = { key: JSON.stringify(path.map(groupKeyOf)), path, total, isSubtotal };
+    if (!isSubtotal) return [own];
+    const inside = linesOf(total.groups ?? [], depth - 1, subtotals, path);
+    if (subtotals === undefined) return inside;
+    return subtotals === "before" ? [own, ...inside] : [...inside, own];
   });
 }
 
@@ -149,33 +176,47 @@ function workedOutTo<T>(
 /**
  * The rows and the columns of an answer, and where they meet.
  *
- * 1. Each side is a line per group of its deepest level, inside the ones above it.
+ * 1. Each side is a line per group of its deepest level, inside the ones above it. With subtotals those
+ *    are lines too: a row comes before what is inside it, a column after.
  * 2. A figure made of others is worked out once its whole level is in hand: a row among the rows, a
  *    column among the columns, and a crossing among those of its row, in the order the columns come.
  * 3. Where nothing fell there is no crossing: a hole is not a zero.
  */
 export function crossingOf<T = AnyRecord>(
-  { crossed, byColumn, rowsCount }: CrossedAnswer<T>,
-  levels: PivotLevels,
+  { crossed, above, byColumn, total, rowsCount }: CrossedAnswer<T>,
+  { rows: down, columns: across, subtotals }: PivotShape,
   figures: WorkedOutFigures = [],
 ): Crossing<T> {
-  /** The lines of a side, with everything that is worked out of them. */
-  const drawn = (level: readonly Bucket<T>[], { length: depth }: readonly Level[]) =>
-    linesOf(workedOutTo(level, figures, depth), depth);
-  const columns = levels.columns.length === 0 ? [] : drawn(byColumn, levels.columns);
-  const rows = drawn(crossed, levels.rows);
+  const acrossLines = (level: readonly Bucket<T>[]) =>
+    linesOf(
+      workedOutTo(level, figures, across.length),
+      across.length,
+      subtotals ? "after" : undefined,
+    );
+  const columns = across.length === 0 ? [] : acrossLines(byColumn);
+  const rows = linesOf(
+    workedOutTo(crossed, figures, down.length),
+    down.length,
+    subtotals ? "before" : undefined,
+  );
   const cells = new Map<string, Bucket<T>>();
-  if (columns.length > 0)
-    for (const row of rows) {
-      const inside = everyColumn(row.total.groups ?? [], byColumn);
-      for (const { key, total } of drawn(inside, levels.columns))
-        if (total.criteria !== NOTHING_FELL) cells.set(`${row.key}${key}`, total);
-    }
+  /** What fell in each column of the groups of a level. */
+  const cross = (level: readonly Bucket<T>[], depth: number) => {
+    for (const row of linesOf(level, depth))
+      for (const one of acrossLines(everyColumn(row.total.groups ?? [], byColumn)))
+        if (one.total.criteria !== NOTHING_FELL) cells.set(`${row.key}${one.key}`, one.total);
+  };
+  if (columns.length > 0) {
+    above.forEach((level, at) => cross(level, at + 1));
+    cross(crossed, down.length);
+  }
+  const [everything = total] = withWorkedOut([total], figures);
   return {
-    levels,
+    levels: { rows: down, columns: across },
     rows,
     columns,
     cellOf: (row, column) => cells.get(`${row.key}${column.key}`),
+    total: everything,
     rowsCount,
   };
 }

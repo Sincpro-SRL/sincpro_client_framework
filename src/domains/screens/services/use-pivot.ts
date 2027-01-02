@@ -4,7 +4,6 @@ import {
   type Crossing,
   type Figure,
   type PivotAxes,
-  type PivotLevels,
   type PivotMeasures,
   sumsOf,
 } from "@sincpro/client-framework/domains/collections/entrypoints";
@@ -13,6 +12,7 @@ import {
   askPivot,
   type CrossedAnswer,
   crossingOf,
+  type PivotShape,
   type WorkedOutFigures,
 } from "@sincpro/client-framework/domains/collections/entrypoints/internal";
 import { changeNamesOf } from "@sincpro/client-framework/domains/contracts/entrypoints";
@@ -37,23 +37,33 @@ export type PivotReading<T> = Crossing<T> & {
 type Held<T> = {
   status: PivotReading<T>["status"];
   answer: CrossedAnswer<T>;
-  levels: PivotLevels;
+  shape: PivotShape;
   error: unknown;
 };
 
-const NOTHING = { crossed: [], byColumn: [], rowsCount: null };
+const NOTHING = {
+  crossed: [],
+  above: [],
+  byColumn: [],
+  total: { field: "", value: null, count: 0, criteria: {} },
+  rowsCount: null,
+};
 const UNREAD = {
   status: "idle",
   answer: NOTHING,
-  levels: { rows: [], columns: [] },
+  shape: { rows: [], columns: [], subtotals: false },
   error: null,
 };
 
 /** What the figures made of others came to, in every line and every crossing. */
-function saidBy<T>({ rows, columns, cellOf }: Crossing<T>, names: readonly string[]): string {
+function saidBy<T>(
+  { rows, columns, cellOf, total: everything }: Crossing<T>,
+  names: readonly string[],
+): string {
   if (names.length === 0) return "";
   const of = (one: Bucket<T> | undefined) => names.map((name) => one?.measures?.[name]);
   return JSON.stringify([
+    of(everything),
     columns.map(({ total }) => of(total)),
     rows.map((row) => [of(row.total), columns.map((column) => of(cellOf(row, column)))]),
   ]);
@@ -65,12 +75,12 @@ function saidBy<T>({ rows, columns, cellOf }: Crossing<T>, names: readonly strin
  * again for that.
  */
 function useCrossing<T>(
-  { answer, levels }: Pick<Held<T>, "answer" | "levels">,
+  { answer, shape }: Pick<Held<T>, "answer" | "shape">,
   workedOut: WorkedOutFigures,
 ): Crossing<T> {
   const next = useMemo(
-    () => crossingOf(answer, levels, workedOut),
-    [answer, levels, workedOut],
+    () => crossingOf(answer, shape, workedOut),
+    [answer, shape, workedOut],
   );
   const said = useMemo(
     () =>
@@ -100,11 +110,13 @@ function useCrossing<T>(
  *     });
  *     rows.map((row) => columns.map((column) => cellOf(row, column)?.measures?.amount));
  *     rows[0].total     // { value: "paid", count: 187, measures, criteria }: that state, in all
+ *     total             // { count: 340, measures }: every state
  *     figures[0]        // { name: "amount", label: "Amount", textOf: (value) => "Bs 41,50" }
  *
  * - With no `columns`, each row has its own figures: what was collected of each state, in one
  *   question.
- * - Several levels a side: `["region", "product"]`. Each line knows the ones it is inside of (`path`).
+ * - Several levels a side: `["region", "product"]`. Each line knows the ones it is inside of (`path`),
+ *   and with `subtotals` each region is a line too, before its products.
  * - The ten that sold most: `order: "-Sold", limit: 10`. Only some: `whereMeasures`.
  * - A figure made of others, once they are answered: a margin (`calculated`), what part each one is
  *   (`shareOf`), how much more than the month before (`growthOf`).
@@ -141,7 +153,6 @@ export function usePivot<T extends object, const Name extends string = string>(
     setHeld((now) => ({ ...now, status: "loading", error: null }));
     if (waiting) return () => aborter.abort();
     const pivot = JSON.parse(asked) as ReturnType<typeof askedPivotOf>;
-    const levels = { rows: pivot.rows, columns: pivot.columns };
     askPivot<T>(
       (one) => read<Bucket<T>>(one as never, aborter.signal),
       key,
@@ -150,7 +161,7 @@ export function usePivot<T extends object, const Name extends string = string>(
     ).then(
       (answer) => {
         if (!aborter.signal.aborted)
-          setHeld({ status: "ready", answer, levels, error: null });
+          setHeld({ status: "ready", answer, shape: pivot, error: null });
       },
       (error: unknown) => {
         if (!aborter.signal.aborted)

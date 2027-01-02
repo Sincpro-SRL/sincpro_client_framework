@@ -41,13 +41,20 @@ are often none.
   and it does not know whether a file, a server or the page answers.
 - **Nothing is added up from the cells.** Each row and each column says what it is in all, worked out of every row of the
   set by whoever has them.
+- **What holds others is a line too, when it is asked for** (`subtotals`): each region before its products, each year
+  after its quarters, with what it is in every column.
+- **The total of everything says what it can.** A sum, a count, the least and the most are told from those of the groups,
+  an exact amount digit by digit. An average or how many different ones is not, and is `null`. Written as made of others
+  it is told too: `calculated(["Sold", "Sales"], (sold, sales) => sold / sales)`.
 - **A side is a list of levels**, written as a grouping is: `["region", "product"]`, `[["sold_on", "quarter"]]`. One field
   alone is its name. With no columns each row has its own figures, in a single question.
 - **A figure has the name a person reads**, and is measured or made of others. One made of others (`calculated`) is handed
   what was already added up: a margin is profit over sales of the whole region.
 - **What compares a group with the ones beside it** — its share, what there is up to it, how much it grew — is worked out
   where its whole level is in hand, in the order it is drawn. A month with nothing is a month: April is not compared with
-  January because nobody bought in between.
+  January because nobody bought in between. It is the arithmetic of
+  [criteria's analysis](https://github.com/Sincpro-SRL/sincpro_criteria/blob/main/docs/analysis.md), and one of your own
+  goes in by the same door: `compared(["Sold"], rank(), "number")`.
 - **Cut, it speaks of what it shows.** With `limit` or `whereMeasures` the rows that come are asked first, and what a
   column says is of them.
 - **What is misspelt does not compile**: a field, a figure it is put in order by, one that another is made of.
@@ -126,6 +133,7 @@ assert.deepEqual(
   ["South › Bread", "North › Bread", "North › Milk"],
 );
 assert.equal(pivot.rowsCount, 3, "two of the three regions came");
+assert.equal(pivot.total.measures?.["Sold"], 500, "what the two sold");
 
 const [bread] = pivot.rows;
 const [firstQuarter, secondQuarter] = pivot.columns;
@@ -140,16 +148,26 @@ assert.equal(
   "nothing fell there: it is no zero",
 );
 
-// With no columns, each row and what it came to, in one question
-const byProduct = await readPivot(sales, {
-  rows: "product",
+// With no columns, each row and what it came to, in one question; and each region before its products
+const byRegion = await readPivot(sales, {
+  rows: ["region", "product"],
   measures: { Sold: measure.sum("amount"), Share: shareOf("Sold") },
+  order: "-Sold",
+  limit: 2,
+  subtotals: true,
 });
 assert.deepEqual(
-  byProduct.rows.map(({ total }) => [total.value, total.measures?.["Sold"]]),
+  byRegion.rows.map(({ total, isSubtotal }) => [
+    isSubtotal,
+    total.value,
+    total.measures?.["Sold"],
+  ]),
   [
-    ["Bread", 400],
-    ["Milk", 130],
+    [true, "South", 300],
+    [false, "Bread", 300],
+    [true, "North", 200],
+    [false, "Bread", 100],
+    [false, "Milk", 100],
   ],
 );
 ```
@@ -167,6 +185,7 @@ pivot.rows.map((row) =>
   pivot.columns.map((column) => pivot.cellOf(row, column)?.measures?.amount),
 );
 pivot.rows[0].total.criteria; // the question that opens the first row: its records
+pivot.total.measures?.amount; // of them all
 pivot.status; // and `error`, `reload()`
 ```
 
@@ -180,6 +199,7 @@ pivot.status; // and `error`, `reload()`
 | `order`         | How the rows come: `"-Sold"`, `"count"`, `["region", "-Sold"]`. Without it, by their values                               |
 | `limit`         | The most outermost rows, with everything inside them                                                                      |
 | `whereMeasures` | Only the outermost rows whose figures hold it: `["Sold", ">", 1000]`                                                      |
+| `subtotals`     | Also a line for each group that holds others: a row before what is inside it, a column after                              |
 
 | A figure                                          | What it is                                                                                            |
 | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
@@ -188,15 +208,18 @@ pivot.status; // and `error`, `reload()`
 | `shareOf("Sold")`                                 | What part of its level it is: «35%»                                                                   |
 | `runningOf("Sold")`                               | With every one before it                                                                              |
 | `growthOf("Sold")`                                | How much more than the one before: «+12%»                                                             |
+| `compared(["Sold"], (group, level, at) => …)`     | Any other comparison with the ones beside it: its place, how far from the best, an average that moves |
 
-| Piece                                    | What it is                                                                               |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `usePivot`                               | It on a screen                                                                           |
-| `readPivot`                              | Asked with nobody drawing: a report, a script, a test                                    |
-| `PivotLine` (`path`, `total`, `key`)     | A row or a column: the groups it is inside of, and its own                               |
-| `cellOf(row, column)`                    | Where they meet; `undefined` where nothing fell                                          |
-| `levels`, `figures`, `rowsCount`         | What each side is split by, how each figure reads, and how many rows there are in all    |
-| `useGroups`, `useStages` with `measures` | The same figures in a list read group by group, without the ones that need a whole level |
+| Piece                                    | What it is                                                                                                              |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `usePivot`                               | It on a screen                                                                                                          |
+| `readPivot`                              | Asked with nobody drawing: a report, a script, a test                                                                   |
+| `PivotLine` (`path`, `total`, `key`)     | A row or a column: the groups it is inside of, and its own                                                              |
+| `cellOf(row, column)`                    | Where they meet; `undefined` where nothing fell                                                                         |
+| `isSubtotal` of a line                   | It holds others that are lines too                                                                                      |
+| `total`                                  | Everything that was crossed, as one more group: how many rows, what each figure came to, and the question that opens it |
+| `levels`, `figures`, `rowsCount`         | What each side is split by, how each figure reads, and how many rows there are in all                                   |
+| `useGroups`, `useStages` with `measures` | The same figures in a list read group by group, without the ones that need a whole level                                |
 
 A list read page by page takes `calculated` and not `shareOf`: what part a group is of eighty that were read of eight
 hundred says nothing.

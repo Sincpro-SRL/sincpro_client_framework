@@ -10,6 +10,7 @@ import {
 } from "@sincpro/client-framework/react";
 import {
   calculated,
+  compared,
   defineAction,
   defineCollection,
   defineEntity,
@@ -18,6 +19,7 @@ import {
   shareOf,
 } from "@sincpro/client-framework/records";
 import { criteria, measure, selection } from "@sincpro/criteria";
+import { rank } from "@sincpro/criteria/analysis";
 import { expectTypeOf, test } from "vitest";
 
 /** What a screen writes names the fields of its structure: held by the compiler, never run. */
@@ -124,6 +126,11 @@ export function useMany(collection: Collection<Sale>) {
     rows: "state",
     // @ts-expect-error — made of one nobody works out
     measures: { ...figures, Ticket: calculated(["Solt"], (sold) => sold) },
+  });
+  usePivot(collection, {
+    rows: "state",
+    // @ts-expect-error — compared by one nobody works out
+    measures: { ...figures, Place: compared(["Solt"], rank()) },
   });
   // @ts-expect-error — what part of its level a group is, in a list read page by page
   useGroups(collection, { measures: { ...figures, Share: shareOf("Sold") } });

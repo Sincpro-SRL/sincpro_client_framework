@@ -219,6 +219,7 @@ const RECORDS = [
   "rehearseMove",
   "rehearseOnChosen",
   "calculated",
+  "compared",
   "growthOf",
   "percentTextOf",
   "readPivot",

@@ -1,4 +1,10 @@
 import { type AnyRecord, type Bucket, GROUP_COUNT, type Measure } from "@sincpro/criteria";
+import {
+  changeFromPrevious,
+  cumulative,
+  type Derivation,
+  percentOfTotal,
+} from "@sincpro/criteria/analysis";
 
 /** How a figure made of others reads: a part of a whole («35 %»), how much it grew («+12 %»), or a
  *  number. */
@@ -29,8 +35,9 @@ export type Calculated<From extends string = string> = {
  * pivot.
  */
 export type Compared<From extends string = string> = Omit<Calculated<From>, "work"> & {
-  /** What it is for the group at `at`, of the figures of every one of its level, in their order. */
-  readonly among: (level: readonly Values[], at: number) => number | null;
+  /** What it is for a group, among every one of its level in the order they are drawn: one of
+   *  `@sincpro/criteria/analysis`, or one's own. */
+  readonly among: Derivation;
 };
 
 /** A figure nobody has to be asked for. */
@@ -65,39 +72,41 @@ export function calculated<const From extends readonly string[]>(
   };
 }
 
-const given = (values: Values | undefined): number => values?.[0] ?? 0;
+/**
+ * A figure that compares a group with the others of its level, in the order they are drawn: `among` is
+ * one of `@sincpro/criteria/analysis`, or one's own.
+ *
+ *     measures: {
+ *       Sold: measure.sum("amount"),
+ *       Place: compared(["Sold"], rank(), "number"),
+ *       "Of the best": compared(
+ *         ["Sold"],
+ *         (one, level) => numberOf(one, "Sold") / Math.max(...level.map((other) => numberOf(other, "Sold"))),
+ *         "percent",
+ *       ),
+ *     }
+ */
+export function compared<const From extends readonly string[]>(
+  from: From,
+  among: Derivation,
+  as?: CalculatedAs,
+): Compared<From[number]> {
+  return { from, as, among };
+}
 
 /** What part each group is of its level: «35 %» of what is shown beside it. */
 export function shareOf<From extends string>(figure: From): Compared<From> {
-  return {
-    from: [figure],
-    as: "percent",
-    among: (level, at) => {
-      const whole = level.reduce((total, one) => total + given(one), 0);
-      return whole === 0 ? null : given(level[at]) / whole;
-    },
-  };
+  return compared([figure], percentOfTotal(figure), "percent");
 }
 
 /** Each group's with every one before it: what was sold from the first month up to this one. */
 export function runningOf<From extends string>(figure: From): Compared<From> {
-  return {
-    from: [figure],
-    among: (level, at) =>
-      level.slice(0, at + 1).reduce((total, one) => total + given(one), 0),
-  };
+  return compared([figure], cumulative(figure));
 }
 
 /** How much more, or less, than the group before: «+12 %». The first one has none to be compared with. */
 export function growthOf<From extends string>(figure: From): Compared<From> {
-  return {
-    from: [figure],
-    as: "growth",
-    among: (level, at) => {
-      const before = at === 0 ? 0 : given(level[at - 1]);
-      return before === 0 ? null : (given(level[at]) - before) / before;
-    },
-  };
+  return compared([figure], changeFromPrevious(figure), "growth");
 }
 
 /** What was written of a figure, whoever works it out. */
@@ -144,13 +153,16 @@ export function withWorkedOut<T = AnyRecord>(
   level: readonly Bucket<T>[],
   figures: WorkedOutFigures,
 ): readonly Bucket<T>[] {
-  return figures.reduce<readonly Bucket<T>[]>((done, [name, figure]) => {
-    const values = done.map((bucket) => figure.from.map((one) => valueIn(bucket, one)));
-    return done.map((bucket, at) => {
-      const worked =
-        "work" in figure ? figure.work(values[at] ?? []) : figure.among(values, at);
-      const value = worked !== null && Number.isFinite(worked) ? worked : null;
-      return { ...bucket, measures: { ...bucket.measures, [name]: value } };
-    });
-  }, level);
+  return figures.reduce<readonly Bucket<T>[]>(
+    (done, [name, figure]) =>
+      done.map((bucket, at) => {
+        const worked =
+          "work" in figure
+            ? figure.work(figure.from.map((one) => valueIn(bucket, one)))
+            : figure.among(bucket as Bucket, done as readonly Bucket[], at);
+        const value = Number.isFinite(worked) ? worked : null;
+        return { ...bucket, measures: { ...bucket.measures, [name]: value } };
+      }),
+    level,
+  );
 }

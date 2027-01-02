@@ -3,6 +3,7 @@ export {
   calculated,
   type CalculatedAs,
   type Compared,
+  compared,
   growthOf,
   runningOf,
   shareOf,

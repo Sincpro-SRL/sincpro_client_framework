@@ -1,17 +1,20 @@
 import {
   calculated,
+  compared,
   type Crossing,
   defineCollection,
   defineMeta,
   detailOf,
   field,
   growthOf,
+  readCollection,
   readPivot,
   type RecordOf,
   runningOf,
   shareOf,
 } from "@sincpro/client-framework/records";
-import { type Criteria, fromRows, measure, type Page } from "@sincpro/criteria";
+import { type Criteria, criteria, fromRows, measure, type Page } from "@sincpro/criteria";
+import { numberOf, rank } from "@sincpro/criteria/analysis";
 import { expect, test } from "vitest";
 
 const saleMeta = defineMeta({
@@ -110,6 +113,168 @@ test("levels across too: a quarter is inside its year", async () => {
   expect(tableOf(pivot, "amount")).toEqual([
     ["Bread", 550, null, 550],
     ["Milk", 50, 130, 180],
+  ]);
+});
+
+test("with subtotals, what each region sold in all and in each quarter, before its products", async () => {
+  const { sales: listened, questions } = asked();
+  const pivot = await readPivot(listened, {
+    rows: ["region", "product"],
+    columns: [
+      ["sold_on", "year"],
+      ["sold_on", "quarter"],
+    ],
+    measures: { Sold, Share: shareOf("Sold") },
+    subtotals: true,
+  });
+  expect(
+    pivot.columns.map(({ path, isSubtotal }) => [path.at(-1)?.value, isSubtotal]),
+    "a year comes after its quarters",
+  ).toEqual([
+    ["2026-Q1", false],
+    ["2026-Q2", false],
+    ["2026", true],
+  ]);
+  expect(tableOf(pivot, "Sold")).toEqual([
+    ["East", null, 30, 30, 30],
+    ["East › Milk", null, 30, 30, 30],
+    ["North", 300, null, 300, 300],
+    ["North › Bread", 250, null, 250, 250],
+    ["North › Milk", 50, null, 50, 50],
+    ["South", 300, 100, 400, 400],
+    ["South › Bread", 300, null, 300, 300],
+    ["South › Milk", null, 100, 100, 100],
+  ]);
+  const holding = pivot.rows.filter(({ isSubtotal }) => isSubtotal);
+  expect(holding.map(({ total }) => total.value)).toEqual(["East", "North", "South"]);
+  // Each is told among the ones beside it: a region among regions, a product among those of its region.
+  const shares = pivot.rows.map(({ total }) => Number(total.measures?.["Share"]).toFixed(2));
+  expect(shares).toEqual(["0.04", "1.00", "0.41", "0.83", "0.17", "0.55", "0.75", "0.25"]);
+  expect(questions, "the two sides, the columns alone, and the regions by them").toHaveLength(
+    3,
+  );
+});
+
+test("with no columns what each region sold is in the same answer", async () => {
+  const { sales: listened, questions } = asked();
+  const pivot = await readPivot(listened, {
+    rows: ["region", "product"],
+    measures: { Sold },
+    order: "-Sold",
+    subtotals: true,
+  });
+  expect(tableOf(pivot, "Sold")).toEqual([
+    ["South", 400],
+    ["South › Bread", 300],
+    ["South › Milk", 100],
+    ["North", 300],
+    ["North › Bread", 250],
+    ["North › Milk", 50],
+    ["East", 30],
+    ["East › Milk", 30],
+  ]);
+  expect(questions).toHaveLength(1);
+});
+
+test("everything, as one: what can be told from the groups, and nothing invented of the rest", async () => {
+  const measures = {
+    Sold,
+    Sales: measure.count<Sale>("id"),
+    Least: measure.min<Sale>("amount"),
+    Most: measure.max<Sale>("amount"),
+    Average: measure.avg<Sale>("amount"),
+    Products: measure.countDistinct<Sale>("product"),
+    Ticket: calculated(["Sold", "Sales"], (sold: number, count: number) => sold / count),
+    Share: shareOf("Sold"),
+  };
+  const pivot = await readPivot(sales, { rows: "region", columns: "product", measures });
+  expect(pivot.total).toMatchObject({
+    count: 6,
+    measures: {
+      Sold: 730,
+      Sales: 6,
+      Least: 30,
+      Most: 300,
+      Average: null,
+      Products: null,
+      Ticket: 730 / 6,
+      Share: 1,
+    },
+  });
+  // Cut, it is of the ones that came; of a single group, all of it is that group's.
+  const best = await readPivot(sales, { rows: "region", measures, order: "-Sold", limit: 1 });
+  expect(best.total.measures).toMatchObject({ Sold: 400, Average: 200, Products: 2 });
+  const none = await readPivot(defineCollection({ meta: saleMeta, rows: [] }), {
+    rows: "region",
+    measures,
+  });
+  expect(none.total).toMatchObject({ count: 0, measures: { Sold: null } });
+});
+
+test("everything opens its records too: the ones it was asked of, or those of the rows that came", async () => {
+  const readOf = async (limit?: number) => {
+    const { total } = await readPivot(
+      sales,
+      { rows: "region", measures: { Sold }, order: "-Sold", limit },
+      { criteria: criteria<Sale>().selection(["product", "=", "Milk"]) },
+    );
+    const { rows } = await readCollection(sales, total.criteria);
+    return rows.map(({ id }) => id);
+  };
+  expect(await readOf()).toEqual([3, 5, 6]);
+  expect(await readOf(1), "only of the region that sold most milk").toEqual([5]);
+});
+
+test("an exact amount is added up digit by digit", async () => {
+  const exactMeta = defineMeta({
+    identity: "id",
+    fields: {
+      id: field.integer(),
+      region: field.text(),
+      amount: field.number({ exact: true, total: "sum" }),
+    },
+  });
+  const dues = defineCollection({
+    meta: exactMeta,
+    rows: [
+      { id: 1, region: "North", amount: "0.10" },
+      { id: 2, region: "South", amount: "0.20" },
+      { id: 3, region: "East", amount: "10000000000000000.30" },
+    ],
+  });
+  const pivot = await readPivot(dues, { rows: "region" });
+  expect(pivot.total.measures).toEqual({ amount: "10000000000000000.60" });
+});
+
+test("more rows than a pivot draws: the total is of them all, as the columns say", async () => {
+  const many = defineCollection({
+    meta: saleMeta,
+    rows: Array.from({ length: 130 }, (_, id) =>
+      sale(id, `R${String(id)}`, id % 2 === 0 ? "Bread" : "Milk", "2026-01-05", 1, 0),
+    ),
+  });
+  const pivot = await readPivot(many, {
+    rows: "region",
+    columns: "product",
+    measures: { Sold },
+  });
+  expect([pivot.rows.length, pivot.rowsCount]).toEqual([100, 130]);
+  expect(pivot.columns.map(({ total }) => total.measures?.["Sold"])).toEqual([65, 65]);
+  expect(pivot.total).toMatchObject({ count: 130, measures: { Sold: 130 } });
+});
+
+test("the order of what is inside says nothing of which regions come", async () => {
+  const pivot = await readPivot(sales, {
+    rows: ["region", "product"],
+    measures: { Sold },
+    order: ["-product", "-Sold"],
+    limit: 2,
+  });
+  expect(pivot.rows.map(({ path }) => path.map(({ value }) => value).join(" › "))).toEqual([
+    "South › Milk",
+    "South › Bread",
+    "North › Milk",
+    "North › Bread",
   ]);
 });
 
@@ -251,6 +416,46 @@ test("what part each one is, what there is up to it, how much more than the one 
   expect(change?.textOf(1)).toBe("+100%");
 });
 
+test("a figure of one's own, among the ones beside it", async () => {
+  const pivot = await readPivot(
+    sales,
+    {
+      rows: "region",
+      columns: [["sold_on", "month"]],
+      measures: {
+        Sold,
+        Place: compared(["Sold"], rank(), "number"),
+        "Of the best": compared(
+          ["Sold"],
+          (one, level) =>
+            numberOf(one, "Sold") /
+            Math.max(...level.map((other) => numberOf(other, "Sold"))),
+          "percent",
+        ),
+        "Last two": compared(["Sold"], (_one, level, at) => {
+          const last = level.slice(Math.max(0, at - 1), at + 1);
+          return (
+            last.reduce((total, other) => total + numberOf(other, "Sold"), 0) / last.length
+          );
+        }),
+        // Made of one that compares: how many places it is from the last.
+        "From the last": calculated(["Place"], (place) => 3 - place, "number"),
+      },
+      order: "-Sold",
+    },
+    { locale: "en" },
+  );
+  expect(
+    pivot.rows.map(({ total }) => [total.value, detailOf(pivot.figures, total.measures)]),
+  ).toEqual([
+    ["South", "Sold 400 · Place 1 · Of the best 100% · Last two 400 · From the last 2"],
+    ["North", "Sold 300 · Place 2 · Of the best 75% · Last two 350 · From the last 1"],
+    ["East", "Sold 30 · Place 3 · Of the best 7.5% · Last two 165 · From the last 0"],
+  ]);
+  // Each crossing among those of its row: January 100, February 200, April none.
+  expect(tableOf(pivot, "Last two")[1]).toEqual(["North", 100, 150, null, 350]);
+});
+
 test("what cannot be asked nor made says so", async () => {
   await expect(
     readPivot(sales, {
@@ -306,17 +511,24 @@ test("whatever it is crossed by, each number is the sum of the rows that fall th
       measures: { Sold },
       order: "-Sold",
       limit,
+      subtotals: roll(2) === 0,
     });
     const sold = (of: (row: Sale) => boolean) =>
       rows.filter(of).reduce((total, { amount }) => total + amount, 0);
     const isIn = (path: readonly { value: unknown }[], row: Sale) =>
       path.every(({ value }, at) => row[down[at]!] === value);
     const isShown = (row: Sale) => pivot.rows.some(({ path }) => isIn(path, row));
+    expect(pivot.total).toMatchObject({
+      count: rows.filter(isShown).length,
+      measures: { Sold: sold(isShown) },
+    });
     for (const row of pivot.rows) {
+      expect(row.isSubtotal).toBe(row.path.length < down.length);
       expect(row.total.measures?.["Sold"]).toBe(sold((one) => isIn(row.path, one)));
       for (const column of pivot.columns) {
-        const month = String(column.total.value);
-        const falls = (one: Sale) => isIn(row.path, one) && one.sold_on.startsWith(month);
+        // A year, or one of its months: how the day it was sold on starts.
+        const period = String(column.total.value);
+        const falls = (one: Sale) => isIn(row.path, one) && one.sold_on.startsWith(period);
         const cell = pivot.cellOf(row, column);
         if (rows.some(falls)) expect(cell?.measures?.["Sold"]).toBe(sold(falls));
         else expect(cell).toBeUndefined();

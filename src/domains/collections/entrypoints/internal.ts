@@ -16,6 +16,7 @@ export { groupsPageOf } from "@sincpro/client-framework/domains/collections/doma
 export {
   type CrossedAnswer,
   crossingOf,
+  type PivotShape,
 } from "@sincpro/client-framework/domains/collections/domain/pivot";
 export { writtenOf } from "@sincpro/client-framework/domains/collections/domain/totals";
 export type { PagePlace } from "@sincpro/client-framework/domains/collections/services/collection-session";
