@@ -46,18 +46,20 @@ type PartName<Name extends string, Held, Depth extends 0 | 1 | 2> = Held extends
  *
  *     FieldName<Sale>            ->  "id" | "customer_id" | "receipt" | "receipt.number" | …
  *     FieldName<T extends Fact>  ->  what every fact has: a template names those, whoever fills it
- *     FieldName<AnyRecord>       ->  string: nobody said which ones it has
+ *     FieldName<AnyRecord>       ->  string: nobody said which ones it has, as of any `object`
  *
  * Context: names were plain text, so `columns={["due_dat"]}` compiled and the list was drawn with an
  * empty column. The record's type comes from its contract; a name it does not have is an error where
  * it is written, and the ones it has are offered while writing.
  */
-export type FieldName<T, Depth extends 0 | 1 | 2 = 2> = string extends keyof T
+export type FieldName<T, Depth extends 0 | 1 | 2 = 2> = [keyof T] extends [never]
   ? string
-  : | (keyof T & string)
-    | {
-        [Name in Fields<T>]-?: PartName<Name, NonNullable<T[Name]>, Depth>;
-      }[Fields<T>];
+  : string extends keyof T
+    ? string
+    : | (keyof T & string)
+      | {
+          [Name in Fields<T>]-?: PartName<Name, NonNullable<T[Name]>, Depth>;
+        }[Fields<T>];
 
 /** The field of the record and the rest of the path: `receipt.number` → `receipt`, `number`. */
 function stepOf(name: string): { holder: string; part: string } {

@@ -59,6 +59,29 @@ test("what is told is what it became: the number whoever stored it gave it", asy
   await screen.close();
 });
 
+test("it is told once it is read back, however long whoever has it takes", async () => {
+  const told: Payment[] = [];
+  const { stored, store } = till();
+  const reads: (() => void)[] = [];
+  const payment = defineRecord<Payment>({
+    get: (id) =>
+      new Promise((answer) => {
+        reads.push(() => answer(stored.get(id)));
+      }),
+    save: ({ id, values }) => store(id, values),
+  });
+  const screen = await mounted(() => useRecord(payment, "P-7"), told);
+  await screen.after(() => reads.shift()?.());
+  await screen.after(() => screen.now().payment.edit.set("amount", 80));
+  await screen.after(() => screen.now().store());
+  // Stored, and on screen it still is the one of before: nobody is told yet.
+  assert.equal(screen.now().payment.record?.number, null);
+  assert.deepEqual(told, []);
+  await screen.after(() => reads.shift()?.());
+  assert.deepEqual(told, [{ id: "P-7", number: "R-P-7", amount: 80 }]);
+  await screen.close();
+});
+
 test("one that was refused is told to nobody, and a new one says its key", async () => {
   const told: Payment[] = [];
   let isClosed = true;
