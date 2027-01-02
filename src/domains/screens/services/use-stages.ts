@@ -7,6 +7,7 @@ import {
   levelQuestion,
   type Measures,
 } from "@sincpro/client-framework/domains/collections/entrypoints";
+import { withWorkedOut } from "@sincpro/client-framework/domains/collections/entrypoints/internal";
 import { changeNamesOf } from "@sincpro/client-framework/domains/contracts/entrypoints";
 import {
   type RecordStage,
@@ -83,7 +84,10 @@ export function useStages<T extends object>(
   // names and old records still hold: each takes a group, and could leave a stage out.
   const known = stagesOf(meta, field).length;
   const limit = known + 1 + RETIRED_VALUES;
-  const { measures, figures } = useFigures(collection, (options.measures ?? []) as Measures);
+  const { measures, workedOut, figures } = useFigures(
+    collection,
+    (options.measures ?? []) as Measures,
+  );
 
   useEffect(() => {
     // The model says which stages there are: before it, there is nothing to count.
@@ -121,12 +125,15 @@ export function useStages<T extends object>(
   }, [read, question, field, known, limit, measures, context, writes]);
 
   return {
-    stages: stagesOf(meta, field, { ...options, locale }).map((one) => ({
-      ...one,
-      count:
-        counts === null ? undefined : (counts.get(one.id)?.count ?? (isCut ? undefined : 0)),
-      measures: counts?.get(one.id)?.measures,
-    })),
+    stages: stagesOf(meta, field, { ...options, locale }).map((one) => {
+      const answered = counts?.get(one.id);
+      const [held] = withWorkedOut(answered === undefined ? [] : [answered], workedOut);
+      return {
+        ...one,
+        count: counts === null ? undefined : (held?.count ?? (isCut ? undefined : 0)),
+        measures: held?.measures,
+      };
+    }),
     figures,
     loading,
   };

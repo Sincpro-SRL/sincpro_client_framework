@@ -134,7 +134,7 @@ test("a crossing and the stages work out the same figures, a field's own by its 
     return {
       pivot: usePivot(collection, {
         rows: "state",
-        columns: ["sold_on", "month"],
+        columns: [["sold_on", "month"]],
         measures: { Dearest: measure.max("amount") },
       }),
       plain: usePivot(collection, { rows: "state", columns: "customer" }),
@@ -142,9 +142,12 @@ test("a crossing and the stages work out the same figures, a field's own by its 
     };
   });
   const { pivot, plain, stages } = now();
-  const paid = pivot.crossed.find(({ value }) => value === "paid");
+  const paid = pivot.rows.find(({ total }) => total.value === "paid");
   assert.deepEqual(
-    paid?.groups?.map(({ value, measures }) => [value, detailOf(pivot.figures, measures)]),
+    pivot.columns.map((month) => [
+      month.total.value,
+      detailOf(pivot.figures, pivot.cellOf(paid!, month)?.measures),
+    ]),
     [
       ["2026-01", "Dearest 20"],
       ["2026-02", "Dearest 60"],
@@ -177,7 +180,10 @@ test("a part of a date splits and crosses, is named for a person and opens on no
   });
   const weekday = ({ value }: { value: unknown }) => partTextOf("day_of_week", value, "es");
   assert.equal(now().pivot.error, null);
-  assert.deepEqual(now().pivot.crossed.map(weekday), ["Lunes", "Martes"]);
+  assert.deepEqual(
+    now().pivot.rows.map(({ total }) => weekday(total)),
+    ["Lunes", "Martes"],
+  );
 
   await act(async () => now().groups.group([{ field: "sold_on", part: "day_of_week" }]));
   await settled();

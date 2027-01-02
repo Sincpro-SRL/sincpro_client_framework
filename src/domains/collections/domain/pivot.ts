@@ -1,0 +1,181 @@
+import {
+  withWorkedOut,
+  type WorkedOutFigures,
+} from "@sincpro/client-framework/domains/collections/domain/calculated";
+import type { Ordering } from "@sincpro/client-framework/domains/collections/domain/collection";
+import { groupKeyOf } from "@sincpro/client-framework/domains/collections/domain/groups";
+import type { PivotMeasures } from "@sincpro/client-framework/domains/collections/domain/totals";
+import {
+  type AnyRecord,
+  type Bucket,
+  type Filter,
+  type GroupField,
+  type Level,
+  readLevel,
+  type WrittenLevel,
+} from "@sincpro/criteria";
+
+/**
+ * A side of a pivot: a field by its name, a level, or several levels, the outermost first —
+ * `["region", "product"]`, `[["sold_on", "year"], ["sold_on", "quarter"]]`.
+ */
+export type PivotAxis<T = AnyRecord> = GroupField<T> | Level<T> | readonly WrittenLevel<T>[];
+
+/** What its rows may be put in order by: a figure, how many there are, or the field of a level. */
+type Placing<T, Name extends string> = Readonly<
+  Record<NoInfer<Name> | "count" | GroupField<T>, unknown>
+>;
+
+/**
+ * What a set is crossed by, what is worked out where a row meets a column, and which rows come.
+ *
+ *     {
+ *       rows: ["region", "product"],
+ *       columns: [["sold_on", "quarter"]],
+ *       measures: { Sold: measure.sum("amount"), Share: shareOf("Sold") },
+ *       order: "-Sold",
+ *       limit: 10,                            // the ten regions that sold most, with all their products
+ *     }
+ */
+export type PivotAxes<T = AnyRecord, Name extends string = string> = {
+  rows: PivotAxis<T>;
+  /** Without them each row has its own figures, and nothing crosses it. */
+  columns?: PivotAxis<T> | undefined;
+  /** What is worked out of each crossing: fields, or figures of one's own by their name. Without it,
+   *  the ones the model computes. */
+  measures?: PivotMeasures<T, Name> | undefined;
+  /** How the rows come: by a measured figure — `"-Sold"` —, by `"count"`, or by a level's own field.
+   *  Without it, by the value of each. The columns always come by theirs. */
+  order?: Ordering<Placing<T, Name>> | undefined;
+  /** The most rows of the outermost level, with everything inside them. What it says of a column is
+   *  then of the rows that came. */
+  limit?: number | undefined;
+  /** Only the rows of the outermost level that hold it: `["Sold", ">", 1000]`. */
+  whereMeasures?: Filter<Readonly<Record<NoInfer<Name> | "count", unknown>>> | undefined;
+};
+
+/** The levels of a side, as they are asked; none of one that is not there. */
+export function axisLevels<T>(axis: PivotAxis<T> | undefined): readonly Level<T>[] {
+  if (axis === undefined) return [];
+  const isSeveral = Array.isArray(axis);
+  const levels = (isSeveral ? axis : [axis]) as readonly WrittenLevel<T>[];
+  return levels.map((one) => readLevel<T>(one));
+}
+
+/** A row or a column of a pivot. */
+export type PivotLine<T = AnyRecord> = {
+  /** What tells it from the others of its side. */
+  readonly key: string;
+  /** The groups it is inside of, the outermost first, and its own last. */
+  readonly path: readonly Bucket<T>[];
+  /** Its own group: how many rows, what was worked out over every one of them, and the question
+   *  that opens it. */
+  readonly total: Bucket<T>;
+};
+
+/** What each side of a pivot is split by, the outermost first: what a value is read with. */
+export type PivotLevels = {
+  readonly rows: readonly Level[];
+  readonly columns: readonly Level[];
+};
+
+/** A set crossed by two sides, as it was answered: never added up from what is drawn. */
+export type Crossing<T = AnyRecord> = {
+  readonly levels: PivotLevels;
+  readonly rows: readonly PivotLine<T>[];
+  /** None when nothing crosses the rows. */
+  readonly columns: readonly PivotLine<T>[];
+  /** Where a row meets a column; `undefined` where nothing fell. */
+  readonly cellOf: (row: PivotLine<T>, column: PivotLine<T>) => Bucket<T> | undefined;
+  /** How many rows the outermost level makes in all, with the ones that did not come; `null` when
+   *  nobody said. */
+  readonly rowsCount: number | null;
+};
+
+/** What whoever has the rows answered of a pivot. */
+export type CrossedAnswer<T = AnyRecord> = {
+  /** Grouped by the rows, then by the columns. */
+  crossed: readonly Bucket<T>[];
+  /** Grouped by the columns alone: what each one is in all. */
+  byColumn: readonly Bucket<T>[];
+  rowsCount: number | null;
+};
+
+const NOTHING_FELL = {} as const;
+
+/** The lines a side makes: each group of its deepest level, with the ones it is inside of. */
+function linesOf<T>(
+  level: readonly Bucket<T>[],
+  depth: number,
+  above: readonly Bucket<T>[] = [],
+): readonly PivotLine<T>[] {
+  return level.flatMap((total): readonly PivotLine<T>[] => {
+    const path = [...above, total];
+    if (depth > 1) return linesOf(total.groups ?? [], depth - 1, path);
+    return [{ key: JSON.stringify(path.map(groupKeyOf)), path, total }];
+  });
+}
+
+/** Every column of a row, in the order the columns come, with nothing where nothing fell: what a
+ *  figure that looks at the one before reads. */
+function everyColumn<T>(
+  found: readonly Bucket<T>[],
+  columns: readonly Bucket<T>[],
+): readonly Bucket<T>[] {
+  const own = new Map(found.map((one) => [groupKeyOf(one), one]));
+  return columns.map(({ field, value, groups = [] }) => {
+    const one = own.get(groupKeyOf({ value }));
+    const below = everyColumn(one?.groups ?? [], groups) as Bucket<T>[];
+    return one === undefined
+      ? { field, value, count: 0, criteria: NOTHING_FELL, groups: below }
+      : { ...one, groups: below };
+  });
+}
+
+/** The figures made of others, level by level as deep as its side goes. */
+function workedOutTo<T>(
+  level: readonly Bucket<T>[],
+  figures: WorkedOutFigures,
+  depth: number,
+): readonly Bucket<T>[] {
+  const done = withWorkedOut(level, figures);
+  if (depth <= 1) return done;
+  return done.map((bucket) => ({
+    ...bucket,
+    groups: [...workedOutTo(bucket.groups ?? [], figures, depth - 1)],
+  }));
+}
+
+/**
+ * The rows and the columns of an answer, and where they meet.
+ *
+ * 1. Each side is a line per group of its deepest level, inside the ones above it.
+ * 2. A figure made of others is worked out once its whole level is in hand: a row among the rows, a
+ *    column among the columns, and a crossing among those of its row, in the order the columns come.
+ * 3. Where nothing fell there is no crossing: a hole is not a zero.
+ */
+export function crossingOf<T = AnyRecord>(
+  { crossed, byColumn, rowsCount }: CrossedAnswer<T>,
+  levels: PivotLevels,
+  figures: WorkedOutFigures = [],
+): Crossing<T> {
+  /** The lines of a side, with everything that is worked out of them. */
+  const drawn = (level: readonly Bucket<T>[], { length: depth }: readonly Level[]) =>
+    linesOf(workedOutTo(level, figures, depth), depth);
+  const columns = levels.columns.length === 0 ? [] : drawn(byColumn, levels.columns);
+  const rows = drawn(crossed, levels.rows);
+  const cells = new Map<string, Bucket<T>>();
+  if (columns.length > 0)
+    for (const row of rows) {
+      const inside = everyColumn(row.total.groups ?? [], byColumn);
+      for (const { key, total } of drawn(inside, levels.columns))
+        if (total.criteria !== NOTHING_FELL) cells.set(`${row.key}${key}`, total);
+    }
+  return {
+    levels,
+    rows,
+    columns,
+    cellOf: (row, column) => cells.get(`${row.key}${column.key}`),
+    rowsCount,
+  };
+}

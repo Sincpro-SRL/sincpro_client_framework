@@ -21,6 +21,11 @@ const TOLD_TO_PROGRAMS: ReadonlySet<string> = new Set([
   "Una regla del negocio rechazó la solicitud: muestra la respuesta; la misma solicitud se rechaza de la misma forma.",
 ]);
 
+/** What an engine's own `fetch` throws when there is no network, each in its words: a program that
+ *  asks a server by itself throws it as it is. */
+const NO_NETWORK =
+  /failed to fetch|fetch failed|networkerror|load failed|network request failed/i;
+
 /**
  * What a person reads about a failure: a heading, and a sentence with what happened and what
  * to do. The heading is the client's word for the kind of failure; the sentence is what the
@@ -59,6 +64,9 @@ const TOLD_TO_PROGRAMS: ReadonlySet<string> = new Set([
  * reporter make: a 404 without a Problem is not retried, a 502 is; an error of another wire or an
  * adapter's own (a circuit open: `unavailable`, and its wait) is headed by the kind it declares
  * instead of «could not reach the server».
+ *
+ * An error that says nothing of itself — a use case of the application that threw one — says that it
+ * could not be done, and its words: there may be no server to speak of.
  */
 export function explain(error: unknown): {
   heading: string;
@@ -123,8 +131,9 @@ export function explain(error: unknown): {
       sentence: copy.next[failure.kind] ?? (error instanceof Error ? error.message : ""),
       retryable: failure.retryable,
     };
+  const isUnreachable = error instanceof TypeError && NO_NETWORK.test(error.message);
   return {
-    heading: copy.unreachable,
+    heading: isUnreachable ? copy.unreachable : copy.failed,
     sentence: error instanceof Error ? error.message : String(error),
     retryable: true,
   };

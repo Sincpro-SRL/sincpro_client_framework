@@ -1,4 +1,13 @@
 export {
+  type Calculated,
+  calculated,
+  type CalculatedAs,
+  type Compared,
+  growthOf,
+  runningOf,
+  shareOf,
+} from "@sincpro/client-framework/domains/collections/domain/calculated";
+export {
   amountOf,
   boxOf,
   calendarDateOf,
@@ -47,6 +56,13 @@ export {
   NotGrouped,
   rowsQuestion,
 } from "@sincpro/client-framework/domains/collections/domain/groups";
+export type {
+  Crossing,
+  PivotAxes,
+  PivotAxis,
+  PivotLevels,
+  PivotLine,
+} from "@sincpro/client-framework/domains/collections/domain/pivot";
 export {
   GAP,
   HANDLE_WIDGET,
@@ -94,6 +110,7 @@ export {
   figuresOf,
   type Measures,
   measuresOf,
+  type PivotMeasures,
   sumsOf,
 } from "@sincpro/client-framework/domains/collections/domain/totals";
 export {
@@ -121,6 +138,11 @@ export {
   nameBook,
   searchedAlone,
 } from "@sincpro/client-framework/domains/collections/services/name-book";
+export {
+  type PivotCall,
+  type ReadPivot,
+  readPivot,
+} from "@sincpro/client-framework/domains/collections/services/pivot";
 export {
   exportCollection,
   keysOf,

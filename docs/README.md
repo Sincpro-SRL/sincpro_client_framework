@@ -51,6 +51,7 @@ Examples marked `ts runnable` or `tsx runnable` run as tests (`tests/docs/exampl
 | [What a datum is](records/structures.md)              | How is a structure said, and who can hand one over?                              |
 | [Fields](records/fields.md)                           | What is a field, and how does a person read its value?                           |
 | [Many data](records/collections.md)                   | How does a list ask, page, group and add up, over anything?                      |
+| [A set, crossed](records/analysis.md)                 | What sold most, where, when, and at what margin?                                 |
 | [Who has the rows](records/sources.md)                | How are a million rows of a file searched, joined and crossed, with no server?   |
 | [One record](records/records.md)                      | What does a record being edited hold, with nobody drawing it?                    |
 | [Entities](records/entities.md)                       | When does a collection need a name, and what does the name give?                 |

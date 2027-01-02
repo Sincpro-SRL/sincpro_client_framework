@@ -49,6 +49,8 @@ export type ClientCopy = {
   failure: {
     /** The server could not be reached at all — nothing it said is known. */
     unreachable: string;
+    /** It failed, and nobody said what it was: a use case of the application, with no server. */
+    failed: string;
     /** It answered, but not what was asked (a grouped question answered with records). */
     unexpected: string;
     /** It answered with a status and no problem to read. */
@@ -120,6 +122,7 @@ export const ENGLISH_CLIENT_COPY: ClientCopy = {
   },
   failure: {
     unreachable: "The server could not be reached",
+    failed: "It could not be done",
     unexpected: "The server answered something else",
     status: (status) => `The server answered ${status}`,
     retry: "Retry",
@@ -195,6 +198,7 @@ export const SPANISH_CLIENT_COPY: ClientCopy = {
   },
   failure: {
     unreachable: "No se pudo hablar con el servidor",
+    failed: "No se pudo hacer",
     unexpected: "El servidor contestó otra cosa",
     status: (status) => `El servidor respondió ${status}`,
     retry: "Reintentar",

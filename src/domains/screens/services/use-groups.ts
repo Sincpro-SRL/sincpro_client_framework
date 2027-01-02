@@ -8,12 +8,20 @@ import {
   nextGroups,
   sumsOf,
 } from "@sincpro/client-framework/domains/collections/entrypoints";
+import { withWorkedOut } from "@sincpro/client-framework/domains/collections/entrypoints/internal";
 import { changeNamesOf } from "@sincpro/client-framework/domains/contracts/entrypoints";
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
 import { useFigures } from "@sincpro/client-framework/domains/screens/infrastructure/use-figures";
 import { useWrites } from "@sincpro/client-framework/domains/screens/infrastructure/use-writes";
 import type { Collection } from "@sincpro/client-framework/domains/screens/services/use-collection";
-import { type Bucket, type Level, readLevel, type WrittenLevel } from "@sincpro/criteria";
+import {
+  type Bucket,
+  type Criteria,
+  type Level,
+  type Page,
+  readLevel,
+  type WrittenLevel,
+} from "@sincpro/criteria";
 import {
   useCallback,
   useEffect,
@@ -120,7 +128,8 @@ export function useGroups<T extends object>(
     /** Groups a level reads at a time — 80 by default, as Odoo's grouped list. */
     groupPageSize?: number;
     /** What each group works out, over every row of it: fields, or figures of one's own by their
-     *  name (`Measures`). Without it, the ones the model computes (`sumsOf`); `[]` is none. */
+     *  name (`Measures`), some made of others (`calculated`). Without it, the ones the model
+     *  computes (`sumsOf`); `[]` is none. */
     measures?: Measures<NoInfer<T>> | undefined;
     /** The most rows ONE group grows to with «more» — 500, the list's ceiling. Past it a group
      *  is narrowed with the search, as a list is. */
@@ -133,13 +142,19 @@ export function useGroups<T extends object>(
   // The question without what pages it: a cursor or a limit of rows has no meaning for groups.
   const { pagination: _page, ...question } = collection.question;
   const isWaiting = options.measures === undefined && meta === null;
-  const { measures, figures } = useFigures(
+  const { measures, workedOut, figures } = useFigures(
     collection,
     (options.measures ?? sumsOf(meta)) as Measures,
   );
   const source: GroupsSource<T> = {
     key: definition.key,
-    read: (asked, signal) => read(asked as never, signal),
+    read: async <Row>(asked: Criteria<T>, signal: AbortSignal) => {
+      const page = await read<Row>(asked as never, signal);
+      if (workedOut.length === 0 || asked.grouping === undefined) return page;
+      // A figure made of others goes with the ones it is made of, as if it had been answered.
+      const { rows } = page as Page<unknown> as Page<Bucket<T>>;
+      return { ...page, rows: [...withWorkedOut(rows, workedOut)] as Row[] };
+    },
     question,
     opening: definition.opening,
     measures: isWaiting ? undefined : measures,

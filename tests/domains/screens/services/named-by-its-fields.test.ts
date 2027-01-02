@@ -9,11 +9,13 @@ import {
   useStages,
 } from "@sincpro/client-framework/react";
 import {
+  calculated,
   defineAction,
   defineCollection,
   defineEntity,
   defineList,
   defineRecord,
+  shareOf,
 } from "@sincpro/client-framework/records";
 import { criteria, measure, selection } from "@sincpro/criteria";
 import { expectTypeOf, test } from "vitest";
@@ -96,9 +98,35 @@ export function useMany(collection: Collection<Sale>) {
 
   usePivot(collection, {
     rows: "state",
-    columns: ["sold_on", "month"],
+    columns: [["sold_on", "month"]],
     measures: ["amount"],
+    order: "-amount",
   });
+  usePivot(collection, { rows: ["state", "id"], measures: ["amount"] });
+  usePivot(collection, {
+    rows: { field: "sold_on", part: "month" },
+    measures: {
+      Sold: measure.sum<Sale>("amount"),
+      Ticket: calculated(["Sold", "count"], (sold, count) => sold / count),
+      Share: shareOf("Sold"),
+    },
+    order: ["-Sold", "state"],
+    whereMeasures: ["Sold", ">", 1000],
+  });
+  // @ts-expect-error — a side is a list of levels: a month of a date is one of them
+  usePivot(collection, { rows: "state", columns: ["sold_on", "month"] });
+  const figures = { Sold: measure.sum<Sale>("amount") };
+  // @ts-expect-error — no figure of it
+  usePivot(collection, { rows: "state", measures: figures, order: "-Solt" });
+  // @ts-expect-error — no figure of it
+  usePivot(collection, { rows: "state", measures: figures, whereMeasures: ["Solt", ">", 1] });
+  usePivot(collection, {
+    rows: "state",
+    // @ts-expect-error — made of one nobody works out
+    measures: { ...figures, Ticket: calculated(["Solt"], (sold) => sold) },
+  });
+  // @ts-expect-error — what part of its level a group is, in a list read page by page
+  useGroups(collection, { measures: { ...figures, Share: shareOf("Sold") } });
   // @ts-expect-error — no sale has it
   usePivot(collection, { rows: "stat", columns: "state" });
   // @ts-expect-error — no sale has it

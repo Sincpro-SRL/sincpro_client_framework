@@ -163,20 +163,21 @@ const sales = defineCollection({
 
 const collection = useCollection(sales);
 const pivot = usePivot(collection, {
-  rows: "region",
-  columns: ["sold_on", "month"], // or { field: "sold_on", part: "day_of_week" }: every Wednesday
+  rows: ["region", "product"],
+  columns: [["sold_on", "month"]],
   measures: {
     Sold: measure.sum("amount"),
-    "Average ticket": measure.avg("amount"),
-    Customers: measure.countDistinct("customer_id"),
+    Cost: measure.sum("cost"),
+    Margin: calculated(["Sold", "Cost"], (sold, cost) => (sold - cost) / sold, "percent"),
   },
+  order: "-Sold",
+  limit: 10,
 });
-pivot.crossed; // each region, with its months
-pivot.figures; // what each figure is called, and how its value reads
 ```
 
-Without `measures`, each group adds up what its structure says (`total`). A name that is no field of it does not
-compile, here or in any other gesture.
+As many levels a side as it takes, or no columns; the ten that sold most; a figure made of others; what part of the
+whole each one is, and how much it grew: [a set, crossed](analysis.md). Without `measures`, each group adds up what
+its structure says (`total`). A name that is no field of it does not compile, here or in any other gesture.
 
 A million rows of a file are grouped in a fifth of a second, and in a thread of their own the page never stops: how
 each source works, what it was measured with and when to hand them to an engine is [who has the rows](sources.md).
@@ -187,7 +188,7 @@ each source works, what it was measured with and when to hand them to an engine 
 | ----------------------------------------------- | ------------------------------------------------------------------------------------- |
 | `defineCollection`                              | Who has the rows, how it opens (`criteria`, `order`, `groupBy`, `tree`), its commands |
 | `useCollection`                                 | It on a screen: `search`, `filter`, `orderBy`, `next`, `prev`, `more`, `resize`       |
-| `useGroups`, `usePivot`, `useTree`, `useStages` | The same set split, crossed, hung from one another, counted by stage                  |
+| `useGroups`, `usePivot`, `useTree`, `useStages` | The same set split, [crossed](analysis.md), hung from one another, counted by stage   |
 | `useSelection`, `collection.commands`           | The ones chosen, and what is done with them at once: `run`, `rehearse`, `busy`        |
 | `useCollectionCommand`                          | The same, of a collection that is not on screen                                       |
 | `useLookup`, `useRelated`, `useCount`           | Its rows as choices, the ones a record points to, how many                            |

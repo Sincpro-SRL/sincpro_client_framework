@@ -206,6 +206,7 @@ in [Architecture](architecture.md#the-domains):
 | 2     | `queryOf`, `QueryCache`, `cachedOperations`                  | [A question that is kept](records/queries.md)                                                                           |
 | 3     | `fromLoader`, `fromParquet`, `fromWorker`, `cachedSource`    | [Who has the rows](records/sources.md): a file, another thread, rows made of others                                     |
 | 3     | `defineCollection`, `CollectionSession`, `GroupsSession`     | [Many data](records/collections.md): pages, groups, totals, the ones chosen                                             |
+| 3     | `readPivot`, `calculated`, `shareOf`                         | [A set, crossed](records/analysis.md): by as many levels as it takes, and figures made of others                        |
 | 3     | `defineRecord`, `RecordSession`, `explain`, `formOf`         | [One](records/records.md): its draft, its conflict, what is refused                                                     |
 | 5     | `defineEntity`, `defineList`                                 | [A name for both](records/entities.md): found, linked, told of                                                          |
 | 6     | `ApplicationModule`, `extensionPoint`, `defineAction`        | [How the parts of an application join](records/composition.md)                                                          |

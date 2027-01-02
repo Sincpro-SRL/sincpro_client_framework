@@ -69,6 +69,7 @@ export {
   namesOfCurrency,
   numberTextOf,
   partTextOf,
+  percentTextOf,
   regionNow,
 } from "@sincpro/client-framework/domains/fields/infrastructure/value-text";
 export {

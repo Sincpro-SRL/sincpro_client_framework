@@ -236,6 +236,31 @@ export function numberTextOf(value: unknown, locale?: string): string | null {
   return numberFormat(locale, undefined).format(Number(value));
 }
 
+/**
+ * A part of a whole as a person reads it, one being all of it: «35,4 %» for `0.354`. With `signed`, how
+ * much something moved: «+12 %». `null` when there is none.
+ */
+export function percentTextOf(
+  value: unknown,
+  given?: string,
+  { signed = false }: { signed?: boolean } = {},
+): string | null {
+  if (value === null || value === undefined || value === "") return null;
+  if (!Number.isFinite(Number(value))) return null;
+  const locale = region ?? given;
+  const key = `%|${locale ?? ""}|${String(signed)}`;
+  let format = formatters.get(key) as Intl.NumberFormat | undefined;
+  if (format === undefined) {
+    format = new Intl.NumberFormat(locale, {
+      style: "percent",
+      maximumFractionDigits: 1,
+      ...(signed ? { signDisplay: "exceptZero" } : {}),
+    });
+    formatters.set(key, format);
+  }
+  return format.format(Number(value));
+}
+
 /** A day (`"2026-03-12"`) as a person reads it. A day has no zone: it is never converted. */
 export function dayTextOf(value: unknown, locale?: string): string | null {
   if (value === null || value === undefined || value === "") return null;

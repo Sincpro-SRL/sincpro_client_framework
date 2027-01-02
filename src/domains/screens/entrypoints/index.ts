@@ -126,7 +126,6 @@ export {
 } from "@sincpro/client-framework/domains/screens/services/use-name-of";
 export { usePeopleOf } from "@sincpro/client-framework/domains/screens/services/use-people-of";
 export {
-  type PivotAxes,
   type PivotReading,
   usePivot,
 } from "@sincpro/client-framework/domains/screens/services/use-pivot";

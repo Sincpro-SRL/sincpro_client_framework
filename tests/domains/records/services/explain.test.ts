@@ -224,9 +224,24 @@ test("an error that declares its kind is headed by it — a circuit open is not 
   assert.doesNotMatch(said.sentence, /circuit billing/);
 });
 
-test("what says nothing of itself is still «could not reach the server», worth a retry", () => {
-  const said = explain(new TypeError("Failed to fetch"));
-  assert.equal(said.heading, SPANISH_CLIENT_COPY.failure.unreachable);
+test("a program's own request with no network is «could not reach the server», in any engine", () => {
+  for (const words of [
+    "Failed to fetch",
+    "NetworkError when attempting to fetch resource.",
+    "Load failed",
+    "fetch failed",
+    "Network request failed",
+  ]) {
+    const said = explain(new TypeError(words));
+    assert.equal(said.heading, SPANISH_CLIENT_COPY.failure.unreachable, words);
+    assert.equal(said.retryable, true);
+  }
+});
+
+test("a use case that refused with no server speaks of none: it could not be done, and why", () => {
+  const said = explain(new Error("El mes de enero está cerrado."));
+  assert.equal(said.heading, "No se pudo hacer");
+  assert.equal(said.sentence, "El mes de enero está cerrado.");
   assert.equal(said.retryable, true);
 });
 
