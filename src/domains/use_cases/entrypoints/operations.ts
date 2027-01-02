@@ -4,7 +4,7 @@ import {
   type OperationTransport,
   type RemoteOperation,
   SCREENS,
-} from "@sincpro/client-framework/domains/entities/entrypoints";
+} from "@sincpro/client-framework/domains/contracts/entrypoints";
 import type { CommandBus } from "@sincpro/client-framework/domains/use_cases/domain/bus";
 import { commandOf } from "@sincpro/client-framework/domains/use_cases/domain/dto";
 import type { Execution } from "@sincpro/client-framework/domains/use_cases/domain/execution";

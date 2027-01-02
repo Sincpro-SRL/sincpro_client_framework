@@ -29,7 +29,7 @@
         "./src/domains/observability/adapters/opentelemetry.ts"
       ],
       "@sincpro/client-framework/sentry": ["./src/domains/observability/adapters/sentry.ts"],
-      "@sincpro/client-framework/parquet": ["./src/domains/server/adapters/parquet.ts"],
+      "@sincpro/client-framework/parquet": ["./src/domains/sources/adapters/parquet.ts"],
       "@sincpro/client-framework/*": ["./src/*"]
     }
   },

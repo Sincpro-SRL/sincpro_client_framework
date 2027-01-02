@@ -1,10 +1,5 @@
 import { relatedCriteria } from "@sincpro/client-framework/domains/common/domain/collection";
 import {
-  entityKeyOf,
-  kindOf,
-  type Records,
-} from "@sincpro/client-framework/domains/entities/entrypoints";
-import {
   fieldAt,
   fieldPathOf,
   isWithin,
@@ -39,7 +34,7 @@ export type RelationField = {
  * the record it points at, read-only) and its scalar KEY (`customer_id`, what is written),
  * joined by `identified_by`. A form may name either; both mean «the customer». A relation
  * names the other side by its AGGREGATE («Cliente»), which says nothing about where it is read
- * — that is the entity the application declared (`entityFor`).
+ * — that is the entity the application declared.
  *
  * A key may also stand alone: `tenant_id: EntityID[Tenant]` on the server is a scalar that says
  * whose record it names (`relation: "auth.Tenant"`) with no relation field beside it. It is a
@@ -94,7 +89,7 @@ export function relationFieldOf(
  */
 export function relatedKeyOf(
   meta: Meta | null | undefined,
-  record: AnyRecord,
+  record: object,
   name: string,
 ): unknown {
   const relation = relationFieldOf(meta, name);
@@ -177,51 +172,19 @@ export function isPlaceOf(
 }
 
 /**
- * Whether `target` names `one` the way a key does — by its model, `auth.Tenant` in another
- * context or `Tenant` in its own —: the name a generated entity's key is made of (`entityKeyOf`).
- */
-function namedBy(one: Records, target: string): boolean {
-  const dot = target.lastIndexOf(".");
-  if (dot === -1) return one.key === entityKeyOf(one.domain, target);
-  return one.key === entityKeyOf(target.slice(0, dot), target.slice(dot + 1));
-}
-
-/**
- * The declared entity a relation points at: the one that says it is that aggregate, else the
- * one whose model definition is, else the one whose key it is (`"ventas:cliente"`), else the one
- * its model names (`"auth.Tenant"` → `auth:tenant`), else the only one of that kind — a context
- * named by its own name (`sincpro-forge-auth.Tenant`) where the application keys it by alias.
- */
-export function entityFor(
-  entities: readonly Records[],
-  target: string,
-  metaOf: (key: string) => Meta | undefined = () => undefined,
-): Records | undefined {
-  const model = target.slice(target.lastIndexOf(".") + 1);
-  const ofKind = entities.filter((one) => one.kind === kindOf(model));
-  return (
-    entities.find((one) => one.aggregate === target) ??
-    entities.find((one) => metaOf(one.key)?.aggregate === target) ??
-    entities.find((one) => one.key === target) ??
-    entities.find((one) => namedBy(one, target)) ??
-    (ofKind.length === 1 ? ofKind[0] : undefined)
-  );
-}
-
-/**
  * The field of the related records that points back at a record, and the value it holds for this
  * one — what a list of them hides as a column and fills on a new one. `null` when the relation
  * does not say. It reads the keys as @sincpro/client-framework's `relatedCriteria` asks by them.
  */
 export function backReference(
-  record: AnyRecord | null,
+  record: object | null,
   field: FieldMeta | undefined,
   identity: string,
 ): { field: string; value: unknown } | null {
   const there = field?.related_field ?? field?.identified_by;
   if (record === null || !there) return null;
   const here = field?.related_field ? (field.parent_field ?? identity) : identity;
-  return { field: there, value: record[here] };
+  return { field: there, value: (record as AnyRecord)[here] };
 }
 
 /** Whether a value can point a relation at a record: an empty key points at the orphans. */
@@ -239,8 +202,8 @@ export function isKeyValue(value: unknown): boolean {
  *       ->  criteria AND customer_id = customer.id          (identified_by)
  *       ->  criteria AND customer_code = customer.code      (parent_field / related_field)
  */
-export function relatedScope<T extends AnyRecord>(
-  record: AnyRecord | null,
+export function relatedScope<T extends object>(
+  record: object | null,
   field: FieldMeta | undefined,
   identity: string,
   criteria?: Criteria<T>,

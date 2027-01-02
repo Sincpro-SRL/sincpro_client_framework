@@ -1,5 +1,5 @@
 import { rebuilt } from "@sincpro/client-framework/domains/common/domain/serialization";
-import type { RemoteOperation } from "@sincpro/client-framework/domains/entities/entrypoints";
+import type { RemoteOperation } from "@sincpro/client-framework/domains/contracts/entrypoints";
 import {
   type AnyCommand,
   Command,

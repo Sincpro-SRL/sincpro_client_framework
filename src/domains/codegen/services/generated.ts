@@ -9,7 +9,7 @@ import {
 import { clientFileOf } from "@sincpro/client-framework/domains/codegen/services/client";
 import { domainFilesOf } from "@sincpro/client-framework/domains/codegen/services/domain";
 import { entitiesFileOf } from "@sincpro/client-framework/domains/codegen/services/entities";
-import { recordsFileOf } from "@sincpro/client-framework/domains/codegen/services/records";
+import { metasFileOf } from "@sincpro/client-framework/domains/codegen/services/metas";
 import type { GenerateOptions } from "@sincpro/client-framework/domains/codegen/services/rest";
 
 /**
@@ -21,9 +21,9 @@ import type { GenerateOptions } from "@sincpro/client-framework/domains/codegen/
  *     domain/generated/commands.ts     Commands and Responses
  *     domain/generated/events.ts       domain events (a contract exported with them)
  *     domain/generated/index.ts        the three, re-exported: types alone
- *     domain/generated/entities.ts     what each entity is: its key, its model, its definition
+ *     domain/generated/metas.ts        what each datum is: its fields
  *     adapters/generated/client.ts     every operation, over any wire
- *     adapters/generated/records.ts    what may be done with the records of each entity
+ *     adapters/generated/entities.ts   each entity: who answers for many of its records, and for one
  *     adapters/generated/contract.ts   the snapshot, typed — for `metasOf` and `eventMetasOf`
  *
  * Context: the backend keeps these apart — the domain's words, the application layer's DTOs, the
@@ -32,7 +32,7 @@ import type { GenerateOptions } from "@sincpro/client-framework/domains/codegen/
  * no bindings) is only a domain: no adapter is written.
  *
  *     generatedFilesOf(project, { domain: "project", base: "/v1" })
- *       -> { "domain/generated/models.ts": "…", …, "adapters/generated/records.ts": "…" }
+ *       -> { "domain/generated/models.ts": "…", …, "adapters/generated/entities.ts": "…" }
  */
 export function generatedFilesOf(
   metamodel: Metamodel,
@@ -42,10 +42,10 @@ export function generatedFilesOf(
   for (const [name, source] of Object.entries(domainFilesOf(metamodel)))
     files[`${GENERATED_DOMAIN}/${name}`] = source;
   if (entityModelsOf(metamodel).length > 0)
-    files[`${GENERATED_DOMAIN}/entities.ts`] = entitiesFileOf(metamodel, options);
+    files[`${GENERATED_DOMAIN}/metas.ts`] = metasFileOf(metamodel, options);
   if (metamodel.bindings !== undefined) {
     files[`${GENERATED_ADAPTERS}/client.ts`] = clientFileOf(metamodel, options);
-    files[`${GENERATED_ADAPTERS}/records.ts`] = recordsFileOf(metamodel);
+    files[`${GENERATED_ADAPTERS}/entities.ts`] = entitiesFileOf(metamodel, options);
     files[`${GENERATED_ADAPTERS}/contract.ts`] = contractFileOf(metamodel);
   }
   return files;

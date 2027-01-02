@@ -1,21 +1,25 @@
 "use client";
 
-import type { RecordsWith } from "@sincpro/client-framework/domains/entities/entrypoints";
+import {
+  type Asking,
+  askingOf,
+  isCollectionDefinition,
+} from "@sincpro/client-framework/domains/collections/entrypoints";
+import { rootKeyOf } from "@sincpro/client-framework/domains/collections/entrypoints/internal";
+import type { MetaOf } from "@sincpro/client-framework/domains/contracts/entrypoints";
 import {
   keyFieldOf,
   knownModelOf,
 } from "@sincpro/client-framework/domains/fields/entrypoints";
 import {
-  isList,
-  type ListDefinition,
-} from "@sincpro/client-framework/domains/listings/entrypoints";
-import {
   lookupOf,
   type LookupOption,
 } from "@sincpro/client-framework/domains/records/entrypoints";
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
-import { useListing } from "@sincpro/client-framework/domains/screens/services/use-listing";
-import { readPage } from "@sincpro/client-framework/domains/server/entrypoints";
+import {
+  type CollectionFrom,
+  useCollection,
+} from "@sincpro/client-framework/domains/screens/services/use-collection";
 import { type AnyRecord, type Criteria, merge, type Meta } from "@sincpro/criteria";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -24,11 +28,11 @@ export type Lookup = {
   options: LookupOption[];
   text: string;
   search: (text: string) => void;
-  /** The entity has a literal search template: typing asks the server. Without one the
+  /** There is a literal search template: typing asks whoever has them. Without one the
    *  options are filtered where they are. */
   searchable: boolean;
   loading: boolean;
-  /** The options are the server's answer to what is typed: neither being typed nor asked. Until
+  /** The options are the answer to what is typed: neither being typed nor asked. Until
    *  then, that nobody is called so is not known. */
   answered: boolean;
   hasMore: boolean;
@@ -50,7 +54,7 @@ export type Lookup = {
 const FIRST = 10;
 
 /** What may be chosen: the screen's own cut, without the keys it excludes. */
-export function excluding<T extends AnyRecord>(
+export function excluding<T extends object>(
   criteria: Criteria<T> | undefined,
   exclude: readonly string[] | undefined,
   meta: Meta | null | undefined,
@@ -67,11 +71,11 @@ export function excluding<T extends AnyRecord>(
 }
 
 /**
- * The records of an entity as choices — the literal search of a many2one.
+ * The ones of a collection as choices — the literal search of a many2one.
  *
- * Context: it is a listing like any other — the entity's own search template fills with what
- * is typed, debounced, asked of the server — whose rows are read as choices (`lookupOf`). It
- * opens on the first TEN in the entity's own order (what Odoo's many2one shows, and what fits
+ * Context: it is a collection like any other — its own search template fills with what
+ * is typed, debounced, asked of whoever has them — whose rows are read as choices (`lookupOf`). It
+ * opens on the first TEN in its own order (what Odoo's many2one shows, and what fits
  * a dropdown); typing asks the server, so the record 123 455 of 200 000 is found by its name
  * though it was never among the ten. Never the table.
  *
@@ -81,50 +85,61 @@ export function excluding<T extends AnyRecord>(
  *
  * `exclude` leaves keys out of the choices — the tenants a project is already shared with — and
  * the SERVER leaves them out (`not in` under `criteria`), so the ten are ten that may be chosen.
- * It needs the entity's key field: until its definition is known the first ten come
+ * It needs the field they are keyed by: until their structure is known the first ten come
  * unexcluded, and the reading starts over when it arrives.
  */
-export function useLookup<T extends AnyRecord>(
-  /** The entity, or a named list of it: «active customers» chooses only those. */
-  entity: RecordsWith<"search", T> | ListDefinition<T>,
+export function useLookup<T extends object>(
+  /** The collection, or a named list of it: «active customers» chooses only those. */
+  from: CollectionFrom<T>,
   options: {
+    /** The structure of rows in hand, or of a source: what names one, what is searched in them. A
+     *  collection already defined says its own. */
+    meta?: MetaOf<T> | undefined;
     pageSize?: number;
     /**
-     * Which records may be chosen at all — the contacts OF the chosen customer, the warehouses
-     * OF the branch. The server applies it under whatever is typed; a new scope starts over.
+     * Which ones may be chosen at all — the contacts OF the chosen customer, the warehouses
+     * OF the branch. Applied under whatever is typed; a new scope starts over.
      */
-    criteria?: Criteria<T>;
-    /** The key of the chosen record, to keep its name (`chosen`). */
-    value?: string;
+    criteria?: Asking<T> | undefined;
+    /** The key of the chosen one, to keep its name (`chosen`). */
+    value?: string | undefined;
     /** The keys chosen in a many2many, to keep their names (`chosenAll`). */
-    values?: readonly string[];
-    /** Keys never offered — those already chosen elsewhere. Left out by the server. */
-    exclude?: readonly string[];
+    values?: readonly string[] | undefined;
+    /** Keys never offered — those already chosen elsewhere. */
+    exclude?: readonly string[] | undefined;
   } = {},
 ): Lookup {
-  const { operations, metas, context, locale } = useGlobalContext();
-  const base = isList(entity) ? entity.entity : entity;
-  // The key field to exclude by comes with the definition: known already, or with the first
+  const { metas, context, locale } = useGlobalContext();
+  const root = isCollectionDefinition(from) ? rootKeyOf(from) : "";
+  const described = isCollectionDefinition(from) ? from.meta : options.meta;
+  // The key field to exclude by comes with the structure: known already, or with the first
   // answer — then this renders again and the reading starts over without the excluded.
-  const [definition, setDefinition] = useState(() => ({
-    key: base.key,
-    meta: knownModelOf(metas, base),
+  const [learned, learnMeta] = useState(() => ({
+    root,
+    meta: knownModelOf(metas, { key: root, meta: described }),
   }));
-  const keyed = definition.key === base.key ? definition.meta : knownModelOf(metas, base);
-  const scope = excluding(options.criteria, options.exclude, keyed);
+  const keyed =
+    learned.root === root
+      ? learned.meta
+      : knownModelOf(metas, { key: root, meta: described });
+  const under = options.criteria && askingOf<T>(options.criteria);
+  const scope = excluding(under, options.exclude, keyed);
   // «More», not pages: a choice list grows downwards, and its ceiling keeps it light.
-  const listing = useListing(entity, {
+  const collection = useCollection(from, {
     paging: "more",
     // What is chosen may hang from anywhere.
     tree: false,
     pageSize: options.pageSize ?? FIRST,
     criteria: scope,
+    meta: options.meta,
   });
+  const { definition, meta, read } = collection;
+  const { summary } = definition;
   useEffect(() => {
-    if (keyed === undefined && listing.meta !== null)
-      setDefinition({ key: base.key, meta: listing.meta });
-  }, [keyed, listing.meta, base.key]);
-  const choices = lookupOf(listing.meta ?? base, listing.rows, base.summary, locale);
+    if (keyed === undefined && meta !== null) learnMeta({ root, meta });
+  }, [keyed, meta, root]);
+  const rows = collection.rows as readonly AnyRecord[];
+  const choices = lookupOf(meta ?? definition, rows, summary, locale);
 
   // Every choice seen is remembered: the chosen are named even after the page moved on.
   const seen = useRef(new Map<string, LookupOption>());
@@ -135,30 +150,25 @@ export function useLookup<T extends AnyRecord>(
   const missing = wanted.filter((id) => !seen.current.has(id));
   const missingKey = missing.join("\u0000");
 
-  /** Records never seen, asked by their keys in one question and remembered. */
+  /** The ones never seen, asked by their keys in one question and remembered. */
   const learn = useCallback(
     async (keys: readonly string[], meta: Meta, signal?: AbortSignal) => {
       const key = keyFieldOf(meta);
-      const page = await readPage<AnyRecord>(
-        operations,
-        base,
-        {
-          selection:
-            keys.length === 1
-              ? { field: key, operator: "=", value: keys[0] ?? "" }
-              : { field: key, operator: "in", value: [...keys] },
-          pagination: { limit: keys.length },
-        },
-        { signal, meta },
-      );
-      for (const one of lookupOf(meta, page.rows, base.summary, locale))
+      const criteria: Criteria = {
+        selection:
+          keys.length === 1
+            ? { field: key, operator: "=", value: keys[0] ?? "" }
+            : { field: key, operator: "in", value: [...keys] },
+        pagination: { limit: keys.length },
+      };
+      const page = await read<AnyRecord>(criteria, signal);
+      for (const one of lookupOf(meta, page.rows, summary, locale))
         seen.current.set(one.id, one);
     },
-    [operations, base, locale],
+    [read, summary, locale],
   );
 
   // Chosen but never seen (a form opened on a saved record): their names, asked ONCE by key.
-  const meta = listing.meta;
   useEffect(() => {
     if (missingKey === "" || meta === null) return;
     const aborter = new AbortController();
@@ -189,13 +199,13 @@ export function useLookup<T extends AnyRecord>(
 
   return {
     options: choices,
-    text: listing.text,
-    search: listing.search,
-    searchable: listing.meta?.search != null,
-    loading: listing.status === "loading",
-    answered: listing.status === "ready" && !listing.isTyping,
-    hasMore: listing.hasMore,
-    more: listing.more,
+    text: collection.text,
+    search: collection.search,
+    searchable: meta?.search != null,
+    loading: collection.status === "loading",
+    answered: collection.status === "ready" && !collection.isTyping,
+    hasMore: collection.hasMore,
+    more: collection.more,
     chosen: known,
     chosenAll,
     recordsOf,

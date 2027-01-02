@@ -40,7 +40,7 @@ import type { AnyRecord, Meta } from "@sincpro/criteria";
 export function isEmptyField(
   meta: Meta | null | undefined,
   name: string,
-  values: AnyRecord,
+  values: object,
 ): boolean {
   const relation = relationFieldOf(meta, name);
   const isKeyed = relation?.many === false && fieldMetaOf(meta, relation.key) !== undefined;
@@ -129,7 +129,7 @@ export class NotChangeable extends WordedError {
  */
 export function notChangeableOf(
   meta: Meta | null | undefined,
-  record: AnyRecord,
+  record: object,
   values: AnyRecord,
 ): { readonly: string[]; missing: string[] } | null {
   const readonly = Object.keys(values).filter((name) => {
@@ -137,7 +137,7 @@ export function notChangeableOf(
     return state.readonly || !state.visible;
   });
   // Only what THIS change leaves missing: a record stored without one before is not its fault.
-  const before = missingOf(meta, record);
+  const before = missingOf(meta, record as AnyRecord);
   const missing = missingOf(meta, recordWith(meta, record, values)).filter(
     (name) => !before.includes(name),
   );
@@ -166,16 +166,17 @@ export type StageNeed = { name: string; done: boolean };
  */
 export function needsToReach(
   meta: Meta | null | undefined,
-  values: AnyRecord,
+  record: object,
   change: AnyRecord,
 ): StageNeed[] {
+  const values = record as AnyRecord;
   const there = { ...values, ...change };
-  const record: LookedAt = { meta, values, isNew: recordKeyOf(meta, values) === "" };
+  const here: LookedAt = { meta, values, isNew: recordKeyOf(meta, values) === "" };
   return writtenFieldsOf(meta).flatMap((name) => {
     if (name in change) return [];
     const now = fieldStateOf(meta, name, values);
     const next = fieldStateOf(meta, name, there);
     const isAsked = next.required && next.visible && now.visible && !now.required;
-    return isAsked ? [{ name, done: unwrittenOf(record, name).length === 0 }] : [];
+    return isAsked ? [{ name, done: unwrittenOf(here, name).length === 0 }] : [];
   });
 }

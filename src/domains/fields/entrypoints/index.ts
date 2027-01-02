@@ -1,12 +1,16 @@
 export { isEmptyValue } from "@sincpro/client-framework/domains/fields/domain/empty-value";
 export {
   changeAt,
+  type ChoiceOf,
   fieldAt,
   fieldMetaOf,
   type FieldName,
   fieldNameOf,
   fieldPathOf,
+  type FieldValue,
+  type FieldValues,
   isWithin,
+  type LineOf,
   valueAt,
 } from "@sincpro/client-framework/domains/fields/domain/field-place";
 export {
@@ -21,7 +25,6 @@ export {
 } from "@sincpro/client-framework/domains/fields/domain/related";
 export {
   backReference,
-  entityFor,
   fieldAliasesOf,
   isKeyValue,
   isPlaceOf,
@@ -67,6 +70,9 @@ export {
   moneyTextOf,
   namesOfCurrency,
   numberTextOf,
+  partTextOf,
+  percentTextOf,
+  periodTextOf,
   regionNow,
 } from "@sincpro/client-framework/domains/fields/infrastructure/value-text";
 export {
@@ -92,6 +98,13 @@ export {
   textOf,
   viewOf,
 } from "@sincpro/client-framework/domains/fields/services/present";
+export {
+  numberHeldBy,
+  typedNumber,
+  type ValueKind,
+  valueKindOf,
+  type ValueSaid,
+} from "@sincpro/client-framework/domains/fields/services/value-kind";
 export {
   type ValueChoice,
   type ValueModel,

@@ -11,7 +11,7 @@ import type {
   OperationTransport,
   RemoteOperation,
   SendOptions,
-} from "@sincpro/client-framework/domains/entities/entrypoints";
+} from "@sincpro/client-framework/domains/contracts/entrypoints";
 import { traceparentOf } from "@sincpro/client-framework/domains/observability/entrypoints/internal";
 import type {
   Transport,

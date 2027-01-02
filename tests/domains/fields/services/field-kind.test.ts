@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { defineMeta, entity, field, hasRole, records } from "@sincpro/client-framework";
+import { defineMeta, field } from "@sincpro/client-framework";
 import { fieldKindOf } from "@sincpro/client-framework/records";
 import { test } from "vitest";
 
@@ -63,6 +63,20 @@ const saleMeta = defineMeta({
 const kindOf = (name: string, target = undefined as typeof countries | undefined) =>
   fieldKindOf(saleMeta, name, target).kind;
 
+test("a value chosen among the ones a screen has is the key of one of them", () => {
+  const note = fieldKindOf(saleMeta, "note", countries);
+  assert.equal(note.kind, "relation");
+  assert.ok(note.kind === "relation");
+  assert.equal(note.target, countries);
+  const { key, relation, held, many } = note.relation;
+  assert.deepEqual([key, relation, held, many], ["note", "note", false, false]);
+  // What is written with a control of its own stays what it is.
+  assert.deepEqual(
+    ["urgent", "terms", "days"].map((name) => kindOf(name, countries)),
+    ["boolean", "richText", "choices"],
+  );
+});
+
 test("each field of a form is drawn by what it is", () => {
   const said = Object.fromEntries(
     Object.keys(saleMeta.fields).map((name) => [name, kindOf(name)]),
@@ -90,19 +104,19 @@ test("each field of a form is drawn by what it is", () => {
   assert.equal(kindOf("a name the model does not know"), "plain");
 });
 
-test("what points at a declared entity is chosen or listed there", () => {
+test("what points at somebody who answers is chosen or listed there", () => {
   assert.equal(kindOf("country_id", countries), "relation");
   assert.equal(kindOf("country", countries), "relation");
   assert.equal(kindOf("lines", countries), "related");
+  // Whoever it is: it comes back as it was given.
+  const answered = fieldKindOf(saleMeta, "country_id", countries.collection);
+  assert.equal(answered.kind === "relation" && answered.target, countries.collection);
 });
 
-test("an entity whose records nobody can search offers no list nor picker that would fail", () => {
-  const onlyRead = records(entity("geo:country", { model: "Country" }), {});
-  assert.equal(hasRole(onlyRead, "search"), false);
-  assert.equal(hasRole(countries, "search"), true);
-  assert.equal(fieldKindOf(saleMeta, "lines", onlyRead).kind, "lines");
-  assert.equal(fieldKindOf(saleMeta, "country", onlyRead).kind, "whole");
-  assert.equal(fieldKindOf(saleMeta, "country_id", onlyRead).kind, "plain");
+test("one nobody can search has no list nor picker that would fail", () => {
+  assert.equal(kindOf("lines", undefined), "lines");
+  assert.equal(kindOf("country", undefined), "whole");
+  assert.equal(kindOf("country_id", undefined), "plain");
 });
 
 test("a part of an embedded value is drawn as a field of its own, however deep", () => {

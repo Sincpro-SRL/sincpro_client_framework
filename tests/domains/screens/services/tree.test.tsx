@@ -7,11 +7,11 @@ import {
   restOperations,
 } from "@sincpro/client-framework";
 import {
+  type Collection,
   GlobalContext,
-  type Listing,
   type ListSelection,
   type TreeBranches,
-  useListing,
+  useCollection,
   useSelection,
   useTree,
 } from "@sincpro/client-framework/react";
@@ -52,14 +52,14 @@ async function opened() {
   const { createRoot } = await import("react-dom/client");
   const root = createRoot(container());
   const seen = {} as {
-    listing: Listing<Import>;
+    collection: Collection<Import>;
     tree: TreeBranches<Import>;
     chosen: ListSelection<Import>;
   };
   function Screen() {
-    seen.listing = useListing(imports, { pageSize: 2, tree: "above" });
-    seen.tree = useTree(seen.listing, { maxRows: 4 });
-    seen.chosen = useSelection(seen.listing);
+    seen.collection = useCollection(imports.collection, { pageSize: 2, tree: "above" });
+    seen.tree = useTree(seen.collection, { maxRows: 4 });
+    seen.chosen = useSelection(seen.collection);
     return null;
   }
   const after = async (gesture: () => void) => {
@@ -73,7 +73,7 @@ async function opened() {
       </GlobalContext>,
     ),
   );
-  const top = () => seen.listing.rows[0]!;
+  const top = () => seen.collection.rows[0]!;
   const under = () => (seen.tree.childrenOf(top()) ?? []).map((row) => row.id).join(" ");
   return { seen, service, after, top, under, close: () => act(() => root.unmount()) };
 }
@@ -100,7 +100,7 @@ test("an answer to the question of before fills no branch: opened later, it is r
   await after(() => seen.tree.toggle(top()));
   await after(() => seen.tree.toggle(top()));
   service.isHeld = false;
-  await after(() => seen.listing.orderBy({ field: "id", descending: true }));
+  await after(() => seen.collection.orderBy({ field: "id", descending: true }));
   await after(() => service.waiting.forEach((letGo) => letGo()));
   await after(() => seen.tree.toggle(top()));
   assert.equal(under(), "7 6");
@@ -109,11 +109,11 @@ test("an answer to the question of before fills no branch: opened later, it is r
 
 test("every record chosen flat is still every record over the tree, which counts its first level", async () => {
   const { seen, after, close } = await opened();
-  await after(() => seen.listing.tree!.show(false));
+  await after(() => seen.collection.tree!.show(false));
   await after(() => seen.chosen.chooseAllMatching());
   assert.equal(seen.chosen.size, 8);
-  await after(() => seen.listing.tree!.show(true));
-  assert.equal(seen.listing.count?.value, 1);
+  await after(() => seen.collection.tree!.show(true));
+  assert.equal(seen.collection.count?.value, 1);
   assert.equal(seen.chosen.size, 8);
   await close();
 });

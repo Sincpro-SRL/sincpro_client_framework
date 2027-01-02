@@ -3,18 +3,17 @@
 import {
   allMatching,
   chosen,
+  groupKeyOf,
   isChosen,
   NOTHING_CHOSEN,
   type Selection,
   sizeOf,
   toggled,
-} from "@sincpro/client-framework/domains/entities/entrypoints";
+} from "@sincpro/client-framework/domains/collections/entrypoints";
 import { keyFieldOf } from "@sincpro/client-framework/domains/fields/entrypoints";
-import type { GroupLevel } from "@sincpro/client-framework/domains/listings/entrypoints";
-import { groupKeyOf } from "@sincpro/client-framework/domains/listings/entrypoints";
+import type { Collection } from "@sincpro/client-framework/domains/screens/services/use-collection";
 import type { Groups } from "@sincpro/client-framework/domains/screens/services/use-groups";
-import type { Listing } from "@sincpro/client-framework/domains/screens/services/use-listing";
-import type { AnyRecord, Bucket, Expression } from "@sincpro/criteria";
+import type { AnyRecord, Bucket, Expression, Level } from "@sincpro/criteria";
 import { useCallback, useEffect, useState } from "react";
 
 /** A group of a grouped list, as the selection keeps it once chosen whole: where it is in the
@@ -32,7 +31,7 @@ export type ChosenGroup = {
  * What is chosen in a list, and how a screen changes it — one state, reachable from outside the
  * list: a bulk action reads it, a screen sets it, a chooser answers it.
  */
-export type ListSelection<T extends AnyRecord = AnyRecord> = {
+export type ListSelection<T extends object = AnyRecord> = {
   /** The value (@sincpro/client-framework's `Selection`): these keys, or every record the
    *  list's question matches but some. */
   selection: Selection<T>;
@@ -147,16 +146,16 @@ function valueOf<T>({ wholes, extra, paths }: Parts, identity: string) {
 }
 
 /** What a list is split by, as text: what `ChosenGroup.split` keeps. */
-export const splitOf = (levels: readonly GroupLevel[]): string => JSON.stringify(levels);
+export const splitOf = <T>(levels: readonly Level<T>[]): string => JSON.stringify(levels);
 
 /**
  * The selection of a list: ticking chooses keys, «Elegir los 187 que coinciden» chooses the
  * list's question — its scope, search and filter — with the total the server counted, and the
  * check on a group's band chooses that group whole.
  *
- *     const listing = useListing(invoices);
- *     const chosen = useSelection(listing);
- *     <Invoices listing={listing} selection={chosen} />
+ *     const collection = useCollection(invoices);
+ *     const chosen = useSelection(collection);
+ *     <Invoices collection={collection} selection={chosen} />
  *     <ConfirmAll selection={chosen.selection} />
  *
  * Context: a list kept what was ticked in its own state — the page's keys, reachable by nothing
@@ -169,14 +168,16 @@ export const splitOf = (levels: readonly GroupLevel[]): string => JSON.stringify
  * Another question is another set: a selection made under one filter is forgotten when the
  * list's question changes — what was chosen is not among what is on screen anymore.
  */
-export function useSelection<T extends AnyRecord>(listing: Listing<T>): ListSelection<T> {
-  const asked = listing.question.selection;
+export function useSelection<T extends object>(collection: Collection<T>): ListSelection<T> {
+  const asked = collection.question.selection;
   // Drawn as a tree or flat —another face, a grouping— it is the same set: only the first level
   // is asked for, and what was chosen in one is chosen in the other.
   const among =
-    listing.tree === undefined ? asked : [listing.searched?.selection, listing.pinned];
+    collection.tree === undefined
+      ? asked
+      : [collection.searched?.selection, collection.pinned];
   const question = JSON.stringify(among ?? null);
-  const identity = keyFieldOf(listing.meta ?? listing.entity);
+  const identity = keyFieldOf(collection.meta ?? collection.definition);
   const nothing: Held<T> = { ...NO_PARTS, question, selection: NOTHING_CHOSEN };
   const [held, setHeld] = useState<Held<T>>(nothing);
   // Held under the question it was made for: under another one, nothing is chosen.
@@ -205,7 +206,7 @@ export function useSelection<T extends AnyRecord>(listing: Listing<T>): ListSele
         : { ...parts, question, selection: value },
     );
   };
-  const total = listing.count?.exact === true ? listing.count.value : null;
+  const total = collection.count?.exact === true ? collection.count.value : null;
   const { wholes, paths } = now;
   /* «All that match» is a question, and what is done to it is done to the ones that match THEN:
      it says how many the server counts now, not how many there were when it was chosen. Only of
@@ -342,11 +343,11 @@ export function useSelection<T extends AnyRecord>(listing: Listing<T>): ListSele
  * wrote, and «24 chosen» would be done to 25 —, and none of a split that is not on screen any
  * more, whose rows no box could show as chosen.
  *
- *     const chosen = useSelection(listing);
- *     const groups = useGroups(listing);
+ *     const chosen = useSelection(collection);
+ *     const groups = useGroups(collection);
  *     useChosenGroups(chosen, groups);
  */
-export function useChosenGroups<T extends AnyRecord>(
+export function useChosenGroups<T extends object>(
   chosen: Pick<ListSelection<T>, "follow">,
   groups: Pick<
     Groups<T>,

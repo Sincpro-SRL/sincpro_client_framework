@@ -5,38 +5,38 @@ import {
   BoundedContext,
   boundedContextOperations,
   configureProcess,
+  defineCollection,
+  defineEntity,
   defineMeta,
-  entity,
+  defineRecord,
   Feature,
   field,
   memoryTransport,
   operation,
   type OperationTransport,
-  readPage,
-  readRecord,
   type RecordOf,
-  records,
   type RemoteCommand,
   restOperations,
 } from "@sincpro/client-framework";
 import {
   type CommandState,
   GlobalContext,
-  useCommand,
-  useListing,
+  useCollection,
   useRecord,
+  useRecordCommand,
 } from "@sincpro/client-framework/react";
 import {
   canCreate,
   defineAction,
   lookupOf,
+  readRecord,
   recordKeyOf,
 } from "@sincpro/client-framework/records";
 import { act } from "react";
 import { beforeEach, test } from "vitest";
 
 import { operations } from "../support/forge-contract/auth/adapters/generated/client";
-import { tenants } from "../support/forge-contract/auth/adapters/generated/records";
+import { tenantEntity } from "../support/forge-contract/auth/adapters/generated/entities";
 import type {
   CommandGetTenant,
   CommandListTenants,
@@ -44,58 +44,51 @@ import type {
   ResponseListTenants,
   Tenant,
 } from "../support/forge-contract/auth/domain/generated";
-import { tenantEntity } from "../support/forge-contract/auth/domain/generated/entities";
 import { installDocument } from "../support/screens/document";
 
 beforeEach(() => configureProcess({ logger: { engine: false } }));
 
-test("a model and its type exist before any query or workspace", () => {
-  interface Installment {
-    number: number;
-    concept: string;
-  }
-  const installment = entity<Installment>("payments:installment", {
-    model: "Installment",
+const tenants = tenantEntity.collection;
+const tenant = tenantEntity.record;
+
+test("a structure and its type exist before any question, service or workspace", () => {
+  const installmentMeta = defineMeta({
     identity: "number",
+    fields: { number: field.integer(), concept: field.text() },
   });
-  const zero: RecordOf<typeof installment> = { number: 0, concept: "January" };
-  const list = records(installment, {
-    search: operation<undefined, { installments: Installment[] }>({
-      identity: "payments.SearchInstallments",
-      role: "search",
-      query: true,
-      entities: ["Installment"],
-      targets: {},
-    }),
-  });
-  const item: RecordOf<typeof list> = zero;
+  // Written once: the type is read off it.
+  const zero: RecordOf<typeof installmentMeta> = { number: 0, concept: "January" };
+  const installment = defineRecord({ meta: installmentMeta, get: () => zero });
+  const item: RecordOf<typeof installment> = zero;
   assert.equal(item.number, 0);
-  // @ts-expect-error An interface does not allow arbitrary field names.
-  list.listRef({ field: "missing", operator: "=", value: 1 });
   assert.equal(installment.identity, "number");
-  assert.equal("operations" in installment, false);
-  assert.equal("ref" in installment, false);
-  // @ts-expect-error The field must belong to this frontend model.
-  entity<Installment>("payments:installment", { model: "Installment", identity: "uuid" });
+  assert.throws(
+    // @ts-expect-error — the field must belong to this structure, and it does not compile
+    () => defineMeta({ identity: "uuid", fields: { number: field.integer() } }),
+    /uuid named but not declared/,
+  );
+  type Typed = { number: number; concept: string };
+  defineMeta<Typed>({
+    identity: "number",
+    // @ts-expect-error — a number is no text
+    fields: { number: field.text() },
+  });
 });
 
-test("a detail-only composition never sends a query to list records", async () => {
-  const detail = records(tenantEntity, { get: tenants.operations.get });
-  const editor = records(tenantEntity, {
-    get: tenants.operations.get,
-    edit: tenants.operations.edit,
+test("what nobody answers is not there, and asking for it says who should", async () => {
+  const opened = defineRecord({ meta: tenantEntity.meta, get: operations.CommandGetTenant });
+  assert.equal(opened.save, undefined);
+  assert.equal(opened.meta, tenantEntity.meta);
+  const named = defineEntity({
+    name: "Tenant",
+    boundedContext: "auth",
+    meta: tenantEntity.meta,
+    record: opened,
   });
-  assert.equal("search" in detail.operations, false);
-  assert.equal("edit" in detail.operations, false);
-  assert.equal("delete" in editor.operations, false);
-  assert.equal("operations" in tenantEntity, false);
-  assert.equal(detail.meta, editor.meta);
-  const transport = boundedContextOperations(new BoundedContext("unconfigured"));
-  await assert.rejects(readPage(transport, detail, {}), /no search/);
-  await assert.rejects(
-    readRecord(transport, records(tenantEntity, { search: tenants.operations.search }), "0"),
-    /no get/,
-  );
+  const noList: undefined = named.collection;
+  assert.equal(noList, undefined);
+  const { get: _get, ...closed } = opened;
+  await assert.rejects(readRecord(closed, "0"), /says nobody who answers its `get`/);
 });
 
 class LocalTenant implements Tenant {
@@ -124,7 +117,7 @@ test("the same list and detail use a generated contract or local Features withou
   const local = new BoundedContext("auth");
   const calls: string[] = [];
   local.feature(
-    tenants.operations.search,
+    operations.CommandListTenants,
     class SearchTenants extends Feature<
       RemoteCommand<CommandListTenants>,
       ResponseListTenants
@@ -136,7 +129,7 @@ test("the same list and detail use a generated contract or local Features withou
     },
   );
   local.feature(
-    tenants.operations.get,
+    operations.CommandGetTenant,
     class GetTenant extends Feature<RemoteCommand<CommandGetTenant>, ResponseGetTenant> {
       async execute(input: RemoteCommand<CommandGetTenant>) {
         calls.push(input.id);
@@ -148,8 +141,8 @@ test("the same list and detail use a generated contract or local Features withou
   let first: Tenant | undefined;
   let opened: Tenant | null;
   function Screen() {
-    first = useListing(tenants).rows[0];
-    opened = useRecord(tenants, "0").record;
+    first = useCollection(tenants).rows[0];
+    opened = useRecord(tenant, "0").record;
     return null;
   }
   for (const backend of [remote, local]) {
@@ -187,11 +180,11 @@ test("a record command only rehearses when the backend explicitly supports a dry
       identity: "payments.Charge",
       role: "command",
       query: false,
-      entities: [tenantEntity.model],
-      targets: { [tenantEntity.model]: "id" },
+      entities: ["Tenant"],
+      targets: { Tenant: "id" },
       ...support,
     });
-    const accounts = records(tenantEntity, { commands: { charge } });
+    const account = defineRecord({ meta: tenantEntity.meta, commands: { charge } });
     const sent: unknown[] = [];
     const transport: OperationTransport = {
       call: async (_, input) => {
@@ -199,9 +192,9 @@ test("a record command only rehearses when the backend explicitly supports a dry
         return { text: "Would charge", data: {} } as never;
       },
     };
-    let command!: CommandState<null>;
+    let command!: CommandState<null, { id?: string }>;
     function Screen() {
-      command = useCommand(accounts, "charge");
+      command = useRecordCommand(account, account.commands.charge);
       return null;
     }
     const root = createRoot(container());
@@ -228,26 +221,33 @@ test("a record command only rehearses when the backend explicitly supports a dry
   }
 });
 
-test("a handwritten model keeps the record key without metadata and honors a metadata lookup", () => {
-  const model = entity<{ number: number; concept: string }>("payments:installment", {
-    identity: "number",
-    model: "Installment",
-  });
+test("a record keeps its key without a structure, and honors the lookup one says", () => {
   const edit = operation<{ installment_id: string }, void>({
     identity: "payments.EditInstallment",
     role: "edit",
     query: false,
-    entities: [model.model],
+    entities: ["Installment"],
     targets: { Installment: "installment_id" },
   });
-  const collection = records(model, { edit });
-  const update = defineAction(collection, { id: "update", label: "Update", command: edit });
+  const installments = defineEntity({
+    name: "Installment",
+    boundedContext: "payments",
+    collection: defineCollection<{ number: number; concept: string }>({
+      identity: "number",
+      rows: [],
+    }),
+    record: defineRecord<{ number: number; concept: string }>({
+      identity: "number",
+      save: edit,
+    }),
+  });
+  const update = defineAction(installments, { id: "update", label: "Update", command: edit });
   const row = { number: 0, concept: "January" };
   assert.deepEqual(update.inputFor(row, null), { installment_id: "0" });
-  assert.equal(recordKeyOf(collection, row), "0");
-  assert.equal(canCreate(collection, null), false);
+  assert.equal(recordKeyOf(installments, row), "0");
+  assert.equal(canCreate(installments.record, null), false);
   assert.deepEqual(
-    lookupOf(collection, [row]).map(({ id, label }) => [id, label]),
+    lookupOf(installments, [row]).map(({ id, label }) => [id, label]),
     [["0", "0"]],
   );
   const meta = {

@@ -1,11 +1,8 @@
 "use client";
 
+import type { NewRecord } from "@sincpro/client-framework/domains/records/entrypoints";
 import {
-  type ResourceRef,
-  WITH_PARAM,
-} from "@sincpro/client-framework/domains/entities/entrypoints";
-import {
-  type AggregateResource,
+  type AggregateOpened,
   type AnyReading,
   type DeclaredAggregates,
   NotSettled,
@@ -17,22 +14,20 @@ import {
 import { useRecord } from "@sincpro/client-framework/domains/screens/services/use-record";
 import { useState } from "react";
 
-/** What an aggregate is open with. `key` compares it: a reference is a new object every render. */
-type Opened = { key: string; resource: string | ResourceRef | null };
+/** What an aggregate is open with. `key` compares it: a new one is a new object every render. */
+type Opened = { key: string; of: string | NewRecord | null };
 
 /** It is read off one that is still on its way: not known yet. */
-const WAITING: Opened = { key: "waiting", resource: null };
-const NONE: Opened = { key: "none", resource: null };
+const WAITING: Opened = { key: "waiting", of: null };
+const NONE: Opened = { key: "none", of: null };
 const isStored = (opened: Opened) => opened.key.startsWith("stored ");
 const isCreating = (opened: Opened) => opened.key.startsWith("new ");
-const storedAs = (id: string): Opened => ({ key: `stored ${id}`, resource: id });
+const storedAs = (id: string): Opened => ({ key: `stored ${id}`, of: id });
 
-function openedOf(resource: AggregateResource): Opened {
-  if (resource === null || resource === undefined || resource === "") return NONE;
-  if (typeof resource === "string") return storedAs(resource);
-  return resource.id === undefined || resource.id === ""
-    ? { key: `new ${resource.params?.[WITH_PARAM] ?? ""}`, resource }
-    : { ...storedAs(resource.id), resource };
+function openedOf(said: AggregateOpened): Opened {
+  if (said === null || said === undefined || said === "") return NONE;
+  if (typeof said === "string") return storedAs(said);
+  return { key: `new ${JSON.stringify(said.new)}`, of: said };
 }
 
 /** What a declaration asks for now. */
@@ -53,16 +48,16 @@ function askedOf(
   readings: ReadingsByName,
   replaced: ReadonlySet<string>,
 ): Asked {
-  const { resource } = declared[name]!;
-  if (typeof resource !== "function")
-    return { opened: openedOf(resource), isDerived: false, failed: undefined };
+  const { opened: says } = declared[name]!;
+  if (typeof says !== "function")
+    return { opened: openedOf(says), isDerived: false, failed: undefined };
   let isDerived = false;
   const before = writtenBefore(name, declared, readings, (one) => {
     isDerived = true;
     if (replaced.has(one)) throw new NotSettled(one);
   });
   try {
-    const opened = openedOf(resource(before));
+    const opened = openedOf(says(before));
     return { opened, isDerived, failed: undefined };
   } catch (error) {
     if (!(error instanceof NotSettled)) throw error;
@@ -105,13 +100,13 @@ export function useOpenAggregates(
   if (written !== names.join(", "))
     throw new Error(
       `useAggregates: they are the same ones on every render — "${written}" became ` +
-        `"${names.join(", ")}". One that is not there is said by its resource: null.`,
+        `"${names.join(", ")}". One that is not there is said so: \`opened: null\`.`,
     );
   const [opened, setOpened] = useState<Readonly<Record<string, Opened>>>(() =>
     Object.fromEntries(
       names.map((name) => {
-        const { resource } = declared[name]!;
-        return [name, typeof resource === "function" ? WAITING : openedOf(resource)];
+        const { opened: says } = declared[name]!;
+        return [name, typeof says === "function" ? WAITING : openedOf(says)];
       }),
     ),
   );
@@ -124,7 +119,7 @@ export function useOpenAggregates(
     const now = opened[name]!;
     // The names never change between renders (above): the hooks run in the same order always.
     // eslint-disable-next-line react-hooks/rules-of-hooks
-    const read = useRecord(declared[name]!.entity, now.resource);
+    const read = useRecord(declared[name]!.record, now.of);
     const { opened: asked, isDerived, failed } = askedOf(name, declared, readings, replaced);
     if (!isDerived) own.push(`${name} ${asked!.key}`);
     readings[name] = now === WAITING ? waitingFor(read, failed) : read;

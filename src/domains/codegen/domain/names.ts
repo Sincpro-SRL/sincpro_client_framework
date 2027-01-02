@@ -25,8 +25,8 @@ export const FRAMEWORK = ["@sincpro", "client-framework"].join("/");
 
 /**
  * Where `generate` writes each layer of a bounded context, from its folder: the domain's types
- * (`models.ts`, `commands.ts`, `events.ts`, `index.ts`) and its entities (`entities.ts`), and the
- * adapters over the service's wire (`client.ts`, `records.ts`) — each beside the code of its layer,
+ * (`models.ts`, `commands.ts`, `events.ts`, `index.ts`) and their structures (`metas.ts`), and the
+ * adapters over the service's wire (`client.ts`, `entities.ts`) — each beside the code of its layer,
  * as the backend lays it out.
  */
 export const GENERATED_DOMAIN = ["domain", "generated"].join("/");
@@ -35,10 +35,10 @@ export const GENERATED_ADAPTERS = ["adapters", "generated"].join("/");
 /** What a generated adapter imports the domain's types from: `../../domain/generated/index`. */
 export const DOMAIN_MODULE = ["..", "..", GENERATED_DOMAIN, "index"].join("/");
 
-/** What the generated records import their entities from: what each one is belongs to the domain. */
-export const ENTITIES_MODULE = ["..", "..", GENERATED_DOMAIN, "entities"].join("/");
+/** What the generated entities import their structures from: what a datum is belongs to the domain. */
+export const METAS_MODULE = ["..", "..", GENERATED_DOMAIN, "metas"].join("/");
 
-/** What the generated records import their operations from: the client beside them. */
+/** What the generated entities import their operations from: the client beside them. */
 export const CLIENT_MODULE = [".", "client"].join("/");
 
 /** A file of `domain/generated/` as its sibling imports it: `models` → `./models`. */
@@ -96,6 +96,11 @@ export function entityModelsOf(metamodel: Metamodel): string[] {
 /** What the entity of a model is called: `ProjectEvent` → `projectEventEntity`. */
 export function entityNameOf(model: string): string {
   return `${groupNameOf(model)}Entity`;
+}
+
+/** What the structure of a model is called: `ProjectEvent` → `projectEventMeta`. */
+export function metaNameOf(model: string): string {
+  return `${groupNameOf(model)}Meta`;
 }
 
 /** An operation's name in its context: its identity without `<bounded_context>.`. */
@@ -269,4 +274,16 @@ export function memberOf(local: string, model: string): string {
     if (stripped !== bare && stripped !== "") return methodOf(stripped);
   }
   return methodOf(bare);
+}
+
+/** The entities whose target field holds a list of keys (`list[EntityID[Order]]`), not one. */
+export function manyOf(operation: Operation): string[] {
+  return Object.entries(operation.targets)
+    .filter(([, field]) => {
+      const schema = operation.input.properties?.[field];
+      const held = schema?.anyOf?.find((one) => one.type !== "null") ?? schema;
+      return held?.type === "array";
+    })
+    .map(([model]) => model)
+    .sort();
 }

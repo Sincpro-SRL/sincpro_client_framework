@@ -2,8 +2,8 @@ import type { ContextValues } from "@sincpro/client-framework/domains/context/en
 import type {
   OperationTransport,
   RemoteOperation,
-} from "@sincpro/client-framework/domains/entities/entrypoints";
-import { mintedInput } from "@sincpro/client-framework/domains/entities/entrypoints/internal";
+} from "@sincpro/client-framework/domains/contracts/entrypoints";
+import { mintedInput } from "@sincpro/client-framework/domains/contracts/entrypoints/internal";
 import type {
   LayerLogger,
   Span,

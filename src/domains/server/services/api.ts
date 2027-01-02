@@ -3,8 +3,8 @@ import type {
   OperationOptions,
   OperationTransport,
   RemoteOperation,
-} from "@sincpro/client-framework/domains/entities/entrypoints";
-import { mintedInput } from "@sincpro/client-framework/domains/entities/entrypoints/internal";
+} from "@sincpro/client-framework/domains/contracts/entrypoints";
+import { mintedInput } from "@sincpro/client-framework/domains/contracts/entrypoints/internal";
 import { bindable } from "@sincpro/client-framework/domains/server/infrastructure/propagation";
 
 /**

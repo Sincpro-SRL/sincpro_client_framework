@@ -1,17 +1,17 @@
 "use client";
 
-import type {
-  EntityOperations,
-  Records,
-  Selection,
-} from "@sincpro/client-framework/domains/entities/entrypoints";
+import {
+  type CollectionDefinition,
+  keysOf,
+  type Selection,
+} from "@sincpro/client-framework/domains/collections/entrypoints";
+import { rootKeyOf } from "@sincpro/client-framework/domains/collections/entrypoints/internal";
 import {
   keyFieldOf,
   knownModelOf,
 } from "@sincpro/client-framework/domains/fields/entrypoints";
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
 import {
-  keysOf,
   type RetryKeys,
   retryKeys,
 } from "@sincpro/client-framework/domains/server/entrypoints";
@@ -25,18 +25,21 @@ import { useCallback, useRef, useState } from "react";
 /** The most records a batch runs on at once from a screen, unless the screen says otherwise. */
 export const BATCH_LIMIT = 200;
 
-/** How many records a batch takes at most, and how many it writes at a time. */
-export type BatchOptions = { limit?: number | undefined; concurrency?: number | undefined };
+/** How many records a batch takes at most, how many it writes at a time, and what its list lives
+ *  under. */
+export type BatchOptions = {
+  limit?: number | undefined;
+  concurrency?: number | undefined;
+  /** What the collection's search takes beside the criteria, as the list on screen says it
+   *  (`collection.params`): «all that match» are read under it. */
+  params?: Readonly<Record<string, string>> | undefined;
+};
 
 /**
  * One write per record of a selection, as a screen follows it: how far it is, how each one
  * ended, and how to retry what did not.
  */
-export type BatchState<
-  Answer,
-  Body extends AnyRecord = AnyRecord,
-  T extends AnyRecord = AnyRecord,
-> = {
+export type BatchState<Answer, Body = AnyRecord, T extends object = AnyRecord> = {
   /** Runs once per chosen record. Without a body, an empty one. */
   run: (
     selection: Selection<T>,
@@ -62,15 +65,10 @@ export type BatchState<
  * and `useBatchEdit` (a change of its fields) share. Internal: `send` is the write, given the
  * record's key, the body and the idempotency key it keeps while it goes unanswered. Memoise it.
  */
-export function useBatch<
-  Answer,
-  Body extends AnyRecord,
-  T extends AnyRecord,
-  Operations extends EntityOperations,
->(
-  entity: Records<T, Operations>,
+export function useBatch<Answer, Body, T extends object>(
+  collection: CollectionDefinition<T, unknown>,
   send: (key: string, body: AnyRecord, idempotencyKey: string) => Promise<Answer>,
-  { limit = BATCH_LIMIT, concurrency = 1 }: BatchOptions = {},
+  { limit = BATCH_LIMIT, concurrency = 1, params }: BatchOptions = {},
 ): BatchState<Answer, Body, T> {
   const { operations, metas } = useGlobalContext();
   const [running, setRunning] = useState(false);
@@ -121,13 +119,14 @@ export function useBatch<
   return {
     run: async (selection, body) => {
       setError(null);
-      const meta = knownModelOf(metas, entity);
+      const meta = knownModelOf(metas, { key: rootKeyOf(collection), meta: collection.meta });
       let keys: readonly string[];
       try {
-        keys = await keysOf(selection, {
-          transport: operations,
-          entity,
-          identity: keyFieldOf(meta ?? entity),
+        keys = await keysOf(collection as CollectionDefinition<T>, selection, {
+          operations,
+          params,
+          meta,
+          identity: keyFieldOf(meta ?? collection),
           limit,
         });
       } catch (failure) {

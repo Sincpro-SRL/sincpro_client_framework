@@ -18,6 +18,14 @@ const other = extensionPoint<Tile>("other");
 const order = (additions: readonly Addition[]) =>
   addedTo(home, additions).map((one) => one.id);
 
+test("what was added to a place is what the place takes", () => {
+  const beside = extensionPoint<{ text: string }>("payments.due.beside");
+  const texts: string[] = addedTo(beside, [
+    beside.add({ id: "accounting.entry", text: "Its journal entry" }),
+  ]).map(({ text }) => text);
+  assert.deepEqual(texts, ["Its journal entry"]);
+});
+
 test("what names no neighbour keeps the order it was given in", () => {
   assert.deepEqual(order([home.add({ id: "b" }), home.add({ id: "a" })]), ["b", "a"]);
 });

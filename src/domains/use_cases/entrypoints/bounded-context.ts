@@ -11,7 +11,7 @@ import {
 import type {
   Operation,
   RemoteOperation,
-} from "@sincpro/client-framework/domains/entities/entrypoints";
+} from "@sincpro/client-framework/domains/contracts/entrypoints";
 import type {
   Attributes,
   LayerLogger,

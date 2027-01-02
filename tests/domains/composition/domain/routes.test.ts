@@ -1,12 +1,6 @@
 import assert from "node:assert/strict";
 
-import {
-  entity,
-  operation,
-  records,
-  scopeOfRef,
-  startingValuesOf,
-} from "@sincpro/client-framework";
+import { defineEntity, scopeOfRef, startingValuesOf } from "@sincpro/client-framework";
 import {
   ApplicationRouter,
   type ApplicationRoutes,
@@ -16,19 +10,9 @@ import {
 } from "@sincpro/client-framework/records";
 import { test } from "vitest";
 
-const kindOf = (key: `${string}:${string}`) =>
-  records(entity(key, { model: key }), {
-    search: operation({
-      identity: `${key}.search`,
-      role: "search",
-      query: true,
-      entities: [],
-      targets: {},
-    }),
-  });
-const dues = kindOf("payments:due");
-const members = kindOf("members:member");
-const receipts = kindOf("payments:receipt");
+const dues = defineEntity({ name: "Due", boundedContext: "payments" });
+const members = defineEntity({ name: "Member", boundedContext: "members" });
+const receipts = defineEntity({ name: "Receipt", boundedContext: "payments" });
 const pages: readonly EntityPages[] = [
   {
     entity: dues,

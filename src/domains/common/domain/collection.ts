@@ -222,9 +222,9 @@ export type RelationKeys = {
  * them — a relation by a business key —; `identified_by` against the record's own key otherwise.
  * A relation whose definition says neither cannot be asked, and says so.
  */
-export function relatedCriteria<T extends AnyRecord>(
+export function relatedCriteria<T extends object>(
   keys: RelationKeys,
-  record: AnyRecord,
+  record: object,
   identity = "id",
   criteria: Criteria<T> = {},
 ): Criteria<T> {
@@ -234,7 +234,11 @@ export function relatedCriteria<T extends AnyRecord>(
     throw new Error(
       "this relation's definition names no key to ask it by (identified_by, related_field)",
     );
-  const mine = { field: there, operator: "=", value: record[here] } as Expression<T>;
+  const mine = {
+    field: there,
+    operator: "=",
+    value: (record as AnyRecord)[here],
+  } as Expression<T>;
   return {
     ...criteria,
     selection: criteria.selection === undefined ? mine : { all: [criteria.selection, mine] },

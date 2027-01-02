@@ -7,7 +7,7 @@ import {
   needsToReach,
   type StageNeed,
 } from "@sincpro/client-framework/domains/records/domain/missing";
-import { type AnyRecord, choicesOf, type Meta } from "@sincpro/criteria";
+import { choicesOf, type Meta } from "@sincpro/criteria";
 
 /** One stage of the way a record goes: a value of the field that says where it stands. */
 export type RecordStage = {
@@ -75,7 +75,7 @@ export type StageAhead = RecordStage & {
  */
 export function stagesAhead(
   meta: Meta | null | undefined,
-  record: AnyRecord,
+  record: object,
   field: string,
   asked: StagesAsked = {},
 ): StageAhead[] {

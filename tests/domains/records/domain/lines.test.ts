@@ -19,6 +19,7 @@ import {
   writtenInCell,
   writtenLine,
 } from "@sincpro/client-framework/records";
+import type { AnyRecord } from "@sincpro/criteria";
 import { test } from "vitest";
 
 test("a line from the server is keyed by its id; a new one by a local key it keeps", () => {
@@ -309,7 +310,7 @@ test("«Agregar varios» fills the line's only to-one relation a person writes, 
   assert.equal(addManyOf(productoLine, declared, false), undefined);
   assert.equal(addManyOf(productoLine, declared, "quantity"), undefined);
   // Two candidates are a question only the screen answers.
-  const two = defineMeta({
+  const two = defineMeta<AnyRecord>({
     aggregate: "LineaPedido",
     identity: "id",
     display: "product_code",

@@ -1,8 +1,11 @@
-import type { Entity } from "@sincpro/client-framework/domains/entities/entrypoints";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 
-/** Lists may know their model's identity before any field metadata is available. */
-export type KeySource = Meta | Pick<Entity, "identity" | "meta">;
+/**
+ * What says which field tells a record from another: its structure, or a definition of a collection,
+ * a record or an entity — that knows it before the structure arrives.
+ */
+export type KeySource =
+  Meta | { readonly identity: string; readonly meta?: Meta | undefined };
 
 export function metadataOf(source: KeySource | null | undefined): Meta | undefined {
   return source && "fields" in source ? source : source?.meta;
@@ -54,6 +57,7 @@ export function keyTextOf(value: unknown): string {
 
 /** The key of one record, as text — of one that came without the field its model names, the `id`
  *  every record carries —; `""` for one that has none yet. */
-export function recordKeyOf(meta: KeySource | null | undefined, record: AnyRecord): string {
-  return keyTextOf(record[keyFieldOf(meta)] ?? record["id"]);
+export function recordKeyOf(meta: KeySource | null | undefined, record: object): string {
+  const values = record as AnyRecord;
+  return keyTextOf(values[keyFieldOf(meta)] ?? values["id"]);
 }

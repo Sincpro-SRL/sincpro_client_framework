@@ -19,16 +19,14 @@ import {
   type OperationOptions,
   type OperationTransport,
   processChanges,
-  readPage,
-  readRecord,
   type RemoteCommand,
   restOperations,
   screensOperations,
   TransportError,
 } from "@sincpro/client-framework";
 import { bindOperations } from "@sincpro/client-framework/domains/server/infrastructure/propagation";
+import { readCollection, readRecord } from "@sincpro/client-framework/records";
 import { memoryTracer } from "@sincpro/client-framework/testing";
-import { criteria } from "@sincpro/criteria";
 import { beforeEach, test } from "vitest";
 
 import {
@@ -39,16 +37,15 @@ import type {
   CommandCancelIssue,
   ResponseCancelIssue,
 } from "../../../support/forge-contract/project/domain/generated";
-import { facturas, VENTAS } from "../../../support/ventas";
+import {
+  facturaOperations as salesOperations,
+  facturas,
+  VENTAS,
+} from "../../../support/ventas";
 
 type SalesDependencies = { server: OperationTransport };
 
-const { confirm } = facturas.operations.commands;
-const salesOperations = {
-  search: facturas.operations.search,
-  get: facturas.operations.get,
-  confirm,
-};
+const { confirm } = salesOperations;
 
 function salesOver(server: OperationTransport, name = "sales") {
   const salesBoundedContext = new BoundedContext<SalesDependencies>(name);
@@ -66,10 +63,11 @@ test("a list and a record read through the bounded context are its use cases, ea
   configureProcess({ tracer, logger: { engine: false } });
   const operations = boundedContextOperations(salesOver(answering()));
 
-  const page = await readPage(operations, facturas, criteria().limit(2));
+  const call = { operations };
+  const page = await readCollection(facturas.collection, { pagination: { limit: 2 } }, call);
   assert.equal(page.rows.length, 2);
   const number = String(page.rows[0]?.number);
-  const { record } = await readRecord(operations, facturas, number);
+  const { record } = await readRecord(facturas.record, number, call);
   assert.equal(record.number, number);
 
   assert.deepEqual(
@@ -106,7 +104,9 @@ test("a rule of the application is there whoever asks: a built-in form's write i
 
   await assert.rejects(operations.call(confirm, { number: "F-1" }), /the period is closed/);
   assert.equal(asked, 0);
-  assert.equal((await readPage(operations, facturas, criteria().limit(1))).rows.length, 1);
+  const first = { pagination: { limit: 1 } };
+  const page = await readCollection(facturas.collection, first, { operations });
+  assert.equal(page.rows.length, 1);
 });
 
 test("a refusal of the server arrives as it was, with its problem", async () => {

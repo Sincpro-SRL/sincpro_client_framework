@@ -3,8 +3,8 @@
 import { useLatest } from "@sincpro/client-framework/domains/screens/infrastructure/use-latest";
 import {
   type AggregateDeclarations,
+  type AggregateDefinitions,
   type AggregateReadings,
-  type AggregateRecords,
   type AnyReading,
   type AnyRecordReading,
   type DeclaredAggregates,
@@ -42,9 +42,9 @@ export type AggregatesOutcome = {
  * What happens when several aggregates are stored, and by what: one save each, or one use case
  * for all.
  */
-export type AggregatesOptions<Records extends AggregateRecords> = {
+export type AggregatesOptions<Definitions extends AggregateDefinitions> = {
   /** Everything was stored: each one with its key, the ones just created too. */
-  onSaved?: ((records: AggregateReadings<Records>) => void) | undefined;
+  onSaved?: ((records: AggregateReadings<Definitions>) => void) | undefined;
   /**
    * Stores them all with ONE use case of the backend, both or neither, in place of one save each.
    * Refused, it throws, and nothing typed is lost. Once it answers, what was typed is let go and
@@ -55,7 +55,7 @@ export type AggregatesOptions<Records extends AggregateRecords> = {
    */
   store?:
     | ((
-        records: AggregateReadings<Records>,
+        records: AggregateReadings<Definitions>,
       ) => Promise<NonNullable<unknown> | null | undefined>)
     | undefined;
 };
@@ -63,9 +63,9 @@ export type AggregatesOptions<Records extends AggregateRecords> = {
 /**
  * Several aggregates governed together: each one, what is unsaved in any, and one save for all.
  */
-export type Aggregates<Records extends AggregateRecords = AggregateRecords> = {
+export type Aggregates<Definitions extends AggregateDefinitions = AggregateDefinitions> = {
   /** Each one by its name. */
-  records: AggregateReadings<Records>;
+  records: AggregateReadings<Definitions>;
   /** Whether leaving now would lose something, in any of them. */
   unsaved: boolean;
   /** How many fields changed, in all of them. */
@@ -109,10 +109,10 @@ function outcomeOf(
  * of them, and one save for all.
  *
  *     const { records, unsaved, save } = useAggregates({
- *       sale: { entity: sales, resource: id },
+ *       sale: { record: sale, opened: id },
  *       invoice: {
- *         entity: invoices,
- *         resource: ({ sale }) => (sale.isNew ? invoices.newRef() : sale.record?.invoice_id),
+ *         record: invoice,
+ *         opened: ({ sale }) => (sale.isNew ? { new: {} } : sale.record?.invoice_id),
  *         foreignKeys: ({ sale }) => ({ sale_id: sale.id }),
  *       },
  *     });
@@ -123,13 +123,13 @@ function outcomeOf(
  * deliveries are three processes of three owners, and the screen that follows them is about none in
  * particular. Written with `useRecord` twice, each screen solved again the same five things:
  *
- *   1. **Which one is read off another.** `resource` as a function reads the aggregates written
+ *   1. **Which one is read off another.** `opened` as a function reads the aggregates written
  *      before it, and waits only for the ones it really reads: two that hang off the same sale are
  *      asked for at once.
  *   2. **There may be none.** `null`, `undefined` or an empty key is `absent` — never the form of a
- *      new record nobody asked for. A new one is said: `invoices.newRef()`.
+ *      new record nobody asked for. A new one is said: `{ new: {} }`.
  *   3. **What was typed outlives the others' writes.** Storing the sale changes what the invoice's
- *      `resource` answers; the invoice being typed into stays until it is saved or discarded.
+ *      `opened` answers; the invoice being typed into stays until it is saved or discarded.
  *      Another sale opened starts all of them over.
  *   4. **One save.** One after the other, in the order they are written, stopping at the first one
  *      refused. What was stored is stored: pressed again, only the rest travels.
@@ -147,10 +147,10 @@ function outcomeOf(
  *         ),
  *     });
  */
-export function useAggregates<Records extends AggregateRecords>(
-  declarations: AggregateDeclarations<Records>,
-  options: AggregatesOptions<Records> = {},
-): Aggregates<Records> {
+export function useAggregates<Definitions extends AggregateDefinitions>(
+  declarations: AggregateDeclarations<Definitions>,
+  options: AggregatesOptions<Definitions> = {},
+): Aggregates<Definitions> {
   const declared = declarations as DeclaredAggregates;
   const [saving, setSaving] = useState(false);
   const [left, setLeft] = useState<(Left & { opening: number }) | null>(null);
@@ -176,7 +176,7 @@ export function useAggregates<Records extends AggregateRecords>(
     toTell.current = null;
     // Another sale was opened before it could be told: this one is not the one that was saved.
     if (isAnother) return;
-    options.onSaved?.(readings as AggregateReadings<Records>);
+    options.onSaved?.(readings as AggregateReadings<Definitions>);
   });
 
   const at = (key: string): AnyReading | undefined =>
@@ -206,7 +206,8 @@ export function useAggregates<Records extends AggregateRecords>(
       const together = now.store;
       const stored = await storeAll(
         onScreen(asked),
-        together && (() => together(latest.current.readings as AggregateReadings<Records>)),
+        together &&
+          (() => together(latest.current.readings as AggregateReadings<Definitions>)),
       );
       if (!isHere() || latest.current.opening !== asked) return outcomeOf(stored, at);
       toTell.current = stored.isComplete && stored.saved.length > 0 ? asked : null;
@@ -229,7 +230,7 @@ export function useAggregates<Records extends AggregateRecords>(
     ...latestBlocks().values(),
   ];
   return {
-    records: readings as AggregateReadings<Records>,
+    records: readings as AggregateReadings<Definitions>,
     unsaved,
     changes: pending.reduce((sum, { edit }) => sum + Object.keys(edit.changed).length, 0),
     pending,

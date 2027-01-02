@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 
 import { changeFeed, configureProcess, criteriaOf } from "@sincpro/client-framework";
 import {
+  type Collection,
   GlobalContext,
   type Groups,
-  type Listing,
   type ListSelection,
   splitOf,
   useChosenGroups,
+  useCollection,
   useGroups,
-  useListing,
   useSelection,
 } from "@sincpro/client-framework/react";
 import { memoryLogger } from "@sincpro/client-framework/testing";
@@ -60,20 +60,20 @@ async function broken(seed: number): Promise<string | null> {
   const { createRoot } = await import("react-dom/client");
   const root = createRoot(container());
 
-  let listing!: Listing<Import>;
+  let collection!: Collection<Import>;
   let groups!: Groups<Import>;
   let chosen!: ListSelection<Import>;
   function Screen({ customer }: { customer: string }) {
-    listing = useListing(imports, {
+    collection = useCollection(imports.collection, {
       pageSize: 3,
       criteria: { selection: { field: "customer", operator: "=", value: customer } },
     });
-    groups = useGroups(listing, {
+    groups = useGroups(collection, {
       pageSize: PAGE,
       groupPageSize: GROUP_PAGE,
-      sums: ["amount"],
+      measures: ["amount"],
     });
-    chosen = useSelection(listing);
+    chosen = useSelection(collection);
     useChosenGroups(chosen, groups);
     return null;
   }
@@ -198,7 +198,7 @@ async function broken(seed: number): Promise<string | null> {
       wasWritten = false;
       asked = { ...asked, text, isTyping: true };
       told.push(`type «${text}»`);
-      listing.search(text);
+      collection.search(text);
     },
     pause: () => {
       asked = { ...asked, isTyping: false };
@@ -211,7 +211,7 @@ async function broken(seed: number): Promise<string | null> {
       wasWritten = false;
       asked = { ...asked, state, isTyping: false };
       told.push(`filter ${state ?? "none"}`);
-      listing.filter(
+      collection.filter(
         state === undefined ? undefined : { field: "state", operator: "=", value: state },
       );
     },
@@ -361,11 +361,13 @@ async function broken(seed: number): Promise<string | null> {
     }
   };
   const look = (atRest: boolean) => {
+    if ((groups.status === "failed") !== (groups.error !== null))
+      rules.push(`the list is ${groups.status} and its error is ${String(groups.error)}`);
     if (!isReady() || asked.levels.length === 0) return;
     const all = matching();
     lookAtLevel("the list", groups.buckets, groups.groupsCount, all, asked.levels[0]!);
-    if (listing.count?.value !== all.length)
-      rules.push(`the list counts ${listing.count?.value}, not ${all.length}`);
+    if (collection.count?.value !== all.length)
+      rules.push(`the list counts ${collection.count?.value}, not ${all.length}`);
     // What an open group holds is known once it is read again.
     if (atRest) lookAtChosen(all);
     for (const { bucket, path } of onScreen()) {
@@ -373,6 +375,7 @@ async function broken(seed: number): Promise<string | null> {
       if (groups.isOpen(bucket) !== opened.has(key))
         rules.push(`${key} is ${opened.has(key) ? "closed" : "open"} by itself`);
       if (!groups.isOpen(bucket)) continue;
+      if (atRest && groups.isReading(bucket)) rules.push(`${key} says it is being read`);
       const error = groups.errorOf(bucket);
       if (error !== null && !atRest) continue;
       if (error !== null) {
@@ -473,8 +476,8 @@ beforeEach(() => {
 afterEach(() => void vi.useRealTimers());
 
 test("whatever the order, each group holds what the question on screen says", async () => {
-  const from = Number(process.env["LISTING_SEED"] ?? 1);
-  const sequences = Number(process.env["LISTING_SEQUENCES"] ?? 200);
+  const from = Number(process.env["COLLECTION_SEED"] ?? 1);
+  const sequences = Number(process.env["COLLECTION_SEQUENCES"] ?? 200);
   const found: string[] = [];
   for (let seed = from; seed < from + sequences; seed += 1) {
     const one = await broken(seed);

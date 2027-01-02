@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 
 import { changeFeed, configureProcess } from "@sincpro/client-framework";
 import {
+  type Collection,
   GlobalContext,
-  type Listing,
   type TreeBranches,
-  useListing,
+  useCollection,
   useTree,
 } from "@sincpro/client-framework/react";
 import { memoryLogger } from "@sincpro/client-framework/testing";
@@ -54,11 +54,11 @@ async function broken(seed: number): Promise<string | null> {
   const { createRoot } = await import("react-dom/client");
   const root = createRoot(container());
 
-  let listing!: Listing<Import>;
+  let collection!: Collection<Import>;
   let tree!: TreeBranches<Import>;
   function Screen() {
-    listing = useListing(imports, { pageSize: SIZE, tree: "above" });
-    tree = useTree(listing, { maxRows: MOST });
+    collection = useCollection(imports.collection, { pageSize: SIZE, tree: "above" });
+    tree = useTree(collection, { maxRows: MOST });
     return null;
   }
 
@@ -93,7 +93,8 @@ async function broken(seed: number): Promise<string | null> {
   const under = (above: string) => inOrder(service.rows.filter((one) => one.above === above));
   const ids = (rows: readonly Import[]) => rows.map((one) => one.id).join(" ") || "none";
   /** The records on screen that may be opened: the page's, and what is open under them. */
-  const seen = () => (listing.tree?.isShown === true ? [...listing.rows, ...tree.rows] : []);
+  const seen = () =>
+    collection.tree?.isShown === true ? [...collection.rows, ...tree.rows] : [];
   const announce = () =>
     changes.announce({ operation: "imports.CommandWrite", entities: ["Import"], keys: {} });
 
@@ -114,23 +115,23 @@ async function broken(seed: number): Promise<string | null> {
       const text = oneOf(["", "", ...WORDS]);
       told.push(`search «${text}»`);
       asked = { ...asked, text };
-      listing.search(text, { now: true });
+      collection.search(text, { now: true });
     },
     flat: () => {
       asked = { ...asked, isFlat: !asked.isFlat };
       told.push(asked.isFlat ? "read flat" : "read as a tree");
-      listing.tree?.show(!asked.isFlat);
+      collection.tree?.show(!asked.isFlat);
     },
     order: () => {
       asked = { ...asked, isDescending: !asked.isDescending };
       told.push(asked.isDescending ? "from the last" : "from the first");
-      listing.orderBy({ field: "id", descending: asked.isDescending });
+      collection.orderBy({ field: "id", descending: asked.isDescending });
     },
     turn: () => {
-      if (!listing.page.hasNext && !listing.page.hasPrev) return;
-      told.push(listing.page.hasNext ? "next page" : "previous page");
-      if (listing.page.hasNext) listing.next();
-      else listing.prev();
+      if (!collection.page.hasNext && !collection.page.hasPrev) return;
+      told.push(collection.page.hasNext ? "next page" : "previous page");
+      if (collection.page.hasNext) collection.next();
+      else collection.prev();
     },
     session: () => {
       told.push("the session is renewed");
@@ -173,24 +174,24 @@ async function broken(seed: number): Promise<string | null> {
 
   /** At any moment, whatever is on its way: the rows drawn as a tree are its first level. */
   const glance = () => {
-    if (listing.tree?.isShown !== true) return;
+    if (collection.tree?.isShown !== true) return;
     if (!isTree()) rules.push("it is read as a tree");
-    if (listing.rows.some((row) => row.above !== null))
+    if (collection.rows.some((row) => row.above !== null))
       rules.push("rows of every level are drawn as the first one");
   };
   const look = () => {
     glance();
-    if (listing.status !== "ready") return;
-    if (listing.tree?.isShown !== isTree())
+    if (collection.status !== "ready") return;
+    if (collection.tree?.isShown !== isTree())
       rules.push(`it ${isTree() ? "is not" : "is"} read as a tree`);
     const all = inOrder(
       service.rows.filter(
         (one) => one.name.includes(asked.text) && (!isTree() || one.above === null),
       ),
     );
-    const at = all.findIndex((one) => one.id === listing.rows[0]?.id);
-    if (ids(listing.rows) !== ids(all.slice(Math.max(0, at), Math.max(0, at) + SIZE)))
-      rules.push(`it shows ${ids(listing.rows)} out of ${ids(all)}`);
+    const at = all.findIndex((one) => one.id === collection.rows[0]?.id);
+    if (ids(collection.rows) !== ids(all.slice(Math.max(0, at), Math.max(0, at) + SIZE)))
+      rules.push(`it shows ${ids(collection.rows)} out of ${ids(all)}`);
   };
   /** Every answer lands, and what they bring about; the branches are then all there. */
   const atRest = async () => {
@@ -232,7 +233,7 @@ async function broken(seed: number): Promise<string | null> {
   // Whatever failed is asked again with the next write, as a list is.
   if (rules.length === 0) {
     await after(gestures["somebody"]!);
-    if (listing.status === "failed") await after(listing.reload);
+    if (collection.status === "failed") await after(collection.reload);
     await atRest();
   }
   await act(() => root.unmount());
@@ -246,8 +247,8 @@ beforeEach(() => {
 afterEach(() => void vi.useRealTimers());
 
 test("whatever the order, an open record shows what hangs from it", async () => {
-  const from = Number(process.env["LISTING_SEED"] ?? 1);
-  const sequences = Number(process.env["LISTING_SEQUENCES"] ?? 200);
+  const from = Number(process.env["COLLECTION_SEED"] ?? 1);
+  const sequences = Number(process.env["COLLECTION_SEQUENCES"] ?? 200);
   const found: string[] = [];
   for (let seed = from; seed < from + sequences; seed += 1) {
     const one = await broken(seed);

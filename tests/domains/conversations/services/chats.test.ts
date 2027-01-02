@@ -1,11 +1,6 @@
 import assert from "node:assert/strict";
 
-import {
-  entity,
-  operation,
-  type OperationTransport,
-  records,
-} from "@sincpro/client-framework";
+import { defineEntity, operation, type OperationTransport } from "@sincpro/client-framework";
 import {
   chatOf,
   chatsSource,
@@ -29,15 +24,18 @@ const of = (identity: string, role: string, query = false, targets = true) =>
     rest: { method: query ? "GET" : "POST", path: `/${identity}` },
   });
 
-const chats = records(entity("chat:chat", { model: "Chat" }), {
-  search: of("chat.QuerySearchChats", "search", true, false),
-  chat_list: of("chat.QueryMyChats", "chat_list", true, false),
-  open_chat: of("chat.CommandOpenChat", "open_chat", false, false),
-  open_direct_chat: of("chat.CommandOpenDirectChat", "open_direct_chat", false, false),
-  change_chat_members: of("chat.CommandChangeChatMembers", "change_chat_members"),
-  edit_chat: of("chat.CommandEditChat", "edit_chat"),
-  timeline: of("chat.QueryChatTimeline", "timeline", true),
-  post_message: of("chat.CommandPostChatMessage", "post_message"),
+const chats = defineEntity({
+  name: "Chat",
+  boundedContext: "chat",
+  conversation: {
+    chat_list: of("chat.QueryMyChats", "chat_list", true, false),
+    open_chat: of("chat.CommandOpenChat", "open_chat", false, false),
+    open_direct_chat: of("chat.CommandOpenDirectChat", "open_direct_chat", false, false),
+    change_chat_members: of("chat.CommandChangeChatMembers", "change_chat_members"),
+    edit_chat: of("chat.CommandEditChat", "edit_chat"),
+    timeline: of("chat.QueryChatTimeline", "timeline", true),
+    post_message: of("chat.CommandPostChatMessage", "post_message"),
+  },
 });
 
 type Sent = { identity: string; input: Record<string, unknown> };
@@ -148,9 +146,7 @@ test("the list asks chat_list by page and kind, and each gesture is its role", a
 });
 
 test("without chat_list there are no chats", () => {
-  const plain = records(entity("chat:plain", { model: "Chat" }), {
-    search: of("chat.QuerySearchChats", "search", true, false),
-  });
+  const plain = defineEntity({ name: "Chat", boundedContext: "chat" });
   assert.equal(chatsSource(transport().operations, plain), undefined);
 });
 

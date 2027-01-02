@@ -38,6 +38,6 @@ export function useEntityConversation(
             : { transport, uploads },
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- an entity is declared once: by its operations
-    [operations, transport, uploads, entity.model, entity.operations, viewer, notes, size],
+    [operations, transport, uploads, entity.name, entity.conversation, viewer, notes, size],
   );
 }

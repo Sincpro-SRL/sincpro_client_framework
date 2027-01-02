@@ -52,9 +52,9 @@ export const operations = restOperations(
 ```
 
 Every generated client of the application is made over it; changing to JSON-RPC is changing this
-line (`jsonRpcOperations({ endpoint: "/rpc", headers })`). Screens that list and edit entities
-stand on the same operations: generated records compose them with their model (`records()`), read with
-`readPage` and `readRecord` through `screensOperations`, so they change wire with that line too.
+line (`jsonRpcOperations({ endpoint: "/rpc", headers })`). Screens that list and edit stand on the same
+operations: each generated entity says which one answers for many and which for one (`dueEntity.collection`,
+`dueEntity.record`), and they are asked through `screensOperations`, so they change wire with that line too.
 
 ## Running a use case from a screen
 
@@ -113,7 +113,7 @@ export const shopClient = clientOf(boundedContextOperations(shopBoundedContext))
 
 | The screen…                                            | Writes                                                                                                           |
 | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| lists, opens, edits or runs a declared command         | the entity's screens: `useListing`, `useRecord`, `useCommand(entity, "name")`                                    |
+| lists, opens, edits or runs a command of a record      | `useCollection(dueEntity.collection)`, `useRecord(dueEntity.record, id)`, `record.commands.charge.run(…)`        |
 | asks one operation                                     | the typed client: `shopClient.product.publish({ … })`                                                            |
 | runs something of the application's own, several calls | a Command and its `Feature` or `ApplicationService`, read with `useServiceQuery` or run with `useServiceCommand` |
 

@@ -55,8 +55,8 @@ NOT_CODEGEN := grep -v '^src/domains/codegen/'
 # The one domain that knows React: what a screen holds, behind an entry of its own (./react).
 NOT_SCREENS := grep -v '^src/domains/screens/'
 # The optional entries over a vendor's SDK: each in the adapters/ of the domain it serves.
-VENDOR_ENTRIES := src/domains/(observability/adapters/(opentelemetry|sentry)|server/adapters/parquet)\.ts
-VENDOR_IMPORTS := domains/(observability/adapters/(opentelemetry|sentry)|server/adapters/parquet)
+VENDOR_ENTRIES := src/domains/(observability/adapters/(opentelemetry|sentry)|sources/adapters/parquet)\.ts
+VENDOR_IMPORTS := domains/(observability/adapters/(opentelemetry|sentry)|sources/adapters/parquet)
 
 doctor:
 	@echo "🩺 Checking the rules..."

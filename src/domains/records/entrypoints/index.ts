@@ -3,6 +3,21 @@ export {
   needsPreview,
 } from "@sincpro/client-framework/domains/records/domain/computed";
 export {
+  type CommandAnswer,
+  type CommandInput,
+  type CommandsOfOne,
+  defineRecord,
+  isRecordDefinition,
+  type NewRecord,
+  type RecordCommand,
+  type RecordCommands,
+  type RecordDefinition,
+  type RecordDrafts,
+  type RecordEdit,
+  type RecordPreview,
+  type RecordSpec,
+} from "@sincpro/client-framework/domains/records/domain/definition";
+export {
   canCreate,
   changesOf,
   creationOf,
@@ -57,6 +72,7 @@ export {
   needsToReach,
   NotChangeable,
 } from "@sincpro/client-framework/domains/records/domain/missing";
+export type { Preview } from "@sincpro/client-framework/domains/records/domain/preview";
 export {
   type Advice,
   adviceAt,
@@ -79,19 +95,35 @@ export {
   summaryOf,
 } from "@sincpro/client-framework/domains/records/domain/summary";
 export {
+  type CommandOfRecord,
+  createRecord,
+  keepsDrafts,
+  moveRecord,
+  type OnRecord,
+  previewRecord,
+  readHistory,
+  readRecord,
+  type RecordCall,
+  type RecordMove,
+  RecordNotFound,
+  rehearseMove,
+  rehearseOnRecord,
+  runOnRecord,
+  saveRecord,
+} from "@sincpro/client-framework/domains/records/services/asking";
+export {
   explain,
   fieldErrorsOf,
   refusalOf,
 } from "@sincpro/client-framework/domains/records/services/explain";
 export {
-  type NameBook,
-  nameBook,
-  searchedAlone,
-} from "@sincpro/client-framework/domains/records/services/name-book";
-export {
   newChoiceOf,
   storeNew,
 } from "@sincpro/client-framework/domains/records/services/new-choice";
+export type {
+  RecordCommandRunner,
+  RecordGesture,
+} from "@sincpro/client-framework/domains/records/services/record-commands";
 export {
   RecordSession,
   type RecordSnapshot,
@@ -99,3 +131,7 @@ export {
   type RecordState,
   type StoredRecord,
 } from "@sincpro/client-framework/domains/records/services/record-session";
+export {
+  readRecordOnServer,
+  type RecordRead,
+} from "@sincpro/client-framework/domains/records/services/server-render";

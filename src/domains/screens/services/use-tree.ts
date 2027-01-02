@@ -1,18 +1,15 @@
 "use client";
 
+import { branchQuestion } from "@sincpro/client-framework/domains/collections/entrypoints/internal";
+import { changeNamesOf } from "@sincpro/client-framework/domains/contracts/entrypoints";
 import { keyTextOf, recordKeyOf } from "@sincpro/client-framework/domains/fields/entrypoints";
 import { identityFieldOf } from "@sincpro/client-framework/domains/fields/entrypoints/internal";
-import { branchQuestion } from "@sincpro/client-framework/domains/listings/entrypoints/internal";
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
 import { useLatest } from "@sincpro/client-framework/domains/screens/infrastructure/use-latest";
 import { useWrites } from "@sincpro/client-framework/domains/screens/infrastructure/use-writes";
-import {
-  type Listing,
-  listingKeyOf,
-  readerOf,
-} from "@sincpro/client-framework/domains/screens/services/use-listing";
+import type { Collection } from "@sincpro/client-framework/domains/screens/services/use-collection";
 import type { AnyRecord } from "@sincpro/criteria";
-import { useEffect, useInsertionEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useInsertionEffect, useRef, useState } from "react";
 
 /**
  * What hangs from each record of a list, as far as it was read, and how to open, close and read
@@ -34,7 +31,7 @@ export type TreeBranches<T> = {
   toggle: (row: T) => void;
   /** Reads the next page of what hangs from a record. */
   more: (row: T) => void;
-  /** Reads the open branches again, as `listing.reload` does the first level. */
+  /** Reads the open branches again, as `collection.reload` does the first level. */
   reload: () => void;
   /** Every record in hand below the first level. */
   rows: readonly T[];
@@ -52,7 +49,7 @@ type Asked = { read: unknown; question: string; writes: number; context: unknown
 
 /** How much of a branch is read at a time, and how far it grows. */
 export type TreeOptions = {
-  /** How many records of a branch are read at a time. The listing's by default. */
+  /** How many records of a branch are read at a time. The collection's by default. */
   pageSize?: number;
   /** The most records ONE branch grows to: past it the list is searched, as a list is. 500 by
    *  default. */
@@ -60,41 +57,35 @@ export type TreeOptions = {
 };
 
 /**
- * What hangs from each record of a listing whose records hang from one another, read from the
+ * What hangs from each record of a collection whose records hang from one another, read from the
  * SERVER as each one opens.
  *
- *     const cuentas = useListing(cuentasContables, { tree: "parent_id" });
+ *     const cuentas = useCollection(cuentasContables, { tree: "parent_id" });
  *     const arbol = useTree(cuentas);          // or { pageSize: 20, maxRows: 200 }
  *     arbol.toggle(fila)        // opens it: the first page of what hangs from it
  *     arbol.childrenOf(fila)    // those read so far
  *
  * Context: a chart of accounts, the places of a warehouse, the categories of a catalogue: a flat
  * page says nothing of where a record is, and reading the whole tree to draw it is the table of
- * fifty thousand rows this package exists to avoid. So the listing's own rows are the first
- * level (`ListingOptions.tree`) and each branch is one more question, in the list's order and
+ * fifty thousand rows this package exists to avoid. So the collection's own rows are the first
+ * level (`CollectionOptions.tree`) and each branch is one more question, in the list's order and
  * under its scope. What is open stays open, and is read again, when anyone writes, when the
  * order changes and when the company does.
  */
-export function useTree<T extends AnyRecord>(
-  listing: Listing<T>,
+export function useTree<T extends object>(
+  collection: Collection<T>,
   options: TreeOptions = {},
 ): TreeBranches<T> {
-  const { operations, context } = useGlobalContext();
-  const writes = useWrites(listing.entity);
+  const { context } = useGlobalContext();
+  const { definition, meta, read } = collection;
+  const writes = useWrites(changeNamesOf(definition));
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const [branches, setBranches] = useState<ReadonlyMap<string, Branch<T>>>(new Map());
   const [error, setError] = useState<unknown>(null);
 
-  const tree = listing.tree;
-  const { meta } = listing;
-  const idOf = (row: T) => recordKeyOf(meta ?? listing.entity, row);
-  const { pageSize = listing.page.size, maxRows = 500 } = options;
-  const read = useMemo(
-    () => readerOf(operations, listing),
-    // What it reads is its entity and input (`listingKeyOf`) under its definition.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [operations, listingKeyOf(listing), meta],
-  );
+  const tree = collection.tree;
+  const idOf = (row: T) => recordKeyOf(meta ?? definition, row);
+  const { pageSize = collection.page.size, maxRows = 500 } = options;
 
   // What is awaited of each record: the answer to an older question says nothing.
   const awaited = useRef(new Map<string, object>());
@@ -105,9 +96,9 @@ export function useTree<T extends AnyRecord>(
     awaited.current.set(id, own);
     const isAwaited = () => awaited.current.get(id) === own;
     // A record points at its parent by its identity, whatever key it is opened by.
-    const pointed = keyTextOf(parent[identityFieldOf(meta ?? listing.entity)]);
+    const pointed = keyTextOf((parent as AnyRecord)[identityFieldOf(meta ?? definition)]);
     const question = branchQuestion(
-      listing.searched ?? listing.question,
+      collection.searched ?? collection.question,
       tree,
       pointed,
       limit,
@@ -135,15 +126,15 @@ export function useTree<T extends AnyRecord>(
       return held === undefined ? [] : [...held, ...under(held)];
     });
   const isShown = tree?.isShown === true;
-  const rows = isShown ? under(listing.rows) : [];
+  const rows = isShown ? under(collection.rows) : [];
 
   // The same tree asked again: each open branch on screen keeps its rows until the answer replaces
   // them. One that is closed, or open on another page, is forgotten — opened later, read fresh.
-  const question = JSON.stringify(listing.searched ?? listing.question);
+  const question = JSON.stringify(collection.searched ?? collection.question);
   // What the tree last showed.
   const onScreen = useRef<readonly T[]>([]);
   useInsertionEffect(() => {
-    if (isShown) onScreen.current = [...listing.rows, ...rows];
+    if (isShown) onScreen.current = [...collection.rows, ...rows];
   });
   const readAgain = useLatest(() => {
     // What was on its way answers to the question of before.
@@ -183,7 +174,7 @@ export function useTree<T extends AnyRecord>(
     hasChildren: (row) => {
       const held = branches.get(idOf(row));
       if (held !== undefined) return held.rows.length > 0;
-      return tree?.holds === undefined ? true : Boolean(row[tree.holds]);
+      return tree?.holds === undefined ? true : Boolean((row as AnyRecord)[tree.holds]);
     },
     countOf: (row) => branches.get(idOf(row))?.count,
     hasMore: (row) => {
@@ -207,7 +198,7 @@ export function useTree<T extends AnyRecord>(
     rows,
     capped:
       isShown &&
-      [...listing.rows, ...rows].some((row) => open.has(idOf(row)) && isCapped(idOf(row))),
+      [...collection.rows, ...rows].some((row) => open.has(idOf(row)) && isCapped(idOf(row))),
     error: isShown ? error : null,
   };
 }

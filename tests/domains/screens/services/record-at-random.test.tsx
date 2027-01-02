@@ -178,7 +178,7 @@ async function broken(seed: number, isAlone: boolean): Promise<string | null> {
 
   let reading!: RecordReading<Person>;
   function Screen({ id }: { id: string }) {
-    reading = useRecord(entity, id);
+    reading = useRecord(entity.record, id);
     return null;
   }
   const settled = () => new Promise((done) => setImmediate(done));
@@ -350,11 +350,12 @@ async function broken(seed: number, isAlone: boolean): Promise<string | null> {
   const look = () => {
     if (!isReady()) return;
     const { id, edit } = reading;
-    for (const name of FIELDS) service.shown.add(`${id} ${String(edit.values[name])}`);
+    const values: AnyRecord = edit.values;
+    for (const name of FIELDS) service.shown.add(`${id} ${String(values[name])}`);
     if (isAlone && edit.conflict) rules.push("a conflict, and there is nobody else");
     for (const [name, value] of typed)
-      if (edit.values[name] !== value && !service.stored.has(`${id} ${value}`))
-        rules.push(`${name}=${value} was typed and is gone: ${String(edit.values[name])}`);
+      if (values[name] !== value && !service.stored.has(`${id} ${value}`))
+        rules.push(`${name}=${value} was typed and is gone: ${String(values[name])}`);
   };
   /** Every answer lands, and what they bring about. */
   const atRest = async () => {

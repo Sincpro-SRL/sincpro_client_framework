@@ -1,143 +1,196 @@
 "use client";
 
-import type { GroupLevel } from "@sincpro/client-framework/domains/listings/entrypoints";
 import {
-  areGroups,
-  measuresOf,
-  NotGrouped,
+  type Crossing,
+  type Figure,
+  type GroupWords,
+  type PivotAxes,
+  type PivotMeasures,
   sumsOf,
-} from "@sincpro/client-framework/domains/listings/entrypoints";
-import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
-import { useWrites } from "@sincpro/client-framework/domains/screens/infrastructure/use-writes";
+} from "@sincpro/client-framework/domains/collections/entrypoints";
 import {
-  type Listing,
-  listingKeyOf,
-  readerOf,
-} from "@sincpro/client-framework/domains/screens/services/use-listing";
-import type { AnyRecord, Bucket, Criteria, Measure } from "@sincpro/criteria";
+  askedPivotOf,
+  askPivot,
+  type CrossedAnswer,
+  crossingOf,
+  type PivotShape,
+  unnamedRecords,
+  type WorkedOutFigures,
+} from "@sincpro/client-framework/domains/collections/entrypoints/internal";
+import { changeNamesOf } from "@sincpro/client-framework/domains/contracts/entrypoints";
+import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
+import { useFigures } from "@sincpro/client-framework/domains/screens/infrastructure/use-figures";
+import { useWrites } from "@sincpro/client-framework/domains/screens/infrastructure/use-writes";
+import type { Collection } from "@sincpro/client-framework/domains/screens/services/use-collection";
+import { useNamesOf } from "@sincpro/client-framework/domains/screens/services/use-name-of";
+import type { Bucket, Criteria } from "@sincpro/criteria";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-/** The two fields a set is crossed by, and what is added up in each crossing. */
-export type PivotAxes = {
-  rows: GroupLevel;
-  columns: GroupLevel;
-  /** The fields added up in each crossing. Without it, the figures the model computes. */
-  measures?: readonly string[];
-};
-
-/**
- * A crossing as the server answered it: each group of rows with its columns, and the columns'
- * own totals.
- */
-export type PivotReading<T> = {
+/** A pivot on screen: its rows, its columns, where they meet, and how its reading stands. */
+export type PivotReading<T> = Crossing<T> & {
   status: "idle" | "loading" | "ready" | "failed";
-  /** Grouped by rows, then columns: a crossing is a row's group's group. */
-  crossed: readonly Bucket<T>[];
-  /** Grouped by the columns alone: each column's total. */
-  columns: readonly Bucket<T>[];
-  measures: readonly string[];
+  /** What was worked out of each, as it is drawn: its name, and its value in words. */
+  figures: readonly Figure[];
   error: unknown;
-  /** Asks the crossing again, as `Listing.reload` does its rows: after a failure. */
+  /** Asks the crossing again, as `Collection.reload` does its rows: after a failure. */
   reload: () => void;
 };
 
-/** The most groups an axis answers: a pivot of ten thousand rows is a list. */
-const MAX_KEYS = 100;
+/** What was answered last, and what each side of it was split by. */
+type Held<T> = {
+  status: PivotReading<T>["status"];
+  answer: CrossedAnswer<T>;
+  shape: PivotShape;
+  error: unknown;
+};
+
+const NOTHING = {
+  crossed: [],
+  above: [],
+  byColumn: [],
+  total: { field: "", value: null, count: 0, criteria: {} },
+  rowsCount: null,
+};
+const UNREAD = {
+  status: "idle",
+  answer: NOTHING,
+  shape: { rows: [], columns: [], subtotals: false },
+  error: null,
+};
+
+/** What the figures made of others came to, in every line and every crossing. */
+function saidBy<T>(
+  { rows, columns, cellOf, total: everything }: Crossing<T>,
+  names: readonly string[],
+): string {
+  if (names.length === 0) return "";
+  const of = (one: Bucket<T> | undefined) => names.map((name) => one?.measures?.[name]);
+  return JSON.stringify([
+    of(everything),
+    columns.map(({ total }) => of(total)),
+    rows.map((row) => [of(row.total), columns.map((column) => of(cellOf(row, column)))]),
+  ]);
+}
 
 /**
- * A list's set crossed by two fields — state by month, customer by payment — counted and added
- * up by the SERVER over every row that matches, never the page.
- *
- * Context: folding the rows in hand would answer «12 paid» for a set of 187. So the listing's question (scope, search, filter) goes to the server
- * twice: grouped by both axes (each crossing, and each row's total in the outer group), and by
- * the columns alone (each column's total). No cell is added up here.
- *
- *     const pivot = usePivot(listing, { rows: { field: "state" }, columns: { field: "payment" } });
- *     pivot.crossed   // [{ value: "paid", count: 187, measures, groups: [{ value: "cash", … }] }]
- *     pivot.columns   // [{ value: "cash", count: 340, measures }, …]
+ * The rows, the columns and the crossings of an answer: the same object while they say the same. A figure
+ * made with a function written where it is drawn is worked out on every draw, and a chart is not drawn
+ * again for that.
  */
-export function usePivot<T extends AnyRecord>(
-  listing: Listing<T>,
-  axes: PivotAxes | null,
-): PivotReading<T> {
-  const { operations, context } = useGlobalContext();
-  const [asked, setAsked] = useState(0);
-  const reload = useCallback(() => setAsked((times) => times + 1), []);
-  const [state, setState] = useState<Omit<PivotReading<T>, "measures" | "reload">>({
-    status: "idle",
-    crossed: [],
-    columns: [],
-    error: null,
-  });
-  const { pagination: _page, ...unpaged } = listing.question;
-  const question = JSON.stringify(unpaged);
-  const measures = axes?.measures ?? sumsOf(listing.meta);
-  const sums = measures.join(",");
-  // Each by the function the model adds it up with (`total`), as text: compared by content.
-  const measured =
-    sums === "" ? "" : JSON.stringify(measuresOf(sums.split(","), listing.meta));
-  const shape = axes === null ? "" : JSON.stringify([axes.rows, axes.columns]);
-  const waiting = axes !== null && axes.measures === undefined && listing.meta === null;
-  // Written by anyone — a save, a use case, a panel beside: the crossing is counted again.
-  const writes = useWrites(listing.entity);
-  const entityKey = listing.entity.key;
-  const read = useMemo(
-    () => readerOf(operations, listing),
-    // What it reads is its entity and input (`listingKeyOf`) under its definition.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [operations, listingKeyOf(listing), listing.meta],
+function useCrossing<T>(
+  { answer, shape }: Pick<Held<T>, "answer" | "shape">,
+  workedOut: WorkedOutFigures,
+  words: GroupWords,
+): Crossing<T> {
+  const next = useMemo(
+    () => crossingOf(answer, shape, workedOut, words),
+    [answer, shape, workedOut, words],
   );
+  const said = useMemo(
+    () =>
+      saidBy(
+        next,
+        workedOut.map(([name]) => name),
+      ),
+    [next, workedOut],
+  );
+  const [kept, keep] = useState({ answer, words, said, crossing: next });
+  if (kept.answer === answer && kept.words === words && kept.said === said)
+    return kept.crossing;
+  keep({ answer, words, said, crossing: next });
+  return next;
+}
+
+/** How its rows and its columns read: by the structure of its set, in the language of the screen, and
+ *  the records that came with their key alone by their names, asked for together. */
+function useWords<T>(
+  { answer, shape }: Pick<Held<T>, "answer" | "shape">,
+  { meta, locale }: Pick<Collection<object>, "meta" | "locale">,
+): GroupWords {
+  const nameOf = useNamesOf([
+    ...unnamedRecords(answer.crossed, shape.rows, meta),
+    ...unnamedRecords(answer.byColumn, shape.columns, meta),
+  ]);
+  return useMemo(() => ({ meta, locale, nameOf }), [meta, locale, nameOf]);
+}
+
+/**
+ * A list's set crossed by two sides — state by month, region and product by quarter —, counted and
+ * worked out by whoever has the rows over every one that matches, never the page.
+ *
+ * Context: folding the rows in hand would answer «12 paid» for a set of 187. So the collection's
+ * question (scope, search, filter) is asked twice: grouped by both sides — each crossing, and what each
+ * row is in all — and by the columns alone. No cell is added up here.
+ *
+ *     const { rows, columns, cellOf, figures } = usePivot(collection, {
+ *       rows: "state",
+ *       columns: [["sold_on", "month"]],
+ *     });
+ *     rows.map((row) => columns.map((column) => cellOf(row, column)?.measures?.amount));
+ *     rows[0].names     // ["Paid"]: what it is called, and every group it is inside of
+ *     rows[0].total     // { value: "paid", count: 187, measures, criteria }: that state, in all
+ *     total             // { count: 340, measures }: every state
+ *     figures[0]        // { name: "amount", label: "Amount", textOf: (value) => "Bs 41,50" }
+ *
+ * - With no `columns`, each row has its own figures: what was collected of each state, in one
+ *   question.
+ * - Several levels a side: `["region", "product"]`. Each line knows the ones it is inside of (`path`),
+ *   and with `subtotals` each region is a line too, before its products.
+ * - The ten that sold most: `order: "-Sold", limit: 10`. Only some: `whereMeasures`.
+ * - A figure made of others, once they are answered: a margin (`calculated`), what part each one is
+ *   (`shareOf`), how much more than the month before (`growthOf`).
+ */
+export function usePivot<T extends object, const Name extends string = never>(
+  collection: Collection<T>,
+  axes: PivotAxes<NoInfer<T>, Name> | null,
+): PivotReading<T> {
+  const { context } = useGlobalContext();
+  const [times, setTimes] = useState(0);
+  const reload = useCallback(() => setTimes((now) => now + 1), []);
+  const [held, setHeld] = useState<Held<T>>(UNREAD as Held<T>);
+  const { definition, meta, read } = collection;
+  const { key } = definition;
+  const { pagination: _page, ...unpaged } = collection.question;
+  const question = JSON.stringify(unpaged);
+  const { measures, workedOut, figures } = useFigures(
+    collection,
+    (axes?.measures ?? sumsOf(meta)) as PivotMeasures,
+  );
+  // Written where it is drawn, it is another object on every draw: by what it says.
+  const asked =
+    axes === null ? "" : JSON.stringify(askedPivotOf(axes as PivotAxes, measures));
+  const waiting = axes !== null && axes.measures === undefined && meta === null;
+  // Written by anyone — a save, a use case, a panel beside: the crossing is counted again.
+  const writes = useWrites(changeNamesOf(definition));
 
   useEffect(() => {
-    if (shape === "") {
-      setState({ status: "idle", crossed: [], columns: [], error: null });
+    if (asked === "") {
+      setHeld(UNREAD as Held<T>);
       return;
     }
     const aborter = new AbortController();
-    setState((now) => ({ ...now, status: "loading", error: null }));
+    setHeld((now) => ({ ...now, status: "loading", error: null }));
     if (waiting) return () => aborter.abort();
-    const [rows, columns] = JSON.parse(shape) as [GroupLevel, GroupLevel];
-    const grouped = (levels: readonly GroupLevel[]): Criteria<Bucket<T>> =>
-      ({
-        ...(JSON.parse(question) as Criteria<T>),
-        grouping: {
-          group_by: levels.map((level) => ({ ...level })),
-          ...(measured === ""
-            ? {}
-            : { measures: JSON.parse(measured) as Record<string, Measure> }),
-          pagination: { limit: MAX_KEYS },
-        },
-        pagination: { limit: 1 },
-      }) as never;
-    Promise.all([
-      read<Bucket<T>>(grouped([rows, columns]), aborter.signal),
-      read<Bucket<T>>(grouped([columns]), aborter.signal),
-    ]).then(
-      ([crossed, byColumn]) => {
-        if (aborter.signal.aborted) return;
-        // Records answered to a grouped question are not a crossing (`areGroups`).
-        if (!areGroups(crossed.rows) || !areGroups(byColumn.rows))
-          setState({
-            status: "failed",
-            crossed: [],
-            columns: [],
-            error: new NotGrouped(entityKey),
-          });
-        else
-          setState({
-            status: "ready",
-            crossed: crossed.rows,
-            columns: byColumn.rows,
-            error: null,
-          });
+    const pivot = JSON.parse(asked) as ReturnType<typeof askedPivotOf>;
+    askPivot<T>(
+      (one) => read<Bucket<T>>(one as never, aborter.signal),
+      key,
+      JSON.parse(question) as Criteria<T>,
+      pivot,
+    ).then(
+      (answer) => {
+        if (!aborter.signal.aborted)
+          setHeld({ status: "ready", answer, shape: pivot, error: null });
       },
       (error: unknown) => {
         if (!aborter.signal.aborted)
-          setState({ status: "failed", crossed: [], columns: [], error });
+          setHeld({ ...(UNREAD as Held<T>), status: "failed", error });
       },
     );
     return () => aborter.abort();
-  }, [read, entityKey, question, shape, measured, waiting, context, writes, asked]);
+  }, [read, key, question, asked, waiting, context, writes, times]);
 
-  return { ...state, measures, reload };
+  const crossing = useCrossing(held, workedOut, useWords(held, collection));
+  const { status, error } = held;
+  return { ...crossing, status, error, figures, reload };
 }

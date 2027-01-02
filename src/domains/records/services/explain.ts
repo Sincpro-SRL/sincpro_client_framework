@@ -21,6 +21,111 @@ const TOLD_TO_PROGRAMS: ReadonlySet<string> = new Set([
   "Una regla del negocio rechazó la solicitud: muestra la respuesta; la misma solicitud se rechaza de la misma forma.",
 ]);
 
+/** What an engine's own `fetch` throws when there is no network, each in its words: a program that
+ *  asks a server by itself throws it as it is. */
+const NO_NETWORK =
+  /failed to fetch|fetch failed|networkerror|load failed|network request failed/i;
+
+/** An error that says its own kind (`failureKind`, on it or on its class), as client-framework's
+ *  errors do (`CircuitOpen`, `JsonRpcError`). */
+function declaresKind(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  const own = (error as { failureKind?: unknown }).failureKind;
+  const ofClass = (error.constructor as { failureKind?: unknown } | undefined)?.failureKind;
+  return typeof own === "string" || typeof ofClass === "string";
+}
+
+/** What a person is told of a failure, each thing apart. */
+interface Told {
+  /** What kind of failure it is. */
+  heading: string;
+  /** What happened this time, when somebody said it. */
+  happened?: string | null | undefined;
+  /** What to do. */
+  next?: string | undefined;
+  retryable: boolean;
+}
+
+function toldOf(error: unknown): Told {
+  const copy = clientCopy().failure;
+  // Whatever the wire: a Problem, a status, or a kind the error declares (a circuit open, a
+  // JSON-RPC or gRPC error, an adapter's own) — client-framework's one reading of a failure.
+  const failure = failureOf(error);
+  // One that already speaks to a person: its own words. Retrying asks the same thing again, unless the
+  // kind it declares is one that passes.
+  if (error instanceof WordedError)
+    return {
+      heading: error.heading,
+      happened: error.message,
+      retryable: declaresKind(error) && failure.retryable,
+    };
+  if (error instanceof TransportError && error.problem !== null) {
+    const { kind, title, detail } = error.problem;
+    const notTaken = fileRefusalOf(error);
+    if (notTaken !== undefined)
+      return { heading: copy.kind.invalid, happened: notTaken, retryable: false };
+    const guidance = TOLD_TO_PROGRAMS.has(error.problem.guidance ?? "")
+      ? undefined
+      : error.problem.guidance;
+    return {
+      heading: copy.kind[kind] ?? title ?? copy.status(error.status ?? 0),
+      happened: detail,
+      next: copy.next[kind] ?? guidance ?? undefined,
+      retryable: failure.retryable,
+    };
+  }
+  // No answer at all — the network down, the server unreachable: it may have run. Said in the
+  // copy's words, never the transport's («/v1/facturas got no answer»).
+  // What may be asked again whatever came of it, a reading, has nothing to check first.
+  if (error instanceof TransportError && error.status === null && isRepeatable(error))
+    return { heading: copy.unreachable, next: copy.next.unavailable, retryable: true };
+  if (error instanceof TransportError && error.status === null)
+    return {
+      heading: copy.unreachable,
+      happened: copy.kind[failure.kind],
+      next: copy.next[failure.kind],
+      retryable: failure.retryable,
+    };
+  // It answered a status and no `Problem`: a proxy, a server that broke. The transport's message is
+  // the address that was asked; words an adapter gave are kept.
+  if (error instanceof TransportError && error.status !== null) {
+    const heading = copy.status(error.status);
+    if (error.message !== `${error.status} at ${error.route}`)
+      return { heading, happened: error.message, retryable: failure.retryable };
+    const kind =
+      failure.kind === "unknown_outcome" && isRepeatable(error)
+        ? "unavailable"
+        : failure.kind;
+    return {
+      heading,
+      happened: copy.kind[kind],
+      next: copy.next[kind],
+      retryable: failure.retryable,
+    };
+  }
+  const message = error instanceof Error ? error.message : String(error);
+  if (declaresKind(error)) {
+    const next = copy.next[failure.kind];
+    return {
+      heading: copy.kind[failure.kind],
+      happened: next === undefined ? message : undefined,
+      next,
+      retryable: failure.retryable,
+    };
+  }
+  if (error instanceof TypeError && NO_NETWORK.test(message))
+    return { heading: copy.unreachable, next: copy.next.unavailable, retryable: true };
+  return { heading: copy.failed, happened: message, retryable: true };
+}
+
+/** One sentence after the other: what a server says often has no full stop. */
+function inSentences(...said: (string | null | undefined)[]): string {
+  return said
+    .filter((one): one is string => Boolean(one))
+    .map((one, at, all) => (at < all.length - 1 && !/[.!?…]$/.test(one) ? `${one}.` : one))
+    .join(" ");
+}
+
 /**
  * What a person reads about a failure: a heading, and a sentence with what happened and what
  * to do. The heading is the client's word for the kind of failure; the sentence is what the
@@ -59,84 +164,29 @@ const TOLD_TO_PROGRAMS: ReadonlySet<string> = new Set([
  * reporter make: a 404 without a Problem is not retried, a 502 is; an error of another wire or an
  * adapter's own (a circuit open: `unavailable`, and its wait) is headed by the kind it declares
  * instead of «could not reach the server».
+ *
+ * An error that says nothing of itself — a use case of the application that threw one — says that it
+ * could not be done, and its words: there may be no server to speak of.
  */
 export function explain(error: unknown): {
   heading: string;
   sentence: string;
   retryable: boolean;
 } {
-  const copy = clientCopy().failure;
-  // One that already speaks to a person: its own words. Retrying asks the same thing again.
-  if (error instanceof WordedError)
-    return { heading: error.heading, sentence: error.message, retryable: false };
-  // Whatever the wire: a Problem, a status, or a kind the error declares (a circuit open, a
-  // JSON-RPC or gRPC error, an adapter's own) — client-framework's one reading of a failure.
-  const failure = failureOf(error);
-  if (error instanceof TransportError && error.problem !== null) {
-    const { kind, title, detail } = error.problem;
-    const notTaken = fileRefusalOf(error);
-    if (notTaken !== undefined)
-      return { heading: copy.kind.invalid, sentence: notTaken, retryable: false };
-    const guidance = TOLD_TO_PROGRAMS.has(error.problem.guidance ?? "")
-      ? undefined
-      : error.problem.guidance;
-    return {
-      heading: copy.kind[kind] ?? title ?? copy.status(error.status ?? 0),
-      sentence: [detail, copy.next[kind] ?? guidance].filter(Boolean).join(" "),
-      retryable: failure.retryable,
-    };
-  }
-  // No answer at all — the network down, the server unreachable: it may have run. Said in the
-  // copy's words, never the transport's («/v1/facturas got no answer»).
-  // What may be asked again whatever came of it, a reading, has nothing to check first.
-  if (error instanceof TransportError && error.status === null && isRepeatable(error))
-    return {
-      heading: copy.unreachable,
-      sentence: copy.next.unavailable ?? "",
-      retryable: true,
-    };
-  if (error instanceof TransportError && error.status === null)
-    return {
-      heading: copy.unreachable,
-      sentence: [copy.kind[failure.kind], copy.next[failure.kind]].filter(Boolean).join(". "),
-      retryable: failure.retryable,
-    };
-  // It answered a status and no `Problem`: a proxy, a server that broke. The transport's message is
-  // the address that was asked; words an adapter gave are kept.
-  if (error instanceof TransportError && error.status !== null) {
-    const isAnAddress = error.message === `${error.status} at ${error.route}`;
-    const kind =
-      failure.kind === "unknown_outcome" && isRepeatable(error)
-        ? "unavailable"
-        : failure.kind;
-    return {
-      heading: copy.status(error.status),
-      sentence: isAnAddress
-        ? [copy.kind[kind], copy.next[kind]].filter(Boolean).join(". ")
-        : error.message,
-      retryable: failure.retryable,
-    };
-  }
-  if (declaresKind(error))
-    return {
-      heading: copy.kind[failure.kind],
-      sentence: copy.next[failure.kind] ?? (error instanceof Error ? error.message : ""),
-      retryable: failure.retryable,
-    };
-  return {
-    heading: copy.unreachable,
-    sentence: error instanceof Error ? error.message : String(error),
-    retryable: true,
-  };
+  const { heading, happened, next, retryable } = toldOf(error);
+  return { heading, sentence: inSentences(happened, next), retryable };
 }
 
-/** An error that says its own kind (`failureKind`, on it or on its class), as client-framework's
- *  errors do (`CircuitOpen`, `JsonRpcError`). */
-function declaresKind(error: unknown): boolean {
-  if (typeof error !== "object" || error === null) return false;
-  const own = (error as { failureKind?: unknown }).failureKind;
-  const ofClass = (error.constructor as { failureKind?: unknown } | undefined)?.failureKind;
-  return typeof own === "string" || typeof ofClass === "string";
+/**
+ * The same in one line, where there is no place for a heading: what happened — in the words of who
+ * refused, or what kind of failure it was when nobody said — and what to do.
+ *
+ *     refusalOf(new TransportError("/dues", 503, { kind: "unavailable", … }))
+ *       -> "The service is not available. Try again in a few minutes."
+ */
+export function refusalOf(failure: unknown): string {
+  const { heading, happened, next } = toldOf(failure);
+  return inSentences(happened || heading, next);
 }
 
 /** What a refused save said of each field, by where it points (`pathOf`): the server's word, or that
@@ -146,10 +196,4 @@ export function fieldErrorsOf(failure: unknown): Record<string, string> {
   if (failure instanceof FileNotSent)
     return Object.fromEntries(failure.fields.map((name) => [name, failure.message]));
   return {};
-}
-
-/** A save's refusal as a sentence — its heading when the server gave no detail. */
-export function refusalOf(failure: unknown): string {
-  const said = explain(failure);
-  return said.sentence || said.heading;
 }

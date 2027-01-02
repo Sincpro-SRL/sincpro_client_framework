@@ -1,5 +1,5 @@
-import type { RemoteOperation } from "@sincpro/client-framework/domains/entities/entrypoints";
-import { writes } from "@sincpro/client-framework/domains/entities/entrypoints/internal";
+import type { RemoteOperation } from "@sincpro/client-framework/domains/contracts/entrypoints";
+import { writes } from "@sincpro/client-framework/domains/contracts/entrypoints/internal";
 
 /**
  * A write that may have changed what was read: the operation that ran, the entities it concerns
@@ -66,4 +66,26 @@ export function changeOf(operation: RemoteOperation, input: unknown): Change | u
       .filter(([, named]) => named.length > 0),
   );
   return { operation: operation.identity, entities: operation.entities, keys };
+}
+
+/**
+ * What a write touches on a screen: the rule every reader of this package shares — the cache,
+ * the lists and records on screen, the names in a cell.
+ *
+ * Context: a write says what it ran in the contract's words (`Change`):
+ * the operation, the entities it concerns and the keys of the records it named. What it may have
+ * changed is every reading of those entities — a list, a record, its history — whatever wire
+ * carried it. It is generous on purpose: reading again something that did not change costs a
+ * request; showing something that did is the bug.
+ *
+ *     touches({ operation: "project.CommandCloseIssue", entities: ["Issue"], keys: … }, "Issue")   ->  true
+ *     touches({ operation: "project.CommandCloseIssue", entities: ["Issue"], keys: … }, "Project") ->  false
+ */
+export function touches(change: Change, name: string): boolean {
+  return change.entities.includes(name);
+}
+
+/** Whether `change` may have changed what `operation` read: one entity in common. */
+export function touchesOperation(change: Change, operation: RemoteOperation): boolean {
+  return operation.entities.some((one) => change.entities.includes(one));
 }

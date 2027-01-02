@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { BoundedContext, configureProcess, entity, records } from "@sincpro/client-framework";
+import { BoundedContext, configureProcess, defineEntity } from "@sincpro/client-framework";
 import {
   type ApplicationModule,
   defineAction,
@@ -18,9 +18,7 @@ beforeEach(() => configureProcess());
 /** What a platform draws: here, a name. */
 type View = { title: string };
 const home = extensionPoint<{ label?: string }>("home");
-const members = records(entity("members:member", { model: "Member" }), {
-  search: operations.search,
-});
+const members = defineEntity({ name: "Member", boundedContext: "members" });
 
 test("a module comes whole: who answers it, what it shows, what it lets a person do and what it adds", () => {
   const membersBoundedContext = new BoundedContext("members");

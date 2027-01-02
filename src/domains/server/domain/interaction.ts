@@ -1,4 +1,4 @@
-import type { Operation } from "@sincpro/client-framework/domains/entities/entrypoints";
+import type { Operation } from "@sincpro/client-framework/domains/contracts/entrypoints";
 import type { AnyRecord } from "@sincpro/criteria";
 
 /**

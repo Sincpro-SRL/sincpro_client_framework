@@ -75,10 +75,9 @@ test("whoever draws an action runs it, and asks first what it would do", async (
 
   assert.deepEqual(answer, { paid: true });
   const sent = { due_id: "due-1", amount: "60.00", method: "cash" };
-  const signal = undefined;
   assert.deepEqual(asked, [
-    ["payments.CommandChargeDue", { ...sent, dry_run: true }, { signal }],
-    ["payments.CommandChargeDue", sent, { signal, idempotencyKey: "k-1" }],
+    ["payments.CommandChargeDue", { ...sent, dry_run: true }, {}],
+    ["payments.CommandChargeDue", sent, { idempotencyKey: "k-1" }],
   ]);
 });
 
@@ -119,7 +118,7 @@ test("an operation that cannot say what it would do is never sent to ask it", as
   assert.equal(refund.isRehearsable, false);
   await assert.rejects(
     refund.rehearse(OPEN, { operations: screen }),
-    /does not declare dry-run support/,
+    /"payments.refund" does not say what it would do/,
   );
   assert.deepEqual(asked, [], "a server that does not know it would do the whole thing");
 });
@@ -148,8 +147,8 @@ test("an action executes a use case of the application's own, and who draws it k
   const settle = defineAction(dues, {
     id: "payments.settle",
     label: "Settle",
-    boundedContext: paymentsBoundedContext,
-    command: (due, { reason }) => new CommandSettleDue(due.id, String(reason)),
+    command: (due, { reason }, call) =>
+      paymentsBoundedContext.execute(new CommandSettleDue(due.id, String(reason)), call),
   });
   const { screen, asked } = answeringScreen(null);
 
@@ -161,7 +160,7 @@ test("an action executes a use case of the application's own, and who draws it k
   assert.deepEqual(asked, [], "nobody else is asked");
   assert.equal(keys.length, 1);
   assert.equal(settle.operation, undefined);
-  assert.ok(settle.inputFor(OPEN, DUE_META) instanceof CommandSettleDue);
+  assert.deepEqual(settle.inputFor(OPEN, DUE_META, { reason: "x" }), { reason: "x" });
   assert.equal(settle.isRehearsable, false);
   await assert.rejects(
     settle.rehearse(OPEN, { operations: screen }),
@@ -170,18 +169,12 @@ test("an action executes a use case of the application's own, and who draws it k
 });
 
 test("one of the application's own that destroys says first what it would do", async () => {
-  class CommandForget extends Command<null> {}
-  const boundedContext = new BoundedContext("payments");
-  const command = () => new CommandForget();
+  const command = async () => null;
   const words = { id: "payments.forget", label: "Forget", destructive: true };
-  assert.throws(
-    () => defineAction(dues, { ...words, boundedContext, command }),
-    /give it `rehearsal`/,
-  );
+  assert.throws(() => defineAction(dues, { ...words, command }), /give it `rehearsal`/);
 
   const forget = defineAction(dues, {
     ...words,
-    boundedContext,
     command,
     rehearsal: (due) => ({ text: `${due.amount} is no longer owed`, data: {} }),
   });
@@ -193,15 +186,12 @@ test("one of the application's own that destroys says first what it would do", a
   });
 });
 
-test("a function of one's own calls no operation: it is refused where it is written", () => {
+test("an action that says no command does nothing: it is refused where it is written", () => {
+  const nothing = { id: "payments.nothing", label: "Nothing" };
   assert.throws(
-    () =>
-      defineAction(dues, {
-        id: "payments.nothing",
-        label: "Nothing",
-        command: async () => undefined,
-      }),
-    /"payments.nothing" sends nothing/,
+    // @ts-expect-error — and it does not compile
+    () => defineAction(dues, nothing),
+    /"payments.nothing" says no `command`/,
   );
 });
 

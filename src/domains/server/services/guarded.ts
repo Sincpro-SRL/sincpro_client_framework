@@ -5,8 +5,8 @@ import type {
   OperationTransport,
   RemoteOperation,
   SendOptions,
-} from "@sincpro/client-framework/domains/entities/entrypoints";
-import { isOperationTransport } from "@sincpro/client-framework/domains/entities/entrypoints/internal";
+} from "@sincpro/client-framework/domains/contracts/entrypoints";
+import { isOperationTransport } from "@sincpro/client-framework/domains/contracts/entrypoints/internal";
 import {
   markedAs,
   type Transport,

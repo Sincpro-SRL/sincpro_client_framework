@@ -68,3 +68,26 @@ test("a list written inline is the same list while it holds the same; another on
   );
   await act(async () => root.unmount());
 });
+
+test("a place made while drawing is the same place, with the same pieces", async () => {
+  const seen: (readonly Piece<Tile>[])[] = [];
+  function Watches() {
+    seen.push(useAdded(extensionPoint<Tile>("home")));
+    return null;
+  }
+  const { container } = installDocument();
+  const root = createRoot(container());
+  const draw = () =>
+    act(async () =>
+      root.render(
+        <AdditionsProvider additions={[dues]}>
+          <Watches />
+        </AdditionsProvider>,
+      ),
+    );
+  await draw();
+  await draw();
+  assert.equal(seen.length > 1, true);
+  assert.equal(new Set(seen).size, 1);
+  await act(async () => root.unmount());
+});

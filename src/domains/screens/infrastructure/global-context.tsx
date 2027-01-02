@@ -1,33 +1,34 @@
 "use client";
 
+import {
+  type NameBook,
+  nameBook,
+  type SavedViews,
+  type Trail,
+} from "@sincpro/client-framework/domains/collections/entrypoints";
 import { installTimeZone } from "@sincpro/client-framework/domains/common/infrastructure/time";
 import type { ApplicationRoutes } from "@sincpro/client-framework/domains/composition/entrypoints";
 import { processContext } from "@sincpro/client-framework/domains/context/entrypoints";
 import {
   type MetaStore,
   metaStore,
+  NobodyAnswers,
   type OperationTransport,
-  type Records,
+} from "@sincpro/client-framework/domains/contracts/entrypoints";
+import {
+  type Entity,
+  entityFor,
 } from "@sincpro/client-framework/domains/entities/entrypoints";
 import {
   type DateStyle,
-  entityFor,
   installCurrency,
   installDateStyle,
   installRegion,
   modelsOf,
 } from "@sincpro/client-framework/domains/fields/entrypoints";
 import type { Uploads } from "@sincpro/client-framework/domains/files/entrypoints";
-import type {
-  SavedViews,
-  Trail,
-} from "@sincpro/client-framework/domains/listings/entrypoints";
 import { QueryCache } from "@sincpro/client-framework/domains/queries/entrypoints";
 import { withRepeatableReadings } from "@sincpro/client-framework/domains/queries/entrypoints/internal";
-import {
-  type NameBook,
-  nameBook,
-} from "@sincpro/client-framework/domains/records/entrypoints";
 import { ApplicationRoutesProvider } from "@sincpro/client-framework/domains/screens/infrastructure/routes";
 import { useContextValues } from "@sincpro/client-framework/domains/screens/infrastructure/use-context-values";
 import {
@@ -57,7 +58,7 @@ export type GlobalContextValue = {
   locale: string | undefined;
   metas: MetaStore;
   /** The application's entities: what a relation of a model is resolved to. */
-  entities: readonly Records[];
+  entities: readonly Entity[];
   /** Where each open record came from (`Trail`), by the key its reference carries. */
   trails: Map<string, Trail>;
   /** The process's context now: a reading reads again when it changes (another company). */
@@ -66,7 +67,7 @@ export type GlobalContextValue = {
   changes: ChangeFeed;
   /** The screens' queries to use cases, cached and shared by query key (`useServiceQuery`). */
   queries: QueryCache;
-  /** The names of records by key, asked one request per entity (`useNameOf`). */
+  /** The names of records by key, asked one request per collection (`useNameOf`). */
   names: NameBook;
   /** How dates are written now — a piece that keeps its texts compares it to know when to
    *  write them again. */
@@ -95,12 +96,10 @@ export type People = (who: readonly string[]) => Promise<Readonly<Record<string,
 
 const Values = createContext<GlobalContextValue | null>(null);
 
-/** Who answers an entity where nobody was given: said by its name, never in silence. */
+/** Who answers a server's operation where nobody was given: said by its name, never in silence. */
 const NOBODY: OperationTransport = {
-  call: async (operation) => {
-    throw new Error(
-      `Nobody answers ${operation.identity} here: give GlobalContext its operations (boundedContextOperations(…)), or a module its bounded contexts`,
-    );
+  call: async ({ identity }) => {
+    throw new NobodyAnswers(identity);
   },
 };
 
@@ -110,8 +109,8 @@ const NOBODY: OperationTransport = {
  */
 export type GlobalContextProps = {
   /** The operations every screen reads and writes through: the application's bounded contexts
-   *  (`boundedContextOperations(…)`), or a wire (`restOperations(…)`). Without them, what is drawn
-   *  from an entity says that nobody answers it; a use case of the application's own needs none. */
+   *  (`boundedContextOperations(…)`), or a wire (`restOperations(…)`). Without them, a server's
+   *  operation says that nobody answers it; a use case of the application's own needs none. */
   operations?: OperationTransport;
   /** REST's transport, where a file's bytes go (`uploadTo`) — needed only with `uploads`. */
   transport?: Transport;
@@ -121,7 +120,7 @@ export type GlobalContextProps = {
   metas?: Readonly<Record<string, Meta>>;
   /** The entities of the application: a form draws a many2one as a picker of the one its
    *  model points at (`relation: "Cliente"`) without being told. */
-  entities?: readonly Records[];
+  entities?: readonly Entity[];
   /** Where the business is (IANA: `"America/La_Paz"`) — the application's, or the company's
    *  the user works in: every date and time reads and is typed on its wall clock. Without it,
    *  the device's. */
@@ -263,7 +262,7 @@ export function GlobalContext({
     [operations],
   );
   // When the context changes, every reading on screen reads its same question again — a list
-  // keeps its filter, order and page, a record what was typed (`useListing`, `useRecord`). The
+  // keeps its filter, order and page, a record what was typed (`useCollection`, `useRecord`). The
   // transport stays the same one: a new one would start every reading over.
   const context = useContextValues(processContext);
   // One book per transport and company: another company's names are not this one's.
@@ -338,17 +337,46 @@ export function GlobalContext({
   );
 }
 
-const NO_ENTITIES: readonly Records[] = [];
+const NO_ENTITIES: readonly Entity[] = [];
 const NO_EVENTS: Readonly<Record<string, Meta>> = {};
 
+/** What is known where no application was said: how things are written by default, and nobody to
+ *  carry a server's operations. */
+function alone(): GlobalContextValue {
+  const metas = metaStore();
+  return {
+    operations: NOBODY,
+    transport: undefined,
+    locale: undefined,
+    metas,
+    entities: NO_ENTITIES,
+    trails: new Map(),
+    context: {},
+    changes: processChanges,
+    queries: new QueryCache(),
+    names: nameBook(undefined, metas),
+    dateStyle: "numeric",
+    currency: undefined,
+    region: undefined,
+    timeZone: undefined,
+    events: NO_EVENTS,
+    uploads: undefined,
+    savedViews: undefined,
+    people: undefined,
+    notices: undefined,
+  };
+}
+
 /**
- * What the `GlobalContext` around holds: the operations, the language, the models, the
- * process's context. An error outside one; `useGlobalContextIfAny` answers `null` there.
+ * What the `GlobalContext` around holds: the operations, the language, the structures known, the
+ * process's context. Outside one, what needs no application: a list of rows in hand, a form over an
+ * object or a use case of one's own work there as they are, each with its own. What asks a server
+ * says that nobody answers it. `useGlobalContextIfAny` says whether there is one.
  */
 export function useGlobalContext(): GlobalContextValue {
-  const value = useContext(Values);
-  if (value === null) throw new Error("useGlobalContext outside a GlobalContext");
-  return value;
+  const around = useContext(Values);
+  const [own] = useState(() => (around === null ? alone() : null));
+  return around ?? own ?? alone();
 }
 
 /**
@@ -358,11 +386,11 @@ export function useGlobalContext(): GlobalContextValue {
  */
 function useBroughtModels(
   store: MetaStore,
-  entities: readonly Records[] | undefined,
+  entities: readonly Entity[] | undefined,
   metas: Readonly<Record<string, Meta>> | undefined,
 ) {
   const brought = useRef<Readonly<Record<string, Meta>> | undefined>(undefined);
-  const carried = useRef<readonly Records[] | undefined>(undefined);
+  const carried = useRef<readonly Entity[] | undefined>(undefined);
   const bring = (models: Readonly<Record<string, Meta>>) => {
     for (const [key, meta] of Object.entries(models))
       if (store.get(key) === undefined) store.set(key, meta);
@@ -380,7 +408,7 @@ export function useGlobalContextIfAny(): GlobalContextValue | null {
 }
 
 /** The declared entity a relation points at (`"Cliente"`), or `undefined`. */
-export function useEntityFor(target: string | undefined): Records | undefined {
+export function useEntityFor(target: string | undefined): Entity | undefined {
   const { entities, metas } = useGlobalContext();
   return target === undefined ? undefined : entityFor(entities, target, metas.get);
 }
@@ -413,7 +441,7 @@ export function ModelDefinitions({
   children,
 }: {
   /** Its entities: a relation of one of its models is drawn with them. */
-  entities?: readonly Records[] | undefined;
+  entities?: readonly Entity[] | undefined;
   /** Each entity's model by its key (`metasOf(contract)`): drawn with no request for it. */
   metas?: Readonly<Record<string, Meta>> | undefined;
   /** Each domain event's definition by its name (`eventMetasOf(contract)`). */

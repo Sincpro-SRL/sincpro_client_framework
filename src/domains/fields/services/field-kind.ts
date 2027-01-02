@@ -1,8 +1,3 @@
-import {
-  hasRole,
-  type Records,
-  type RecordsWith,
-} from "@sincpro/client-framework/domains/entities/entrypoints";
 import { fieldMetaOf } from "@sincpro/client-framework/domains/fields/domain/field-place";
 import {
   type RelationField,
@@ -20,10 +15,10 @@ import type { FieldMeta, Meta } from "@sincpro/criteria";
  * | ---------- | --------------------------------------------------- | -------------------------- |
  * | `embedded` | one value the record holds (a payment's receipt)    | a section of its fields    |
  * | `lines`    | a list the record holds and saves (an invoice's)    | the lines, edited whole    |
- * | `related`  | the records of a declared entity that point back    | that entity's own list     |
+ * | `related`  | the records somewhere else that point back          | their own list             |
  * | `files`    | several files (the photos of a delivery)            | a grid, or a list of files |
  * | `file`     | one file                                            | its picture and its name   |
- * | `relation` | one record of a declared entity (a sale's customer) | a picker of that entity    |
+ * | `relation` | one record of somewhere else (a sale's customer)    | a picker of them           |
  * | `choices`  | several of the values of a choice                   | a list of checks           |
  * | `boolean`  | yes or no                                           | a check with its label     |
  * | `richText` | formatted text                                      | the editor                 |
@@ -35,11 +30,11 @@ import type { FieldMeta, Meta } from "@sincpro/criteria";
  * what fell through the chain was a text box: a many2many named by a screen read
  * «[object Object]», and a letter typed there replaced the records with that text.
  */
-export type FieldKind =
+export type FieldKind<Target = never> =
   | { kind: "embedded"; parts: readonly string[] }
   | { kind: "lines"; field: FieldMeta }
-  | { kind: "related"; target: RecordsWith<"search"> }
-  | { kind: "relation"; target: RecordsWith<"search">; relation: RelationField }
+  | { kind: "related"; target: Target }
+  | { kind: "relation"; target: Target; relation: RelationField }
   | { kind: "file" | "files"; isImage: boolean }
   | { kind: "choices" | "boolean" | "richText" | "plain" | "whole" };
 
@@ -60,16 +55,16 @@ function embeddedKind(field: FieldMeta, isInside: boolean): FieldKind {
  * The kind of the field `name` — a field of the record, or one of a value it embeds
  * (`receipt.number`).
  *
- * `declared` is the entity the application declared for what the field points at. Of one nobody
- * declared, or whose records nobody can search, there is no list and no picker: its lines are edited
- * in the record, and its key is the text it is.
+ * `target` is who answers for what the field points at — the collection, or the entity, its records
+ * are searched in. Without one there is no list and no picker: its lines are edited in the record,
+ * and its key is the text it is. Given one, a field that only holds a value holds the key of one of
+ * them, though its structure does not say so: a country chosen among the ones a screen has.
  */
-export function fieldKindOf(
+export function fieldKindOf<Target = never>(
   meta: Meta | null | undefined,
   name: string,
-  declared?: Records,
-): FieldKind {
-  const target = declared !== undefined && hasRole(declared, "search") ? declared : undefined;
+  target?: Target,
+): FieldKind<Target> {
   const field = fieldMetaOf(meta, name);
   if (field === undefined) return { kind: "plain" };
   if (holdsFile(field))
@@ -88,5 +83,15 @@ export function fieldKindOf(
   if (field.type.endsWith("[]") && (field.choices?.length ?? 0) > 0)
     return { kind: "choices" };
   if (field.type === "boolean") return { kind: "boolean" };
-  return { kind: holdsRichText(field) ? "richText" : "plain" };
+  if (holdsRichText(field)) return { kind: "richText" };
+  if (target === undefined) return { kind: "plain" };
+  const keyAlone = {
+    key: name,
+    relation: name,
+    target: name,
+    many: false,
+    held: false,
+    field,
+  };
+  return { kind: "relation", target, relation: keyAlone };
 }

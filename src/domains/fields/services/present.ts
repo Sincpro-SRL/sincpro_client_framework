@@ -145,21 +145,31 @@ export function defaultFields(meta: Meta | null | undefined): string[] {
     .map(([name]) => name);
 }
 
-/** The bookkeeping every framework entity carries; shown on demand, never by default. */
-export const BOOKKEEPING: ReadonlySet<string> = new Set(["version", "updated_at"]);
+/** The bookkeeping every framework entity carries, as a service and as a device spell it; shown on
+ *  demand, never by default. */
+export const BOOKKEEPING: ReadonlySet<string> = new Set([
+  "version",
+  "updated_at",
+  "updatedAt",
+]);
 
 /**
- * What the framework writes on every record of its own: when and by whom it was made and last
- * changed, its version, when it went to the trash. A record's audit and its activity say these;
- * a form, a list inside a record and a record's facts never repeat them.
+ * What the framework writes on every record of its own, in a service and in a device's tables: when
+ * and by whom it was made and last changed, its version, when it went to the trash. A record's audit
+ * and its activity say these; a form, a list inside a record and a record's facts never repeat them.
  */
 export const STAMPS: ReadonlySet<string> = new Set([
   "version",
   "created_at",
+  "createdAt",
   "created_by",
+  "createdBy",
   "updated_at",
+  "updatedAt",
   "updated_by",
+  "updatedBy",
   "archived_at",
+  "archivedAt",
 ]);
 
 /**
@@ -169,7 +179,7 @@ export const STAMPS: ReadonlySet<string> = new Set([
  */
 export function nameHeldBy(
   meta: Meta | null | undefined,
-  record: AnyRecord,
+  record: object,
   locale?: string,
 ): string | null {
   const display = meta?.display;
@@ -177,7 +187,8 @@ export function nameHeldBy(
     ? textOf(meta, display, valueAt(meta, record, display), locale)
     : null;
   if (displayed !== null) return displayed;
-  const conventional = record["display_name"] ?? record["name"];
+  const values = record as AnyRecord;
+  const conventional = values["display_name"] ?? values["name"];
   return typeof conventional === "string" && conventional !== "" ? conventional : null;
 }
 
@@ -195,7 +206,7 @@ export function nameHeldBy(
  */
 export function recordNameOf(
   meta: Meta | null | undefined,
-  record: AnyRecord,
+  record: object,
   locale?: string,
 ): string {
   return nameHeldBy(meta, record, locale) ?? recordKeyOf(meta, record);
@@ -302,7 +313,7 @@ export function textOf(
     }
     case "many2one":
       return typeof value === "object"
-        ? recordNameOf(field.definition, value as AnyRecord, locale) || null
+        ? recordNameOf(field.definition, value, locale) || null
         : String(value);
     case "embedded":
       // A value object reads through its definition; a money, the one every ERP holds, as one.
@@ -367,14 +378,14 @@ export function sortKeyOf(
 export function placeLabelOf(
   meta: Meta | null | undefined,
   place: string,
-  values: AnyRecord,
+  values: object,
   locale?: string,
 ): string | undefined {
   const [head = "", ...rest] = fieldPathOf(place).split("/");
   const field = meta?.fields[head];
   if (field === undefined) return undefined;
   const label = fieldLabelOf(meta, head, locale);
-  const held = values[head];
+  const held = (values as AnyRecord)[head];
   const inside = (path: readonly string[], within: unknown): string => {
     const part =
       path.length === 0
@@ -397,7 +408,7 @@ export function placeLabelOf(
 export function placeLabelsOf(
   meta: Meta | null | undefined,
   places: readonly string[],
-  values: AnyRecord,
+  values: object,
   locale?: string,
 ): string[] {
   return places.flatMap((place) => placeLabelOf(meta, place, values, locale) ?? []);

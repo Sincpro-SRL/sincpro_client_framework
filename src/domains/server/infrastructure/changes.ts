@@ -1,4 +1,4 @@
-import type { RemoteOperation } from "@sincpro/client-framework/domains/entities/entrypoints";
+import type { RemoteOperation } from "@sincpro/client-framework/domains/contracts/entrypoints";
 import {
   type Change,
   type ChangeFeed,

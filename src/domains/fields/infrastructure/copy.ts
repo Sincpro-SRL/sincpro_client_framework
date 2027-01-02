@@ -17,12 +17,20 @@ export type ClientCopy = {
     no: string;
     /** Several records or values in one cell: how many, `exact: false` meaning «at least». */
     items: (count: number, exact: boolean) => string;
+    /** A quarter and a week of the year, whatever the year. */
+    quarter: (number: number) => string;
+    week: (number: number) => string;
+    /** The same, of one year. */
+    quarterOfYear: (number: number, year: number) => string;
+    weekOfYear: (number: number, year: number) => string;
   };
   list: {
     /** The entity's trash: its archived records (`trashOf`). */
     trash: string;
     /** The group of the records that hold no value in the field grouped by. */
     noValue: string;
+    /** The group of a record the person may not read: how many there are is told, and not whose. */
+    noAccess: string;
     /** A grouped question answered with something that is not groups. */
     notGrouped: string;
   };
@@ -32,6 +40,10 @@ export type ClientCopy = {
     /** What a deletion does, when nobody is asked what it would do: which one goes. `null`: it has no
      *  name of its own. */
     deletes: (name: string | null) => string;
+    /** Somebody stored it after it was read: nothing was overwritten. */
+    conflict: string;
+    /** What a save of several left undone, and the ones it stored before. */
+    refusedTogether: (refused: readonly string[], saved: readonly string[]) => string;
   };
   summary: {
     /** A fact of a record's history that carries no label of its own. */
@@ -46,6 +58,8 @@ export type ClientCopy = {
   failure: {
     /** The server could not be reached at all — nothing it said is known. */
     unreachable: string;
+    /** It failed, and nobody said what it was: a use case of the application, with no server. */
+    failed: string;
     /** It answered, but not what was asked (a grouped question answered with records). */
     unexpected: string;
     /** It answered with a status and no problem to read. */
@@ -97,16 +111,25 @@ export const ENGLISH_CLIENT_COPY: ClientCopy = {
     yes: "yes",
     no: "no",
     items: (count, exact) => `${count}${exact ? "" : "+"} ${count === 1 ? "item" : "items"}`,
+    quarter: (number) => `Q${number}`,
+    week: (number) => `Week ${number}`,
+    quarterOfYear: (number, year) => `Q${number} ${year}`,
+    weekOfYear: (number, year) => `Week ${number}, ${year}`,
   },
   list: {
     trash: "Trash",
     noValue: "No value",
+    noAccess: "No access",
     notGrouped: "The server did not answer with groups: this list cannot be grouped there.",
   },
   record: {
     missing: (fields) => `Missing: ${fields.join(", ")}.`,
     deletes: (name) =>
       name === null ? "This record will be deleted." : `«${name}» will be deleted.`,
+    conflict:
+      "Someone saved this record after you opened it. Nothing was overwritten: read it again.",
+    refusedTogether: (refused, saved) =>
+      `${saved.length === 0 ? "" : `Saved: ${saved.join(", ")}. `}Not saved: ${refused.join(", ")}.`,
   },
   summary: { recorded: "Change recorded" },
   batch: {
@@ -115,6 +138,7 @@ export const ENGLISH_CLIENT_COPY: ClientCopy = {
   },
   failure: {
     unreachable: "The server could not be reached",
+    failed: "It could not be done",
     unexpected: "The server answered something else",
     status: (status) => `The server answered ${status}`,
     retry: "Retry",
@@ -170,16 +194,25 @@ export const SPANISH_CLIENT_COPY: ClientCopy = {
     no: "no",
     items: (count, exact) =>
       `${count}${exact ? "" : "+"} ${count === 1 ? "elemento" : "elementos"}`,
+    quarter: (number) => `T${number}`,
+    week: (number) => `Semana ${number}`,
+    quarterOfYear: (number, year) => `T${number} de ${year}`,
+    weekOfYear: (number, year) => `Semana ${number} de ${year}`,
   },
   list: {
     trash: "Papelera",
     noValue: "Sin valor",
+    noAccess: "Sin acceso",
     notGrouped: "El servidor no contestó con grupos: esta lista no se puede agrupar ahí.",
   },
   record: {
     missing: (fields) => `Falta: ${fields.join(", ")}.`,
     deletes: (name) =>
       name === null ? "Este registro se elimina." : `«${name}» se elimina.`,
+    conflict:
+      "Alguien guardó este registro después de que lo abriste. No se pisó nada: volvé a leerlo.",
+    refusedTogether: (refused, saved) =>
+      `${saved.length === 0 ? "" : `Se guardó: ${saved.join(", ")}. `}No se guardó: ${refused.join(", ")}.`,
   },
   summary: { recorded: "Cambio registrado" },
   batch: {
@@ -188,6 +221,7 @@ export const SPANISH_CLIENT_COPY: ClientCopy = {
   },
   failure: {
     unreachable: "No se pudo hablar con el servidor",
+    failed: "No se pudo hacer",
     unexpected: "El servidor contestó otra cosa",
     status: (status) => `El servidor respondió ${status}`,
     retry: "Reintentar",
@@ -243,6 +277,11 @@ export const SPANISH_CLIENT_COPY: ClientCopy = {
  */
 export const SPANISH_CLIENT_COPY_TU: ClientCopy = {
   ...SPANISH_CLIENT_COPY,
+  record: {
+    ...SPANISH_CLIENT_COPY.record,
+    conflict:
+      "Alguien guardó este registro después de que lo abriste. No se pisó nada: vuelve a leerlo.",
+  },
   batch: {
     ...SPANISH_CLIENT_COPY.batch,
     draftKept: "Tienes un borrador de este registro. Guárdalo o descártalo primero.",

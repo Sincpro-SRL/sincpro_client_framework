@@ -1,26 +1,31 @@
 "use client";
 
-import type { GroupLevel } from "@sincpro/client-framework/domains/listings/entrypoints";
 import {
+  type Figure,
+  groupNameOf,
   GroupsSession,
   type GroupsSource,
-  measuresOf,
+  type Measures,
   nextGroups,
+  type Splitting,
   sumsOf,
-} from "@sincpro/client-framework/domains/listings/entrypoints";
-import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
-import { useWrites } from "@sincpro/client-framework/domains/screens/infrastructure/use-writes";
+} from "@sincpro/client-framework/domains/collections/entrypoints";
 import {
-  type Listing,
-  listingKeyOf,
-  readerOf,
-} from "@sincpro/client-framework/domains/screens/services/use-listing";
-import type { AnyRecord, Bucket } from "@sincpro/criteria";
+  splittingOf,
+  unnamedRecords,
+  withWorkedOut,
+} from "@sincpro/client-framework/domains/collections/entrypoints/internal";
+import { changeNamesOf } from "@sincpro/client-framework/domains/contracts/entrypoints";
+import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
+import { useFigures } from "@sincpro/client-framework/domains/screens/infrastructure/use-figures";
+import { useWrites } from "@sincpro/client-framework/domains/screens/infrastructure/use-writes";
+import type { Collection } from "@sincpro/client-framework/domains/screens/services/use-collection";
+import { useNamesOf } from "@sincpro/client-framework/domains/screens/services/use-name-of";
+import type { Bucket, Criteria, Level, Page } from "@sincpro/criteria";
 import {
   useCallback,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -30,14 +35,23 @@ import {
  * it opens.
  */
 export type Groups<T> = {
-  levels: readonly GroupLevel[];
-  /** Split by these levels, outermost first; none is no grouping. */
-  group: (levels: readonly GroupLevel[]) => void;
-  /** The first level's reading. */
+  levels: readonly Level<T>[];
+  /** Splits it: by `"state"`, by `["state", ["sold_on", "month"]]`. With none (`[]`) it is whole
+   *  again. */
+  group: (by: Splitting<T>) => void;
+  /** The first level's reading. Failed, its groups stay, as the rows of a collection do: the next ones
+   *  did not arrive, or the ones of what is asked now, and `moreGroups` asks for them again. */
   status: "idle" | "loading" | "ready" | "failed";
   /** The groups of the first level read so far — its pages, in order. */
   buckets: readonly Bucket<T>[];
+  /** Why the first level could not be read, or `null`. */
   error: unknown;
+  /** What a group is called, as a person reads it: «Paid», «November 2026», and a record by its
+   *  name. */
+  nameOf: (bucket: Bucket<T>) => string;
+  /** What each group works out, as it is drawn: its name, and its value in words (`detailOf` is all
+   *  of them in a line). */
+  figures: readonly Figure[];
   /** How many groups the first level makes in all; `null` when the server did not say. */
   groupsCount: number | null;
   /** How many records the groups hold in all; `null` when the server did not say. */
@@ -76,9 +90,12 @@ export type Groups<T> = {
   /** Where the rows shown start among the group's — `0` on its first page —: what a
    *  pager reads as «51–100 / 2.328». */
   fromOf: (bucket: Bucket<T>) => number;
+  /** What an open group holds is being read — the first of it, the next, or again —; or the first
+   *  level (`null`). «Show 50 more» says it is on it. */
+  isReading: (bucket: Bucket<T> | null) => boolean;
   /** Why reading what a group holds failed — its level below or its rows —, or `null`. */
   errorOf: (bucket: Bucket<T>) => unknown;
-  /** Asks the groups on screen again, as `Listing.reload` does its rows: after a failure. */
+  /** Asks the groups on screen again, as `Collection.reload` does its rows: after a failure. */
   reload: () => void;
 };
 
@@ -88,7 +105,7 @@ export type Groups<T> = {
  *
  * Context: grouping is the same question as filtering («which part of this am I looking at»),
  * and it obeys the same rule: never on the page. Twelve rows on screen cannot say «187 paid»;
- * whoever keeps the set can. So the listing's own question (scope, search, filter) goes to the
+ * whoever keeps the set can. So the collection's own question (scope, search, filter) goes to the
  * server with `group_by`, and what comes back is the groups: their value, their real count, and
  * the criteria that opens each one (sincpro_framework's aggregation; the in-memory server
  * answers the same with criteria's engine). Nobody rebuilds a filter here.
@@ -103,47 +120,53 @@ export type Groups<T> = {
  * group whose value is still there is read again, its pages kept, and what was on screen stays
  * until the answer replaces it.
  *
- *     const groups = useGroups(listing);
- *     groups.group([{ field: "state" }, { field: "invoice_date", grain: "month" }]);
+ *     const groups = useGroups(collection);
+ *     groups.group(["state", ["invoice_date", "month"]]);
  *     groups.buckets          // the first page of the first level
+ *     groups.nameOf(bucket)   // "Paid"
  *     groups.groupsCount      // how many groups it makes in all
  *     groups.toggle(bucket)   // opens it: the level below, or its first page of rows
  *     groups.groupsOf(bucket) // the level below, once read
  *     groups.rowsOf(bucket)   // its rows, once read (the deepest level)
  */
-export function useGroups<T extends AnyRecord>(
-  listing: Listing<T>,
+export function useGroups<T extends object>(
+  collection: Collection<T>,
   options: {
     /** Rows a group reads at a time. 50 by default. */
     pageSize?: number;
     /** Groups a level reads at a time — 80 by default, as Odoo's grouped list. */
     groupPageSize?: number;
-    /** The fields each group adds up, over every row of it (`detailOf` reads them). Without
-     *  it, the figures the model computes (`sumsOf`); `[]` adds nothing up. */
-    sums?: readonly string[];
+    /** What each group works out, over every row of it: fields, or figures of one's own by their
+     *  name (`Measures`), some made of others (`calculated`). Without it, the ones the model
+     *  computes (`sumsOf`); `[]` is none. */
+    measures?: Measures<T> | undefined;
     /** The most rows ONE group grows to with «more» — 500, the list's ceiling. Past it a group
      *  is narrowed with the search, as a list is. */
     maxRows?: number;
   } = {},
 ): Groups<T> {
-  const { operations, context } = useGlobalContext();
+  const { context } = useGlobalContext();
   const { pageSize = 50, groupPageSize = 80, maxRows = 500 } = options;
-  const { definition, meta, hold } = listing;
-  const read = useMemo(
-    () => readerOf(operations, listing),
-    // What it reads is its entity and input (`listingKeyOf`) under its definition.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [operations, listingKeyOf(listing), meta],
-  );
+  const { definition, meta, locale, hold, read } = collection;
   // The question without what pages it: a cursor or a limit of rows has no meaning for groups.
-  const { pagination: _page, ...question } = listing.question;
-  const isWaiting = options.sums === undefined && meta === null;
+  const { pagination: _page, ...question } = collection.question;
+  const isWaiting = options.measures === undefined && meta === null;
+  const { measures, workedOut, figures } = useFigures(
+    collection,
+    (options.measures ?? sumsOf(meta)) as Measures,
+  );
   const source: GroupsSource<T> = {
-    entity: listing.entity.key,
-    read: (asked, signal) => read(asked as never, signal),
+    key: definition.key,
+    read: async <Row>(asked: Criteria<T>, signal: AbortSignal) => {
+      const page = await read<Row>(asked as never, signal);
+      if (workedOut.length === 0 || asked.grouping === undefined) return page;
+      // A figure made of others goes with the ones it is made of, as if it had been answered.
+      const { rows } = page as Page<unknown> as Page<Bucket<T>>;
+      return { ...page, rows: [...withWorkedOut(rows, workedOut)] as Row[] };
+    },
     question,
-    definition,
-    measures: isWaiting ? undefined : measuresOf(options.sums ?? sumsOf(meta), meta),
+    opening: definition.opening,
+    measures: isWaiting ? undefined : measures,
     groupPageSize,
     pageSize,
     maxRows,
@@ -154,9 +177,10 @@ export function useGroups<T extends AnyRecord>(
   useLayoutEffect(() => session.given(source));
 
   // A tree's groups hold every level of it: grouped, the set is asked flat.
-  const showTree = listing.tree?.show;
+  const showTree = collection.tree?.show;
   const group = useCallback(
-    (levels: readonly GroupLevel[]) => {
+    (by: Splitting<T>) => {
+      const levels = splittingOf(by) as readonly Level[];
       showTree?.(levels.length === 0);
       session.group(levels);
     },
@@ -177,34 +201,47 @@ export function useGroups<T extends AnyRecord>(
   }, [hold, isGrouped, records]);
 
   // Written by anyone — a save, a use case, a panel beside: the groups are counted again.
-  const writes = useWrites(listing.entity);
+  const writes = useWrites(changeNamesOf(definition));
   // By their content: the screen writes them on every render.
   const asked = JSON.stringify([question, source.measures ?? null, groupPageSize]);
   useEffect(() => session.read(), [session, round, read, asked, context, writes]);
+
+  // A record that came with its key alone is asked what it is called, with every other in hand.
+  const inHand = [root, ...below.values()].flatMap(({ buckets }) => buckets);
+  const nameOf = useNamesOf(
+    inHand.flatMap((bucket) =>
+      unnamedRecords([bucket], session.levelsOf(bucket).slice(-1), meta),
+    ),
+  );
 
   const levelOf = (bucket: Bucket<T>) => below.get(session.keyOf(bucket));
   const readOf = (bucket: Bucket<T>) => rows.get(session.keyOf(bucket));
   const hasMore = (bucket: Bucket<T>) => session.hasMore(bucket);
   const isDeepest = (bucket: Bucket<T>) => session.isDeepest(bucket);
-  const next = nextGroups(root.buckets.length, root.groupsCount, groupPageSize);
+  const isOpen = (bucket: Bucket<T>) => opened.has(session.keyOf(bucket));
+  const heldOf = (bucket: Bucket<T>) =>
+    isDeepest(bucket) ? readOf(bucket) : levelOf(bucket);
   return {
-    levels,
+    levels: levels as readonly Level<T>[],
     group,
     reload: session.reload,
     status: root.status,
     buckets: root.buckets,
     error: root.error,
+    nameOf: (bucket) =>
+      groupNameOf(bucket, session.levelsOf(bucket), { meta, locale, nameOf }),
+    figures,
     groupsCount: root.groupsCount,
     records,
     moreGroups: session.moreGroups,
     bringsGroups: (parent) => {
       if (parent === null)
-        return root.status === "idle" || root.status === "failed" ? undefined : next;
+        return nextGroups(root.buckets.length, root.groupsCount, groupPageSize);
       const level = levelOf(parent);
       return level && nextGroups(level.buckets.length, level.count, groupPageSize);
     },
     isDeepest,
-    isOpen: (bucket) => opened.has(session.keyOf(bucket)),
+    isOpen,
     open: session.open,
     close: session.close,
     toggle: session.toggle,
@@ -236,7 +273,11 @@ export function useGroups<T extends AnyRecord>(
     },
     page: session.page,
     fromOf: (bucket) => readOf(bucket)?.from ?? 0,
-    errorOf: (bucket) =>
-      (isDeepest(bucket) ? readOf(bucket) : levelOf(bucket))?.error ?? null,
+    isReading: (bucket) =>
+      bucket === null
+        ? root.status === "loading"
+        : // Open and nothing of it in hand yet: the first of it is on its way.
+          isOpen(bucket) && (heldOf(bucket)?.reading ?? true),
+    errorOf: (bucket) => heldOf(bucket)?.error ?? null,
   };
 }

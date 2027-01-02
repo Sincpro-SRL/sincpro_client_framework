@@ -31,8 +31,8 @@ const keys = new WeakMap<object, string>();
 let minted = 0;
 
 /** The key a line is drawn and found by: its identity, or a local one while it has none. */
-export function lineKey(line: AnyRecord, identity: string): string {
-  const own = keyTextOf(line[identity]);
+export function lineKey(line: object, identity: string): string {
+  const own = keyTextOf((line as AnyRecord)[identity]);
   if (own !== "") return own;
   let key = keys.get(line);
   if (key === undefined) {
@@ -43,7 +43,7 @@ export function lineKey(line: AnyRecord, identity: string): string {
 }
 
 /** `next` is `line` edited: it keeps the line's local key. */
-export function sameLine<T extends AnyRecord>(line: AnyRecord, next: T): T {
+export function sameLine<T extends object>(line: object, next: T): T {
   const key = keys.get(line);
   if (key !== undefined && !keys.has(next)) keys.set(next, key);
   return next;
@@ -161,7 +161,7 @@ export function blankLine(defaults: AnyRecord, identity: string): AnyRecord {
 }
 
 /** The list with the line `key` moved before `before` (`null`: to the end). */
-export function moved<T extends AnyRecord>(
+export function moved<T extends object>(
   lines: readonly T[],
   identity: string,
   key: string,

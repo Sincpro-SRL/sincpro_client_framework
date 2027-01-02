@@ -1,13 +1,11 @@
 import assert from "node:assert/strict";
 
 import {
+  defineEntity,
   defineMeta,
-  entity,
   field,
   memoryTransport,
   metaStore,
-  operation,
-  records,
   restOperations,
 } from "@sincpro/client-framework";
 import {
@@ -22,7 +20,7 @@ import { createRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { test } from "vitest";
 
-import { issues } from "../../../support/forge-contract/project/adapters/generated/records";
+import { issueEntity } from "../../../support/forge-contract/project/adapters/generated/entities";
 import { installDocument } from "../../../support/screens/document";
 import { restEntity } from "../../../support/screens/entidad";
 
@@ -143,17 +141,9 @@ test("a face brings who is who for its screens, when the provider around it does
   assert.match(html, /<p id="after">usernames<\/p>/);
 });
 
-/** An entity as a generated one is: its operations, and the model it carries. */
+/** An entity as a generated one is: it carries its structure. */
 const carried = (meta = invoice) =>
-  records(entity("billing:invoice", { model: "Invoice", meta }), {
-    search: operation({
-      identity: "billing.QueryListInvoices",
-      role: "search",
-      query: true,
-      entities: ["Invoice"],
-      targets: {},
-    }),
-  });
+  defineEntity({ name: "Invoice", boundedContext: "billing", meta });
 
 test("the provider knows the model each of its entities carries, with nothing else declared", () => {
   const html = renderToString(
@@ -203,7 +193,7 @@ test("an entity's model as the screens know it: the store's, else the one it car
 });
 
 test("a generated entity carries the model of its contract", () => {
-  assert.equal(issues.meta?.aggregate, "Issue");
+  assert.equal(issueEntity.meta?.aggregate, "Issue");
 });
 
 test("what a running application is given later is known too, and nothing it knew is forgotten", async () => {
@@ -227,12 +217,12 @@ test("what a running application is given later is known too, and nothing it kne
 
   await draw({ metas: { "billing:invoice": invoice } });
   assert.equal(known("billing:invoice"), "Invoices");
-  assert.equal(known(issues.key), undefined);
+  assert.equal(known(issueEntity.key), undefined);
 
   // Another bounded context: its model beside it, and one its entity carries.
-  await draw({ metas: { "billing:paid": paid }, entities: [issues] });
+  await draw({ metas: { "billing:paid": paid }, entities: [issueEntity] });
   assert.equal(known("billing:paid"), "Invoice paid");
-  assert.equal(known(issues.key), issues.meta?.name?.default);
+  assert.equal(known(issueEntity.key), issueEntity.meta?.name?.default);
   assert.equal(known("billing:invoice"), "Invoices");
   await act(async () => root.unmount());
 });

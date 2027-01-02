@@ -46,18 +46,81 @@ type PartName<Name extends string, Held, Depth extends 0 | 1 | 2> = Held extends
  *
  *     FieldName<Sale>            ->  "id" | "customer_id" | "receipt" | "receipt.number" | …
  *     FieldName<T extends Fact>  ->  what every fact has: a template names those, whoever fills it
- *     FieldName<AnyRecord>       ->  string: nobody said which ones it has
+ *     FieldName<AnyRecord>       ->  string: nobody said which ones it has, as of any `object`
  *
  * Context: names were plain text, so `columns={["due_dat"]}` compiled and the list was drawn with an
  * empty column. The record's type comes from its contract; a name it does not have is an error where
  * it is written, and the ones it has are offered while writing.
+ *
+ * A name never says what the record is (`NoInfer`): from `["due_dat"]` the compiler would make up a
+ * record that has a `due_dat`.
  */
-export type FieldName<T, Depth extends 0 | 1 | 2 = 2> = string extends keyof T
+export type FieldName<T, Depth extends 0 | 1 | 2 = 2> = NoInfer<
+  [keyof T] extends [never]
+    ? string
+    : string extends keyof T
+      ? string
+      : | (keyof T & string)
+        | {
+            [Name in Fields<T>]-?: PartName<Name, NonNullable<T[Name]>, Depth>;
+          }[Fields<T>]
+>;
+
+/**
+ * What a field holds, by the name every piece takes: a field of the record, or a part of a value it
+ * embeds.
+ *
+ *     FieldValue<Sale, "note">            ->  string
+ *     FieldValue<Sale, "receipt.number">  ->  string
+ *     FieldValue<AnyRecord, "note">       ->  unknown: nobody said what it holds
+ */
+export type FieldValue<T, Name extends string> = string extends keyof T
+  ? unknown
+  : Name extends keyof T
+    ? T[Name]
+    : Name extends `${infer Holder}.${infer Part}`
+      ? Holder extends keyof T
+        ? FieldValue<NonNullable<T[Holder]>, Part>
+        : unknown
+      : unknown;
+
+/** The text of each value there is; any, when nobody said which ones. */
+type TextOf<Value> = unknown extends Value
   ? string
-  : | (keyof T & string)
-    | {
-        [Name in Fields<T>]-?: PartName<Name, NonNullable<T[Name]>, Depth>;
-      }[Fields<T>];
+  : Value extends null | undefined
+    ? never
+    : Value extends string
+      ? Value | `${Value}`
+      : Value extends number | boolean
+        ? `${Value}`
+        : string;
+
+declare const undecided: unique symbol;
+/** `true` of every value there is. Of a type parameter the compiler cannot tell. */
+type IsKnown<Value> = [Value] extends [{ readonly [undecided]: true }] ? false : true;
+
+/**
+ * A value of a choice — a state, a priority — as what is said of each one names it: by its text.
+ *
+ *     ChoiceOf<"open" | "paid" | null>  ->  "open" | "paid"
+ *     ChoiceOf<boolean>                 ->  "true" | "false"
+ *     ChoiceOf<string>                  ->  string: nobody said which ones there are
+ *     ChoiceOf<T["state"]>              ->  any text: a template over any record cannot tell yet
+ */
+export type ChoiceOf<Value> =
+  TextOf<Value> | ([IsKnown<Value>] extends [true] ? never : string);
+
+/** One record of the list a field holds: `LineOf<Sale, "lines">` is a line of a sale, whether the
+ *  field holds them or a page of them. */
+export type LineOf<T, Name extends string> =
+  NonNullable<FieldValue<T, Name>> extends
+    | readonly (infer Line extends object)[]
+    | { readonly items: readonly (infer Line extends object)[] }
+    ? Line
+    : AnyRecord;
+
+/** Several fields of a record, each by its name and with what it holds: `{ "receipt.number": "0042" }`. */
+export type FieldValues<T> = { [Name in FieldName<T>]?: FieldValue<T, Name> | null };
 
 /** The field of the record and the rest of the path: `receipt.number` → `receipt`, `number`. */
 function stepOf(name: string): { holder: string; part: string } {
@@ -97,14 +160,15 @@ export function fieldMetaOf(
  *  (`recibo.numero`). */
 export function valueAt(
   meta: Meta | null | undefined,
-  record: Readonly<Record<string, unknown>> | null | undefined,
+  record: object | null | undefined,
   name: string,
 ): unknown {
   if (record === null || record === undefined) return undefined;
+  const values = record as AnyRecord;
   if (!name.includes(".") || meta?.fields[name] !== undefined || Object.hasOwn(record, name))
-    return record[name];
+    return values[name];
   const { holder, part } = stepOf(name);
-  const held = record[holder];
+  const held = values[holder];
   return isRecord(held) ? valueAt(meta?.fields[holder]?.definition, held, part) : undefined;
 }
 
@@ -120,13 +184,13 @@ export function valueAt(
  */
 export function changeAt(
   meta: Meta | null | undefined,
-  record: Readonly<Record<string, unknown>>,
+  record: object,
   name: string,
   next: unknown,
 ): AnyRecord {
   if (fieldAt(meta, name).meta === meta) return { [name]: next };
   const { holder, part } = stepOf(name);
-  const held = record[holder];
+  const held = (record as AnyRecord)[holder];
   const whole = isRecord(held) ? held : {};
   const field = meta?.fields[holder];
   const written = { ...whole, ...changeAt(field?.definition, whole, part, next) };
@@ -138,12 +202,12 @@ export function changeAt(
  *  over what the record holds in the rest of it. */
 export const recordWith = (
   meta: Meta | null | undefined,
-  record: AnyRecord,
+  record: object,
   values: AnyRecord,
 ): AnyRecord =>
-  Object.entries(values).reduce(
+  Object.entries(values).reduce<AnyRecord>(
     (now, [name, next]) => ({ ...now, ...changeAt(meta, now, name, next) }),
-    record,
+    record as AnyRecord,
   );
 
 /** Where the server points at a field (`pathOf`): `receipt.number` is `receipt/number`. */

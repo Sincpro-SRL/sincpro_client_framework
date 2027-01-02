@@ -70,3 +70,26 @@ export function momentOf(identity: string): string | null {
   if (!isEntityId(hex)) return null;
   return new Date(Number.parseInt(hex.slice(0, 12), 16)).toISOString();
 }
+
+let defined = 0;
+
+/**
+ * The key of something an application defines while it loads — a collection, a record —, one for
+ * each: `"collection:3"`. It tells two definitions of this process apart, and is never stored.
+ */
+export function definitionKey(what: string): string {
+  defined += 1;
+  return `${what}:${defined}`;
+}
+
+/**
+ * What is said of a definition written inside what draws it: every draw makes another one, so none of
+ * them is ever on screen. React would stop it with «Too many re-renders», which says nothing of it.
+ */
+export function definedWhileDrawn(define: string, name: string | undefined): TypeError {
+  const what = name === undefined ? "What is drawn here" : `"${name}"`;
+  return new TypeError(
+    `${what} is defined again on every draw, and each one is another: write its ` +
+      `\`${define}\` outside of the component`,
+  );
+}

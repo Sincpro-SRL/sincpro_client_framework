@@ -1,11 +1,6 @@
 import { newEntityId } from "@sincpro/client-framework/domains/common/domain/ids";
 import { timeZoneNow } from "@sincpro/client-framework/domains/common/infrastructure/time";
-import type {
-  MetaStore,
-  OperationTransport,
-  Records,
-} from "@sincpro/client-framework/domains/entities/entrypoints";
-import { knownModelOf } from "@sincpro/client-framework/domains/fields/entrypoints";
+import type { RecordDefinition } from "@sincpro/client-framework/domains/records/domain/definition";
 import {
   createdKeyOf,
   creationOf,
@@ -14,16 +9,23 @@ import {
   nothingOf,
 } from "@sincpro/client-framework/domains/records/domain/edit";
 import { missingOf } from "@sincpro/client-framework/domains/records/domain/missing";
+import {
+  createRecord,
+  type RecordCall,
+  saveRecord,
+} from "@sincpro/client-framework/domains/records/services/asking";
 import { retryKeys } from "@sincpro/client-framework/domains/server/entrypoints";
 import {
   type AnyRecord,
   type Expression,
+  type Filter,
   InvalidCriteria,
   isAll,
   isCondition,
   isDynamic,
   matches,
   type Meta,
+  readFilter,
 } from "@sincpro/criteria";
 
 /** A new record as a picker would make it, from what was typed in it. */
@@ -63,7 +65,7 @@ function isUnder(cut: Expression | undefined, values: AnyRecord, meta: Meta): bo
  *
  *     newChoiceOf(customerMeta, "Globex")
  *       ->  { values: { name: "Globex" }, isWhole: true }
- *     newChoiceOf(contactMeta, "Ana", { field: "customer_id", operator: "=", value: "C-4" })
+ *     newChoiceOf(contactMeta, "Ana", ["customer_id", "=", "C-4"])
  *       ->  { values: { customer_id: "C-4", name: "Ana" }, isWhole: true }
  *     newChoiceOf(invoiceMeta, "Globex")
  *       ->  { values: {}, isWhole: false }     // it displays its number, which is the server's
@@ -78,9 +80,10 @@ function isUnder(cut: Expression | undefined, values: AnyRecord, meta: Meta): bo
 export function newChoiceOf(
   meta: Meta | null | undefined,
   typed: string,
-  cut?: Expression,
+  narrowedTo?: Filter,
 ): NewChoice {
   if (meta == null) return { values: {}, isWhole: false };
+  const cut = narrowedTo && readFilter(narrowedTo);
   const name = meta.display;
   const field = name === undefined ? undefined : meta.fields[name];
   const isWritten =
@@ -100,27 +103,25 @@ export function newChoiceOf(
 
 /**
  * Stores a new record without a form, the way its form would: by `Edit` under a key minted here, or
- * by `create`. It answers its key — `null` when the server did not say it —, and throws what the
- * server said when it was refused.
+ * by `create`. It answers its key — `null` when whoever stored it did not say it —, and throws what
+ * it was refused with.
  */
-export async function storeNew<T extends AnyRecord>(
-  {
-    entity,
-    operations,
-    metas,
-  }: { entity: Records<T>; operations: OperationTransport; metas: MetaStore },
+export async function storeNew(
+  definition: RecordDefinition,
   values: AnyRecord,
+  call: RecordCall = {},
 ): Promise<string | null> {
-  const meta = knownModelOf(metas, entity) ?? null;
+  const meta = call.meta ?? definition.meta ?? null;
   const born = { ...defaultsOf(meta), ...values };
-  const access = entity.access(operations);
   const body = creationOf(meta, born);
-  if (isBornByEdit(entity, meta)) {
+  if (isBornByEdit(definition, meta)) {
     const id = newEntityId();
     const changed = Object.keys(values);
-    await access.save({ id, original: {}, form: born, values: body, changed, draft: null });
+    const edit = { id, original: {}, form: born, values: body, changed, draft: null };
+    await saveRecord(definition as RecordDefinition<AnyRecord>, edit, call);
     return id;
   }
   const idempotencyKey = retryKeys().keyFor(body);
-  return createdKeyOf(meta ?? entity, await access.create(body, { idempotencyKey }));
+  const answer = await createRecord(definition, body, { ...call, idempotencyKey });
+  return createdKeyOf(meta ?? definition, answer);
 }

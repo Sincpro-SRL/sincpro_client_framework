@@ -9,15 +9,6 @@ export {
 } from "@sincpro/client-framework/domains/queries/domain/gesture";
 export { isLate } from "@sincpro/client-framework/domains/queries/domain/late";
 export {
-  type AnswerOf,
-  type BodyOf,
-  callFor,
-  type CommandAnswer,
-  type CommandName,
-  type CommandsOf,
-  type InputOf,
-} from "@sincpro/client-framework/domains/queries/services/entity-call";
-export {
   type DehydratedState,
   getQueryData,
   type QueryBoundedContext,
@@ -28,8 +19,4 @@ export {
   type ResponseOf,
   type ScreenQuery,
 } from "@sincpro/client-framework/domains/queries/services/queries";
-export {
-  prefetchQueries,
-  readRecordOnServer,
-  type RecordRead,
-} from "@sincpro/client-framework/domains/queries/services/server-render";
+export { prefetchQueries } from "@sincpro/client-framework/domains/queries/services/server-render";

@@ -1,4 +1,4 @@
-import type { SummaryFields } from "@sincpro/client-framework/domains/entities/entrypoints";
+import type { SummaryFields } from "@sincpro/client-framework/domains/contracts/entrypoints";
 import {
   recordKeyOf,
   recordNameOf,
@@ -36,12 +36,13 @@ export type LookupOption = {
  */
 export function lookupOf(
   source: KeySource | null | undefined,
-  rows: readonly AnyRecord[],
+  rows: readonly object[],
   summary: SummaryFields = {},
   locale?: string,
 ): LookupOption[] {
   const meta = metadataOf(source);
   return rows.map((row) => {
+    const record = row as AnyRecord;
     const id = recordKeyOf(source, row);
     const label = recordNameOf(meta, row, locale) || id;
     const imageField = summaryFieldsOf(meta, row, summary).image;
@@ -49,7 +50,7 @@ export function lookupOf(
       imageField === undefined ? null : pictureOf(valueAt(meta, row, imageField));
     const image = picture === null ? {} : { image: picture };
     return label === id
-      ? { id, label, ...image, record: row }
-      : { id, label, detail: id, ...image, record: row };
+      ? { id, label, ...image, record }
+      : { id, label, detail: id, ...image, record };
   });
 }

@@ -1,6 +1,6 @@
 import { BIND, type Run } from "@sincpro/client-framework/domains/context/entrypoints";
-import type { RemoteOperation } from "@sincpro/client-framework/domains/entities/entrypoints";
-import { writes } from "@sincpro/client-framework/domains/entities/entrypoints/internal";
+import type { RemoteOperation } from "@sincpro/client-framework/domains/contracts/entrypoints";
+import { writes } from "@sincpro/client-framework/domains/contracts/entrypoints/internal";
 import type { Span } from "@sincpro/client-framework/domains/observability/entrypoints";
 
 /**

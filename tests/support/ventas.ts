@@ -1,4 +1,4 @@
-import { defineMeta, entity, field, operation, records } from "@sincpro/client-framework";
+import { defineEntity, defineMeta, field, operation } from "@sincpro/client-framework";
 
 /**
  * A sales domain DECLARED BY HAND — no sincpro_framework behind it. The same thing an app does
@@ -239,8 +239,7 @@ export const VENTAS = {
   "/facturas": { meta: facturaMeta, rows: FACTURAS },
 };
 
-/** Facturas as a contract would publish them: searched, opened and confirmed by operation. */
-export const facturas = records(entity<Factura>("ventas:factura", { model: "Factura" }), {
+export const facturaOperations = {
   search: operation<{ criteria?: unknown }, { facturas: Factura[] }>({
     identity: "ventas.QueryListFacturas",
     role: "search",
@@ -257,14 +256,27 @@ export const facturas = records(entity<Factura>("ventas:factura", { model: "Fact
     targets: { Factura: "number" },
     rest: { method: "GET", path: "/facturas/{number}" },
   }),
-  commands: {
-    confirm: operation<{ number: string }, { ok: boolean }>({
-      identity: "ventas.CommandConfirmFactura",
-      role: "command",
-      query: false,
-      entities: ["Factura"],
-      targets: { Factura: "number" },
-      rest: { method: "POST", path: "/facturas/{number}/confirm" },
-    }),
+  confirm: operation<{ number: string }, { ok: boolean }>({
+    identity: "ventas.CommandConfirmFactura",
+    role: "command",
+    query: false,
+    entities: ["Factura"],
+    targets: { Factura: "number" },
+    rest: { method: "POST", path: "/facturas/{number}/confirm" },
+  }),
+};
+
+/** Facturas as a contract would publish them: searched, opened and confirmed by operation. */
+export const facturas = defineEntity<
+  Factura,
+  Record<never, never>,
+  { confirm: typeof facturaOperations.confirm }
+>({
+  name: "Factura",
+  boundedContext: "ventas",
+  collection: { search: facturaOperations.search },
+  record: {
+    get: facturaOperations.get,
+    commands: { confirm: facturaOperations.confirm },
   },
 });

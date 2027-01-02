@@ -1,6 +1,6 @@
 import { markRepeatable } from "@sincpro/client-framework/domains/common/domain/repeatable";
-import { touches } from "@sincpro/client-framework/domains/queries/domain/changes";
 import type { Call, Change } from "@sincpro/client-framework/domains/server/entrypoints";
+import { touches } from "@sincpro/client-framework/domains/server/entrypoints/internal";
 import {
   type BoundedContext,
   type Command,
@@ -237,18 +237,18 @@ export class QueryCache {
     if (entry !== undefined) this.invalidateEntry(entry);
   }
 
-  /** `key`'s Response is old whenever a write touches one of `models` — from now on, whether a
+  /** `key`'s Response is old whenever a write touches one of `names` — from now on, whether a
    *  screen shows it or not. */
-  follow(key: string, models: readonly string[]): void {
+  follow(key: string, names: readonly string[]): void {
     const entry = this.entryOf(key);
-    for (const model of models) entry.follows.add(model);
+    for (const name of names) entry.follows.add(name);
   }
 
   /** A write: every Response that follows what it touched is old, shown or not. */
   changed(change: Change): void {
     for (const entry of this.entries.values())
-      for (const model of entry.follows)
-        if (touches(change, { model })) {
+      for (const name of entry.follows)
+        if (touches(change, name)) {
           this.invalidateEntry(entry);
           break;
         }
