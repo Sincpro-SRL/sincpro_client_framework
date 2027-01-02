@@ -38,16 +38,23 @@ type Named<Name extends string> = NoInfer<Name> | "count";
  *       "Average ticket": measure.avg("amount"),
  *       Customers: measure.countDistinct("customer_id"),
  *     }
+ *
+ * Context: the figures are written as a mapped type and not as a `Record`. While the names are still
+ * being worked out TypeScript does not look inside a `Record`, so `measure.sum(…)` never learns which
+ * structure it adds up: a field misspelt would compile, and one of a class or an interface would not.
  */
 export type Measures<T = AnyRecord, Name extends string = string> =
   | readonly (Fields<T> & Name)[]
-  | Readonly<Record<Name, Measure<T> | Calculated<Named<Name>>>>;
+  | { readonly [Figure in Name]: Measure<T> | Calculated<Named<Name>> };
 
 /** The same where a whole level is in hand, and a group may be told among the others of it: what part of
- *  it (`shareOf`), how much more than the one before (`growthOf`). */
+ *  it (`shareOf`), how much more than the one before (`growthOf`). Context: a mapped type for the reason
+ *  `Measures` is one. */
 export type PivotMeasures<T = AnyRecord, Name extends string = string> =
   | readonly (Fields<T> & Name)[]
-  | Readonly<Record<Name, Measure<T> | Calculated<Named<Name>> | Compared<Named<Name>>>>;
+  | {
+      readonly [Figure in Name]: Measure<T> | Calculated<Named<Name>> | Compared<Named<Name>>;
+    };
 
 const TOTALS: ReadonlySet<string> = new Set(["sum", "avg", "min", "max"]);
 

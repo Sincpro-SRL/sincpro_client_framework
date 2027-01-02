@@ -94,9 +94,9 @@ export function useMany(collection: Collection<Sale>) {
   groups.group(["stat"]);
   // @ts-expect-error — no sale has it
   useGroups(collection, { measures: ["amont"] });
-  useGroups(collection, { measures: { "Average ticket": measure.avg<Sale>("amount") } });
+  useGroups(collection, { measures: { "Average ticket": measure.avg("amount") } });
   // @ts-expect-error — no sale has it
-  useGroups(collection, { measures: { "Average ticket": measure.avg<Sale>("amont") } });
+  useGroups(collection, { measures: { "Average ticket": measure.avg("amont") } });
 
   usePivot(collection, {
     rows: "state",
@@ -108,13 +108,15 @@ export function useMany(collection: Collection<Sale>) {
   usePivot(collection, {
     rows: { field: "sold_on", part: "month" },
     measures: {
-      Sold: measure.sum<Sale>("amount"),
+      Sold: measure.sum("amount"),
       Ticket: calculated(["Sold", "count"], (sold, count) => sold / count),
       Share: shareOf("Sold"),
     },
     order: ["-Sold", "state"],
     whereMeasures: ["Sold", ">", 1000],
   });
+  // @ts-expect-error — no sale has it
+  usePivot(collection, { rows: "state", measures: { Sold: measure.sum("amont") } });
   // @ts-expect-error — a side is a list of levels: a month of a date is one of them
   usePivot(collection, { rows: "state", columns: ["sold_on", "month"] });
   const figures = { Sold: measure.sum<Sale>("amount") };
@@ -140,6 +142,9 @@ export function useMany(collection: Collection<Sale>) {
   usePivot(collection, { rows: "state", columns: "state", measures: ["amont"] });
 
   useStages(collection, "state", { measures: ["amount"] });
+  useStages(collection, "state", { measures: { Sold: measure.sum("amount") } });
+  // @ts-expect-error — no sale has it
+  useStages(collection, "state", { measures: { Sold: measure.sum("amont") } });
   // @ts-expect-error — no sale has it
   useStages(collection, "stat");
 
@@ -147,6 +152,16 @@ export function useMany(collection: Collection<Sale>) {
   void batch.run({ by: "keys", keys: ["s-1"] }, { amount: 5, "receipt.number": "0042" });
   // @ts-expect-error — no sale has it
   void batch.run({ by: "keys", keys: ["s-1"] }, { amont: 5 });
+}
+
+/** The same of a structure written as a `type`: it is taken where any record is, so a figure that did not
+ *  learn whose it is took any name. */
+export function useTyped(collection: Collection<{ state: string; amount: number }>) {
+  usePivot(collection, { rows: "state", measures: { Sold: measure.sum("amount") } });
+  // @ts-expect-error — no field of it
+  usePivot(collection, { rows: "state", measures: { Sold: measure.sum("amont") } });
+  // @ts-expect-error — no field of it
+  useGroups(collection, { measures: { Sold: measure.sum("amont") } });
 }
 
 export const open = defineList(saleEntity, {

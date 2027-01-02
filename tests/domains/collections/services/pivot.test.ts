@@ -205,11 +205,11 @@ test("with no columns what each region sold is in the same answer", async () => 
 test("everything, as one: what can be told from the groups, and nothing invented of the rest", async () => {
   const measures = {
     Sold,
-    Sales: measure.count<Sale>("id"),
-    Least: measure.min<Sale>("amount"),
-    Most: measure.max<Sale>("amount"),
-    Average: measure.avg<Sale>("amount"),
-    Products: measure.countDistinct<Sale>("product"),
+    Sales: measure.count("id"),
+    Least: measure.min("amount"),
+    Most: measure.max("amount"),
+    Average: measure.avg("amount"),
+    Products: measure.countDistinct("product"),
     Ticket: calculated(["Sold", "Sales"], (sold: number, count: number) => sold / count),
     Share: shareOf("Sold"),
   };
