@@ -2,7 +2,10 @@ import {
   type Collection,
   type RecordReading,
   useBatchEdit,
+  useCollection,
+  useCount,
   useGroups,
+  useLookup,
   usePivot,
   useRecord,
   useRelated,
@@ -16,7 +19,9 @@ import {
   defineEntity,
   defineList,
   defineRecord,
+  exportCollection,
   readCollection,
+  readEveryRow,
   readPivot,
   shareOf,
 } from "@sincpro/client-framework/records";
@@ -40,7 +45,7 @@ const sales = defineCollection<Sale>({
   order: ["state", "-amount"],
   groupBy: ["state", ["sold_on", "month"]],
   groupOrder: "-count",
-  criteria: criteria<Sale>().selection(["state", "=", "open"]),
+  criteria: ["state", "=", "open"],
 });
 const saleEntity = defineEntity({
   boundedContext: "shop",
@@ -77,6 +82,33 @@ export function useOne(id: string) {
   useRelated(reading, "lines", [{ sku: "bread" }]);
   // @ts-expect-error — no relation of a sale
   useRelated(reading, "line", [{ sku: "bread" }]);
+}
+
+/** What a screen always asks of them: a condition by itself, several, or a whole criteria. */
+export function useAsked(rows: readonly Sale[]) {
+  useCollection(sales, { criteria: ["amount", ">", 10] });
+  useCollection(rows, { criteria: ["amount", ">", 10] });
+  useCollection(sales, {
+    criteria: { any: [["state", "=", "paid"], { all: [["amount", ">", 10]] }] },
+  });
+  useCollection(sales, {
+    criteria: criteria<Sale>().selection(["amount", ">", 10]).limit(3),
+  });
+  useCollection(sales, { criteria: { archived: "only" } });
+  useCount(sales, ["state", "=", "paid"]);
+  useLookup(sales, { criteria: ["state", "=", "paid"] });
+  // @ts-expect-error — no sale has it
+  useCollection(sales, { criteria: ["amont", ">", 10] });
+  // @ts-expect-error — no sale has it
+  useCollection(rows, { criteria: ["amont", ">", 10] });
+  // @ts-expect-error — no sale has it
+  useCollection(sales, { criteria: { any: [["amont", ">", 10]] } });
+  // @ts-expect-error — no operator of criteria
+  useCollection(sales, { criteria: ["amount", "is", 10] });
+  // @ts-expect-error — no sale has it
+  useCount(sales, ["stat", "=", "paid"]);
+  // @ts-expect-error — no sale has it
+  useLookup(sales, { criteria: ["stat", "=", "paid"] });
 }
 
 export function useMany(collection: Collection<Sale>) {
@@ -183,11 +215,23 @@ export function useTyped(collection: Collection<{ state: string; amount: number 
 
 /** Asked with nobody drawing, it is checked as on a screen. */
 export async function readMany() {
+  await readCollection(sales, ["amount", ">", 1]);
+  // @ts-expect-error — no sale has it
+  await readCollection(sales, ["amont", ">", 1]);
+  await readEveryRow(sales, { criteria: ["amount", ">", 1] });
+  // @ts-expect-error — no sale has it
+  await readEveryRow(sales, { criteria: ["amont", ">", 1] });
+  await exportCollection(sales, ["amount", ">", 1]);
+  // @ts-expect-error — no sale has it
+  await exportCollection(sales, ["amont", ">", 1]);
   await readCollection(sales, criteria<Sale>().selection(["amount", ">", 1]));
   await readCollection(sales, { selection: { field: "amount", operator: ">", value: 1 } });
   // @ts-expect-error — no sale has it
   await readCollection(sales, { selection: { field: "amont", operator: ">", value: 1 } });
   await readPivot(sales, { rows: "state", order: "-amount" });
+  await readPivot(sales, { rows: "state" }, { criteria: ["amount", ">", 1] });
+  // @ts-expect-error — no sale has it
+  await readPivot(sales, { rows: "state" }, { criteria: ["amont", ">", 1] });
   // @ts-expect-error — no sale has it
   await readPivot(sales, { rows: "state", order: "-amont" });
 }
@@ -195,7 +239,7 @@ export async function readMany() {
 export const open = defineList(saleEntity, {
   id: "open",
   title: "Open",
-  criteria: criteria<Sale>().selection(["state", "=", "open"]),
+  criteria: ["state", "=", "open"],
   filters: [{ id: "dear", label: "Dear", selection: ["amount", ">", 100] }],
 });
 export const charge = defineAction(saleEntity, {
@@ -204,6 +248,10 @@ export const charge = defineAction(saleEntity, {
   command: () => undefined,
   when: ["state", "=", "open"],
 });
+// @ts-expect-error — no sale has it
+defineList(saleEntity, { id: "lost", title: "Lost", criteria: ["stat", "=", "lost"] });
+// @ts-expect-error — no sale has it
+defineCollection<Sale>({ rows: [], criteria: ["stat", "=", "open"] });
 // @ts-expect-error — no sale has it
 defineCollection<Sale>({ rows: [], order: "-amont" });
 // @ts-expect-error — no sale has it

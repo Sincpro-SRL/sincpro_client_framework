@@ -15,12 +15,14 @@ import {
   type CriteriaLike,
   type Expression,
   type Fields,
+  type Filter,
   type GroupField,
   type Level,
   merge,
   type OrderBy,
   parseOrder,
   plain,
+  readFilter,
   readLevel,
   type Sort,
   type Source,
@@ -88,6 +90,21 @@ export type CollectionCommands = Readonly<
   Record<string, AnsweredBy<[chosen: never, asked: never], unknown>>
 >;
 
+/** Which ones are asked for: a condition by itself — `["state", "=", "open"]` —, several put together
+ *  (`selection.any`), or a whole criteria when more than that is said. */
+export type Asking<T> = Filter<T> | CriteriaLike<T>;
+
+/** What a condition is written with, and a criteria is not. */
+const CONDITION_PARTS = ["field", "all", "any", "negate", "through"] as const;
+
+const isCondition = <T>(given: Asking<T>): given is Filter<T> =>
+  Array.isArray(given) || CONDITION_PARTS.some((part) => part in given);
+
+/** What is asked, as criteria writes it. */
+export function askingOf<T>(given: Asking<T>): Criteria<T> {
+  return isCondition(given) ? { selection: readFilter<T>(given) } : plain<T>(given);
+}
+
 type Ordered<T> = OrderBy<Fields<T>> | Sort<T>;
 
 /** An order, as a URL writes it — `"-due_date"` — or as criteria does; by one field, or by several:
@@ -114,8 +131,9 @@ export function splittingOf<T>(given: Splitting<T> | null | undefined): readonly
 
 /** How a collection opens, before anybody touches it. */
 export type CollectionOpening<T> = {
-  /** What it always asks: under everything a person searches, filters or groups. */
-  readonly criteria?: CriteriaLike<T> | undefined;
+  /** What it always asks: under everything a person searches, filters or groups. `["state", "=", "open"]`,
+   *  or a criteria. */
+  readonly criteria?: Asking<T> | undefined;
   /** The order it opens in, before anyone clicks a header. */
   readonly order?: Ordering<T> | undefined;
   /** Grouped from the start: `"state"`, or `["state", ["sold_on", "month"]]`. Whoever has the rows
@@ -152,7 +170,7 @@ export type OpeningQuestion = {
 export function openingOf<T>(written: CollectionOpening<T>): OpeningQuestion {
   const { criteria, order, groupBy, open = 0, groupOrder, tree } = written;
   return {
-    criteria: criteria && (plain<T>(criteria) as Criteria),
+    criteria: criteria && (askingOf<T>(criteria) as Criteria),
     order: orderingOf(order) as readonly Sort[],
     groupBy: splittingOf(groupBy) as readonly Level[],
     open,
@@ -302,8 +320,8 @@ export type CollectionQuestion<T> = {
   /** What its search takes beside the criteria — the record it lives under:
    *  `{ tenant_id: "acme" }`. */
   params?: Readonly<Record<string, string>> | undefined;
-  /** What it always asks here — a scope. Search, filter and order AND it. */
-  criteria?: CriteriaLike<T> | undefined;
+  /** What it always asks here — `["state", "=", "open"]`, or a criteria. Search, filter and order AND it. */
+  criteria?: Asking<T> | undefined;
   /** The order it opens in here. */
   order?: Ordering<T> | undefined;
   /** Rows per page. 50 by default. */
@@ -331,7 +349,7 @@ export function firstQuestion<T extends object>(
     opening.criteria as Criteria<T> | undefined,
     always.length === 0 ? undefined : { order: [...always] },
     cut,
-    own.criteria && plain<T>(own.criteria),
+    own.criteria && askingOf<T>(own.criteria),
     here.length === 0 ? undefined : { order: [...here] },
   ].filter((one): one is Criteria<T> => one !== undefined);
   const asked =

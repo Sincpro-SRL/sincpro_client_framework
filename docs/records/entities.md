@@ -49,7 +49,6 @@ import {
   type RecordOf,
 } from "@sincpro/client-framework";
 import { defineAction, defineList } from "@sincpro/client-framework/records";
-import { criteria } from "@sincpro/criteria";
 
 const dueMeta = defineMeta({
   identity: "id",
@@ -78,7 +77,7 @@ assert.deepEqual(openedBy(dueEntity.newRef({ state: "open" })), { new: { state: 
 const open = defineList(dueEntity, {
   id: "open",
   title: "To collect",
-  criteria: criteria<Due>().selection(["state", "=", "open"]),
+  criteria: ["state", "=", "open"],
 });
 assert.equal(open.key, "payments:due-open");
 

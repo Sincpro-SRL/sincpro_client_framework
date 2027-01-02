@@ -1,4 +1,6 @@
 import {
+  type Asking,
+  askingOf,
   type CollectionDefinition,
   type CollectionQuestion,
   firstLevelOf,
@@ -41,7 +43,6 @@ import {
   matching,
   type Meta,
   type Page,
-  plain,
   type Source,
 } from "@sincpro/criteria";
 
@@ -105,10 +106,10 @@ const isEvery = <Row>(answer: RowsAnswer<Row>): answer is readonly Row[] =>
  */
 export async function readCollection<T extends object, Row = T>(
   definition: CollectionDefinition<T>,
-  criteria: CriteriaLike<NoInfer<Row>>,
+  criteria: Asking<NoInfer<Row>>,
   call: UseCaseCall = {},
 ): Promise<Page<Row>> {
-  const asked = plain<AnyRecord>(criteria as CriteriaLike);
+  const asked = askingOf(criteria as Asking<AnyRecord>);
   const { rows, source, search, group, key } = definition;
   const meta = call.meta ?? definition.meta ?? null;
   const described = { ...definition, meta: meta ?? undefined } as CollectionDefinition;
@@ -271,7 +272,7 @@ export async function readEveryRow<T extends object>(
     criteria,
     limit = EVERY_ROW,
     ...call
-  }: UseCaseCall & { criteria?: CriteriaLike<T> | undefined; limit?: number } = {},
+  }: UseCaseCall & { criteria?: Asking<T> | undefined; limit?: number } = {},
 ): Promise<readonly T[]> {
   const { rows, source, search, key, opening } = definition;
   const isWhole = criteria === undefined && opening.criteria === undefined;
@@ -320,12 +321,12 @@ type Exported =
  */
 export async function exportCollection<T extends object>(
   definition: CollectionDefinition<T>,
-  criteria: CriteriaLike<T>,
+  criteria: Asking<T>,
   call: UseCaseCall = {},
 ): Promise<readonly string[]> {
   const { export: who, key } = definition;
   if (who === undefined) throw new TypeError(`${key} says nobody who exports it`);
-  const { pagination: _page, ...asked } = plain<AnyRecord>(criteria as CriteriaLike);
+  const { pagination: _page, ...asked } = askingOf(criteria as Asking<AnyRecord>);
   const answer = isOperation(who)
     ? await askOperation<Exported>(
         who,

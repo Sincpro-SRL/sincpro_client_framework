@@ -1,6 +1,10 @@
 "use client";
 
-import { isCollectionDefinition } from "@sincpro/client-framework/domains/collections/entrypoints";
+import {
+  type Asking,
+  askingOf,
+  isCollectionDefinition,
+} from "@sincpro/client-framework/domains/collections/entrypoints";
 import { rootKeyOf } from "@sincpro/client-framework/domains/collections/entrypoints/internal";
 import type { MetaOf } from "@sincpro/client-framework/domains/contracts/entrypoints";
 import {
@@ -16,14 +20,7 @@ import {
   type CollectionFrom,
   useCollection,
 } from "@sincpro/client-framework/domains/screens/services/use-collection";
-import {
-  type AnyRecord,
-  type Criteria,
-  type CriteriaLike,
-  merge,
-  type Meta,
-  plain,
-} from "@sincpro/criteria";
+import { type AnyRecord, type Criteria, merge, type Meta } from "@sincpro/criteria";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /** The records that may be chosen, as they are searched, and the chosen ones by name. */
@@ -103,7 +100,7 @@ export function useLookup<T extends object>(
      * Which ones may be chosen at all — the contacts OF the chosen customer, the warehouses
      * OF the branch. Applied under whatever is typed; a new scope starts over.
      */
-    criteria?: CriteriaLike<T> | undefined;
+    criteria?: Asking<T> | undefined;
     /** The key of the chosen one, to keep its name (`chosen`). */
     value?: string | undefined;
     /** The keys chosen in a many2many, to keep their names (`chosenAll`). */
@@ -125,7 +122,7 @@ export function useLookup<T extends object>(
     learned.root === root
       ? learned.meta
       : knownModelOf(metas, { key: root, meta: described });
-  const under = options.criteria && plain<T>(options.criteria);
+  const under = options.criteria && askingOf<T>(options.criteria);
   const scope = excluding(under, options.exclude, keyed);
   // «More», not pages: a choice list grows downwards, and its ceiling keeps it light.
   const collection = useCollection(from, {
@@ -157,7 +154,7 @@ export function useLookup<T extends object>(
   const learn = useCallback(
     async (keys: readonly string[], meta: Meta, signal?: AbortSignal) => {
       const key = keyFieldOf(meta);
-      const criteria: CriteriaLike = {
+      const criteria: Criteria = {
         selection:
           keys.length === 1
             ? { field: key, operator: "=", value: keys[0] ?? "" }

@@ -1,5 +1,7 @@
 import { workedOutOf } from "@sincpro/client-framework/domains/collections/domain/calculated";
 import {
+  type Asking,
+  askingOf,
   type CollectionDefinition,
   orderingOf,
   splittingOf,
@@ -31,7 +33,6 @@ import {
   type AnyRecord,
   type Bucket,
   type Criteria,
-  type CriteriaLike,
   type Expression,
   type Filter,
   GROUP_COUNT,
@@ -40,7 +41,6 @@ import {
   type MeasureFunction,
   type Meta,
   type Page,
-  plain,
   readFilter,
   type Sort,
 } from "@sincpro/criteria";
@@ -253,7 +253,7 @@ export async function readPivot<T extends object, const Name extends string = ne
   const answer = await askPivot<T>(
     (question) => readCollection<T, Bucket<T>>(definition, question as never, call),
     definition.key,
-    criteria === undefined ? {} : plain<T>(criteria),
+    criteria === undefined ? {} : askingOf<T>(criteria),
     asked,
   );
   return {
@@ -264,6 +264,6 @@ export async function readPivot<T extends object, const Name extends string = ne
 
 /** How a pivot is read: what is asked of the collection first, and the language it is read in. */
 export type PivotCall<T> = UseCaseCall & {
-  readonly criteria?: CriteriaLike<T> | undefined;
+  readonly criteria?: Asking<T> | undefined;
   readonly locale?: string | undefined;
 };

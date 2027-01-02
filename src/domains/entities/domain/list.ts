@@ -128,7 +128,7 @@ export type ListDefinition<T extends object = object> = CollectionDefinition<T> 
  *     export const porCobrar = defineList(facturas, {
  *       id: "por-cobrar",
  *       title: "Por cobrar",
- *       criteria: criteria<Factura>().selection(["state", "=", "posted"]),
+ *       criteria: ["state", "=", "posted"],
  *       order: "-due_date",
  *       columns: ["number", "customer", "due_date", "amount_total"],
  *       filters: [{ id: "vencidas", label: "Vencidas", selection: ["due_date", "<", hoy] }],

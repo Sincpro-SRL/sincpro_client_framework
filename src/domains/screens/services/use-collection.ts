@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  type Asking,
   type CollectionCommands,
   type CollectionDefinition,
   type CollectionMeans,
@@ -41,7 +42,6 @@ import type {
   AnyRecord,
   Count,
   Criteria,
-  CriteriaLike,
   Dropped,
   Expression,
   Filter,
@@ -95,7 +95,7 @@ export type Collection<T extends object = AnyRecord, Commands = CollectionComman
   commands: CollectionCommandStates<Commands, T>;
   /** Asks it something else, apart from what is on screen: a page of its rows, or of the groups a
    *  grouped question makes. It is another function when what it reads of is another. */
-  read: <Row = T>(criteria: CriteriaLike<Row>, signal?: AbortSignal) => Promise<Page<Row>>;
+  read: <Row = T>(criteria: Asking<Row>, signal?: AbortSignal) => Promise<Page<Row>>;
   /** What was typed in the search box. */
   text: string;
   /** It was typed since the last pause: the rows still answer what was in the box before. */
@@ -347,7 +347,7 @@ export function useCollection<T extends object, Commands = CollectionCommands>(
   const written = JSON.stringify(params);
   const { key, rows } = definition;
   const read = useCallback(
-    <Row>(criteria: CriteriaLike<Row>, signal?: AbortSignal): Promise<Page<Row>> =>
+    <Row>(criteria: Asking<Row>, signal?: AbortSignal): Promise<Page<Row>> =>
       readCollection<T, Row>(latest.current, criteria, {
         signal,
         operations,

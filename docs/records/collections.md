@@ -124,10 +124,14 @@ On a screen it is one line, and its gestures ([the hooks](../react.md)):
 
 ```tsx
 const expenses = useCollection([{ concept: "Light", amount: 120 }], { pageSize: 10 });
-const open = useCollection(dues, { order: "-amount", pageSize: 20 });
+const open = useCollection(dues, {
+  criteria: ["state", "=", "open"], // what it always asks, under whatever a person looks for
+  order: "-amount",
+  pageSize: 20,
+});
 
 open.search("jan");
-open.filter(["state", "=", "open"]); // by a condition, or several: selection.any(…, …)
+open.filter(["amount", ">", 20]);
 open.orderBy(["state", "-amount"]);
 open.next();
 
@@ -136,6 +140,20 @@ const { selection } = useSelection(open);
 await open.commands.remind.run(selection, { text: "It is due tomorrow" });
 open.commands.remind.error; // why it was refused; `busy`, whether it is on its way
 ```
+
+## How each thing is asked
+
+One alone is written alone, several are a list, and a name that is no field of it does not compile.
+
+| What               | Written                                                                                   | Where                                                                        |
+| ------------------ | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Which ones         | `["state", "=", "open"]`, or `{ any: […] }`, `{ all: […] }` of them                       | `criteria`, `filter`, `useCount(dues, …)`, `readCollection(dues, …)`, `when` |
+| In what order      | `"-amount"`, or `["state", "-amount"]`                                                    | `order`, `orderBy`                                                           |
+| Split by what      | `"state"`, `["sold_on", "month"]`, `{ field: "sold_on", part: "day_of_week" }`, or a list | `groupBy`, `groups.group(…)`, each side of a [pivot](analysis.md)            |
+| What it adds up to | `["amount"]`, or `{ "Average ticket": measure.avg("amount") }`                            | `measures`                                                                   |
+
+`criteria` also takes a whole one, when more than which ones is said: `criteria<Due>().selection(…).limit(2)`, or
+`bucket.criteria`, which is the question that reads the records of a group.
 
 ## Who has the rows
 
@@ -218,8 +236,7 @@ assert.match(renderToString(<DuesByState />), /<ul>/);
 
 `nameOf` reads as a person does: «Paid» for `paid`, «November 2026» for a month, and a record by its name.
 `groups.group("state")` splits it another way, and so does `groups.group(["region", ["sold_on", "month"]])`, where
-`groupsOf` is the level inside an opened one. What a set is split by is written the same everywhere: a field, a level, or
-several of them.
+`groupsOf` is the level inside an opened one.
 
 ## Reference
 
@@ -239,6 +256,7 @@ several of them.
 | `Measures`, `measuresOf`, `sumsOf`              | What a group works out: fields by what the structure says, or figures of one's own    |
 | `figuresOf`, `detailOf`                         | What each figure is called and how it reads, and all of them in a line                |
 | `exportCollection`, `exportColumnsOf`, `csvOf`  | Every row of a question, and how a spreadsheet opens them in its region               |
+| `Asking`, `Ordering`, `Splitting`               | Which ones, in what order and split by what, as a component of one's own takes them   |
 | `groupNameOf`, `groupableOf`                    | What a group is called, and the fields a set may be split by, in words                |
 | `useReorder`, `reorderingOf`, `movesFor`        | Rows put in order by hand: the move, and why it was refused                           |
 | `viewsFrom`, `withView`, `SavedViews`           | The views a person keeps                                                              |

@@ -12,6 +12,7 @@
 export {
   type AllMatching,
   allMatching,
+  type Asking,
   chosen,
   type ChosenKeys,
   type CollectionCommand,

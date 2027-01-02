@@ -23,6 +23,8 @@ export {
   sameValue,
 } from "@sincpro/client-framework/domains/collections/domain/catalog";
 export {
+  type Asking,
+  askingOf,
   type CollectionCommand,
   type CollectionCommands,
   type CollectionDefinition,

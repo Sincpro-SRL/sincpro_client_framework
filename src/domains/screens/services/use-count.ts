@@ -1,18 +1,19 @@
 "use client";
 
+import type { Asking } from "@sincpro/client-framework/domains/collections/entrypoints";
 import {
   type CollectionFrom,
   useCollection,
 } from "@sincpro/client-framework/domains/screens/services/use-collection";
-import type { Count, CriteriaLike } from "@sincpro/criteria";
+import type { Count } from "@sincpro/criteria";
 
 /**
- * How many of a collection a criteria holds, counted by WHOEVER HAS THEM: «this member's
- * payments (2)», the number of a smart button. `null` until it answers — and while it fails —,
- * which reads as «—», never as 0.
+ * How many of a collection are so, counted by WHOEVER HAS THEM: «this member's payments (2)»,
+ * the number of a smart button. `null` until it answers — and while it fails —, which reads as
+ * «—», never as 0.
  *
- *     const pagos = useCount(payments, criteria<Payment>().selection(["member_id", "=", member.id]));
- *     <SmartButton icon={Wallet} label="Pagos" count={pagos?.value} onClick={…} />
+ *     const paid = useCount(payments, ["member_id", "=", member.id]);
+ *     <SmartButton icon={Wallet} label="Payments" count={paid?.value} onClick={…} />
  *
  * Context: an application counted «this member's payments» with a hook of its own over a list
  * reference it built by hand. It is a collection read one row at a time: the count is the one sent
@@ -22,7 +23,7 @@ import type { Count, CriteriaLike } from "@sincpro/criteria";
  */
 export function useCount<T extends object>(
   from: CollectionFrom<T>,
-  criteria?: CriteriaLike<T>,
+  criteria?: Asking<T>,
 ): Count | null {
   const collection = useCollection(from, { pageSize: 1, tree: false, criteria });
   return collection.status === "failed" ? null : collection.count;

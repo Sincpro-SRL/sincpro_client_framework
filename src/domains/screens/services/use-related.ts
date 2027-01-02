@@ -1,5 +1,6 @@
 "use client";
 
+import { askingOf } from "@sincpro/client-framework/domains/collections/entrypoints";
 import {
   keyFieldOf,
   relatedScope,
@@ -11,7 +12,7 @@ import {
   useCollection,
 } from "@sincpro/client-framework/domains/screens/services/use-collection";
 import type { RecordReading } from "@sincpro/client-framework/domains/screens/services/use-record";
-import { type AnyRecord, type Criteria, type Fields, plain } from "@sincpro/criteria";
+import type { AnyRecord, Criteria, Fields } from "@sincpro/criteria";
 
 /**
  * The ones a relation of ONE record points to, as a collection of their own.
@@ -34,7 +35,7 @@ export function useRelated<Parent extends object, T extends object>(
 ): Collection<T> {
   const field = record.meta?.fields[name];
   const own = keyFieldOf(record.meta);
-  const criteria = options.criteria && plain<T>(options.criteria);
+  const criteria = options.criteria && askingOf<T>(options.criteria);
   const asked = relatedScope(
     record.record as AnyRecord | null,
     field,

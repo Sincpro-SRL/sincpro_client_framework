@@ -7,12 +7,16 @@ import {
   type OperationTransport,
 } from "@sincpro/client-framework";
 import {
+  type Asking,
   defineCollection,
   exportCollection,
   NotGrouped,
+  readCollection,
   readEveryRow,
+  readFirstPage,
   readGroups,
   readMatching,
+  readPivot,
   TooManyRows,
 } from "@sincpro/client-framework/records";
 import { type Criteria, criteria, measure } from "@sincpro/criteria";
@@ -44,6 +48,55 @@ test("a use case exports with its rows, and is asked the question without its pa
 
   assert.deepEqual(await exportCollection(dues, question), LINES);
   assert.deepEqual(asked, [{ selection: question.selection }]);
+});
+
+test("which ones is asked by a condition, by several, or by a whole criteria", async () => {
+  const asked: Criteria<Due>[] = [];
+  const search = (question: Criteria<Due>) => {
+    asked.push(question);
+    return DUES;
+  };
+  const dues = defineCollection<Due>({ search, export: search });
+  const second = { field: "id", operator: "=", value: "c-2" } as const;
+  const written: Asking<Due>[] = [
+    ["id", "=", "c-2"],
+    second,
+    { any: [["id", "=", "c-2"]] },
+    { selection: second },
+    criteria<Due>().selection(["id", "=", "c-2"]),
+  ];
+
+  for (const one of written) {
+    const { rows } = await readCollection(dues, one);
+    assert.deepEqual(rows, [DUES[1]]);
+    assert.deepEqual((await readFirstPage(dues, { criteria: one })).rows, [DUES[1]]);
+    assert.deepEqual(await readEveryRow(dues, { criteria: one }), [DUES[1]]);
+    await exportCollection(dues, one);
+    const pivot = await readPivot(dues, { rows: "id" }, { criteria: one });
+    assert.deepEqual(
+      pivot.rows.map((row) => row.names),
+      [["c-2"]],
+    );
+  }
+  // Whoever answers is asked it as criteria writes it, whichever way it was written.
+  const shapes = new Set(asked.map(({ selection }) => JSON.stringify(selection)));
+  assert.deepEqual([...shapes], [JSON.stringify(second), JSON.stringify({ any: [second] })]);
+});
+
+test("what a collection always asks is under what a screen asks of it", async () => {
+  const late = defineCollection({
+    rows: [
+      { id: "1", state: "open", amount: 10 },
+      { id: "2", state: "open", amount: 90 },
+      { id: "3", state: "paid", amount: 90 },
+    ],
+    criteria: ["state", "=", "open"],
+  });
+  const { rows } = await readFirstPage(late, { criteria: ["amount", ">", 50] });
+  assert.deepEqual(
+    rows.map(({ id }) => id),
+    ["2"],
+  );
 });
 
 test("a use case may answer the file they are in", async () => {
