@@ -41,7 +41,7 @@ test("a page is the entity's search: its rows, its count, its cursor and the def
   assert.equal(page.meta, facturaMeta);
   const next = await readCollection(
     facturas.collection,
-    resumingFrom({ pagination: { limit: 5 } }, page.cursor),
+    resumingFrom<Factura>({ pagination: { limit: 5 } }, page.cursor),
     overRest(),
   );
   assert.equal(next.rows.length, 5);
@@ -169,7 +169,7 @@ test("a list under a record takes the record's key beside its criteria; a record
     },
   };
   const under = { operations: wire, params: { tenant_id: "t1" } };
-  await readCollection(projectEntity.collection, criteria().limit(2), under);
+  await readCollection(projectEntity.collection, { pagination: { limit: 2 } }, under);
   await readRecord(projectEntity.record, "acme", under);
   assert.deepEqual(
     called.map(({ input }) => input),

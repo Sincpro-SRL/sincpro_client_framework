@@ -12,7 +12,7 @@ import {
   recordNameOf,
 } from "@sincpro/client-framework/domains/fields/entrypoints";
 import type { Change } from "@sincpro/client-framework/domains/server/entrypoints";
-import type { Criteria } from "@sincpro/criteria";
+import type { AnyRecord, Criteria } from "@sincpro/criteria";
 
 /** The names of records by their keys, each asked once. */
 export type NameBook = {
@@ -81,7 +81,7 @@ export function nameBook(
         pagination: { limit: slice.length },
       };
       try {
-        const page = await readCollection(collection, criteria, {
+        const page = await readCollection<object, AnyRecord>(collection, criteria, {
           operations,
           meta: meta ?? null,
         });

@@ -241,7 +241,7 @@ export type ReadPivot<T = AnyRecord> = Crossing<T> & { readonly figures: readonl
  *     byRegion.cellOf(first, byRegion.columns[0]!)?.measures;  // of the region, that month
  *     byRegion.total.measures?.Sold;                           // of them all
  */
-export async function readPivot<T extends object, const Name extends string = string>(
+export async function readPivot<T extends object, const Name extends string = never>(
   definition: CollectionDefinition<T>,
   axes: PivotAxes<NoInfer<T>, Name>,
   { criteria, locale, ...call }: PivotCall<NoInfer<T>> = {},

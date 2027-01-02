@@ -39,21 +39,24 @@ type Named<Name extends string> = NoInfer<Name> | "count";
  *       Customers: measure.countDistinct("customer_id"),
  *     }
  *
- * Context: the figures are written as a mapped type and not as a `Record`. While the names are still
- * being worked out TypeScript does not look inside a `Record`, so `measure.sum(…)` never learns which
- * structure it adds up: a field misspelt would compile, and one of a class or an interface would not.
+ * Context: whose figures they are is said by whoever has the rows, and never learnt from a figure
+ * (`NoInfer`): `measure.sum("amuont")` would be a structure that has an `amuont`. And they are a mapped
+ * type and not a `Record`: while the names are still being worked out TypeScript does not look inside
+ * one, and `measure.sum(…)` never learns which structure it adds up. Either way a field misspelt would
+ * compile, and a class or an interface well written would not.
  */
 export type Measures<T = AnyRecord, Name extends string = string> =
-  | readonly (Fields<T> & Name)[]
-  | { readonly [Figure in Name]: Measure<T> | Calculated<Named<Name>> };
+  | readonly (Fields<NoInfer<T>> & Name)[]
+  | { readonly [Figure in Name]: Measure<NoInfer<T>> | Calculated<Named<Name>> };
 
 /** The same where a whole level is in hand, and a group may be told among the others of it: what part of
- *  it (`shareOf`), how much more than the one before (`growthOf`). Context: a mapped type for the reason
- *  `Measures` is one. */
+ *  it (`shareOf`), how much more than the one before (`growthOf`). Written as `Measures` is, for the same
+ *  reasons. */
 export type PivotMeasures<T = AnyRecord, Name extends string = string> =
-  | readonly (Fields<T> & Name)[]
+  | readonly (Fields<NoInfer<T>> & Name)[]
   | {
-      readonly [Figure in Name]: Measure<T> | Calculated<Named<Name>> | Compared<Named<Name>>;
+      readonly [Figure in Name]:
+        Measure<NoInfer<T>> | Calculated<Named<Name>> | Compared<Named<Name>>;
     };
 
 const TOTALS: ReadonlySet<string> = new Set(["sum", "avg", "min", "max"]);

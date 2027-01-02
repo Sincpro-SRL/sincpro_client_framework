@@ -36,7 +36,6 @@ import {
   type AnyRecord,
   type Bucket,
   type Criteria,
-  type CriteriaFor,
   type CriteriaLike,
   type Expression,
   matching,
@@ -106,7 +105,7 @@ const isEvery = <Row>(answer: RowsAnswer<Row>): answer is readonly Row[] =>
  */
 export async function readCollection<T extends object, Row = T>(
   definition: CollectionDefinition<T>,
-  criteria: CriteriaFor<NoInfer<Row>>,
+  criteria: CriteriaLike<NoInfer<Row>>,
   call: UseCaseCall = {},
 ): Promise<Page<Row>> {
   const asked = plain<AnyRecord>(criteria as CriteriaLike);
@@ -145,11 +144,7 @@ export async function readGroups<T extends object>(
   criteria: CriteriaLike<T>,
   call: UseCaseCall = {},
 ): Promise<Page<Bucket<T>>> {
-  const page = await readCollection<T, Bucket<T>>(
-    definition,
-    criteria as CriteriaFor<Bucket<T>>,
-    call,
-  );
+  const page = await readCollection<T, Bucket<T>>(definition, criteria as never, call);
   if (!isGroupedAnswer(page)) throw new NotGrouped(definition.key);
   return page;
 }
@@ -286,8 +281,8 @@ export async function readEveryRow<T extends object>(
     if (held.length > limit) throw new TooManyRows(key, limit);
     return held;
   }
-  const asked = firstQuestion(definition as CollectionDefinition, {
-    criteria: criteria as CriteriaLike | undefined,
+  const asked = firstQuestion(definition, {
+    criteria,
     pageSize: isOperation(search) ? Math.min(ROWS_PER_PAGE, limit + 1) : limit + 1,
   });
   const pages: T[][] = [];

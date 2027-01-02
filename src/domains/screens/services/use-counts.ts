@@ -6,7 +6,7 @@ import {
 } from "@sincpro/client-framework/domains/collections/entrypoints";
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
 import { useLatest } from "@sincpro/client-framework/domains/screens/infrastructure/use-latest";
-import { type Expression, type Filter, readFilter } from "@sincpro/criteria";
+import { type AnyRecord, type Expression, type Filter, readFilter } from "@sincpro/criteria";
 import { useEffect, useState } from "react";
 
 /** One question to count: the ones of `collection` that `where` keeps. */
@@ -40,7 +40,7 @@ export function useCounts(asked: readonly CountAsked[]): readonly (number | null
     let current = true;
     void Promise.all(
       questions.map(([, where], at) =>
-        readCollection(
+        readCollection<object, AnyRecord>(
           collections.current[at]!,
           { selection: where, count: "exact", pagination: { limit: 1 } },
           { operations },

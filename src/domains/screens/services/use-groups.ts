@@ -130,7 +130,7 @@ export function useGroups<T extends object>(
     /** What each group works out, over every row of it: fields, or figures of one's own by their
      *  name (`Measures`), some made of others (`calculated`). Without it, the ones the model
      *  computes (`sumsOf`); `[]` is none. */
-    measures?: Measures<NoInfer<T>> | undefined;
+    measures?: Measures<T> | undefined;
     /** The most rows ONE group grows to with «more» — 500, the list's ceiling. Past it a group
      *  is narrowed with the search, as a list is. */
     maxRows?: number;

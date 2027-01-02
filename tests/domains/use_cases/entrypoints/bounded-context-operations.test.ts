@@ -27,7 +27,6 @@ import {
 import { bindOperations } from "@sincpro/client-framework/domains/server/infrastructure/propagation";
 import { readCollection, readRecord } from "@sincpro/client-framework/records";
 import { memoryTracer } from "@sincpro/client-framework/testing";
-import { criteria } from "@sincpro/criteria";
 import { beforeEach, test } from "vitest";
 
 import {
@@ -65,7 +64,7 @@ test("a list and a record read through the bounded context are its use cases, ea
   const operations = boundedContextOperations(salesOver(answering()));
 
   const call = { operations };
-  const page = await readCollection(facturas.collection, criteria().limit(2), call);
+  const page = await readCollection(facturas.collection, { pagination: { limit: 2 } }, call);
   assert.equal(page.rows.length, 2);
   const number = String(page.rows[0]?.number);
   const { record } = await readRecord(facturas.record, number, call);
@@ -105,7 +104,7 @@ test("a rule of the application is there whoever asks: a built-in form's write i
 
   await assert.rejects(operations.call(confirm, { number: "F-1" }), /the period is closed/);
   assert.equal(asked, 0);
-  const first = criteria().limit(1);
+  const first = { pagination: { limit: 1 } };
   const page = await readCollection(facturas.collection, first, { operations });
   assert.equal(page.rows.length, 1);
 });

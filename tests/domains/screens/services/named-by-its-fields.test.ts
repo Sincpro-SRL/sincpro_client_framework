@@ -16,6 +16,8 @@ import {
   defineEntity,
   defineList,
   defineRecord,
+  readCollection,
+  readPivot,
   shareOf,
 } from "@sincpro/client-framework/records";
 import { criteria, measure, selection } from "@sincpro/criteria";
@@ -140,6 +142,17 @@ export function useMany(collection: Collection<Sale>) {
   usePivot(collection, { rows: "stat", columns: "state" });
   // @ts-expect-error — no sale has it
   usePivot(collection, { rows: "state", columns: "state", measures: ["amont"] });
+  // With no figure asked for, they are the ones its structure adds up.
+  usePivot(collection, {
+    rows: "state",
+    order: "-amount",
+    whereMeasures: ["amount", ">", 9],
+  });
+  usePivot(collection, { rows: "state", order: "-count", whereMeasures: ["count", ">", 9] });
+  // @ts-expect-error — no sale has it
+  usePivot(collection, { rows: "state", order: "-amont" });
+  // @ts-expect-error — no sale has it
+  usePivot(collection, { rows: "state", whereMeasures: ["amont", ">", 9] });
 
   useStages(collection, "state", { measures: ["amount"] });
   useStages(collection, "state", { measures: { Sold: measure.sum("amount") } });
@@ -162,6 +175,17 @@ export function useTyped(collection: Collection<{ state: string; amount: number 
   usePivot(collection, { rows: "state", measures: { Sold: measure.sum("amont") } });
   // @ts-expect-error — no field of it
   useGroups(collection, { measures: { Sold: measure.sum("amont") } });
+}
+
+/** Asked with nobody drawing, it is checked as on a screen. */
+export async function readMany() {
+  await readCollection(sales, criteria<Sale>().selection(["amount", ">", 1]));
+  await readCollection(sales, { selection: { field: "amount", operator: ">", value: 1 } });
+  // @ts-expect-error — no sale has it
+  await readCollection(sales, { selection: { field: "amont", operator: ">", value: 1 } });
+  await readPivot(sales, { rows: "state", order: "-amount" });
+  // @ts-expect-error — no sale has it
+  await readPivot(sales, { rows: "state", order: "-amont" });
 }
 
 export const open = defineList(saleEntity, {

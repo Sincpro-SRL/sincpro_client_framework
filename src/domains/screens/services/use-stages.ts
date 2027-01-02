@@ -62,7 +62,7 @@ export function useStages<T extends object>(
   options: Pick<StagesAsked, "exits" | "only"> & {
     /** What is worked out of each stage: fields, or figures of one's own by their name. None by
      *  default. */
-    measures?: Measures<NoInfer<T>> | undefined;
+    measures?: Measures<T> | undefined;
   } = {},
 ): StageCounts {
   const { context } = useGlobalContext();

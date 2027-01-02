@@ -121,7 +121,7 @@ function useCrossing<T>(
  * - A figure made of others, once they are answered: a margin (`calculated`), what part each one is
  *   (`shareOf`), how much more than the month before (`growthOf`).
  */
-export function usePivot<T extends object, const Name extends string = string>(
+export function usePivot<T extends object, const Name extends string = never>(
   collection: Collection<T>,
   axes: PivotAxes<NoInfer<T>, Name> | null,
 ): PivotReading<T> {

@@ -8,6 +8,7 @@ import type { PivotMeasures } from "@sincpro/client-framework/domains/collection
 import {
   type AnyRecord,
   type Bucket,
+  type Fields,
   type Filter,
   type GroupField,
   type Level,
@@ -21,9 +22,13 @@ import {
  */
 export type PivotAxis<T = AnyRecord> = GroupField<T> | Level<T> | readonly WrittenLevel<T>[];
 
+/** What a figure is called: by one of those asked for or, when none was, by a field its structure adds
+ *  up. */
+type Figure<T, Name extends string> = [Name] extends [never] ? Fields<T> : NoInfer<Name>;
+
 /** What its rows may be put in order by: a figure, how many there are, or the field of a level. */
 type Placing<T, Name extends string> = Readonly<
-  Record<NoInfer<Name> | "count" | GroupField<T>, unknown>
+  Record<Figure<T, Name> | "count" | GroupField<T>, unknown>
 >;
 
 /**
@@ -52,7 +57,7 @@ export type PivotAxes<T = AnyRecord, Name extends string = string> = {
    *  then of the rows that came. */
   limit?: number | undefined;
   /** Only the rows of the outermost level that hold it: `["Sold", ">", 1000]`. */
-  whereMeasures?: Filter<Readonly<Record<NoInfer<Name> | "count", unknown>>> | undefined;
+  whereMeasures?: Filter<Readonly<Record<Figure<T, Name> | "count", unknown>>> | undefined;
   /** Also a line for each group that holds others, on either side: each region before its products,
    *  each year after its quarters. */
   subtotals?: boolean | undefined;

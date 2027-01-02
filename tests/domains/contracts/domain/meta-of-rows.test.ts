@@ -38,7 +38,7 @@ test("one is called by the text that names it, and found by any of its texts", (
 test("rows with nothing declared are searched by what is typed", async () => {
   const dues = defineCollection({ rows: DUES });
   const { meta } = await readCollection(dues, {});
-  const { rows } = await readCollection(dues, matching(meta!, "jul"));
+  const { rows } = await readCollection(dues, matching<(typeof DUES)[number]>(meta!, "jul"));
   assert.deepEqual(
     rows.map(({ id }) => id),
     ["c-2"],

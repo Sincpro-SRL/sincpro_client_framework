@@ -19,7 +19,6 @@ import {
   memoryReporter,
   memoryTracer,
 } from "@sincpro/client-framework/testing";
-import { criteria } from "@sincpro/criteria";
 import { beforeEach, test } from "vitest";
 
 import { clientOf } from "../../../support/forge-contract/project/adapters/generated/client";
@@ -76,9 +75,13 @@ test("a page read through the screens is one use case, over any wire: one Featur
   const tracer = memoryTracer();
   configureProcess({ tracer });
   const screens = screensOperations(restOperations(memoryTransport(VENTAS)), "web");
-  const page = await readCollection(facturas.collection, criteria().limit(2), {
-    operations: screens,
-  });
+  const page = await readCollection(
+    facturas.collection,
+    { pagination: { limit: 2 } },
+    {
+      operations: screens,
+    },
+  );
   assert.equal(page.rows.length, 2);
   assert.deepEqual(
     tracer.spans.map((span) => [span.name, span.attributes["sincpro.operation"]]),
