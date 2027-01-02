@@ -79,7 +79,7 @@ export function joinedAdditions(
  * Final: two that name each other are drawn once, the first given in front.
  */
 export function addedTo<T extends object>(
-  point: Pick<ExtensionPoint<T>, "key">,
+  point: ExtensionPoint<T>,
   additions: readonly Addition[],
 ): readonly Piece<T>[] {
   const pieces = additions.filter((one) => one.point === point.key).map((one) => one.piece);

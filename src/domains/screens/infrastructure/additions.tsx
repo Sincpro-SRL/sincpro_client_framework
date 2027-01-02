@@ -49,6 +49,5 @@ export function AdditionsProvider({
  */
 export function useAdded<T extends object>(point: ExtensionPoint<T>): readonly Piece<T>[] {
   const all = useContext(AdditionsContext);
-  const { key } = point;
-  return useMemo(() => addedTo<T>({ key }, all), [all, key]);
+  return useMemo(() => addedTo(point, all), [all, point]);
 }
