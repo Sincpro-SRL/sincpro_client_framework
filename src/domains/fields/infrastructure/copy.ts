@@ -40,6 +40,10 @@ export type ClientCopy = {
     /** What a deletion does, when nobody is asked what it would do: which one goes. `null`: it has no
      *  name of its own. */
     deletes: (name: string | null) => string;
+    /** Somebody stored it after it was read: nothing was overwritten. */
+    conflict: string;
+    /** What a save of several left undone, and the ones it stored before. */
+    refusedTogether: (refused: readonly string[], saved: readonly string[]) => string;
   };
   summary: {
     /** A fact of a record's history that carries no label of its own. */
@@ -122,6 +126,10 @@ export const ENGLISH_CLIENT_COPY: ClientCopy = {
     missing: (fields) => `Missing: ${fields.join(", ")}.`,
     deletes: (name) =>
       name === null ? "This record will be deleted." : `«${name}» will be deleted.`,
+    conflict:
+      "Someone saved this record after you opened it. Nothing was overwritten: read it again.",
+    refusedTogether: (refused, saved) =>
+      `${saved.length === 0 ? "" : `Saved: ${saved.join(", ")}. `}Not saved: ${refused.join(", ")}.`,
   },
   summary: { recorded: "Change recorded" },
   batch: {
@@ -201,6 +209,10 @@ export const SPANISH_CLIENT_COPY: ClientCopy = {
     missing: (fields) => `Falta: ${fields.join(", ")}.`,
     deletes: (name) =>
       name === null ? "Este registro se elimina." : `«${name}» se elimina.`,
+    conflict:
+      "Alguien guardó este registro después de que lo abriste. No se pisó nada: volvé a leerlo.",
+    refusedTogether: (refused, saved) =>
+      `${saved.length === 0 ? "" : `Se guardó: ${saved.join(", ")}. `}No se guardó: ${refused.join(", ")}.`,
   },
   summary: { recorded: "Cambio registrado" },
   batch: {
@@ -265,6 +277,11 @@ export const SPANISH_CLIENT_COPY: ClientCopy = {
  */
 export const SPANISH_CLIENT_COPY_TU: ClientCopy = {
   ...SPANISH_CLIENT_COPY,
+  record: {
+    ...SPANISH_CLIENT_COPY.record,
+    conflict:
+      "Alguien guardó este registro después de que lo abriste. No se pisó nada: vuelve a leerlo.",
+  },
   batch: {
     ...SPANISH_CLIENT_COPY.batch,
     draftKept: "Tienes un borrador de este registro. Guárdalo o descártalo primero.",

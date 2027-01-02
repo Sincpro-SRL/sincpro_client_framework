@@ -2,12 +2,14 @@ import assert from "node:assert/strict";
 
 import {
   configureProcess,
+  defineRecord,
   memoryTransport,
   type RecordDefinition,
   restOperations,
 } from "@sincpro/client-framework";
 import {
   type AbsentRecord,
+  aggregateNameOf,
   type AggregateReading,
   type AggregateReadings,
   type Aggregates,
@@ -15,7 +17,9 @@ import {
   AggregatesProvider,
   type BoundCommands,
   GlobalContext,
+  missingOfAggregates,
   type RecordReading,
+  refusalOfAggregates,
   useAggregate,
   useAggregates,
   useAggregatesContext,
@@ -23,6 +27,7 @@ import {
   useJoinedAggregate,
   useRecord,
 } from "@sincpro/client-framework/react";
+import { ENGLISH_CLIENT_COPY } from "@sincpro/client-framework/records";
 import { memoryLogger } from "@sincpro/client-framework/testing";
 import type { AnyRecord } from "@sincpro/criteria";
 import { act, type ReactNode, StrictMode } from "react";
@@ -330,6 +335,11 @@ test("one use case stores them all: both or neither, and what was typed is not l
   assert.deepEqual(server.escritos, []);
   assert.equal(now().outcome?.isComplete, false);
   assert.match(String(now().outcome?.failure), /422|nit/i);
+  // None was stored, and no form says what was refused of a field: the sentence does.
+  assert.equal(
+    refusalOfAggregates(now()),
+    "Not saved: Venta 0042, Factura 118. El NIT lleva solo números.",
+  );
   assert.deepEqual(
     [now().records.venta.edit.values["cliente"], now().records.factura.edit.values["nit"]],
     ["Globex SA", "10X"],
@@ -343,6 +353,89 @@ test("one use case stores them all: both or neither, and what was typed is not l
   assert.deepEqual([now().outcome?.isComplete, now().unsaved], [true, false]);
   const { venta, factura } = now().records;
   assert.deepEqual([venta.record?.cliente, factura.record?.nit], ["Globex SA", "2048"]);
+  await close();
+});
+
+test("what a save left undone is one sentence: what it stored, what it did not and why", async () => {
+  const screen = await sale(VENTA);
+  const said = () => refusalOfAggregates(screen.now());
+  assert.equal(said(), null);
+  await screen.type("venta", "cliente", "Globex SA");
+  await screen.type("factura", "nit", "10X");
+  await screen.save();
+  const stored = "Saved: Venta 0042. Not saved: Factura 118.";
+  assert.equal(said(), `${stored} NIT: El NIT lleva solo números.`);
+
+  // Written again, it is not what it was refused for any more; and it is still not stored.
+  await screen.type("factura", "nit", "1024");
+  assert.equal(said(), stored);
+  // Taken back in its own form, there is nothing left undone.
+  await act(() => screen.now().records.factura.edit.discard());
+  assert.equal(said(), null);
+
+  await screen.type("factura", "vence", "mañana");
+  await screen.save();
+  assert.equal(said(), null);
+  await screen.close();
+});
+
+test("one that somebody stored first says so, and what was typed stays", async () => {
+  const screen = await sale(VENTA);
+  await screen.type("factura", "vence", "mañana");
+  screen.server.otroEscribe("facturas", "F-118", { nit: "99" });
+  await screen.save();
+  assert.equal(
+    refusalOfAggregates(screen.now()),
+    `Not saved: Factura 118. ${ENGLISH_CLIENT_COPY.record.conflict}`,
+  );
+  assert.equal(screen.now().records.factura.edit.values["vence"], "mañana");
+  await screen.close();
+});
+
+test("what a save waits for says whose it is, only when it stores more than one", async () => {
+  const screen = await sale(VENTA);
+  await screen.type("factura", "nit", "");
+  assert.deepEqual(missingOfAggregates(screen.now()), ["NIT"]);
+  await screen.type("venta", "cliente", "");
+  assert.deepEqual(missingOfAggregates(screen.now()), [
+    "Cliente (Venta 0042)",
+    "NIT (Factura 118)",
+  ]);
+  // It is said beside the save, which waits for it: nothing was refused.
+  await screen.save();
+  assert.equal(refusalOfAggregates(screen.now()), null);
+  await screen.close();
+});
+
+test("a record of several is called by what it is and which one", async () => {
+  type Visit = { id: string; place: string };
+  const visits: Record<string, RecordDefinition<Visit>> = {
+    named: defineRecord<Visit>({ name: "Visit", get: (id) => ({ id, place: "Oruro" }) }),
+    nameless: defineRecord<Visit>({ get: (id) => ({ id, place: "Oruro" }) }),
+  };
+  const names: Record<string, string> = {};
+  function Screen() {
+    const { records } = useAggregates({
+      sale: { record: ventas.record, opened: VENTA },
+      invoice: { record: facturas.record, opened: { new: {} } },
+      visit: { record: visits["named"]!, opened: "v-1" },
+      another: { record: visits["nameless"]!, opened: "v-2" },
+      fresh: { record: visits["nameless"]!, opened: { new: {} } },
+    });
+    for (const [name, one] of Object.entries(records))
+      if (one.status === "ready") names[name] = aggregateNameOf(one);
+    return null;
+  }
+  const { close } = await mounted(<Screen />);
+  assert.deepEqual(names, {
+    // It already says what it is: once.
+    sale: "Venta 0042",
+    invoice: "Factura",
+    visit: "Visit",
+    // Nobody said what it is: its key, and nothing of one that has none.
+    another: "v-2",
+    fresh: "",
+  });
   await close();
 });
 

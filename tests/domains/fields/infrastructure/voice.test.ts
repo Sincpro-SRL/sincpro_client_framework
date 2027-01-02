@@ -20,6 +20,7 @@ function sentences(table: unknown): string[] {
     const write = table as (...args: unknown[]) => unknown;
     for (const args of [
       [3, 5, true],
+      [["campo"], ["otro"]],
       [["campo"], 3],
       ["campo", 3],
     ])

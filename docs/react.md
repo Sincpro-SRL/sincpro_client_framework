@@ -158,7 +158,8 @@ assert.match(html, /Reading…/);
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | `GlobalContext`, `useGlobalContext`, `ModelDefinitions`          | Who answers, the language, the models, how the business writes                  |
 | `useServiceQuery`, `useServiceCommand`                           | A use case's answer, and one that is executed on a gesture                      |
-| `useRecord`, `useAggregate`, `useAggregates`                     | [One record](records/records.md), and several stored together                   |
+| `useRecord`                                                      | [One record](records/records.md): its draft, its conflict, its save             |
+| `useAggregates`, `useAggregate`                                  | [Several](records/aggregates.md), with one save for all                         |
 | `useStored`                                                      | Stores [one](records/records.md), and tells what it became once it is read back |
 | `fieldsOfRecord`, `readField`                                    | What [each of its fields](records/fields.md) says now, for whoever draws it     |
 | `useCollection`, `useGroups`, `usePivot`, `useTree`, `useStages` | [Many](records/collections.md): pages, groups, a pivot, levels                  |

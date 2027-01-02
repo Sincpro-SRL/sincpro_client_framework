@@ -62,6 +62,11 @@ export {
   type AggregatesOutcome,
   useAggregates,
 } from "@sincpro/client-framework/domains/screens/services/aggregates/use-aggregates";
+export {
+  aggregateNameOf,
+  missingOfAggregates,
+  refusalOfAggregates,
+} from "@sincpro/client-framework/domains/screens/services/aggregates/words";
 export type {
   BoundCommand,
   BoundCommands,

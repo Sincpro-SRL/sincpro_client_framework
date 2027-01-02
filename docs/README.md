@@ -24,6 +24,7 @@ Examples marked `ts runnable` or `tsx runnable` run as tests (`tests/docs/exampl
 | Decide what a screen shows or retries after an error              | [Failures](core/failures.md)                                                                        |
 | Follow a click to the backend in one trace                        | [Observability](observability.md)                                                                   |
 | Show or edit data of any kind, with a server or without           | [What a datum is](records/structures.md), [many](records/collections.md), [one](records/records.md) |
+| Work on several records in one screen, with one save              | [Several records, one save](records/aggregates.md)                                                  |
 | Give it a name, so that it is found, linked and told of           | [Entities](records/entities.md)                                                                     |
 | Add to another module's screen, or publish an action              | [Modules, places and actions](records/composition.md)                                               |
 | Hold any of it on a React screen                                  | [The hooks](react.md)                                                                               |
@@ -54,6 +55,7 @@ Examples marked `ts runnable` or `tsx runnable` run as tests (`tests/docs/exampl
 | [A set, crossed](records/analysis.md)                 | What sold most, where, when, and at what margin?                                 |
 | [Who has the rows](records/sources.md)                | How are a million rows of a file searched, joined and crossed, with no server?   |
 | [One record](records/records.md)                      | What does a record being edited hold, with nobody drawing it?                    |
+| [Several records, one save](records/aggregates.md)    | How are a sale, its invoice and its deliveries worked on as one?                 |
 | [Entities](records/entities.md)                       | When does a collection need a name, and what does the name give?                 |
 | [Queries that are kept](records/queries.md)           | When is a question asked again, and by whom?                                     |
 | [Modules, places and actions](records/composition.md) | How do the parts of an application join without importing each other?            |
