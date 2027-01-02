@@ -2,6 +2,7 @@ import { definitionKey } from "@sincpro/client-framework/domains/common/domain/i
 import {
   type AnsweredBy,
   type Draft,
+  type Fitting,
   isOperation,
   type MetaOf,
   type Operation,
@@ -110,7 +111,7 @@ export type RecordSpec<T extends object, Commands> = {
   /** A person's edit between visits: who stores it, or — `true` — the operation that saves it. */
   readonly drafts?: boolean | RecordDrafts<T> | undefined;
   /** What else may be done with it. */
-  readonly commands?: Commands | undefined;
+  readonly commands?: Fitting<Commands, CommandsOfOne<T>> | undefined;
 };
 
 /** Who takes something of a record: what it takes is checked where it is defined. */
@@ -164,7 +165,7 @@ export type RecordDefinition<T extends object = object, Commands = RecordCommand
  */
 export function defineRecord<
   T extends object = AnyRecord,
-  Commands extends CommandsOfOne<T> = CommandsOfOne<T>,
+  Commands extends RecordCommands = CommandsOfOne<T>,
 >(spec: RecordSpec<T, Commands>): RecordDefinition<T, Commands> {
   const { meta, identity, summary, key, drafts, commands, ...answering } = spec;
   if (identity !== undefined && meta !== undefined && identity !== meta.identity)

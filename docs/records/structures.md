@@ -36,7 +36,8 @@ a file instead of the server, the three are written again.
 - **What does not hold together is said at once.** An identity, a display or an order that names a field it does not
   declare is refused where the structure is written (`defineMeta`), not in the list that reads it.
 - **Its type is written any way**: a `type`, an `interface`, or a class with what it knows how to do. The instances that
-  the tables of a phone answer are the very rows a list draws.
+  the tables of a phone answer are the very rows a list draws, and the very record a form opens: their methods are
+  there. With no `meta`, what it is comes of who reads it, and a command says what it takes.
 - **Every name a screen writes is one of its fields.** A column, an order, a filter, a group, what is typed over a
   record or over one of its lines: a name it does not have does not compile, and the editor offers the ones it has. For
   rows typed by hand say whose they are: `defineCollection<Due>({ … })`.
@@ -50,7 +51,14 @@ a file instead of the server, the three are written again.
 ```ts runnable
 import assert from "node:assert/strict";
 
-import { defineMeta, field, metaOfRows, type RecordOf } from "@sincpro/client-framework";
+import {
+  defineMeta,
+  defineRecord,
+  field,
+  metaOfRows,
+  type RecordOf,
+} from "@sincpro/client-framework";
+import { readRecord } from "@sincpro/client-framework/records";
 
 export const dueMeta = defineMeta({
   identity: "id",
@@ -81,6 +89,27 @@ assert.equal(paymentMeta.fields["total"]?.label?.["default"], "Total");
 const guessed = metaOfRows([{ id: "s-1", product: "Bread", unit_price: 1.5 }]);
 assert.equal(guessed.fields["unit_price"]?.label?.["default"], "Unit price");
 assert.equal(guessed.display, "product");
+
+// Or it is an object with what it knows how to do: the one that is read is that object
+class Visit {
+  constructor(
+    readonly id: string,
+    readonly place: string,
+  ) {}
+  describe() {
+    return `${this.id} · ${this.place}`;
+  }
+}
+const visits = new Map([["v-1", new Visit("v-1", "Shop")]]);
+const visit = defineRecord({
+  get: (id) => visits.get(id),
+  commands: {
+    close: (one: Visit, { reason }: { reason: string }) => `${one.describe()}, ${reason}`,
+  },
+});
+const { record } = await readRecord(visit, "v-1");
+assert.equal(record.describe(), "v-1 · Shop");
+assert.equal(visit.commands.close(record, { reason: "late" }), "v-1 · Shop, late");
 ```
 
 ## Reference

@@ -41,6 +41,18 @@ type Answering<Asked extends readonly unknown[], Answer> = {
   answer(...asked: [...Asked, call: UseCaseCall]): Awaitable<Answer>;
 }["answer"];
 
+/**
+ * What was written, when it is what is expected there; what is expected when it is not, so the compiler
+ * points at the piece that does not fit.
+ *
+ *     commands?: Fitting<Commands, CommandsOfOne<T>>
+ *
+ * Context: a constraint (`Commands extends CommandsOfOne<T>`) is judged before `T` is known, and a record
+ * that is a class or an interface does not fit one of any record. Here it is judged once both are known,
+ * and what each command takes and answers stays as it was written.
+ */
+export type Fitting<Written, Expected> = [Written] extends [Expected] ? Written : Expected;
+
 /** Whether who answers is a server's operation, not a function of the application. */
 export function isOperation(given: unknown): given is Operation {
   return (

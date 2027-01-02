@@ -211,7 +211,8 @@ in the words of whoever does it, when it is an operation that says so (`dryRunna
 | `drafts`                       | `read`, `save`, `discard`; `true` with the contract's `Edit` | The draft                                                    |
 | `commands`                     | The record, what a person was asked                          | What it does: `record.commands.settle.run({ method })`       |
 
-Each also takes `call`, last: handed to `execute` as it is.
+Each also takes `call`, last: handed to `execute` as it is. What a record is, its `meta` says; with none, it comes of
+what `get` answers, and a command says what it takes: `close: (one: Visit, { reason }: { reason: string }) => …`.
 
 <a id="what-a-person-is-told"></a>
 

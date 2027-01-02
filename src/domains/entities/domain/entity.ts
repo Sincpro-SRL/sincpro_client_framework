@@ -135,8 +135,8 @@ type GivenRecord<T extends object, Commands> =
  */
 export function defineEntity<
   T extends object = AnyRecord,
-  Many extends CommandsOfMany<T> = CommandsOfMany<T>,
-  One extends CommandsOfOne<T> = CommandsOfOne<T>,
+  Many extends CollectionCommands = CommandsOfMany<T>,
+  One extends RecordCommands = CommandsOfOne<T>,
 >(
   spec: Described<T> & {
     collection: GivenCollection<T, Many>;
@@ -145,13 +145,13 @@ export function defineEntity<
 ): Entity<T, CollectionDefinition<T, Many>, RecordDefinition<T, One>>;
 export function defineEntity<
   T extends object = AnyRecord,
-  Many extends CommandsOfMany<T> = CommandsOfMany<T>,
+  Many extends CollectionCommands = CommandsOfMany<T>,
 >(
   spec: Described<T> & { collection: GivenCollection<T, Many>; record?: undefined },
 ): Entity<T, CollectionDefinition<T, Many>, undefined>;
 export function defineEntity<
   T extends object = AnyRecord,
-  One extends CommandsOfOne<T> = CommandsOfOne<T>,
+  One extends RecordCommands = CommandsOfOne<T>,
 >(
   spec: Described<T> & { collection?: undefined; record: GivenRecord<T, One> },
 ): Entity<T, undefined, RecordDefinition<T, One>>;
@@ -162,8 +162,8 @@ export function defineEntity<T extends object = AnyRecord>(
  *  entity is pointed at. Written right, it is one of those above. */
 export function defineEntity<
   T extends object = AnyRecord,
-  Many extends CommandsOfMany<T> = CommandsOfMany<T>,
-  One extends CommandsOfOne<T> = CommandsOfOne<T>,
+  Many extends CollectionCommands = CommandsOfMany<T>,
+  One extends RecordCommands = CommandsOfOne<T>,
 >(
   spec: Described<T> & {
     collection?: GivenCollection<T, Many> | undefined;

@@ -2,6 +2,7 @@ import type { Selection } from "@sincpro/client-framework/domains/collections/do
 import { definitionKey } from "@sincpro/client-framework/domains/common/domain/ids";
 import {
   type AnsweredBy,
+  type Fitting,
   isOperation,
   type MetaOf,
   type RowsAnswer,
@@ -226,7 +227,7 @@ export type CollectionSpec<T extends object, Commands> = CollectionOpening<T> &
     /** The records of a question as a file. */
     readonly export?: AnsweredBy<[asked: Criteria<T>], unknown> | undefined;
     /** What may be done with the ones chosen. */
-    readonly commands?: Commands | undefined;
+    readonly commands?: Fitting<Commands, CommandsOfMany<T>> | undefined;
   };
 
 /**
@@ -283,7 +284,7 @@ export function rootKeyOf({
  */
 export function defineCollection<
   T extends object = AnyRecord,
-  Commands extends CommandsOfMany<T> = CommandsOfMany<T>,
+  Commands extends CollectionCommands = CommandsOfMany<T>,
 >(spec: CollectionSpec<T, Commands>): CollectionDefinition<T, Commands> {
   const { meta, identity, summary, name, key, commands } = spec;
   if (identity !== undefined && meta !== undefined && identity !== meta.identity)

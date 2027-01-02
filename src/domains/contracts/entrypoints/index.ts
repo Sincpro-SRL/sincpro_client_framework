@@ -12,6 +12,7 @@ export {
   type AnsweredBy,
   askOperation,
   changeNamesOf,
+  type Fitting,
   isOperation,
   NobodyAnswers,
   type Rehearsal,

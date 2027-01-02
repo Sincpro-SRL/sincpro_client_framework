@@ -394,7 +394,7 @@ export function useRecord<T extends object, Commands = RecordCommands>(
 /** An object in hand, and who stores it: there is nothing to read. */
 export function useRecord<
   T extends object,
-  Commands extends CommandsOfOne<T> = CommandsOfOne<T>,
+  Commands extends RecordCommands = CommandsOfOne<T>,
 >(value: T, told?: RecordInHand<T, Commands>): RecordReading<T, Commands>;
 export function useRecord(
   from: RecordDefinition | AnyRecord,
