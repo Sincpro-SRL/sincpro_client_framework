@@ -228,25 +228,25 @@ anywhere a build renames classes — the registration gives the name, a string l
 touches:
 
 ```ts
-@cursosBoundedContext.feature(CommandLeerCursos, { name: "LeerCursos" })
-class LeerCursos extends Feature<CommandLeerCursos, ResponseCursos> { … }
+@salesBoundedContext.feature(CommandReadPrices, { name: "ReadPrices" })
+class ReadPrices extends Feature<CommandReadPrices, ResponsePrices> { … }
 
-@cursosBoundedContext.appService(CommandInscribir, { name: "Inscribir" })
-class Inscribir extends ApplicationService<CommandInscribir, ResponseInscripcion> { … }
+@salesBoundedContext.appService(CommandCheckout, { name: "Checkout" })
+class Checkout extends ApplicationService<CommandCheckout, ResponseCheckout> { … }
 
-@appSubscriber.handler([CursoCreado], { name: "AvisarCursoCreado" })
-class AvisarCursoCreado extends EventHandler<CursoCreado> { … }
+@appSubscriber.handler([SalePaid], { name: "NotifySalePaid" })
+class NotifySalePaid extends EventHandler<SalePaid> { … }
 
-class CommandLeerCursos extends Command<ResponseCursos> {
-  static readonly commandName = "cursos.CommandLeerCursos"; // its identity, likewise
+class CommandReadPrices extends Command<ResponsePrices> {
+  static readonly commandName = "sales.CommandReadPrices"; // its identity, likewise
 }
 ```
 
 - **Precedence:** `{ name }`, then a standard decorator's `context.name`, then the class's
   `name`. Without `{ name }` nothing changes, in any of the three forms (standard decorator,
   legacy decorator, a call).
-- **It is a class's name:** an identifier (`LeerCursos`, `AñadirCurso`) — never `cursos/leer` or
-  `leer cursos` —, unique in its bounded context or subscriber, as a class's is; refused where the
+- **It is a class's name:** an identifier (`ReadPrices`, in any language: `AñadirPrecio`) — never
+  `prices/read` or `read prices` —, unique in its bounded context or subscriber, as a class's is; refused where the
   registration is written otherwise. With `replaces`, the replacement says the name it replaced.
 - **The same in every realm.** It is a string in the module, nothing read from the platform: a
   browser and a server rendering the same modules (SSR, React server components) name the
