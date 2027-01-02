@@ -31,6 +31,7 @@ export {
   type Selection,
   SelectionTooLarge,
   sizeOf,
+  type Splitting,
   toggled,
 } from "@sincpro/client-framework/domains/collections/entrypoints";
 export * from "@sincpro/client-framework/domains/common";

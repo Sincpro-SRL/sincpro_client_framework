@@ -184,21 +184,42 @@ each source works, what it was measured with and when to hand them to an engine 
 
 Group by group, each one read when it is opened:
 
-```tsx
-const groups = useGroups(collection, { measures: ["amount"] });
-groups.group(["state", ["sold_on", "month"]]);
+```tsx runnable
+import { useCollection, useGroups } from "@sincpro/client-framework/react";
+import { detailOf } from "@sincpro/client-framework/records";
+import { renderToString } from "react-dom/server";
 
-groups.buckets.map((group) => (
-  <GroupLine
-    key={groups.nameOf(group)}
-    name={groups.nameOf(group)} // «Paid», «November 2026», and a record by its name
-    count={group.count}
-    detail={detailOf(groups.figures, group.measures)} // «Amount 1,204»
-    onPress={() => groups.toggle(group)}
-  />
-));
-groups.groupsOf(groups.buckets[0]); // its months, once it was opened; `rowsOf`, its rows
+const byState = defineCollection({ meta: dueMeta, rows, groupBy: "state" });
+
+/** «Open · 4 · Amount 160», and its dues once it is opened. */
+function DuesByState() {
+  const groups = useGroups(useCollection(byState), { measures: ["amount"] });
+  return (
+    <ul>
+      {groups.buckets.map((state) => (
+        <li key={groups.nameOf(state)}>
+          <button onClick={() => groups.toggle(state)}>
+            {[
+              groups.nameOf(state),
+              state.count,
+              detailOf(groups.figures, state.measures),
+            ].join(" · ")}
+          </button>
+          {groups.rowsOf(state)?.map(({ id, amount }) => (
+            <p key={id}>{amount}</p>
+          ))}
+        </li>
+      ))}
+    </ul>
+  );
+}
+assert.match(renderToString(<DuesByState />), /<ul>/);
 ```
+
+`nameOf` reads as a person does: «Paid» for `paid`, «November 2026» for a month, and a record by its name.
+`groups.group("state")` splits it another way, and so does `groups.group(["region", ["sold_on", "month"]])`, where
+`groupsOf` is the level inside an opened one. What a set is split by is written the same everywhere: a field, a level, or
+several of them.
 
 ## Reference
 

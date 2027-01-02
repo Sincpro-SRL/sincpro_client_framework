@@ -10,6 +10,7 @@ export {
   openingOf,
   orderingOf,
   rootKeyOf,
+  splittingOf,
   treeOf,
 } from "@sincpro/client-framework/domains/collections/domain/collection";
 export { unnamedRecords } from "@sincpro/client-framework/domains/collections/domain/group-names";

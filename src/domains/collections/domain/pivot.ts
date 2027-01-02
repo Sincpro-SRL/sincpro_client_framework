@@ -2,29 +2,17 @@ import {
   withWorkedOut,
   type WorkedOutFigures,
 } from "@sincpro/client-framework/domains/collections/domain/calculated";
-import type { Ordering } from "@sincpro/client-framework/domains/collections/domain/collection";
+import type {
+  Ordering,
+  Splitting,
+} from "@sincpro/client-framework/domains/collections/domain/collection";
 import {
   groupNameOf,
   type GroupWords,
 } from "@sincpro/client-framework/domains/collections/domain/group-names";
 import { groupKeyOf } from "@sincpro/client-framework/domains/collections/domain/groups";
 import type { PivotMeasures } from "@sincpro/client-framework/domains/collections/domain/totals";
-import {
-  type AnyRecord,
-  type Bucket,
-  type Fields,
-  type Filter,
-  type GroupField,
-  type Level,
-  readLevel,
-  type WrittenLevel,
-} from "@sincpro/criteria";
-
-/**
- * A side of a pivot: a field by its name, a level, or several levels, the outermost first —
- * `["region", "product"]`, `[["sold_on", "year"], ["sold_on", "quarter"]]`.
- */
-export type PivotAxis<T = AnyRecord> = GroupField<T> | Level<T> | readonly WrittenLevel<T>[];
+import type { AnyRecord, Bucket, Fields, Filter, GroupField, Level } from "@sincpro/criteria";
 
 /** What a figure is called: by one of those asked for or, when none was, by a field its structure adds
  *  up. */
@@ -48,9 +36,9 @@ type Placing<T, Name extends string> = Readonly<
  *     }
  */
 export type PivotAxes<T = AnyRecord, Name extends string = string> = {
-  rows: PivotAxis<T>;
+  rows: Splitting<T>;
   /** Without them each row has its own figures, and nothing crosses it. */
-  columns?: PivotAxis<T> | undefined;
+  columns?: Splitting<T> | undefined;
   /** What is worked out of each crossing: fields, or figures of one's own by their name. Without it,
    *  the ones the model computes. */
   measures?: PivotMeasures<T, Name> | undefined;
@@ -66,14 +54,6 @@ export type PivotAxes<T = AnyRecord, Name extends string = string> = {
    *  each year after its quarters. */
   subtotals?: boolean | undefined;
 };
-
-/** The levels of a side, as they are asked; none of one that is not there. */
-export function axisLevels<T>(axis: PivotAxis<T> | undefined): readonly Level<T>[] {
-  if (axis === undefined) return [];
-  const isSeveral = Array.isArray(axis);
-  const levels = (isSeveral ? axis : [axis]) as readonly WrittenLevel<T>[];
-  return levels.map((one) => readLevel<T>(one));
-}
 
 /** A row or a column of a pivot. */
 export type PivotLine<T = AnyRecord> = {

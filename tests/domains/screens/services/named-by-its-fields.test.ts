@@ -92,8 +92,12 @@ export function useMany(collection: Collection<Sale>) {
 
   const groups = useGroups(collection, { measures: ["amount"] });
   groups.group(["state", ["sold_on", "month"], { field: "sold_on", part: "day_of_week" }]);
+  groups.group("state");
+  groups.group([]);
   // @ts-expect-error — no sale has it
   groups.group(["stat"]);
+  // @ts-expect-error — no sale has it
+  groups.group("stat");
   // @ts-expect-error — no sale has it
   useGroups(collection, { measures: ["amont"] });
   useGroups(collection, { measures: { "Average ticket": measure.avg("amount") } });
@@ -204,6 +208,8 @@ export const charge = defineAction(saleEntity, {
 defineCollection<Sale>({ rows: [], order: "-amont" });
 // @ts-expect-error — no sale has it
 defineCollection<Sale>({ rows: [], groupBy: ["stat"] });
+// @ts-expect-error — no sale has it
+defineCollection<Sale>({ rows: [], groupBy: "stat" });
 // @ts-expect-error — no sale has it
 defineCollection<Sale>({ rows: [], tree: "parent" });
 

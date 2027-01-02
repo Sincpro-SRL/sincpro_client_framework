@@ -181,21 +181,44 @@ assert.deepEqual(
 
 On a screen it is asked again when the list is searched, when it is filtered and when somebody writes:
 
-```tsx
-const pivot = usePivot(collection, {
-  rows: "state",
-  columns: [["sold_on", "month"]],
-  measures: ["amount"],
-});
+```tsx runnable
+import { type Collection, useCollection, usePivot } from "@sincpro/client-framework/react";
+import type { RecordOf } from "@sincpro/client-framework/records";
+import { renderToString } from "react-dom/server";
 
-pivot.rows.map((row) =>
-  pivot.columns.map((column) => pivot.cellOf(row, column)?.measures?.amount),
-);
-pivot.rows[0].names; // ["Paid"]: what a person reads, after every group it is inside of
-pivot.rows[0].total.criteria; // the question that opens the first row: its records
-pivot.total.measures?.amount; // of them all
-pivot.status; // and `error`, `reload()`
+type Sale = RecordOf<typeof saleMeta>;
+
+/** What each region sold each month, of whatever the list is asked for. */
+function SoldByMonth({ sold }: { sold: Collection<Sale> }) {
+  const pivot = usePivot(sold, {
+    rows: "region",
+    columns: [["sold_on", "month"]],
+    measures: { Sold: measure.sum("amount") },
+  });
+  if (pivot.status === "failed") return <button onClick={pivot.reload}>Read again</button>;
+  return (
+    <table>
+      <tbody>
+        {pivot.rows.map((region) => (
+          <tr key={region.key}>
+            <th>{region.names.join(" · ")}</th>
+            {pivot.columns.map((month) => (
+              <td key={month.key}>{pivot.cellOf(region, month)?.measures?.Sold as number}</td>
+            ))}
+            <td>{region.total.measures?.Sold as number}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+const Report = () => <SoldByMonth sold={useCollection(sales)} />;
+assert.match(renderToString(<Report />), /<table>/);
 ```
+
+`region.total.criteria` is the question that reads the sales of a region, and that of a crossing the ones of that month:
+handed to `useCollection`, they are the list a person opens by pressing a figure.
 
 ## Reference
 

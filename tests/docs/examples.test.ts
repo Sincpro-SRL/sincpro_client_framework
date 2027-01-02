@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -14,30 +14,13 @@ import { describe, it } from "vitest";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const out = join(root, "tests/docs/.examples");
 
-const RUNNABLE = [
-  "docs/levels.md",
-  "docs/core/bounded-context.md",
-  "docs/core/service-layer.md",
-  "docs/core/messages.md",
-  "docs/event-driven/domain-events.md",
-  "docs/core/pipeline.md",
-  "docs/core/failures.md",
-  "docs/observability.md",
-  "docs/context.md",
-  "docs/device.md",
-  "docs/records/structures.md",
-  "docs/records/fields.md",
-  "docs/records/collections.md",
-  "docs/records/sources.md",
-  "docs/records/records.md",
-  "docs/records/entities.md",
-  "docs/records/queries.md",
-  "docs/records/composition.md",
-  "docs/react.md",
-  "docs/client/server.md",
-  "docs/codegen/generated-code.md",
-  "docs/client/values-on-the-wire.md",
-];
+/** Every page that has one, so that a new page is never left out. `documentation.md` shows how a block is
+ *  written, and runs nothing. */
+const RUNNABLE = readdirSync(join(root, "docs"), { encoding: "utf8", recursive: true })
+  .map((path) => `docs/${path}`)
+  .filter((path) => path.endsWith(".md") && path !== "docs/documentation.md")
+  .filter((path) => /```tsx? runnable\n/.test(readFileSync(join(root, path), "utf8")))
+  .sort();
 
 /** The runnable blocks of a page, as one module. */
 function moduleOf(page: string): string {

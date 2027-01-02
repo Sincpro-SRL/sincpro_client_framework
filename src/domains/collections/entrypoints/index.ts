@@ -36,6 +36,7 @@ export {
   isCollectionDefinition,
   type OpeningQuestion,
   type Ordering,
+  type Splitting,
 } from "@sincpro/client-framework/domains/collections/domain/collection";
 export {
   comparisonOf,
@@ -66,7 +67,6 @@ export {
 export type {
   Crossing,
   PivotAxes,
-  PivotAxis,
   PivotLevels,
   PivotLine,
 } from "@sincpro/client-framework/domains/collections/domain/pivot";

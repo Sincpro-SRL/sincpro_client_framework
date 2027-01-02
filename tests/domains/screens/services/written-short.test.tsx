@@ -119,7 +119,7 @@ test("a collection opens split, and each group works out the figures it is asked
   ]);
   assert.deepEqual(now().levels, [{ field: "sold_on", grain: "month" }]);
 
-  await act(async () => now().group(["state"]));
+  await act(async () => now().group("state"));
   await settled();
   assert.deepEqual(read(), [
     ["paid", "Average ticket 40 · Customers 3"],

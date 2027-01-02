@@ -2,6 +2,7 @@ import { workedOutOf } from "@sincpro/client-framework/domains/collections/domai
 import {
   type CollectionDefinition,
   orderingOf,
+  splittingOf,
 } from "@sincpro/client-framework/domains/collections/domain/collection";
 import {
   areGroups,
@@ -10,7 +11,6 @@ import {
   readyToOpen,
 } from "@sincpro/client-framework/domains/collections/domain/groups";
 import {
-  axisLevels,
   type CrossedAnswer,
   type Crossing,
   crossingOf,
@@ -65,8 +65,8 @@ export function askedPivotOf<T>(
 ): AskedPivot {
   const { order, limit, whereMeasures, subtotals = false } = axes;
   return {
-    rows: axisLevels(axes.rows) as readonly Level[],
-    columns: axisLevels(axes.columns) as readonly Level[],
+    rows: splittingOf(axes.rows) as readonly Level[],
+    columns: splittingOf(axes.columns) as readonly Level[],
     measures,
     order: orderingOf(order) as readonly Sort[],
     limit,

@@ -15,6 +15,7 @@ import {
   type CriteriaLike,
   type Expression,
   type Fields,
+  type GroupField,
   type Level,
   merge,
   type OrderBy,
@@ -100,15 +101,26 @@ export function orderingOf<T>(given: Ordering<T> | null | undefined): readonly S
   return all.flatMap((one) => (typeof one === "string" ? parseOrder<T>(one) : [one]));
 }
 
+/** What a set is split by: a field by its name — `"state"` —, a level, or several, the outermost first:
+ *  `["region", ["sold_on", "month"]]`. */
+export type Splitting<T> = GroupField<T> | Level<T> | readonly WrittenLevel<T>[];
+
+/** The levels it is split by, as criteria writes them; none of a set that is whole. */
+export function splittingOf<T>(given: Splitting<T> | null | undefined): readonly Level<T>[] {
+  if (given === undefined || given === null) return [];
+  const all = Array.isArray(given) ? given : [given];
+  return (all as readonly WrittenLevel<T>[]).map((one) => readLevel<T>(one));
+}
+
 /** How a collection opens, before anybody touches it. */
 export type CollectionOpening<T> = {
   /** What it always asks: under everything a person searches, filters or groups. */
   readonly criteria?: CriteriaLike<T> | undefined;
   /** The order it opens in, before anyone clicks a header. */
   readonly order?: Ordering<T> | undefined;
-  /** Grouped from the start, outermost first: `["state", ["sold_on", "month"]]`. Whoever has the
-   *  rows counts the groups. */
-  readonly groupBy?: readonly WrittenLevel<T>[] | undefined;
+  /** Grouped from the start: `"state"`, or `["state", ["sold_on", "month"]]`. Whoever has the rows
+   *  counts the groups. */
+  readonly groupBy?: Splitting<T> | undefined;
   /**
    * How many groups of `groupBy`'s first level start open — each reading ONE page of what it
    * holds, so the ceiling stays. Without it every group starts closed: right for a million rows,
@@ -138,11 +150,11 @@ export type OpeningQuestion = {
 
 /** What was written of how it opens, as it is asked. */
 export function openingOf<T>(written: CollectionOpening<T>): OpeningQuestion {
-  const { criteria, order, groupBy = [], open = 0, groupOrder, tree } = written;
+  const { criteria, order, groupBy, open = 0, groupOrder, tree } = written;
   return {
     criteria: criteria && (plain<T>(criteria) as Criteria),
     order: orderingOf(order) as readonly Sort[],
-    groupBy: groupBy.map((one) => readLevel<T>(one) as Level),
+    groupBy: splittingOf(groupBy) as readonly Level[],
     open,
     groupOrder: orderingOf(groupOrder) as readonly Sort[],
     tree: treeOf<T>(tree),

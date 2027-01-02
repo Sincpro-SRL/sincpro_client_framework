@@ -7,9 +7,11 @@ import {
   type GroupsSource,
   type Measures,
   nextGroups,
+  type Splitting,
   sumsOf,
 } from "@sincpro/client-framework/domains/collections/entrypoints";
 import {
+  splittingOf,
   unnamedRecords,
   withWorkedOut,
 } from "@sincpro/client-framework/domains/collections/entrypoints/internal";
@@ -19,14 +21,7 @@ import { useFigures } from "@sincpro/client-framework/domains/screens/infrastruc
 import { useWrites } from "@sincpro/client-framework/domains/screens/infrastructure/use-writes";
 import type { Collection } from "@sincpro/client-framework/domains/screens/services/use-collection";
 import { useNamesOf } from "@sincpro/client-framework/domains/screens/services/use-name-of";
-import {
-  type Bucket,
-  type Criteria,
-  type Level,
-  type Page,
-  readLevel,
-  type WrittenLevel,
-} from "@sincpro/criteria";
+import type { Bucket, Criteria, Level, Page } from "@sincpro/criteria";
 import {
   useCallback,
   useEffect,
@@ -41,9 +36,9 @@ import {
  */
 export type Groups<T> = {
   levels: readonly Level<T>[];
-  /** Split by these levels, outermost first — `["state", ["sold_on", "month"]]` —; none is no
-   *  grouping. */
-  group: (levels: readonly WrittenLevel<T>[]) => void;
+  /** Splits it: by `"state"`, by `["state", ["sold_on", "month"]]`. With none (`[]`) it is whole
+   *  again. */
+  group: (by: Splitting<T>) => void;
   /** The first level's reading. */
   status: "idle" | "loading" | "ready" | "failed";
   /** The groups of the first level read so far — its pages, in order. */
@@ -121,7 +116,7 @@ export type Groups<T> = {
  * until the answer replaces it.
  *
  *     const groups = useGroups(collection);
- *     groups.group([{ field: "state" }, { field: "invoice_date", grain: "month" }]);
+ *     groups.group(["state", ["invoice_date", "month"]]);
  *     groups.buckets          // the first page of the first level
  *     groups.nameOf(bucket)   // "Paid"
  *     groups.groupsCount      // how many groups it makes in all
@@ -179,9 +174,10 @@ export function useGroups<T extends object>(
   // A tree's groups hold every level of it: grouped, the set is asked flat.
   const showTree = collection.tree?.show;
   const group = useCallback(
-    (levels: readonly WrittenLevel<T>[]) => {
+    (by: Splitting<T>) => {
+      const levels = splittingOf(by) as readonly Level[];
       showTree?.(levels.length === 0);
-      session.group(levels.map((one) => readLevel<T>(one) as Level));
+      session.group(levels);
     },
     [session, showTree],
   );
