@@ -87,7 +87,8 @@ type Described<T extends object> = {
   name: string;
   /** The bounded context it belongs to, or its name. */
   boundedContext: string | { readonly name: string };
-  /** Its structure. Its collection and its record have it too, when they say none. */
+  /** Its structure: one, of its collection and of its record. Without it, the one they say. Rows that
+   *  are of another are a collection by themselves. */
   meta?: MetaOf<T> | undefined;
   /** Which fields are its description, state, picture… when not the conventional ones. */
   summary?: SummaryFields<FieldName<T>> | undefined;
@@ -109,6 +110,14 @@ type GivenRecord<T extends object, Commands> =
   | RecordSpec<T, Commands>
   | Made<T, Commands, { readonly drafts: RecordDefinition["drafts"] }>;
 
+/** The field a part of it says tells one from another; none, when it was left to be the usual one. */
+function identitySaidBy(
+  part: Pick<CollectionDefinition, "identity" | "meta"> | undefined,
+): string | undefined {
+  if (part?.meta !== undefined) return part.meta.identity;
+  return part?.identity === "id" ? undefined : part?.identity;
+}
+
 /**
  * An entity: the name of a structure, with who answers for many of them and for one.
  *
@@ -127,8 +136,10 @@ type GivenRecord<T extends object, Commands> =
  *     collection: { search: operations.ListDues },
  *     record: { get: operations.GetDue, save: operations.EditDue, commands: { settle: operations.SettleDue } },
  *
- * 1. Its collection and its record take its name, its key and, when they say none, its structure.
- * 2. Its references are made from its name.
+ * 1. Its collection and its record take its name, its key and its structure.
+ * 2. What tells one from another is one field for all of it — a row is opened by its key —: two of
+ *    them are refused.
+ * 3. Its references are made from its name.
  *
  * Context: the collection and the record are used alone as they are (`useCollection(dues)`), and
  * here they are the same ones: an entity adds no way of reading nor of writing.
@@ -193,8 +204,13 @@ export function defineEntity(
       ? one
       : defineRecord(one as RecordSpec<AnyRecord, CommandsOfOne<AnyRecord>>);
   const meta = spec.meta ?? collection?.meta ?? record?.meta;
-  const summary = spec.summary ?? collection?.summary ?? record?.summary ?? {};
-  const identity = meta?.identity ?? collection?.identity ?? record?.identity ?? "id";
+  const summary = { ...collection?.summary, ...record?.summary, ...spec.summary };
+  const said = [spec.meta?.identity, identitySaidBy(collection), identitySaidBy(record)];
+  const [identity = "id", another] = new Set(said.filter((one) => one !== undefined));
+  if (another !== undefined)
+    throw new TypeError(
+      `"${key}" is identified by "${identity}" and by "${another}": by one`,
+    );
   const kind = kindOf(name);
   const own = { key, name, meta, summary, identity };
   return {

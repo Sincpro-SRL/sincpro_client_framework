@@ -312,9 +312,15 @@ export function defineCollection<
   };
 }
 
+/** What a collection already defined always says; what answers its rows, or what `defineCollection` is
+ *  told, may have some of them. */
+const ALWAYS_SAID = ["key", "identity", "summary", "commands", "opening"] as const;
+
 /** Whether what was given is a collection already defined, not rows nor what answers them. */
 export function isCollectionDefinition(given: unknown): given is CollectionDefinition {
-  return typeof given === "object" && given !== null && "opening" in given && "key" in given;
+  return (
+    typeof given === "object" && given !== null && ALWAYS_SAID.every((name) => name in given)
+  );
 }
 
 /** What a screen asks a collection, besides the collection. */

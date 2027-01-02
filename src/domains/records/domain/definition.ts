@@ -188,9 +188,15 @@ export function defineRecord<
   };
 }
 
+/** What a record already defined always says; one in hand, or what `defineRecord` is told, may have
+ *  some of them. */
+const ALWAYS_SAID = ["key", "identity", "summary", "drafts", "commands"] as const;
+
 /** Whether what was given is a record already defined, not one in hand. */
 export function isRecordDefinition(given: unknown): given is RecordDefinition {
-  return typeof given === "object" && given !== null && "drafts" in given && "key" in given;
+  return (
+    typeof given === "object" && given !== null && ALWAYS_SAID.every((name) => name in given)
+  );
 }
 
 /** A record that does not exist yet, and what it starts with: `{ new: { state: "open" } }`. */
