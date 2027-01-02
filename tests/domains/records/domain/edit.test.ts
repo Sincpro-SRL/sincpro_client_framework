@@ -3,12 +3,11 @@ import assert from "node:assert/strict";
 import {
   defineMeta,
   field,
-  installTimeZone,
   memoryTransport,
   restOperations,
   restTransport,
-  targeted,
 } from "@sincpro/client-framework";
+import { targeted } from "@sincpro/client-framework/contracts";
 import {
   outOfReach,
   proposedOf,
@@ -36,6 +35,7 @@ import {
   pathOf,
   readRecord,
 } from "@sincpro/client-framework/records";
+import { installTimeZone } from "@sincpro/client-framework/values";
 import { labelOf, type Meta } from "@sincpro/criteria";
 import { test, vi } from "vitest";
 

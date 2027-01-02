@@ -2,15 +2,14 @@ import assert from "node:assert/strict";
 
 import {
   ApplicationService,
-  bindableTransport,
   BoundedContext,
-  type CallOptions,
   Command,
   configureProcess,
   Feature,
   memoryTransport,
-  type Transport,
 } from "@sincpro/client-framework";
+import type { CallOptions } from "@sincpro/client-framework/contracts";
+import { bindableTransport, type Transport } from "@sincpro/client-framework/server";
 import { memoryReporter, memoryTracer } from "@sincpro/client-framework/testing";
 import { beforeEach, test } from "vitest";
 

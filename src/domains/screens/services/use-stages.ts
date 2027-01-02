@@ -6,6 +6,7 @@ import {
   isGroupedAnswer,
   levelQuestion,
   type Measures,
+  NotGrouped,
 } from "@sincpro/client-framework/domains/collections/entrypoints";
 import { withWorkedOut } from "@sincpro/client-framework/domains/collections/entrypoints/internal";
 import { changeNamesOf } from "@sincpro/client-framework/domains/contracts/entrypoints";
@@ -19,7 +20,7 @@ import { useFigures } from "@sincpro/client-framework/domains/screens/infrastruc
 import { useWrites } from "@sincpro/client-framework/domains/screens/infrastructure/use-writes";
 import type { Collection } from "@sincpro/client-framework/domains/screens/services/use-collection";
 import type { Bucket, Criteria, Fields } from "@sincpro/criteria";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 /** A stage and how many records stand in it. */
 export type CountedStage = RecordStage & {
@@ -31,12 +32,29 @@ export type CountedStage = RecordStage & {
 
 /** How many records stand in each stage, and how that reading went. */
 export type StageCounts = {
+  /** `idle` while there is nothing to count: its structure names no stage in that field. `loading`
+   *  until the first count. Asked again, the counts on screen stay until the answer. */
+  status: "idle" | "loading" | "ready" | "failed";
+  /** Why they could not be counted, or `null`. */
+  error: unknown;
+  /** Counts them again. */
+  reload: () => void;
   stages: readonly CountedStage[];
   /** What each stage works out, as it is drawn: its name, and its value in words. */
   figures: readonly Figure[];
-  /** The first count is on its way. Asked again, the counts on screen stay until the answer. */
-  loading: boolean;
 };
+
+/** What the last count answered, and how it went. */
+type Counted<T> = Pick<StageCounts, "status" | "error"> & {
+  /** The collection and the field it counted. */
+  of: string;
+  /** The groups it brought, by the stage each one is; `null` when it brought none. */
+  groups: ReadonlyMap<string, Bucket<T>> | null;
+  /** There were more groups than it brought: a stage that is not in it was not counted. */
+  isCut: boolean;
+};
+
+const UNCOUNTED = { status: "loading", error: null, groups: null, isCut: false } as const;
 
 /** Values of old records the model does not name any more, counted beside its stages. */
 const RETIRED_VALUES = 20;
@@ -71,10 +89,11 @@ export function useStages<T extends object, Name extends Fields<NoInfer<T>>>(
 ): StageCounts {
   const { context } = useGlobalContext();
   const { definition, meta, locale, read } = collection;
-  const [counts, setCounts] = useState<ReadonlyMap<string, Bucket<T>> | null>(null);
-  // There were more groups than the answer brought: a stage that is not in it was not counted.
-  const [isCut, setIsCut] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const { key } = definition;
+  const of = JSON.stringify([key, field]);
+  const [counted, setCounted] = useState<Counted<T> | null>(null);
+  const [times, setTimes] = useState(0);
+  const reload = useCallback(() => setTimes((now) => now + 1), []);
   const writes = useWrites(changeNamesOf(definition));
 
   const {
@@ -97,14 +116,8 @@ export function useStages<T extends object, Name extends Fields<NoInfer<T>>>(
     // The model says which stages there are: before it, there is nothing to count.
     if (known === 0) return;
     const aborter = new AbortController();
-    const answered = (
-      next: ReadonlyMap<string, Bucket<T>> | null,
-      groups?: number | null,
-    ) => {
-      if (aborter.signal.aborted) return;
-      setCounts(next);
-      setIsCut((groups ?? 0) > (next?.size ?? 0));
-      setLoading(false);
+    const failed = (error: unknown) => {
+      if (!aborter.signal.aborted) setCounted({ ...UNCOUNTED, of, status: "failed", error });
     };
     read<Bucket<T>>(
       levelQuestion(
@@ -114,31 +127,34 @@ export function useStages<T extends object, Name extends Fields<NoInfer<T>>>(
         { counted: true, measures },
       ) as never,
       aborter.signal,
-    ).then(
-      (page) =>
-        answered(
-          isGroupedAnswer(page)
-            ? new Map(page.rows.map((one) => [groupKeyOf(one), one]))
-            : null,
-          page.groupsCount,
-        ),
-      // Why it could not be read, the list says; a figure says it was not counted.
-      () => answered(null),
-    );
+    ).then((page) => {
+      if (aborter.signal.aborted) return;
+      // Records answered to a grouped question are not stages: nobody counted them.
+      if (!isGroupedAnswer(page)) return failed(new NotGrouped(key));
+      const groups = new Map(page.rows.map((one) => [groupKeyOf(one), one]));
+      const isCut = (page.groupsCount ?? 0) > groups.size;
+      setCounted({ of, status: "ready", error: null, groups, isCut });
+    }, failed);
     return () => aborter.abort();
-  }, [read, question, field, known, limit, measures, context, writes]);
+  }, [read, key, of, question, field, known, limit, measures, context, writes, times]);
 
+  // What was counted last is of the field before until this one is.
+  const { status, error, groups, isCut } = counted?.of === of ? counted : UNCOUNTED;
+  // With no stage there is nothing to count. Whether there is one, its structure says when it comes.
+  const isComing = meta === null && collection.status === "loading";
   return {
+    status: known > 0 || isComing ? status : "idle",
+    error,
+    reload,
     stages: stagesOf(meta, field, { ...options, locale }).map((one) => {
-      const answered = counts?.get(one.id);
+      const answered = groups?.get(one.id);
       const [held] = withWorkedOut(answered === undefined ? [] : [answered], workedOut);
       return {
         ...one,
-        count: counts === null ? undefined : (held?.count ?? (isCut ? undefined : 0)),
+        count: groups === null ? undefined : (held?.count ?? (isCut ? undefined : 0)),
         measures: held?.measures,
       };
     }),
     figures,
-    loading,
   };
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { numberHeldBy, typedNumber, valueKindOf } from "@sincpro/client-framework/records";
+import { numberHeldBy, typedNumber, valueKindOf } from "@sincpro/client-framework/fields";
 import { test } from "vitest";
 
 /** What a value is for whoever draws its control, in a browser or on a phone. */

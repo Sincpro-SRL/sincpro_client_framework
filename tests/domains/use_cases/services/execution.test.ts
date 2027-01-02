@@ -2,23 +2,21 @@ import assert from "node:assert/strict";
 import { runInNewContext } from "node:vm";
 
 import {
-  bindable,
-  configureProcess,
-  installTimeZone,
-  memoryTransport,
-  processContext,
-  restOperations,
-  restTransport,
-  type Tracer,
-  TransportError,
-} from "@sincpro/client-framework";
-import {
   ApplicationService,
   BoundedContext,
   Command,
+  configureProcess,
   Feature,
-} from "@sincpro/client-framework/core";
+  memoryTransport,
+  restOperations,
+  restTransport,
+  TransportError,
+} from "@sincpro/client-framework";
+import { processContext } from "@sincpro/client-framework/context";
+import type { Tracer } from "@sincpro/client-framework/observability";
+import { bindable } from "@sincpro/client-framework/server";
 import { memoryReporter, memoryTracer } from "@sincpro/client-framework/testing";
+import { installTimeZone } from "@sincpro/client-framework/values";
 import { criteria, plain } from "@sincpro/criteria";
 import { beforeEach, test } from "vitest";
 

@@ -14,14 +14,15 @@ import type { Call } from "@sincpro/client-framework/domains/server/entrypoints"
 import type { Query } from "@sincpro/client-framework/domains/use_cases/entrypoints";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 
-/** What a screen shows of a query: the Response to what it asks NOW. */
+/** What a screen shows of a query: the answer to what it asks NOW. */
 export type ServiceQuery<Answer> = {
-  /** `loading` until the Response to this query arrives — never another query's. */
-  status: "loading" | "ready" | "failed";
-  response: Answer | undefined;
+  /** `idle` while it is not asked (`enabled: false`), `loading` until the answer to this query
+   *  arrives — never another query's. */
+  status: "idle" | "loading" | "ready" | "failed";
+  answer: Answer | undefined;
   error: unknown;
-  /** Fetch it again; the Response stays on screen until the new one lands. */
-  refetch: () => void;
+  /** Reads it again; the answer stays on screen until the new one lands. */
+  reload: () => void;
 };
 
 /** What makes a query be asked again, and whether it is asked at all. */
@@ -29,8 +30,8 @@ export type ServiceQueryOptions = {
   /** Fetch again when a write touches any of these — whoever sent it. An operation follows the
    *  entities its contract says it reads, unless this says others. */
   follows?: readonly { readonly name?: string | undefined }[];
-  /** `false`: nothing to query yet (nobody signed in, a key still unknown) — it stays `loading`
-   *  and fetches nothing, until it is enabled. `true` by default. */
+  /** `false`: nothing to query yet (nobody signed in, a key still unknown) — it is `idle` and
+   *  fetches nothing, until it is enabled. `true` by default. */
   enabled?: boolean;
 };
 
@@ -46,17 +47,17 @@ export type ServiceQueryOptions = {
  *       enabled: month !== "",
  *       follows: [dues],
  *     });
- *     due.status === "ready" ? <Due of={due.response} /> : <Skeleton />
+ *     due.status === "ready" ? <Due of={due.answer} /> : <Skeleton />
  *
  * Context: what is asked and with which values IS the query (`queryOf`), so a screen writes the
  * call as it would anywhere and nothing else: no function wrapped around it, no list of arguments
  * beside it. Other values are another query: it starts `loading`, never with the previous
- * Response. Two screens that run the same query share one request and one Response, the
- * provider's `QueryCache`; refetching keeps the Response on screen until the new one lands. The
+ * answer. Two screens that run the same query share one request and one answer, the
+ * provider's `QueryCache`; read again, the answer stays on screen until the new one lands. The
  * trace and the report are the use case's, never this hook's: a client made over a bounded
  * context (`clientOf(boundedContextOperations(…))`) is its use cases, whoever answers them.
  *
- * A Response prefetched on the server that rendered the page (`prefetchQueries`,
+ * An answer prefetched on the server that rendered the page (`prefetchQueries`,
  * `<HydrationBoundary>`) is this query's from the start: drawn there, kept in the browser instead
  * of fetched again.
  *
@@ -84,12 +85,12 @@ export function useServiceQuery(
   // The query as the latest render wrote it.
   const latest = useLatest(query);
 
-  // Prefetched on the server: this query's Response from the start, rendered there, kept here.
+  // Prefetched on the server: this query's answer from the start, rendered there, kept here.
   const hydrated = useHydratedState();
   const prefetched = Object.hasOwn(hydrated, key) ? hydrated[key] : undefined;
   if (prefetched !== undefined) queries.hydrate(key, prefetched);
   useEffect(() => {
-    if (prefetched !== undefined) queries.setResponse(key, prefetched);
+    if (prefetched !== undefined) queries.setAnswer(key, prefetched);
   }, [queries, key, prefetched]);
 
   const subscribe = useCallback(
@@ -99,14 +100,14 @@ export function useServiceQuery(
   const getState = () => queries.getState(key);
   const state = useSyncExternalStore(subscribe, getState, getState);
 
-  // Each change of where it stands fetches if it must: no Response yet, or a stale one.
+  // Each change of where it stands fetches if it must: no answer yet, or a stale one.
   useEffect(() => {
     if (!enabled) return;
     queries.fetch(key, () => latest.current.run());
   }, [queries, key, enabled, state, latest]);
 
   // A write anyone sends — a save, another use case, a panel beside — to what it follows: the
-  // cache keeps it with the Response, so a write while this screen is gone still marks it stale.
+  // cache keeps it with the answer, so a write while this screen is gone still marks it stale.
   const followed = (options.follows?.flatMap(({ name = [] }) => name) ?? query.models).join(
     "\n",
   );
@@ -122,13 +123,13 @@ export function useServiceQuery(
     return () => leave.forEach((left) => left());
   }, [readings, followed]);
 
-  const refetch = useCallback(() => queries.invalidate(key), [queries, key]);
+  const reload = useCallback(() => queries.invalidate(key), [queries, key]);
   if (state === undefined || state.status === "loading")
-    return { status: "loading", response: undefined, error: null, refetch };
+    return { status: enabled ? "loading" : "idle", answer: undefined, error: null, reload };
   return {
     status: state.status,
-    response: state.response,
+    answer: state.answer,
     error: state.error,
-    refetch,
+    reload,
   };
 }

@@ -25,6 +25,7 @@ import {
   plain,
   readFilter,
   readLevel,
+  selection as conditions,
   type Sort,
   type Source,
   type WrittenLevel,
@@ -311,9 +312,15 @@ export function defineCollection<
   };
 }
 
+/** What a collection already defined always says; what answers its rows, or what `defineCollection` is
+ *  told, may have some of them. */
+const ALWAYS_SAID = ["key", "identity", "summary", "commands", "opening"] as const;
+
 /** Whether what was given is a collection already defined, not rows nor what answers them. */
 export function isCollectionDefinition(given: unknown): given is CollectionDefinition {
-  return typeof given === "object" && given !== null && "opening" in given && "key" in given;
+  return (
+    typeof given === "object" && given !== null && ALWAYS_SAID.every((name) => name in given)
+  );
 }
 
 /** What a screen asks a collection, besides the collection. */
@@ -357,4 +364,29 @@ export function firstQuestion<T extends object>(
     parts.length === 0 ? undefined : parts.reduce((all, one) => merge<T>(all, one));
   const limit = own.pageSize ?? asked?.pagination?.limit ?? 50;
   return { ...asked, pagination: { ...asked?.pagination, limit } };
+}
+
+/** The conditions that hold together, however they were put one inside another. */
+function togetherIn<T>(selection: Expression<T>): readonly Expression<T>[] {
+  return "all" in selection ? selection.all.flatMap(togetherIn) : [selection];
+}
+
+/**
+ * A question of a collection, under what it always asks.
+ *
+ *     questionOf(openDues, { selection: above50 })  ->  { selection: { all: [isOpen, above50] } }
+ *
+ * Context: whoever asks it with nobody drawing — a count, a report, a file, a batch — writes what it
+ * adds. A question that came from the collection (`collection.question`, a group's) says it already:
+ * said twice, it is asked once.
+ */
+export function questionOf<T>(
+  { opening }: Pick<CollectionDefinition, "opening">,
+  asked: Criteria<T>,
+): Criteria<T> {
+  if (opening.criteria === undefined) return asked;
+  const whole = merge<T>(opening.criteria as Criteria<T>, asked);
+  if (whole.selection === undefined) return whole;
+  const each = new Map(togetherIn(whole.selection).map((one) => [JSON.stringify(one), one]));
+  return { ...whole, selection: conditions.all<T>(...each.values())! };
 }

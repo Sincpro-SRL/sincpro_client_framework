@@ -4,7 +4,7 @@ import {
   Command,
   Feature,
   Response,
-} from "@sincpro/client-framework/core";
+} from "@sincpro/client-framework";
 
 import type {
   CommandCancelIssue as GeneratedCommandCancelIssue,

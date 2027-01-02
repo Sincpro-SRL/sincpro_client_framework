@@ -83,13 +83,12 @@ import assert from "node:assert/strict";
 import {
   apiOf,
   BoundedContext,
-  boundedContextOperations,
-  jsonRpcOperations,
   operation,
   type OperationTransport,
-  type RemoteCommand,
   servicesWith,
 } from "@sincpro/client-framework";
+import { boundedContextOperations, type RemoteCommand } from "@sincpro/client-framework/core";
+import { jsonRpcOperations } from "@sincpro/client-framework/server";
 
 type CommandReadDue = { due_id: string };
 type ResponseDue = { due_id: string; pending: number };
@@ -168,6 +167,8 @@ assert.equal((await payments.due.charge({ due_id: "c-7", amount: 60 })).receipt,
 
 ## Reference
 
+From `@sincpro/client-framework/core`; the wires, from `/server`.
+
 | Piece                                           | What it does                                                                                                                                        |
 | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `AnsweredByServer.of(operations)`               | the extension that registers every operation of a contract, each named as the contract names it                                                     |
@@ -224,7 +225,8 @@ with the key it had — its use case's, the operation it executes and what it is
 server answers what it already did and writes only what was missing:
 
 ```ts runnable
-import { ApplicationService, Command, commandOf } from "@sincpro/client-framework";
+import { ApplicationService, Command } from "@sincpro/client-framework";
+import { commandOf } from "@sincpro/client-framework/core";
 
 class CommandChargeDues extends Command<void> {
   constructor(readonly dueIds: readonly string[]) {

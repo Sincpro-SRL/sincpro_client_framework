@@ -59,6 +59,7 @@ import assert from "node:assert/strict";
 
 import {
   apiOf,
+  defineAction,
   defineEntity,
   defineMeta,
   field,
@@ -68,10 +69,9 @@ import {
 import {
   addedTo,
   type ApplicationModule,
-  defineAction,
   extensionPoint,
   joinedModules,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/composition";
 
 // payments — it owns the due, and opens a place beside it
 const dueMeta = defineMeta({
@@ -147,6 +147,8 @@ export const settle = defineAction(dueEntity, {
 ```
 
 ## Reference
+
+From `@sincpro/client-framework/composition`; `AdditionsProvider` and `useAdded`, from `/screens`.
 
 | Piece                                        | What it is                                                                        |
 | -------------------------------------------- | --------------------------------------------------------------------------------- |

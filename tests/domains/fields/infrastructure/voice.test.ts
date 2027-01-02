@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   SPANISH_CLIENT_COPY,
   SPANISH_CLIENT_COPY_TU,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/fields";
 import { test } from "vitest";
 
 /**

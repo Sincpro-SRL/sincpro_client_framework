@@ -10,7 +10,7 @@ import {
 } from "@sincpro/client-framework/domains/records/entrypoints";
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
 import {
-  type BatchOptions,
+  type BatchCommandOptions,
   type BatchState,
   useBatch,
 } from "@sincpro/client-framework/domains/screens/services/use-batch";
@@ -39,7 +39,7 @@ export function useBatchCommand<T extends object, Command extends CommandOfRecor
   collection: CollectionDefinition<T, unknown>,
   record: RecordDefinition<T, unknown>,
   command: Command,
-  options: BatchOptions = {},
+  options: BatchCommandOptions = {},
 ): BatchState<CommandAnswer<Command>, CommandInput<Command>, T> {
   const { operations, changes } = useGlobalContext();
   const send = useCallback(

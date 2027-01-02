@@ -5,11 +5,11 @@ import {
   BoundedContext,
   Command,
   configureProcess,
+  explain,
   Feature,
   Query,
   TransportError,
 } from "@sincpro/client-framework";
-import { explain } from "@sincpro/client-framework/records";
 import { beforeEach, test } from "vitest";
 
 class QueryReadDue extends Query<number> {}

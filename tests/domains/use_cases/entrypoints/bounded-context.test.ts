@@ -1,14 +1,16 @@
 import assert from "node:assert/strict";
 
-import { configureProcess, pack, TransportError } from "@sincpro/client-framework";
 import {
   ApplicationService,
   BoundedContext,
   Command,
+  configureProcess,
   Feature,
   Response,
-} from "@sincpro/client-framework/core";
+  TransportError,
+} from "@sincpro/client-framework";
 import { memoryReporter, memoryTracer } from "@sincpro/client-framework/testing";
+import { pack } from "@sincpro/client-framework/values";
 import { beforeEach, test } from "vitest";
 
 import {

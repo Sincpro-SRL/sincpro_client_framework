@@ -1,15 +1,17 @@
 import assert from "node:assert/strict";
 
 import {
+  type Asking,
+  defineCollection,
   defineMeta,
   field,
   operation,
   type OperationTransport,
 } from "@sincpro/client-framework";
 import {
-  type Asking,
-  defineCollection,
+  allMatching,
   exportCollection,
+  keysOf,
   NotGrouped,
   readCollection,
   readEveryRow,
@@ -18,7 +20,7 @@ import {
   readMatching,
   readPivot,
   TooManyRows,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/collections";
 import { type Criteria, criteria, measure } from "@sincpro/criteria";
 import { answer } from "@sincpro/criteria/engine";
 import { test } from "vitest";
@@ -97,6 +99,55 @@ test("what a collection always asks is under what a screen asks of it", async ()
     rows.map(({ id }) => id),
     ["2"],
   );
+});
+
+test("what a collection always asks is under whatever is asked with nobody drawing, once", async () => {
+  type Sale = { id: string; state: string; region: string; amount: number };
+  const ROWS: readonly Sale[] = [
+    { id: "1", state: "open", region: "North", amount: 10 },
+    { id: "2", state: "open", region: "South", amount: 90 },
+    { id: "3", state: "paid", region: "North", amount: 90 },
+  ];
+  const isOpen = { field: "state", operator: "=", value: "open" } as const;
+  const isBig = { field: "amount", operator: ">", value: 50 } as const;
+  const asked: Criteria<Sale>[] = [];
+  const open = defineCollection<Sale>({
+    search: (question) => {
+      asked.push(question);
+      return ROWS;
+    },
+    export: (question) => {
+      asked.push(question);
+      return [];
+    },
+    criteria: isOpen,
+  });
+
+  const { rows } = await readCollection(open, { selection: isBig });
+  assert.deepEqual(rows, [ROWS[1]]);
+  const byRegion = criteria<Sale>().groupBy("region");
+  const groups = await readGroups(open, byRegion);
+  assert.deepEqual(
+    groups.rows.map(({ value, count }) => [value, count]),
+    [
+      ["North", 1],
+      ["South", 1],
+    ],
+  );
+  const every = allMatching<Sale>(undefined);
+  assert.deepEqual(await keysOf(open, every, { identity: "id", limit: 9 }), ["1", "2"]);
+  await exportCollection(open, {});
+  const last = () => asked.at(-1)?.selection;
+  assert.deepEqual(last(), isOpen);
+
+  // A question that came from it says it already, also inside the one of a group.
+  const { total } = await readPivot(open, { rows: "region" }, { criteria: isBig });
+  await readCollection(open, total.criteria);
+  assert.deepEqual(last(), { all: [isOpen, isBig] });
+  await readCollection(open, { selection: { all: [{ all: [isOpen, isBig] }, isBig] } });
+  assert.deepEqual(last(), { all: [isOpen, isBig] });
+  await exportCollection(open, { selection: isOpen });
+  assert.deepEqual(last(), isOpen);
 });
 
 test("a use case may answer the file they are in", async () => {

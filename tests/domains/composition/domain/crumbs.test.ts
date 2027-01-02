@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
+import { ownCrumbs } from "@sincpro/client-framework/composition";
 import { ownLabel } from "@sincpro/client-framework/domains/composition/domain/crumbs";
-import { ownCrumbs } from "@sincpro/client-framework/records";
 import { test } from "vitest";
 
 /* A crumb says only what is its own (#67): under its parent, the parent's name is not repeated. */

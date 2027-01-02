@@ -7,10 +7,9 @@ import {
   configureProcess,
   Feature,
   operation,
-  type OperationOptions,
   type OperationTransport,
-  type RemoteOperation,
 } from "@sincpro/client-framework";
+import type { OperationOptions, RemoteOperation } from "@sincpro/client-framework/contracts";
 import { memoryTracer } from "@sincpro/client-framework/testing";
 import { beforeEach, test } from "vitest";
 

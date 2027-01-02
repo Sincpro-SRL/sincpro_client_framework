@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 
-import { defineMeta, field, installTimeZone, timeZoneNow } from "@sincpro/client-framework";
 import {
   dayTextOf,
+  defineMeta,
+  field,
   instantTextOf,
   moneyTextOf,
   numberTextOf,
   textOf,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework";
+import { installTimeZone, timeZoneNow } from "@sincpro/client-framework/values";
 import { afterEach, test } from "vitest";
 
 // The conversions themselves (`wallTimeOf`, `instantOf`, daylight saving) are

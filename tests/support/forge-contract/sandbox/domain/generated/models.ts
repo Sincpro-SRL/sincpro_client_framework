@@ -2,7 +2,7 @@
 // Version 838639fa62510d86c537a0188dc109e1b81f2f3944ca18a8fd5915e647a56250.
 // Do not edit: regenerate it (`sincpro-client generate`).
 
-import type { EntityCollection } from "@sincpro/client-framework";
+import type { EntityCollection } from "@sincpro/client-framework/values";
 
 export type Count = {
   exact: boolean;

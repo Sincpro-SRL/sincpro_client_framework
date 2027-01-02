@@ -1,26 +1,29 @@
 import assert from "node:assert/strict";
 
 import {
-  ARCHIVED_PARAM,
-  archivedOfRef,
   type ClientContract,
   defineCollection,
   defineEntity,
   defineRecord,
   type Entity,
   type MetaOf,
-  metasOf,
-  openedBy,
   operation,
-  PICK_PARAM,
   type RecordOf,
   type ResourceRef,
+} from "@sincpro/client-framework";
+import { isCollectionDefinition } from "@sincpro/client-framework/collections";
+import { metasOf, targeted } from "@sincpro/client-framework/contracts";
+import {
+  ARCHIVED_PARAM,
+  archivedOfRef,
+  openedBy,
+  PICK_PARAM,
   SCOPE_NAME_PARAM,
   SCOPE_PARAM,
   scopeNameOf,
   scopeOfRef,
-  targeted,
-} from "@sincpro/client-framework";
+} from "@sincpro/client-framework/entities";
+import { isRecordDefinition } from "@sincpro/client-framework/records";
 import type { Expression } from "@sincpro/criteria";
 import { test } from "vitest";
 
@@ -108,6 +111,51 @@ test("its collection and its record are of it: its name, its key and its structu
   // Nobody opens one of them, and asking for it does not compile.
   const nobody: undefined = named.record;
   assert.equal(nobody, undefined);
+});
+
+test("what tells one from another is one field for all of it, and what each part says counts", () => {
+  type Invoice = { number: string; customer: string; photo: string };
+  const described = { name: "Invoice", boundedContext: "sales" } as const;
+  const numbered = { identity: "number", fields: {} } as unknown as MetaOf<Invoice>;
+  const invoices = defineCollection<Invoice>({ rows: [] });
+  const invoice = defineRecord<Invoice>({ identity: "number", summary: { image: "photo" } });
+
+  // Said by one of them, it is of the others: the usual one is what nobody said.
+  const named = defineEntity({ ...described, collection: invoices, record: invoice });
+  for (const part of [named, named.collection, named.record]) {
+    assert.equal(part.identity, "number");
+    assert.deepEqual(part.summary, { image: "photo" });
+  }
+  assert.equal(
+    defineEntity({ ...described, meta: numbered, collection: invoices }).collection.identity,
+    "number",
+  );
+
+  const byCustomer = defineCollection<Invoice>({ rows: [], identity: "customer" });
+  assert.throws(
+    () => defineEntity({ ...described, meta: numbered, collection: byCustomer }),
+    /"sales:invoice" is identified by "number" and by "customer": by one/,
+  );
+  assert.throws(
+    () => defineEntity({ ...described, collection: byCustomer, record: invoice }),
+    /by "customer" and by "number"/,
+  );
+});
+
+test("what was told of a record is a definition once it is defined, whatever it was told", () => {
+  const told = { key: "post", drafts: true, get: paymentOperations.get };
+  const { record } = defineEntity({
+    name: "Post",
+    boundedContext: "blog",
+    record: told,
+  });
+  assert.deepEqual(record.commands, {});
+  assert.equal(record.drafts, true);
+  assert.equal(isRecordDefinition(told), false);
+  assert.equal(isRecordDefinition(record), true);
+  // One in hand may have fields called so: it is what is shown, and nobody answers for it.
+  assert.equal(isRecordDefinition({ key: "post-1", drafts: 3, summary: "On doors" }), false);
+  assert.equal(isCollectionDefinition({ key: "account-1", opening: "120.00" }), false);
 });
 
 test("a structure with a name is an entity: nobody lists it nor opens it", () => {

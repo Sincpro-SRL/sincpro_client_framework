@@ -6,11 +6,13 @@ import {
   Command,
   configureProcess,
   DomainEvent,
-  type ExecutionCompleted,
-  type ExecutionFailed,
-  type ExecutionStarted,
   Feature,
 } from "@sincpro/client-framework";
+import type {
+  ExecutionCompleted,
+  ExecutionFailed,
+  ExecutionStarted,
+} from "@sincpro/client-framework/core";
 import {
   memoryLogger,
   memoryReporter,

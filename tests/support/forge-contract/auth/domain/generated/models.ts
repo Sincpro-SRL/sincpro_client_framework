@@ -2,7 +2,7 @@
 // Version 008a5966d192c1c3b1b6606ba3fb913c765f61ef732a74d49ba267333c71dbd2.
 // Do not edit: regenerate it (`sincpro-client generate`).
 
-import type { EntityCollection } from "@sincpro/client-framework";
+import type { EntityCollection } from "@sincpro/client-framework/values";
 
 export type AuthEvent = {
   causation_id: string | null;

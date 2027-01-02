@@ -9,9 +9,12 @@ import {
 } from "@sincpro/client-framework/domains/server/services/retry";
 
 /** How one command stands. */
-export type CommandProgress = {
+export type CommandProgress<Answer = unknown> = {
   /** One is on its way: its button is off, because a payment sent twice is two payments. */
-  busy: boolean;
+  isRunning: boolean;
+  /** What the last one answered: it stays while another is on its way, until that one ends or
+   *  `reset`. */
+  answer: Answer | undefined;
   /** Why the last one was refused, until another starts or `reset`. */
   error: unknown;
   /** What its last dry run said it would do, until `reset`. */
@@ -19,7 +22,12 @@ export type CommandProgress = {
 };
 
 /** One nobody has pressed. */
-export const AT_REST: CommandProgress = { busy: false, error: null, rehearsal: null };
+export const AT_REST: CommandProgress = {
+  isRunning: false,
+  answer: undefined,
+  error: null,
+  rehearsal: null,
+};
 
 /** How each one stands, by its name; one that is not here is `AT_REST`. */
 type Standing = ReadonlyMap<string, CommandProgress>;
@@ -54,17 +62,18 @@ export class CommandRuns {
     gesture: RetryKeys,
     about: unknown,
     ask: (idempotencyKey: string) => Promise<Answer>,
-    landed: (answer: Answer) => Partial<CommandProgress>,
+    /** What it leaves: what it answered, or nothing when it was refused. */
+    left: (answer: Answer | undefined) => Partial<CommandProgress>,
   ): Promise<Answer | undefined> {
-    this.put(name, { busy: true, error: null, rehearsal: null });
+    this.put(name, { isRunning: true, error: null, rehearsal: null });
     try {
       const answer = await ask(gesture.keyFor(about));
       gesture.settle(null);
-      this.put(name, { busy: false, ...landed(answer) });
+      this.put(name, { isRunning: false, ...left(answer) });
       return answer;
     } catch (error) {
       gesture.settle(error);
-      this.put(name, { busy: false, error });
+      this.put(name, { isRunning: false, ...left(undefined), error });
       return undefined;
     }
   }
@@ -78,7 +87,7 @@ export class CommandRuns {
   ): Promise<Answer | undefined> {
     const gesture = this.gestures.get(name) ?? retryKeys();
     this.gestures.set(name, gesture);
-    return this.send(name, gesture, about, write, () => ({}));
+    return this.send(name, gesture, about, write, (answer) => ({ answer }));
   }
 
   /** Asks what it would do. Nothing is touched, so each dry run has a key of its own. */
@@ -87,12 +96,15 @@ export class CommandRuns {
     about: unknown,
     ask: (idempotencyKey: string) => Promise<Rehearsal>,
   ): Promise<Rehearsal | undefined> {
-    return this.send(name, retryKeys(), about, ask, (rehearsal) => ({ rehearsal }));
+    return this.send(name, retryKeys(), about, ask, (rehearsal) => ({
+      rehearsal: rehearsal ?? null,
+    }));
   }
 
-  /** Lets go of why it was refused and of what it said it would do. */
+  /** Lets go of what it answered, of why it was refused and of what it said it would do. */
   reset(name: string): void {
-    if (this.standing.has(name)) this.put(name, { error: null, rehearsal: null });
+    if (this.standing.has(name))
+      this.put(name, { answer: undefined, error: null, rehearsal: null });
   }
 }
 

@@ -11,7 +11,7 @@ const saidOf = ({ status, id, edit }: AnyRecordReading): string =>
     status,
     id,
     edit.unsaved,
-    edit.saving,
+    edit.isSaving,
     Object.keys(edit.changed),
     edit.missing,
     edit.errors,

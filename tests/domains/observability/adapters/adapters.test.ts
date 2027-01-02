@@ -13,10 +13,10 @@ import {
   Command,
   configureProcess,
   Feature,
-  processContext,
   restTransport,
   TransportError,
 } from "@sincpro/client-framework";
+import { processContext } from "@sincpro/client-framework/context";
 import { openTelemetryTracer } from "@sincpro/client-framework/opentelemetry";
 import { type ExceptionClient, sentryReporter } from "@sincpro/client-framework/sentry";
 import { beforeEach, test } from "vitest";

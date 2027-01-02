@@ -1,10 +1,10 @@
 # The levels
 
-A Sincpro frontend is built in levels. **Each level is the one below, already put together**: what
-comes ready-made is made of pieces an application can use by itself, so any of them can be opened,
-replaced or left out. This page says what each level adds, which architecture it follows and what
-may know what. This package is levels 0, 2 and 3 whole, and the logic of 5 and 6; what is drawn — 1 and 4, and the
-ready-made screens of 5 — is the web's and the phone's.
+A Sincpro frontend is built in levels. **Each level solves one more thing, with pieces of any level below
+it**, and an application can use every one of those pieces by itself: what comes ready-made can be opened,
+replaced or left out, and no level has to be gone through to reach another. This page says what each level
+adds, which architecture it follows and what may know what. This package is levels 0, 2 and 3 whole, and the
+logic of 5 and 6; what is drawn — 1 and 4, and the ready-made screens of 5 — is the web's and the phone's.
 
 ## The problem
 
@@ -23,22 +23,25 @@ night, and a phone that does it with no network. Two ways of building it end bad
 A level is an abstraction one may leave: it gives something solved, and says what it is made of. Each
 one adds a single thing and follows the architecture that fits it:
 
-| Level                       | Adds                           | Made of | Architecture it follows                                                                                                                                                                                     |
-| --------------------------- | ------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0 · Contracts               | what a datum is, what it means | —       | [Metadata Mapping](https://martinfowler.com/eaaCatalog/metadataMapping.html), [value objects](https://martinfowler.com/bliki/ValueObject.html), [Specification](https://martinfowler.com/apsupp/spec.pdf)   |
-| 1 · Components              | how it looks                   | 0       | [Atomic Design](https://atomicdesign.bradfrost.com/chapter-2/): controlled components, that take their data as properties                                                                                   |
-| 2 · Use cases               | what it does                   | 0       | The application layer of DDD, with [ports and adapters](https://alistair.cockburn.us/hexagonal-architecture/) and [commands apart from queries](https://martinfowler.com/bliki/CommandQuerySeparation.html) |
-| 3 · Collections and records | many data, and one: their life | 0, 2    | MVVM, or [Presentation Model](https://martinfowler.com/eaaDev/PresentationModel.html): the state and the gestures of each, apart from what draws it and from who answers                                    |
-| 4 · Data components         | how many data, or one, look    | 1, 3    | A tree of named parts, each replaceable, handed a collection or a record                                                                                                                                    |
-| 5 · Entities                | a name for the two             | 3, 4    | A [registry](https://martinfowler.com/eaaCatalog/registry.html): what has a name is found, linked and told of — and drawn with nothing written                                                              |
-| 6 · Modules                 | where it is found              | 4, 5    | Plug-ins: typed [contribution points](https://code.visualstudio.com/api/references/contribution-points), joined in one place                                                                                |
-| 7 · Product                 | for whom                       | 6       | A [composition root](https://blog.ploeh.dk/2011/07/28/CompositionRoot/): what the application is made of, in one file                                                                                       |
+| Level                       | Adds                           | Mostly of | Architecture it follows                                                                                                                                                                                     |
+| --------------------------- | ------------------------------ | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0 · Contracts               | what a datum is, what it means | —         | [Metadata Mapping](https://martinfowler.com/eaaCatalog/metadataMapping.html), [value objects](https://martinfowler.com/bliki/ValueObject.html), [Specification](https://martinfowler.com/apsupp/spec.pdf)   |
+| 1 · Components              | how it looks                   | 0         | [Atomic Design](https://atomicdesign.bradfrost.com/chapter-2/): controlled components, that take their data as properties                                                                                   |
+| 2 · Use cases               | what it does                   | 0         | The application layer of DDD, with [ports and adapters](https://alistair.cockburn.us/hexagonal-architecture/) and [commands apart from queries](https://martinfowler.com/bliki/CommandQuerySeparation.html) |
+| 3 · Collections and records | many data, and one: their life | 0, 2      | MVVM, or [Presentation Model](https://martinfowler.com/eaaDev/PresentationModel.html): the state and the gestures of each, apart from what draws it and from who answers                                    |
+| 4 · Data components         | how many data, or one, look    | 1, 3      | A tree of named parts, each replaceable, handed a collection or a record                                                                                                                                    |
+| 5 · Entities                | a name for the two             | 3, 4      | A [registry](https://martinfowler.com/eaaCatalog/registry.html): what has a name is found, linked and told of — and drawn with nothing written                                                              |
+| 6 · Modules                 | where it is found              | 4, 5      | Plug-ins: typed [contribution points](https://code.visualstudio.com/api/references/contribution-points), joined in one place                                                                                |
+| 7 · Product                 | for whom                       | 6         | A [composition root](https://blog.ploeh.dk/2011/07/28/CompositionRoot/): what the application is made of, in one file                                                                                       |
+
+The third column says what each one is mostly made of, never the only thing it may use. A screen of level 5
+executes a use case (2) and draws a button (1) with nothing of 4 in between.
 
 Levels 1 and 2 are siblings: a use case knows no button, a button knows no use case, and they meet
 in 3. A job at night is levels 0 and 2, with nothing on screen. A list of four rows written by hand is 1, 3 and 4: no
 server, no name. A till, a board or a calculator is made of 1 to 4, and is opened, found and composed as any other.
 
-It is built in two directions. **Down**, each piece is made of pieces of the levels below it.
+It is built in two directions. **Down**, each piece is made of pieces of any level below it.
 **Across**, a payment's screen shows the dues it covers, its journal entry and its attachments, each
 brought by the area that knows it, and none imports another's insides.
 
@@ -62,22 +65,23 @@ An application may follow any of them at its own level. What it is asked is who 
 
 ## How the industry solves it, and the alternatives
 
-| Approach                               | What it gives                                                | Trade-off                                                                                  |
-| -------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| A design system                        | Level 1                                                      | Everything about data, drafts and use cases is written per application                     |
-| Headless libraries                     | Pieces of level 3: a query, a table, a form                  | Free to draw; each brings its own idea of a record, and the application joins them         |
-| Model-driven platforms (ERP, low-code) | Levels 5 and 6: a form and a list bound to a model           | Fast while a screen is one it foresees; leaving it is another way of working, with its own |
-| Sincpro: levels                        | Every level, each made of the public pieces of the one below | A piece has to be made openable, and that is checked                                       |
+| Approach                               | What it gives                                             | Trade-off                                                                                  |
+| -------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| A design system                        | Level 1                                                   | Everything about data, drafts and use cases is written per application                     |
+| Headless libraries                     | Pieces of level 3: a query, a table, a form               | Free to draw; each brings its own idea of a record, and the application joins them         |
+| Model-driven platforms (ERP, low-code) | Levels 5 and 6: a form and a list bound to a model        | Fast while a screen is one it foresees; leaving it is another way of working, with its own |
+| Sincpro: levels                        | Every level, each made of public pieces of the ones below | A piece has to be made openable, and that is checked                                       |
 
 ## How Sincpro does it, and why
 
 - **Down is free.** An application uses one level or several in the same screen, and replaces a
   field, a part, a use case or the whole screen. Low levels are ordinary programming: components,
   properties, functions; there is nothing to register.
+- **Three things are not allowed**: needing a level above, reaching into what a piece keeps to itself, and closing a piece so
+  that it can only be used whole.
 - **What matters has a public contract.** Every behaviour of a ready-made piece that an application
   may want to reproduce or replace is something it can import. How it is written inside is not.
-- **Up is unknown.** A level never knows the ones above it. That is what lets it be used alone, and
-  the only thing that is fixed. In this package the build refuses a collection that knows what an entity is, a
+- **Up is unknown.** A level never knows the ones above it. That is what lets it be used alone. In this package the build refuses a collection that knows what an entity is, a
   browser, a UI, and React outside the one domain that is an entry apart.
 - **Where data comes from is said once, at its door.** Rows in hand, a file, a service, a server or the ORM of a phone
   answer the same collection and the same record: nothing above asks which.

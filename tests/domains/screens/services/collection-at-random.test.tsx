@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
-import { changeFeed, configureProcess } from "@sincpro/client-framework";
+import { configureProcess } from "@sincpro/client-framework";
+import type { Paging } from "@sincpro/client-framework/collections";
 import {
   type Collection,
   GlobalContext,
@@ -10,7 +11,7 @@ import {
   useSelection,
   useStages,
 } from "@sincpro/client-framework/react";
-import type { Paging } from "@sincpro/client-framework/records";
+import { changeFeed } from "@sincpro/client-framework/server";
 import { memoryLogger } from "@sincpro/client-framework/testing";
 import type { Expression } from "@sincpro/criteria";
 import { act } from "react";
@@ -193,9 +194,9 @@ async function broken(seed: number, paging: Paging): Promise<string | null> {
       else collection.more();
     },
     back: () => {
-      if (!collection.page.hasPrev) return;
+      if (!collection.page.hasPrevious) return;
       told.push("previous");
-      collection.prev();
+      collection.previous();
     },
     reload: () => {
       told.push("read again");

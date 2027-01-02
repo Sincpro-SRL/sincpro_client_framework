@@ -6,17 +6,19 @@
 import assert from "node:assert/strict";
 
 import {
-  type Change,
-  changeFeed,
-  changeOf,
-  jsonRpcOperations,
   memoryTransport,
   operation,
-  processChanges,
   restOperations,
   restTransport,
   TransportError,
 } from "@sincpro/client-framework";
+import {
+  type Change,
+  changeFeed,
+  changeOf,
+  jsonRpcOperations,
+  processChanges,
+} from "@sincpro/client-framework/server";
 import { afterEach, test } from "vitest";
 
 import { VENTAS } from "../../../support/ventas";

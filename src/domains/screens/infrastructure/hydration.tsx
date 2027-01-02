@@ -7,7 +7,7 @@ const HydrationContext = createContext<DehydratedState>({});
 
 /**
  * Hydrates the queries prefetched on the server that rendered the page (`prefetchQueries`): a
- * screen under it that runs the same query (`useServiceQuery`) starts with its Response — drawn
+ * screen under it that runs the same query (`useServiceQuery`) starts with its answer — drawn
  * there, kept in the browser — instead of fetching it again.
  *
  *     const state = await prefetchQueries([[shopBoundedContext, new QueryShowcase()]]);
@@ -15,7 +15,7 @@ const HydrationContext = createContext<DehydratedState>({});
  *
  * Context: a page hands its screens no `initial` prop: what it prefetched travels by query key, so
  * the screen that shows it queries exactly as it would in the browser. One inside another adds its
- * Responses to the outer one's.
+ * answers to the outer one's.
  */
 export function HydrationBoundary({
   state,
@@ -29,5 +29,5 @@ export function HydrationBoundary({
   return <HydrationContext.Provider value={merged}>{children}</HydrationContext.Provider>;
 }
 
-/** @internal — the Responses prefetched on the server for the screens under it. */
+/** @internal — the answers prefetched on the server for the screens under it. */
 export const useHydratedState = (): DehydratedState => useContext(HydrationContext);

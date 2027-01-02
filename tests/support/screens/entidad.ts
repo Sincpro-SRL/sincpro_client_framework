@@ -2,12 +2,14 @@ import {
   type CollectionDefinition,
   defineEntity,
   type Entity,
-  isOperation,
-  type Operation,
   operation,
   type RecordDefinition,
-  type SummaryFields,
 } from "@sincpro/client-framework";
+import {
+  isOperation,
+  type Operation,
+  type SummaryFields,
+} from "@sincpro/client-framework/contracts";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 
 /**

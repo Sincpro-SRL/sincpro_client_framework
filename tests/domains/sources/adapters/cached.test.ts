@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { cachedSource, fromLoader } from "@sincpro/client-framework";
+import { cachedSource, fromLoader } from "@sincpro/client-framework/sources";
 import { type Criteria, dynamic, fromRows, type Source } from "@sincpro/criteria";
 import { test } from "vitest";
 

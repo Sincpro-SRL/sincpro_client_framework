@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 
 import {
+  defineCollection,
+  defineEntity,
+  defineList,
+  defineRecord,
+} from "@sincpro/client-framework";
+import { readFirstPage } from "@sincpro/client-framework/collections";
+import { recordKeyOf, recordNameOf, valueAt } from "@sincpro/client-framework/fields";
+import {
   useAggregates,
   useCollection,
   useGroups,
@@ -10,17 +18,7 @@ import {
   useStages,
   useTree,
 } from "@sincpro/client-framework/react";
-import {
-  defineCollection,
-  defineEntity,
-  defineList,
-  defineRecord,
-  readFirstPage,
-  recordKeyOf,
-  recordNameOf,
-  summaryOf,
-  valueAt,
-} from "@sincpro/client-framework/records";
+import { summaryOf } from "@sincpro/client-framework/records";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expectTypeOf, test } from "vitest";
@@ -172,7 +170,7 @@ test("several objects with their methods are typed in one screen and stored with
 
   await act(async () => void now.save());
   await settled();
-  assert.equal(now.outcome?.isComplete, true);
+  assert.equal(now.answer?.isComplete, true);
   assert.equal(labelOf(), "v-1 · Depot");
   assert.equal(now.records.due.record?.state, "paid");
 

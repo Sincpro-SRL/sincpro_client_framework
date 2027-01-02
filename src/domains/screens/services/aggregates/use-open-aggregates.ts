@@ -87,13 +87,13 @@ function waitingFor(read: AnyReading, failed: Asked["failed"]): AnyReading {
  * 1. What a declaration asks for is what it is open with, and another record starts over whatever
  *    was read off it.
  * 2. One read off another stays while something of it would be lost: typed and not stored, being
- *    stored (`saving`), or just created and not known yet to the one it hangs from.
+ *    stored (`isStoring`), or just created and not known yet to the one it hangs from.
  * Final: `opening` counts what the screen is about — the ones it opened by itself, together. Another
  * number is another sale, or the same one opened again.
  */
 export function useOpenAggregates(
   declared: DeclaredAggregates,
-  saving: boolean,
+  isStoring: boolean,
 ): { readings: ReadingsByName; opening: number } {
   const names = Object.keys(declared);
   const [written] = useState(() => names.join(", "));
@@ -135,7 +135,7 @@ export function useOpenAggregates(
       !isSame &&
       isDerived &&
       asked !== WAITING &&
-      (saving || read.edit.unsaved || (isBorn && !isStored(asked)));
+      (isStoring || read.edit.unsaved || (isBorn && !isStored(asked)));
     next[name] = asked === undefined || asked.key === now.key || isHeld ? now : asked;
     if (!isSame && !isHeld) replaced.add(name);
   }

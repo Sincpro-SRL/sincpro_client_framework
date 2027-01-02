@@ -27,7 +27,7 @@ export const BATCH_LIMIT = 200;
 
 /** How many records a batch takes at most, how many it writes at a time, and what its list lives
  *  under. */
-export type BatchOptions = {
+export type BatchCommandOptions = {
   limit?: number | undefined;
   concurrency?: number | undefined;
   /** What the collection's search takes beside the criteria, as the list on screen says it
@@ -50,11 +50,12 @@ export type BatchState<Answer, Body = AnyRecord, T extends object = AnyRecord> =
   retry: () => Promise<BatchResult<string, Answer> | undefined>;
   /** What has not started does not; what runs finishes — the server may be doing it. */
   stop: () => void;
-  running: boolean;
+  isRunning: boolean;
   /** How far it is while it runs. */
   progress: { settled: number; total: number } | null;
-  /** One outcome per record, once it ended. */
-  result: BatchResult<string, Answer> | null;
+  /** One outcome per record, once it ended; `undefined` while it runs, and `progress` says how far
+   *  it is. */
+  answer: BatchResult<string, Answer> | undefined;
   /** Why it did not start: too many chosen (`SelectionTooLarge`), the keys could not be read. */
   error: unknown;
   reset: () => void;
@@ -68,25 +69,25 @@ export type BatchState<Answer, Body = AnyRecord, T extends object = AnyRecord> =
 export function useBatch<Answer, Body, T extends object>(
   collection: CollectionDefinition<T, unknown>,
   send: (key: string, body: AnyRecord, idempotencyKey: string) => Promise<Answer>,
-  { limit = BATCH_LIMIT, concurrency = 1, params }: BatchOptions = {},
+  { limit = BATCH_LIMIT, concurrency = 1, params }: BatchCommandOptions = {},
 ): BatchState<Answer, Body, T> {
   const { operations, metas } = useGlobalContext();
-  const [running, setRunning] = useState(false);
+  const [isRunning, setIsRunning] = useState(false);
   const [progress, setProgress] = useState<{ settled: number; total: number } | null>(null);
-  const [result, setResult] = useState<BatchResult<string, Answer> | null>(null);
+  const [answer, setAnswer] = useState<BatchResult<string, Answer> | undefined>(undefined);
   const [error, setError] = useState<unknown>(null);
   /** One gesture per record, kept across a retry: what went unanswered keeps its key. */
   const gestures = useRef(new Map<string, RetryKeys>());
   const last = useRef<{ body: AnyRecord } | null>(null);
   const stopping = useRef<AbortController | null>(null);
 
-  const execute = useCallback(
+  const runKeys = useCallback(
     async (keys: readonly string[], body: AnyRecord) => {
       const stopper = new AbortController();
       stopping.current = stopper;
       last.current = { body };
-      setRunning(true);
-      setResult(null);
+      setIsRunning(true);
+      setAnswer(undefined);
       setProgress({ settled: 0, total: keys.length });
       const done = await runBatch(
         keys,
@@ -94,9 +95,9 @@ export function useBatch<Answer, Body, T extends object>(
           const gesture = gestures.current.get(key) ?? retryKeys();
           gestures.current.set(key, gesture);
           try {
-            const answer = await send(key, body, gesture.keyFor({ id: key, body }));
+            const answered = await send(key, body, gesture.keyFor({ id: key, body }));
             gesture.settle(null);
-            return answer;
+            return answered;
           } catch (failure) {
             gesture.settle(failure);
             throw failure;
@@ -109,8 +110,8 @@ export function useBatch<Answer, Body, T extends object>(
           onOutcome: (_, now) => setProgress(now),
         },
       );
-      setResult(done);
-      setRunning(false);
+      setAnswer(done);
+      setIsRunning(false);
       return done;
     },
     [send, concurrency],
@@ -133,22 +134,22 @@ export function useBatch<Answer, Body, T extends object>(
         setError(failure);
         return undefined;
       }
-      return execute(keys, body ?? {});
+      return runKeys(keys, body ?? {});
     },
     retry: async () => {
-      const remaining = (result?.outcomes ?? [])
+      const remaining = (answer?.outcomes ?? [])
         .filter((one) => one.status !== "done")
         .map((one) => one.item);
       if (remaining.length === 0 || last.current === null) return undefined;
-      return execute(remaining, last.current.body);
+      return runKeys(remaining, last.current.body);
     },
     stop: () => stopping.current?.abort(),
-    running,
+    isRunning,
     progress,
-    result,
+    answer,
     error,
     reset: () => {
-      setResult(null);
+      setAnswer(undefined);
       setError(null);
       setProgress(null);
     },

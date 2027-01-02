@@ -5,10 +5,9 @@ import {
   Command,
   configureProcess,
   Feature,
-  type ItemOutcome,
-  runBatch,
   TransportError,
 } from "@sincpro/client-framework";
+import { type ItemOutcome, runBatch } from "@sincpro/client-framework/core";
 import { memoryTracer } from "@sincpro/client-framework/testing";
 import { beforeEach, test } from "vitest";
 

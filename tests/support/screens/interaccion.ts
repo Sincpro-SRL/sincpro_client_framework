@@ -1,9 +1,9 @@
 import {
-  type NoticeHub,
   operation,
   type OperationTransport,
   TransportError,
 } from "@sincpro/client-framework";
+import type { NoticeHub } from "@sincpro/client-framework/server";
 import type { AnyRecord } from "@sincpro/criteria";
 
 /**

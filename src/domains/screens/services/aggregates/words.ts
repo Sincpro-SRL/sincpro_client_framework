@@ -97,9 +97,9 @@ function reasonOfAll(failure: unknown): string {
  *
  * Stored by one use case for all (`store`), none was: it names them all.
  */
-export function refusalOfAggregates({ outcome, pending }: Aggregates): string | null {
-  if (outcome === null || outcome.isComplete) return null;
-  const { refused, saved, failure } = outcome;
+export function refusalOfAggregates({ answer, pending }: Aggregates): string | null {
+  if (answer === undefined || answer.isComplete) return null;
+  const { refused, saved, failure } = answer;
   const left = refused === null ? pending : pending.filter((one) => one === refused);
   // An empty required field is said beside the save, which waits for it.
   if (left.length === 0 || (refused?.edit.missing.length ?? 0) > 0) return null;

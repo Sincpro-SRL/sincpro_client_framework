@@ -1,3 +1,4 @@
-/** The application layer alone: Commands, services, bounded contexts and the process they run in. */
-export { screensOperations } from "@sincpro/client-framework/domains/server/entrypoints";
+/**
+ * Level 2. The service layer alone: Commands, services, bounded contexts, and the process they run in.
+ */
 export * from "@sincpro/client-framework/domains/use_cases/entrypoints";

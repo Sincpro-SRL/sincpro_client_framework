@@ -12,7 +12,7 @@ import { useEffect, useRef, useState } from "react";
  *
  * Context: a save answers before the screen is drawn with what it stored — a number the server gave
  * it, its new key —, and a form that told what it had in hand told what was there before. It is told
- * once its own write was read back, however long that takes (`edit.saving`). One that was created by
+ * once its own write was read back, however long that takes (`edit.isSaving`). One that was created by
  * who answers it without its key is told as it was answered.
  */
 export function useStored<T extends object>(
@@ -23,14 +23,14 @@ export function useStored<T extends object>(
   const told = useRef(0);
   const latest = useLatest({ onStored, reading });
   const { isNew, status, record } = reading;
-  const { created, saving } = reading.edit;
+  const { created, isSaving } = reading.edit;
   useEffect(() => {
-    if (told.current === stored || saving) return;
+    if (told.current === stored || isSaving) return;
     const became = isNew ? created : status === "ready" ? record : null;
     if (became === null || became === undefined) return;
     told.current = stored;
     latest.current.onStored?.(became as T);
-  }, [stored, saving, isNew, status, record, created, latest]);
+  }, [stored, isSaving, isNew, status, record, created, latest]);
   return async () => {
     const isStored = await latest.current.reading.edit.save();
     if (isStored) setStored((count) => count + 1);

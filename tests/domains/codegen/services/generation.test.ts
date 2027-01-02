@@ -4,7 +4,6 @@ import { readFileSync } from "node:fs";
 import {
   type ClientContract,
   memoryTransport,
-  metasOf,
   restOperations,
 } from "@sincpro/client-framework";
 import {
@@ -16,6 +15,7 @@ import {
   metasFileOf,
   type Operation,
 } from "@sincpro/client-framework/codegen";
+import { metasOf } from "@sincpro/client-framework/contracts";
 import { test } from "vitest";
 
 import { clientOf } from "../../../support/forge-contract/project/adapters/generated/client";
@@ -277,7 +277,9 @@ test("a record brings every field but a related one, which comes when the read e
   // A to-many is a page of its records, as the read answers it.
   assert.ok(source.includes("  lines?: EntityCollection<Line>;\n"));
   assert.ok(
-    source.includes('import type { EntityCollection } from "@sincpro/client-framework";'),
+    source.includes(
+      'import type { EntityCollection } from "@sincpro/client-framework/values";',
+    ),
   );
   assert.ok(
     source.includes("   * The key of a `crm.Customer`.\n   */\n  customer_id: string;"),
@@ -994,12 +996,12 @@ test("an export answers a Download, says it streams, and is the collection's", (
   const files = domainFilesOf(ledger);
   assert.ok(
     files["commands.ts"]!.includes(
-      'import type { Download } from "@sincpro/client-framework";',
+      'import type { Download } from "@sincpro/client-framework/server";',
     ),
   );
   assert.ok(
     files["models.ts"]!.includes(
-      'import type { EntityCollection } from "@sincpro/client-framework";',
+      'import type { EntityCollection } from "@sincpro/client-framework/values";',
     ),
   );
   // The client calls it as any other; the adapter downloads what answers bytes.
@@ -1121,12 +1123,12 @@ test("a ref to a record of any bounded context is an EntityRef, imported; anothe
   assert.ok(files["models.ts"]!.includes("  paid_on: string;\n  subject: EntityRef;"));
   assert.ok(
     files["models.ts"]!.includes(
-      'import type { EntityCollection, EntityRef } from "@sincpro/client-framework";',
+      'import type { EntityCollection, EntityRef } from "@sincpro/client-framework/values";',
     ),
   );
   assert.ok(
     files["commands.ts"]!.includes(
-      'import type { EntityRef } from "@sincpro/client-framework";',
+      'import type { EntityRef } from "@sincpro/client-framework/values";',
     ),
   );
   // A contract with no ref imports none.

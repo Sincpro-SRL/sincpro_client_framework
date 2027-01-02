@@ -1,4 +1,4 @@
-import type { MemoryTable } from "@sincpro/client-framework";
+import type { MemoryTable } from "@sincpro/client-framework/server";
 import type { Contract, ContractProperty, Meta } from "@sincpro/criteria";
 
 /**

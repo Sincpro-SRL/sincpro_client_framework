@@ -7,16 +7,17 @@ import {
   Decimal,
   failureOf,
   Feature,
-  JsonRpcError,
-  jsonRpcOperations,
-  OperationNotPublished,
-  type OperationOptions,
   type OperationTransport,
-  processContext,
-  type RemoteOperation,
   restOperations,
   restTransport,
 } from "@sincpro/client-framework";
+import { processContext } from "@sincpro/client-framework/context";
+import {
+  OperationNotPublished,
+  type OperationOptions,
+  type RemoteOperation,
+} from "@sincpro/client-framework/contracts";
+import { JsonRpcError, jsonRpcOperations } from "@sincpro/client-framework/server";
 import { memoryTracer } from "@sincpro/client-framework/testing";
 import { beforeEach, test } from "vitest";
 

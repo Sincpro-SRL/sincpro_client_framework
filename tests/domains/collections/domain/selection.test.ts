@@ -1,23 +1,25 @@
 import assert from "node:assert/strict";
 
 import {
-  allMatching,
-  chosen,
-  criteriaOf,
   defineCollection,
   defineMeta,
   field,
-  isChosen,
-  isEmpty,
   memoryTransport,
-  NOTHING_CHOSEN,
   operation,
   restOperations,
+} from "@sincpro/client-framework";
+import {
+  allMatching,
+  chosen,
+  criteriaOf,
+  isChosen,
+  isEmpty,
+  keysOf,
+  NOTHING_CHOSEN,
   SelectionTooLarge,
   sizeOf,
   toggled,
-} from "@sincpro/client-framework";
-import { keysOf } from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/collections";
 import type { Criteria, Expression } from "@sincpro/criteria";
 import { test } from "vitest";
 

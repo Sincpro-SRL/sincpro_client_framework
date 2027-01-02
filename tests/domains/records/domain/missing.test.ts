@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 
 import { defineMeta, field } from "@sincpro/client-framework";
 import { notChangeableOf } from "@sincpro/client-framework/domains/records/domain/missing";
+import { changeAt } from "@sincpro/client-framework/fields";
 import {
-  changeAt,
   fieldStateOf,
   isEmptyField,
   missingOf,

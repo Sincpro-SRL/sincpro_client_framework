@@ -47,7 +47,7 @@ export type Interaction<
   State = StateOf<Group>,
 > = InteractionSnapshot<State> & {
   /** A gesture is on its way. */
-  busy: boolean;
+  isRunning: boolean;
   /** Why the last gesture failed — a 409 means someone else wrote first: the state is already
    *  read again. */
   error: unknown;
@@ -61,7 +61,7 @@ const KEPT = new Set([
   "state",
   "allowed",
   "present",
-  "busy",
+  "isRunning",
   "error",
 ]);
 
@@ -81,7 +81,7 @@ const KEPT = new Set([
  * Context: the session is @sincpro/client-framework's (`interactionSession`), the same a phone
  * drives. A gesture never throws at the screen: it answers `undefined` and the failure is in
  * `error`, as `useServiceCommand`. With `id`, it reads that one when it mounts — a link that
- * opens it on another device. A member named like the snapshot (`state`, `busy`, …) is refused.
+ * opens it on another device. A member named like the snapshot (`state`, `isRunning`, …) is refused.
  *
  * Gestures go one at a time, in the order they were made: call the next without waiting for the
  * one before.
@@ -195,5 +195,5 @@ export function useInteraction<Group extends InteractionGroup, State = StateOf<G
     return () => clearInterval(timer);
   }, [session, group, client, activity, every, inPlay]);
 
-  return { ...snapshot, busy: running.busy, error: running.error, ...gestures };
+  return { ...snapshot, isRunning: running.isRunning, error: running.error, ...gestures };
 }

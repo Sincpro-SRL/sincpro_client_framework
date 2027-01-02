@@ -1,4 +1,4 @@
-import { Command } from "@sincpro/client-framework/core";
+import { Command } from "@sincpro/client-framework";
 
 import type {
   CommandCancelIssue as CancelInput,

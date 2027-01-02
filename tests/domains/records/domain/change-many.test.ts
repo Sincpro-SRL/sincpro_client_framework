@@ -1,6 +1,6 @@
-import { defineMeta, field } from "@sincpro/client-framework";
+import { defineMeta, explain, field } from "@sincpro/client-framework";
 import { notChangeableOf } from "@sincpro/client-framework/domains/records/domain/missing";
-import { explain, NotChangeable } from "@sincpro/client-framework/records";
+import { NotChangeable } from "@sincpro/client-framework/records";
 import { describe, expect, it } from "vitest";
 
 const invoice = defineMeta({

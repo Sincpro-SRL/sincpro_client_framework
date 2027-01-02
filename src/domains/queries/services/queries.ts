@@ -16,7 +16,7 @@ export type QueryBoundedContext = Pick<BoundedContext, "name" | "execute">;
 export type ResponseOf<CommandType> =
   CommandType extends Command<infer Answer> ? Answer : never;
 
-/** Responses prefetched on the server that renders a page, by query key — plain JSON, what
+/** Answers prefetched on the server that renders a page, by query key — plain JSON, what
  *  crosses to the browser (`prefetchQueries`, `<HydrationBoundary>`). */
 export type DehydratedState = Readonly<Record<string, unknown>>;
 
@@ -25,10 +25,10 @@ export type GivenTo<Input> = undefined extends Input ? [input?: Input] : [input:
 
 /** A query as a screen runs it, whichever way it was written. */
 export type ScreenQuery<Answer = unknown> = {
-  /** What its Response is kept under: who answers, what is asked, and with which values. */
+  /** What its answer is kept under: who answers, what is asked, and with which values. */
   readonly key: string;
   readonly run: () => Promise<Answer>;
-  /** The models whose writes make its Response old: the entities of its operation, as its
+  /** The models whose writes make its answer old: the entities of its operation, as its
    *  contract says them; none for a Command of the application's own. */
   readonly models: readonly string[];
 };
@@ -45,10 +45,10 @@ export type ScreenQuery<Answer = unknown> = {
  *
  * Context: its key is who answers — the bounded context —, the identity of what is asked and its
  * values. Two screens that ask the same with the same values run the same query, so they share
- * its Response; other values are another query, never shown its Response. The identity is the
+ * its answer; other values are another query, never shown its answer. The identity is the
  * operation's, or the one its bounded context gave the Command when it registered it
  * (`commandName`, `<context>.<Command>`): the same on the server and in the browser, so a
- * prefetched Response is found by it. The values are written as JSON, in the order they were
+ * prefetched answer is found by it. The values are written as JSON, in the order they were
  * given: a query carries ids, a page, a text, never a file.
  */
 export function queryOf<Input, Answer>(
@@ -100,7 +100,7 @@ export function isMethod(asked: unknown): asked is Call<unknown, unknown> {
   return typeof asked === "function";
 }
 
-/** What a query's Response is kept under (`queryOf`). */
+/** What a query's answer is kept under (`queryOf`). */
 export function queryKeyOf<Input, Answer>(
   method: Call<Input, Answer, true>,
   ...given: GivenTo<Input>
@@ -113,12 +113,12 @@ export function queryKeyOf(asked: unknown, given?: unknown): string {
   return queryOf(asked as QueryBoundedContext, given as Query<unknown>).key;
 }
 
-/** Where a query stands — `loading` until its first Response or failure. */
+/** Where a query stands — `loading` until its first answer or failure. */
 export type QueryState = {
   status: "loading" | "ready" | "failed";
-  response: unknown;
+  answer: unknown;
   error: unknown;
-  /** Invalidated (a write touched it, another company, `refetch`): it is fetched again. */
+  /** Invalidated (a write touched it, another company, `reload`): it is fetched again. */
   stale: boolean;
 };
 
@@ -127,32 +127,32 @@ type Entry = {
   fetching: boolean;
   /** Invalidated while it was fetched: what arrives may predate the write. */
   invalidated: boolean;
-  /** Moves on `clear()`: a Response fetched before it belongs to another session, dropped. */
+  /** Moves on `clear()`: an answer fetched before it belongs to another session, dropped. */
   generation: number;
   listeners: Set<() => void>;
-  /** The entities whose writes make its Response old (`follows`) — kept with the Response, so a
+  /** The entities whose writes make its answer old (`follows`) — kept with the answer, so a
    *  write while no screen shows it still marks it stale. */
   follows: Set<string>;
 };
 
 const LOADING: QueryState = {
   status: "loading",
-  response: undefined,
+  answer: undefined,
   error: null,
   stale: false,
 };
 
-/** How many Responses nobody shows are kept: going back to one of the last screens draws it at
+/** How many answers nobody shows are kept: going back to one of the last screens draws it at
  *  once, and a browser open for days does not hold every page it ever showed. */
 const UNSHOWN_KEPT = 100;
 
 /**
  * The cache of a provider's queries: one request for every screen that runs the same query at
- * once (deduplicated), its Response shared until it is invalidated.
+ * once (deduplicated), its answer shared until it is invalidated.
  *
- * Context: an invalidated query keeps its Response on screen while it is fetched again — a
- * write, another company, `refetch()` invalidate it and the screens that show it fetch once
- * more —; a failure leaves no Response. A Response nobody shows stays cached, so coming back to
+ * Context: an invalidated query keeps its answer on screen while it is fetched again — a
+ * write, another company, `reload()` invalidate it and the screens that show it fetch once
+ * more —; a failure leaves no answer. An answer nobody shows stays cached, so coming back to
  * a screen draws it at once and fetches it again only when it is stale; of those, the last
  * `UNSHOWN_KEPT` left. What a query follows is
  * the cache's, not the screen's: a write to it while no screen shows it (the panel left for the
@@ -168,11 +168,11 @@ export class QueryCache {
     return this.entries.get(key)?.state;
   }
 
-  /** `key`'s Response prefetched on the server, when the cache has nothing of it yet. */
-  hydrate(key: string, response: unknown): void {
+  /** `key`'s answer prefetched on the server, when the cache has nothing of it yet. */
+  hydrate(key: string, answer: unknown): void {
     if (this.entries.has(key)) return;
     this.entries.set(key, {
-      state: { status: "ready", response, error: null, stale: false },
+      state: { status: "ready", answer, error: null, stale: false },
       fetching: false,
       invalidated: false,
       generation: 0,
@@ -181,13 +181,13 @@ export class QueryCache {
     });
   }
 
-  /** A newer Response of `key` (prefetched again): it replaces the cached one, unless one is
+  /** A newer answer of `key` (prefetched again): it replaces the cached one, unless one is
    *  being fetched. */
-  setResponse(key: string, response: unknown): void {
+  setAnswer(key: string, answer: unknown): void {
     const entry = this.entries.get(key);
-    if (entry === undefined) return this.hydrate(key, response);
-    if (entry.fetching || entry.state.response === response) return;
-    this.settle(entry, { status: "ready", response, error: null, stale: false });
+    if (entry === undefined) return this.hydrate(key, answer);
+    if (entry.fetching || entry.state.answer === answer) return;
+    this.settle(entry, { status: "ready", answer, error: null, stale: false });
   }
 
   subscribe(key: string, listener: () => void): () => void {
@@ -199,7 +199,7 @@ export class QueryCache {
     };
   }
 
-  /** Fetches `key` when it has no Response yet or it is stale — once, whoever else asks. */
+  /** Fetches `key` when it has no answer yet or it is stale — once, whoever else asks. */
   fetch(key: string, run: () => Promise<unknown>): void {
     const entry = this.entryOf(key);
     if (entry.fetching) return;
@@ -211,10 +211,10 @@ export class QueryCache {
     Promise.resolve()
       .then(run)
       .then(
-        (response) =>
+        (answer) =>
           this.done(entry, generation, {
             status: "ready",
-            response,
+            answer,
             error: null,
             stale: false,
           }),
@@ -223,7 +223,7 @@ export class QueryCache {
           markRepeatable(error);
           this.done(entry, generation, {
             status: "failed",
-            response: undefined,
+            answer: undefined,
             error,
             stale: false,
           });
@@ -231,20 +231,20 @@ export class QueryCache {
       );
   }
 
-  /** `key`'s Response may be old: the screens that show it fetch it again. */
+  /** `key`'s answer may be old: the screens that show it fetch it again. */
   invalidate(key: string): void {
     const entry = this.entries.get(key);
     if (entry !== undefined) this.invalidateEntry(entry);
   }
 
-  /** `key`'s Response is old whenever a write touches one of `names` — from now on, whether a
+  /** `key`'s answer is old whenever a write touches one of `names` — from now on, whether a
    *  screen shows it or not. */
   follow(key: string, names: readonly string[]): void {
     const entry = this.entryOf(key);
     for (const name of names) entry.follows.add(name);
   }
 
-  /** A write: every Response that follows what it touched is old, shown or not. */
+  /** A write: every answer that follows what it touched is old, shown or not. */
   changed(change: Change): void {
     for (const entry of this.entries.values())
       for (const name of entry.follows)
@@ -254,15 +254,15 @@ export class QueryCache {
         }
   }
 
-  /** Every Response may be old — another company: each stays on screen until its new one. */
+  /** Every answer may be old — another company: each stays on screen until its new one. */
   invalidateAll(): void {
     for (const entry of this.entries.values()) this.invalidateEntry(entry);
   }
 
   /**
-   * Forgets every Response — another person signed in, or nobody: what the last one read is never
+   * Forgets every answer — another person signed in, or nobody: what the last one read is never
    * shown to the next, not even while it is fetched again. The screens on view start `loading`
-   * and fetch; a Response on its way is dropped.
+   * and fetch; an answer on its way is dropped.
    */
   clear(): void {
     for (const [key, entry] of this.entries) {
@@ -290,7 +290,7 @@ export class QueryCache {
 
   private done(entry: Entry, generation: number, state: QueryState): void {
     entry.fetching = false;
-    // Cleared while it was fetched: another session's Response; the screens fetch again.
+    // Cleared while it was fetched: another session's answer; the screens fetch again.
     if (generation !== entry.generation) return this.settle(entry, { ...LOADING });
     // Invalidated while it was fetched: what arrived may predate the write; fetched again.
     this.settle(entry, entry.invalidated ? { ...state, stale: true } : state);
@@ -319,7 +319,7 @@ export class QueryCache {
 }
 
 /**
- * A query's Response in a prefetched state — what a page reads of it beside its screens: its
+ * A query's answer in a prefetched state — what a page reads of it beside its screens: its
  * title, its description.
  *
  *     const state = await prefetchQueries([queryOf(coursesClient.course.read, { id })]);

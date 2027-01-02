@@ -2,17 +2,19 @@ import assert from "node:assert/strict";
 
 import {
   BoundedContext,
-  combineLoggers,
   Command,
-  configureLogger,
   configureProcess,
   Feature,
+  TransportError,
+} from "@sincpro/client-framework";
+import { processContext } from "@sincpro/client-framework/context";
+import { configureLogger } from "@sincpro/client-framework/core";
+import {
+  combineLoggers,
   type LayerLogger,
   logger as infrastructure,
   loggerAdapter,
-  processContext,
-  TransportError,
-} from "@sincpro/client-framework";
+} from "@sincpro/client-framework/observability";
 import {
   memoryLogger,
   memoryReporter,
@@ -51,7 +53,7 @@ afterEach(() => {
 });
 
 test("the predefined loggers are the infrastructure's and the adapters' — nothing of the application layer", async () => {
-  const framework = await import("@sincpro/client-framework");
+  const framework = await import("@sincpro/client-framework/observability");
   const predefined = Object.keys(framework).filter((name) => /^logger/.test(name));
   assert.deepEqual(predefined.sort(), ["logger", "loggerAdapter"]);
   const engine = memoryLogger();

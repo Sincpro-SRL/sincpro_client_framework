@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 
 import {
-  bindableOperations,
   BoundedContext,
   Command,
   configureProcess,
   Feature,
   type OperationTransport,
-  type RemoteOperation,
 } from "@sincpro/client-framework";
+import type { RemoteOperation } from "@sincpro/client-framework/contracts";
+import { bindableOperations } from "@sincpro/client-framework/server";
 import { memoryTracer } from "@sincpro/client-framework/testing";
 import { beforeEach, test } from "vitest";
 

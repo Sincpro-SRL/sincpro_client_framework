@@ -12,6 +12,8 @@ import {
 import ts from "typescript";
 import { test } from "vitest";
 
+import { DOOR_PATHS } from "../../../support/doors";
+
 /** Every file of `domain/generated/` as one text: what a test reads a type in, wherever it went. */
 const domainOf = (metamodel: Metamodel) => Object.values(domainFilesOf(metamodel)).join("\n");
 
@@ -236,11 +238,7 @@ test("what is generated compiles, and a switch on name narrows the union", () =>
     skipLibCheck: true,
     noUnusedLocals: true,
     baseUrl: resolve("."),
-    paths: {
-      "@sincpro/client-framework": ["./src/entrypoints/index.ts"],
-      "@sincpro/client-framework/core": ["./src/entrypoints/core.ts"],
-      "@sincpro/client-framework/*": ["./src/*"],
-    },
+    paths: DOOR_PATHS,
     typeRoots: [resolve("node_modules/@types")],
     types: [],
   });

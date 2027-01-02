@@ -3,11 +3,11 @@ import { cpSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-import type { Metamodel } from "@sincpro/client-framework/codegen";
-import { scaffoldFilesOf } from "@sincpro/client-framework/codegen";
+import { type Metamodel, scaffoldFilesOf } from "@sincpro/client-framework/codegen";
 import ts from "typescript";
 import { test } from "vitest";
 
+import { DOOR_PATHS } from "../../../support/doors";
 import contract from "../../../support/forge-contract/project.contract.json";
 
 const project = contract as unknown as Metamodel;
@@ -134,11 +134,7 @@ test("the skeleton compiles as it is written, beside what the generator writes",
     skipLibCheck: true,
     noUnusedLocals: true,
     baseUrl: resolve("."),
-    paths: {
-      "@sincpro/client-framework": ["./src/entrypoints/index.ts"],
-      "@sincpro/client-framework/core": ["./src/entrypoints/core.ts"],
-      "@sincpro/client-framework/*": ["./src/*"],
-    },
+    paths: DOOR_PATHS,
     typeRoots: [resolve("node_modules/@types")],
     types: [],
   });

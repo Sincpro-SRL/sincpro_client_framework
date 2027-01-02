@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { movesFor, placed, reorderingOf } from "@sincpro/client-framework/records";
+import { movesFor, placed, reorderingOf } from "@sincpro/client-framework/collections";
 import type { Meta } from "@sincpro/criteria";
 import { test } from "vitest";
 

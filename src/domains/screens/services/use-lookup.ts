@@ -5,7 +5,10 @@ import {
   askingOf,
   isCollectionDefinition,
 } from "@sincpro/client-framework/domains/collections/entrypoints";
-import { rootKeyOf } from "@sincpro/client-framework/domains/collections/entrypoints/internal";
+import {
+  askCollection,
+  rootKeyOf,
+} from "@sincpro/client-framework/domains/collections/entrypoints/internal";
 import type { MetaOf } from "@sincpro/client-framework/domains/contracts/entrypoints";
 import {
   keyFieldOf,
@@ -16,7 +19,9 @@ import {
   type LookupOption,
 } from "@sincpro/client-framework/domains/records/entrypoints";
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
+import { useLatest } from "@sincpro/client-framework/domains/screens/infrastructure/use-latest";
 import {
+  type Collection,
   type CollectionFrom,
   useCollection,
 } from "@sincpro/client-framework/domains/screens/services/use-collection";
@@ -24,14 +29,13 @@ import { type AnyRecord, type Criteria, merge, type Meta } from "@sincpro/criter
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /** The records that may be chosen, as they are searched, and the chosen ones by name. */
-export type Lookup = {
+export type Lookup = Pick<Collection, "status" | "error" | "reload"> & {
   options: LookupOption[];
   text: string;
   search: (text: string) => void;
   /** There is a literal search template: typing asks whoever has them. Without one the
    *  options are filtered where they are. */
   searchable: boolean;
-  loading: boolean;
   /** The options are the answer to what is typed: neither being typed nor asked. Until
    *  then, that nobody is called so is not known. */
   answered: boolean;
@@ -109,7 +113,7 @@ export function useLookup<T extends object>(
     exclude?: readonly string[] | undefined;
   } = {},
 ): Lookup {
-  const { metas, context, locale } = useGlobalContext();
+  const { metas, context, locale, operations } = useGlobalContext();
   const root = isCollectionDefinition(from) ? rootKeyOf(from) : "";
   const described = isCollectionDefinition(from) ? from.meta : options.meta;
   // The key field to exclude by comes with the structure: known already, or with the first
@@ -134,6 +138,7 @@ export function useLookup<T extends object>(
     meta: options.meta,
   });
   const { definition, meta, read } = collection;
+  const asked = useLatest(definition);
   const { summary } = definition;
   useEffect(() => {
     if (keyed === undefined && meta !== null) learnMeta({ root, meta });
@@ -161,11 +166,16 @@ export function useLookup<T extends object>(
             : { field: key, operator: "in", value: [...keys] },
         pagination: { limit: keys.length },
       };
-      const page = await read<AnyRecord>(criteria, signal);
+      // Apart from what it always asks: one chosen before has a name, though nobody may choose it now.
+      const page = await askCollection<object, AnyRecord>(asked.current, criteria, {
+        signal,
+        operations,
+        meta,
+      });
       for (const one of lookupOf(meta, page.rows, summary, locale))
         seen.current.set(one.id, one);
     },
-    [read, summary, locale],
+    [asked, operations, summary, locale],
   );
 
   // Chosen but never seen (a form opened on a saved record): their names, asked ONCE by key.
@@ -176,7 +186,8 @@ export function useLookup<T extends object>(
       .then(() => setNamed((count) => count + 1))
       .catch(() => undefined); // unnamed is not an error: the field shows its key
     return () => aborter.abort();
-  }, [learn, meta, missingKey, context]);
+    // `read` is another function when whoever has them is another.
+  }, [learn, read, meta, missingKey, context]);
 
   const model = meta ?? keyed;
   const recordsOf = useCallback(
@@ -197,13 +208,16 @@ export function useLookup<T extends object>(
   const known = value === "" ? undefined : seen.current.get(value);
   const chosenAll = wanted.map((id) => seen.current.get(id) ?? { id, label: id });
 
+  const { status, error, reload } = collection;
   return {
+    status,
+    error,
+    reload,
     options: choices,
     text: collection.text,
     search: collection.search,
     searchable: meta?.search != null,
-    loading: collection.status === "loading",
-    answered: collection.status === "ready" && !collection.isTyping,
+    answered: status === "ready" && !collection.isTyping,
     hasMore: collection.hasMore,
     more: collection.more,
     chosen: known,

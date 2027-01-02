@@ -45,14 +45,8 @@ a bug that appears only with some values or in some time zones.
 ```ts runnable
 import assert from "node:assert/strict";
 
-import {
-  Decimal,
-  entityRefOf,
-  isEntityId,
-  Money,
-  newEntityId,
-  parseEntityRef,
-} from "@sincpro/client-framework";
+import { Decimal, Money, newEntityId } from "@sincpro/client-framework";
+import { entityRefOf, isEntityId, parseEntityRef } from "@sincpro/client-framework/values";
 
 assert.equal(0.1 + 0.2 === 0.3, false);
 assert.equal(Decimal.of("0.1").plus("0.2").toString(), "0.3");
@@ -72,6 +66,8 @@ assert.deepEqual(parseEntityRef(ref), {
 ```
 
 ## Reference
+
+From `@sincpro/client-framework/values`.
 
 | Value      | Travels as                             | API                                            |
 | ---------- | -------------------------------------- | ---------------------------------------------- |

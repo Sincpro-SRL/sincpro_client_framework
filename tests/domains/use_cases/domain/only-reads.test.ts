@@ -5,24 +5,24 @@ import {
   apiOf,
   ApplicationService,
   BoundedContext,
-  boundedContextOperations,
-  type Call,
   Command,
-  commandOf,
   configureProcess,
   Feature,
-  isQuery,
-  type Operation,
   operation,
   type OperationTransport,
   Query,
-  type RemoteCommand,
-  type RemoteOperation,
-  screensOperations,
 } from "@sincpro/client-framework";
+import type { Operation, RemoteOperation } from "@sincpro/client-framework/contracts";
+import {
+  boundedContextOperations,
+  commandOf,
+  isQuery,
+  type RemoteCommand,
+} from "@sincpro/client-framework/core";
 import { BIND } from "@sincpro/client-framework/domains/context/domain/run";
 import { bindableOperations } from "@sincpro/client-framework/domains/server/infrastructure/propagation";
 import type { Execution } from "@sincpro/client-framework/domains/use_cases/domain/execution";
+import { type Call, screensOperations } from "@sincpro/client-framework/server";
 import { beforeEach, test } from "vitest";
 
 type CommandReadDue = { due_id: string };

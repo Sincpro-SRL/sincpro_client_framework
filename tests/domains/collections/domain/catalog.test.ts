@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 
-import { installTimeZone } from "@sincpro/client-framework";
 import {
   amountOf,
   boxOf,
@@ -13,7 +12,8 @@ import {
   pointOf,
   sameValue,
   weightedAverageOf,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/collections";
+import { installTimeZone } from "@sincpro/client-framework/values";
 import { test } from "vitest";
 
 import { facturaMeta } from "../../../support/screens/ventas";

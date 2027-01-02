@@ -1,5 +1,5 @@
 import type { CollectionDefinition } from "@sincpro/client-framework/domains/collections/domain/collection";
-import { readCollection } from "@sincpro/client-framework/domains/collections/services/reads";
+import { askCollection } from "@sincpro/client-framework/domains/collections/services/reads";
 import {
   isOperation,
   type MetaStore,
@@ -81,7 +81,7 @@ export function nameBook(
         pagination: { limit: slice.length },
       };
       try {
-        const page = await readCollection<object, AnyRecord>(collection, criteria, {
+        const page = await askCollection<object, AnyRecord>(collection, criteria, {
           operations,
           meta: meta ?? null,
         });

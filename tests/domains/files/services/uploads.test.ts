@@ -4,12 +4,14 @@ import { memoryTransport, TransportError } from "@sincpro/client-framework";
 import {
   ENGLISH_CLIENT_COPY,
   installClientCopy,
+  SPANISH_CLIENT_COPY,
+} from "@sincpro/client-framework/fields";
+import {
   isWorthSendingAgain,
   sendFile,
-  SPANISH_CLIENT_COPY,
   uploadRefusalOf,
   type Uploads,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/files";
 import { afterEach, test } from "vitest";
 
 afterEach(() => installClientCopy(ENGLISH_CLIENT_COPY));

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { defineMeta, field, installTimeZone } from "@sincpro/client-framework";
+import { defineMeta, field, relatedOf, textOf } from "@sincpro/client-framework";
 import {
   amountTextOf,
   currencyNow,
@@ -12,14 +12,13 @@ import {
   installRegion,
   placeLabelOf,
   regionNow,
-  relatedOf,
   shortTextOf,
   sortKeyOf,
   SPANISH_CLIENT_COPY,
-  textOf,
   valueAt,
   viewOf,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/fields";
+import { installTimeZone } from "@sincpro/client-framework/values";
 import { test } from "vitest";
 
 import { tenantMeta } from "../../../support/screens/forge";

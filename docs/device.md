@@ -77,16 +77,14 @@ memory:
 ```ts runnable
 import assert from "node:assert/strict";
 
+import { BoundedContext, Command, servicesWith } from "@sincpro/client-framework";
 import {
-  BoundedContext,
-  Command,
   Connectivity,
   type FileSharing,
   type Preference,
   Preferences,
-  servicesWith,
   type UserNotifier,
-} from "@sincpro/client-framework";
+} from "@sincpro/client-framework/device";
 import {
   memoryFileSharing,
   memoryNetwork,
@@ -162,6 +160,8 @@ stop();
 ```
 
 ## Reference
+
+From `@sincpro/client-framework/device`; the doubles of a test, from `/testing`.
 
 ### `Connectivity`
 

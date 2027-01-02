@@ -26,3 +26,4 @@ export {
   askedPivotOf,
   askPivot,
 } from "@sincpro/client-framework/domains/collections/services/pivot";
+export { askCollection } from "@sincpro/client-framework/domains/collections/services/reads";

@@ -2,7 +2,7 @@
 
 The hooks over a collection, a record, a question and a use case. They draw nothing, so a screen of the web and one
 of a phone use the same ones. They are an entry apart, `@sincpro/client-framework/react`: who does not use React
-installs none.
+installs none. Every hook is in `/screens`, also the ones a design system builds its own with.
 
 ## The problem: the state of a screen, written on each platform
 
@@ -90,7 +90,7 @@ function SaleForm({ sale, store }: { sale: Sale; store: (sale: Partial<Sale>) =>
         value={edit.values.region ?? ""}
         onChange={(event) => edit.set("region", event.target.value)}
       />
-      <button disabled={!edit.dirty || edit.saving} onClick={() => void edit.save()}>
+      <button disabled={!edit.dirty || edit.isSaving} onClick={() => void edit.save()}>
         Save
       </button>
     </section>
@@ -104,10 +104,10 @@ assert.match(form, /value="Oruro".*disabled/s);
 
 The same two are handed a [collection](records/collections.md) and a [record](records/records.md) that say who answers,
 and nothing else of the screen changes. What is neither many nor one — a figure, a charge — is a use case, asked and
-executed:
+run:
 
 ```tsx runnable
-import { apiOf, type OperationTransport, operation } from "@sincpro/client-framework";
+import { apiOf, operation, type OperationTransport } from "@sincpro/client-framework";
 import {
   GlobalContext,
   useServiceCommand,
@@ -138,8 +138,8 @@ function Due({ id }: { id: string }) {
   const due = useServiceQuery(paymentsClient.read, { due_id: id });
   const charge = useServiceCommand(paymentsClient.charge);
   return (
-    <button disabled={charge.busy} onClick={() => void charge.execute({ due_id: id })}>
-      {due.response === undefined ? "Reading…" : `Charge ${due.response.pending}`}
+    <button disabled={charge.isRunning} onClick={() => void charge.run({ due_id: id })}>
+      {due.answer === undefined ? "Reading…" : `Charge ${due.answer.pending}`}
     </button>
   );
 }
@@ -152,26 +152,46 @@ const html = renderToString(
 assert.match(html, /Reading…/);
 ```
 
+## The same words in every one
+
+Whatever it holds, it is one of three things, and each of them is said with the same words:
+
+| What it is                             | It says                                                           | It does               | Which                                                                                                                                        |
+| -------------------------------------- | ----------------------------------------------------------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A reading**: what is on screen       | `status`: `idle`, `loading`, `ready` or `failed`, and its `error` | `reload()`            | `useCollection`, `useGroups`, `usePivot`, `useStages`, `useLookup`, `useRecord`, `useHistory`, `useConversation`, `useServiceQuery`          |
+| **A run**: what somebody asked for     | `isRunning`, its `answer` and its `error`                         | `run()`, `reset()`    | `useServiceCommand`, `record.commands`, `collection.commands`, `useRecordCommand`, `useCollectionCommand`, `useBatchCommand`, `useBatchEdit` |
+| **An edit**: what somebody is changing | `isSaving`, and why it was refused                                | `save()`, `discard()` | `record.edit`, `useAggregates`                                                                                                               |
+
+- **`error` is `null` when nothing failed**, in all of them, and `answer` is `undefined` while there is none.
+- **What is on screen stays while it is read again.** `loading` is the first reading of something: `reload()` blinks nothing.
+- **`idle` is that nobody asked it yet**: a question that waits for its month, the history of a record not stored yet. Of a
+  record that does not exist, `useRecord(invoice, null)`, it is known: it is `absent`.
+- **An answer stays until the next one.** `isRunning` says that another is on its way, and `reset()` lets go of it and of its
+  error. The one of a batch is what became of each record: while it runs there is none, and its `progress` says how far it is.
+- **`retry()` is sending again what failed**: the ones of a batch, a file, a message. Reading again is `reload()`.
+- **`reload()` never drops what was typed.** When somebody stored first, taking their version and letting go of one's own is
+  `record.edit.takeTheirs()`, and only a person asks for it.
+
 ## Reference
 
-| Hook                                                             | What it holds                                                                   |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `GlobalContext`, `useGlobalContext`, `ModelDefinitions`          | Who answers, the language, the models, how the business writes                  |
-| `useServiceQuery`, `useServiceCommand`                           | A use case's answer, and one that is executed on a gesture                      |
-| `useRecord`                                                      | [One record](records/records.md): its draft, its conflict, its save             |
-| `useAggregates`, `useAggregate`                                  | [Several](records/aggregates.md), with one save for all                         |
-| `useStored`                                                      | Stores [one](records/records.md), and tells what it became once it is read back |
-| `fieldsOfRecord`, `readField`                                    | What [each of its fields](records/fields.md) says now, for whoever draws it     |
-| `useCollection`, `useGroups`, `usePivot`, `useTree`, `useStages` | [Many](records/collections.md): pages, groups, a pivot, levels                  |
-| `useSelection`, `useCount`, `useCounts`                          | Which were chosen, and how many answer a question                               |
-| `useReorder`                                                     | Rows put in order by hand: the move, and why it was refused                     |
-| `useRecordCommand`, `useCollectionCommand`                       | A command of one, or of the chosen, that are not what is on screen              |
-| `useHistory`, `useRelated`, `useLookup`, `useNameOf`             | What hangs from a record                                                        |
-| `useUpload`, `useUploads`                                        | A file on its way: its progress, its refusal, sending it again                  |
-| `useConversation`, `useEntityConversation`, `useInteraction`     | What is said about a record, and a process in steps                             |
-| `useBatchCommand`, `useBatchEdit`                                | The same on many records, one by one                                            |
-| `AdditionsProvider`, `useAdded`                                  | What [other modules](records/composition.md) add to a place                     |
-| `HydrationBoundary`                                              | What the server read before drawing                                             |
+| Hook                                                             | What it holds                                                                                |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `GlobalContext`, `useGlobalContext`                              | Who answers, the language, the models, how the business writes                               |
+| `useServiceQuery`, `useServiceCommand`                           | A use case's answer, and one that is run on a gesture                                        |
+| `useRecord`                                                      | [One record](records/records.md): its draft, its conflict, its save                          |
+| `useAggregates`, `useAggregate`                                  | [Several](records/aggregates.md), with one save for all                                      |
+| `useStored`                                                      | Stores [one](records/records.md), and tells what it became once it is read back (`/screens`) |
+| `fieldsOfRecord`, `readField`                                    | What [each of its fields](records/fields.md) says now, for whoever draws it                  |
+| `useCollection`, `useGroups`, `usePivot`, `useTree`, `useStages` | [Many](records/collections.md): pages, groups, a pivot, levels                               |
+| `useSelection`, `useCount`, `useCounts`                          | Which were chosen, and how many answer a question                                            |
+| `useReorder`                                                     | Rows put in order by hand: the move, and why it was refused                                  |
+| `useRecordCommand`, `useCollectionCommand`                       | A command of one, or of the chosen, that are not what is on screen                           |
+| `useHistory`, `useRelated`, `useLookup`, `useNameOf`             | What hangs from a record                                                                     |
+| `useUpload`, `useUploads`                                        | A file on its way: its progress, its refusal, sending it again                               |
+| `useConversation`, `useEntityConversation`, `useInteraction`     | What is said about a record, and a process in steps                                          |
+| `useBatchCommand`, `useBatchEdit`                                | The same on many records, one by one                                                         |
+| `AdditionsProvider`, `useAdded`                                  | What [other modules](records/composition.md) add to a place (`/screens`)                     |
+| `HydrationBoundary`                                              | What the server read before drawing                                                          |
 
 ## What it does not do
 

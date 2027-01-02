@@ -1,12 +1,9 @@
 import assert from "node:assert/strict";
 
-import { defineMeta, field, fromLoader } from "@sincpro/client-framework";
-import {
-  defineCollection,
-  type MetaSpec,
-  readCollection,
-  readFirstPage,
-} from "@sincpro/client-framework/records";
+import { defineCollection, defineMeta, field } from "@sincpro/client-framework";
+import { readCollection, readFirstPage } from "@sincpro/client-framework/collections";
+import type { MetaSpec } from "@sincpro/client-framework/contracts";
+import { fromLoader } from "@sincpro/client-framework/sources";
 import type { Criteria } from "@sincpro/criteria";
 import { test } from "vitest";
 

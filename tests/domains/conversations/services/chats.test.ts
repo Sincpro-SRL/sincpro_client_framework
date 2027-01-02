@@ -5,7 +5,7 @@ import {
   chatOf,
   chatsSource,
   entityConversationSource,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/conversations";
 import { test } from "vitest";
 
 /**

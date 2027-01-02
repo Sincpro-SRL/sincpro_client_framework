@@ -1,12 +1,16 @@
 import assert from "node:assert/strict";
 
-import { BoundedContext, configureProcess, defineEntity } from "@sincpro/client-framework";
+import {
+  BoundedContext,
+  configureProcess,
+  defineAction,
+  defineEntity,
+} from "@sincpro/client-framework";
 import {
   type ApplicationModule,
-  defineAction,
   extensionPoint,
   joinedModules,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/composition";
 import { memoryLogger } from "@sincpro/client-framework/testing";
 import type { Meta } from "@sincpro/criteria";
 import { beforeEach, test } from "vitest";

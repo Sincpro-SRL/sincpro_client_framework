@@ -3,6 +3,7 @@ import {
   type OperationTransport,
   restOperations,
 } from "@sincpro/client-framework";
+import { readFirstPage } from "@sincpro/client-framework/collections";
 import {
   type Collection,
   GlobalContext,
@@ -10,7 +11,6 @@ import {
   useCollection,
   useGroups,
 } from "@sincpro/client-framework/react";
-import { readFirstPage } from "@sincpro/client-framework/records";
 import type { Criteria, Page } from "@sincpro/criteria";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 

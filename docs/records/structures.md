@@ -51,13 +51,8 @@ a file instead of the server, the three are written again.
 ```ts runnable
 import assert from "node:assert/strict";
 
-import {
-  defineMeta,
-  defineRecord,
-  field,
-  metaOfRows,
-  type RecordOf,
-} from "@sincpro/client-framework";
+import { defineMeta, defineRecord, field, type RecordOf } from "@sincpro/client-framework";
+import { metaOfRows } from "@sincpro/client-framework/contracts";
 import { readRecord } from "@sincpro/client-framework/records";
 
 export const dueMeta = defineMeta({
@@ -113,6 +108,8 @@ assert.equal(visit.commands.close(record, { reason: "late" }), "v-1 · Shop, lat
 ```
 
 ## Reference
+
+From `@sincpro/client-framework/contracts`.
 
 | Where it comes from                          | What gives it                                                   |
 | -------------------------------------------- | --------------------------------------------------------------- |

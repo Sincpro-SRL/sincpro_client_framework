@@ -58,27 +58,27 @@ src/
   entrypoints/       the package's own entries
 ```
 
-| Domain          | [Level](levels.md) | What it is                                                                                     |
-| --------------- | ------------------ | ---------------------------------------------------------------------------------------------- |
-| `common`        | 0                  | The values of the wire: money, decimals, days, ids — and what kind of failure an error is      |
-| `contracts`     | 0                  | What a datum is — its fields, typed — and what a server publishes: its operations, a selection |
-| `fields`        | 0                  | What a field of a record is, where it is and how it reads                                      |
-| `context`       | 2                  | What a use case runs with — the tenant, the user, the language — and what a run is             |
-| `observability` | 2                  | Spans, reports and lines                                                                       |
-| `use_cases`     | 2                  | Commands, Features, ApplicationServices, bounded contexts, the pipeline, the process           |
-| `event_driven`  | 2                  | Domain events and Commands that travel: publisher, subscriber, queues                          |
-| `server`        | 2                  | Who answers: the wires, the typed client, what changed, retries, the circuit breaker           |
-| `device`        | 2                  | Whether there is internet, telling a person, their preferences, giving them a file             |
-| `queries`       | 2                  | A question that is kept until somebody writes what it read                                     |
-| `files`         | 2                  | A file on its way, and why it was not taken                                                    |
-| `sources`       | 3                  | Who has the rows when no server does: a file, another thread, rows made of others              |
-| `collections`   | 3                  | Many data: who answers, pages, groups, totals, the ones chosen                                 |
-| `records`       | 3                  | One: who reads and stores it, its draft, its conflict, its lines, its history                  |
-| `conversations` | 3                  | What is said about a record, and a person's conversations                                      |
-| `entities`      | 5                  | A name for a collection, a record and a conversation, and the reference to one of them         |
-| `composition`   | 6                  | Modules, places another module adds to, actions on a record                                    |
-| `screens`       | —                  | What a screen holds of all of it, in React: the only one that knows it, behind `./react`       |
-| `codegen`       | —                  | The generator and its CLI: it writes an application's files, and no application runs it        |
+| Domain          | Door                 | [Level](levels.md) | What it is                                                                                     |
+| --------------- | -------------------- | ------------------ | ---------------------------------------------------------------------------------------------- |
+| `common`        | `/values`            | 0                  | The values of the wire: money, decimals, days, ids — and what kind of failure an error is      |
+| `contracts`     | `/contracts`         | 0                  | What a datum is — its fields, typed — and what a server publishes: its operations, a selection |
+| `fields`        | `/fields`            | 0                  | What a field of a record is, where it is and how it reads                                      |
+| `context`       | `/context`           | 2                  | What a use case runs with — the tenant, the user, the language — and what a run is             |
+| `observability` | `/observability`     | 2                  | Spans, reports and lines                                                                       |
+| `use_cases`     | `/core`              | 2                  | Commands, Features, ApplicationServices, bounded contexts, the pipeline, the process           |
+| `event_driven`  | `/events`            | 2                  | Domain events and Commands that travel: publisher, subscriber, queues                          |
+| `server`        | `/server`            | 2                  | Who answers: the wires, the typed client, what changed, retries, the circuit breaker           |
+| `device`        | `/device`            | 2                  | Whether there is internet, telling a person, their preferences, giving them a file             |
+| `queries`       | `/queries`           | 2                  | A question that is kept until somebody writes what it read                                     |
+| `files`         | `/files`             | 2                  | A file on its way, and why it was not taken                                                    |
+| `sources`       | `/sources`           | 3                  | Who has the rows when no server does: a file, another thread, rows made of others              |
+| `collections`   | `/collections`       | 3                  | Many data: who answers, pages, groups, totals, the ones chosen                                 |
+| `records`       | `/records`           | 3                  | One: who reads and stores it, its draft, its conflict, its lines, its history                  |
+| `conversations` | `/conversations`     | 3                  | What is said about a record, and a person's conversations                                      |
+| `entities`      | `/entities`          | 5                  | A name for a collection, a record and a conversation, and the reference to one of them         |
+| `composition`   | `/composition`       | 6                  | Modules, places another module adds to, actions on a record                                    |
+| `screens`       | `/react`, `/screens` | —                  | What a screen holds of all of it, in React: the only one that knows it                         |
+| `codegen`       | `/codegen`           | —                  | The generator and its CLI: it writes an application's files, and no application runs it        |
 
 They know each other in one direction:
 
@@ -207,7 +207,7 @@ src/
 - **A cron is a platform's door, and only where the platform has a scheduler.** A phone wakes a
   closed app on a schedule (mobile's `CronWorker`); a browser does not — Periodic Background Sync
   is Chromium-only, for an installed PWA, and the browser decides when. On the web, refreshing
-  what a screen shows is the screen's (a query's refetch interval), not a cron, and work on a
+  what a screen shows is the screen's (a query it reloads every so often), not a cron, and work on a
   schedule is the backend's (`Crons`). This package has no cron: the day web needs one, its
   registry and a `Scheduler` port come here.
 - **A bounded context is named for what it is**: `salesBoundedContext`, never `sales` (an
@@ -215,12 +215,21 @@ src/
 
 ## The package's entries
 
-| Entry                                                   | What                                                                                 |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `@sincpro/client-framework`                             | Levels 0 and 2: what an application runs, with nothing on screen                     |
-| `@sincpro/client-framework/records`                     | Levels 3, 5 and 6: a collection, a record, an entity, modules and actions — no React |
-| `@sincpro/client-framework/react`                       | The hooks over them. The only entry that needs React, and React is the application's |
-| `@sincpro/client-framework/core`                        | The application layer alone                                                          |
-| `@sincpro/client-framework/testing`                     | The ports in memory                                                                  |
-| `@sincpro/client-framework/codegen`                     | The generator, as functions                                                          |
-| `./console`, `./opentelemetry`, `./sentry`, `./parquet` | Optional entries; a vendor's SDK only there                                          |
+There is a short door for every day, and one for each part with everything it gives:
+
+| Entry                                                   | What                                                                                                                                                  |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@sincpro/client-framework`                             | What an application writes every day: what its data is, who answers for it, its use cases, the wire to its server, and how a value and a failure read |
+| `@sincpro/client-framework/react`                       | The hooks a screen uses every day                                                                                                                     |
+| `@sincpro/client-framework/<part>`                      | A whole part, by the door [its row](#the-domains) says: `/collections`, `/records`, `/server`…                                                        |
+| `@sincpro/client-framework/testing`                     | The ports in memory                                                                                                                                   |
+| `@sincpro/client-framework/codegen`                     | The generator, as functions                                                                                                                           |
+| `./console`, `./opentelemetry`, `./sentry`, `./parquet` | Optional; a vendor's SDK only there                                                                                                                   |
+
+- **What is in a short door is in its part's too**, and it is the same thing: whoever works on lists may import everything from
+  `/collections`.
+- **A name is in one part.** Looking for it is looking for what it is about.
+- **Only `/react` and `/screens` need React**, and React is the application's. `/screens` has every hook: also the ones a design
+  system or the framework of a platform builds its own with.
+- **A new name goes in the door of its part.** In a short one, when applications write it every day: it is a decision, and
+  `tests/entrypoints/doors.test.ts` names them one by one.

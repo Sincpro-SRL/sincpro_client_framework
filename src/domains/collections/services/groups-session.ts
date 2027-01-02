@@ -54,7 +54,7 @@ type Root<T> = {
   error: unknown;
   groupsCount: number | null;
   /** How many records the groups hold in all. */
-  records: number | null;
+  recordsCount: number | null;
 };
 
 /** What was read of an open group. */
@@ -85,7 +85,7 @@ type Rows<T> = Held<T> &
 
 /** How what a group holds is asked: its first page, the one after those in hand added to them,
  *  those in hand again, or a page turned — the next or the one before — in place of them. */
-type Mode = "first" | "more" | "again" | "next" | "prev";
+type Mode = "first" | "more" | "again" | "next" | "previous";
 
 /** What the screen groups, now: the list, its question and how much of it is read at a time. */
 export type GroupsSource<T extends object> = {
@@ -112,7 +112,7 @@ const UNREAD = {
   buckets: [],
   error: null,
   groupsCount: null,
-  records: null,
+  recordsCount: null,
 } as const;
 const NOTHING_HELD = { below: new Map(), rows: new Map(), opened: new Set<string>() };
 const FIRST_PAGE = { from: 0, at: null, back: [] };
@@ -150,7 +150,7 @@ function placeOf(
       cursor: after,
     };
   const before = back.at(-1);
-  if (mode === "prev" && before !== undefined)
+  if (mode === "previous" && before !== undefined)
     return { place: { ...before, back: back.slice(0, -1) }, cursor: before.at };
   return { place: FIRST_PAGE, cursor: null };
 }
@@ -316,8 +316,10 @@ export class GroupsSession<T extends object> {
         if (!isGroupedAnswer(page)) return failed(new NotGrouped(this.source.key));
         const { groupsCount = null, count } = page;
         const buckets = readyToOpen(page.rows);
-        const records = count?.value ?? null;
-        this.put({ root: { status: "ready", buckets, error: null, groupsCount, records } });
+        const recordsCount = count?.value ?? null;
+        this.put({
+          root: { status: "ready", buckets, error: null, groupsCount, recordsCount },
+        });
         this.arrived(buckets, []);
         this.startOpen(buckets);
       },
@@ -408,7 +410,7 @@ export class GroupsSession<T extends object> {
     const had = this.now.rows.get(key);
     const mode = had !== undefined && had.of !== bucket ? "again" : step;
     if ((mode === "more" || mode === "next") && (had?.after ?? null) === null) return;
-    if (mode === "prev" && (had?.back ?? []).length === 0) return;
+    if (mode === "previous" && (had?.back ?? []).length === 0) return;
     // A write reads the groups again, and whoever confirms a row on the third page of one stays
     // there; another question has other pages.
     const stays =
@@ -535,6 +537,6 @@ export class GroupsSession<T extends object> {
 
   readonly page = (bucket: Bucket<T>, step: 1 | -1): void => {
     if (this.now.rows.get(this.keyOf(bucket))?.reading === false)
-      this.readRows(bucket, step === 1 ? "next" : "prev");
+      this.readRows(bucket, step === 1 ? "next" : "previous");
   };
 }

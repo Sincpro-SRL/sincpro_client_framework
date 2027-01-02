@@ -4,18 +4,20 @@ import {
   AnsweredByServer,
   ApplicationService,
   BoundedContext,
-  boundedContextOperations,
   Command,
-  commandOf,
   configureProcess,
   DomainEvent,
   Feature,
   type OperationTransport,
-  type RemoteCommand,
   restOperations,
   restTransport,
   servicesWith,
 } from "@sincpro/client-framework";
+import {
+  boundedContextOperations,
+  commandOf,
+  type RemoteCommand,
+} from "@sincpro/client-framework/core";
 import { memoryLogger, memoryTracer } from "@sincpro/client-framework/testing";
 import { beforeEach, test } from "vitest";
 

@@ -3,7 +3,7 @@ import {
   BoundedContext,
   type Command,
   Feature as BaseFeature,
-} from "@sincpro/client-framework/core";
+} from "@sincpro/client-framework";
 
 import {
   type ProjectContext,

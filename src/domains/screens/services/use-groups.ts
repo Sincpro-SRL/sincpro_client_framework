@@ -55,7 +55,7 @@ export type Groups<T> = {
   /** How many groups the first level makes in all; `null` when the server did not say. */
   groupsCount: number | null;
   /** How many records the groups hold in all; `null` when the server did not say. */
-  records: number | null;
+  recordsCount: number | null;
   /** Read the next page of groups: of the first level (`null`), or below an open group. */
   moreGroups: (parent: Bucket<T> | null) => void;
   /** What the next `moreGroups` brings: a number of groups, `false` when none are left,
@@ -195,10 +195,11 @@ export function useGroups<T extends object>(
     hold(isGrouped);
     return () => hold(false);
   }, [hold, isGrouped]);
-  const { records } = root;
+  const { recordsCount } = root;
   useEffect(() => {
-    if (isGrouped) hold(true, records === null ? null : { value: records, exact: true });
-  }, [hold, isGrouped, records]);
+    if (isGrouped)
+      hold(true, recordsCount === null ? null : { value: recordsCount, exact: true });
+  }, [hold, isGrouped, recordsCount]);
 
   // Written by anyone — a save, a use case, a panel beside: the groups are counted again.
   const writes = useWrites(changeNamesOf(definition));
@@ -232,7 +233,7 @@ export function useGroups<T extends object>(
       groupNameOf(bucket, session.levelsOf(bucket), { meta, locale, nameOf }),
     figures,
     groupsCount: root.groupsCount,
-    records,
+    recordsCount,
     moreGroups: session.moreGroups,
     bringsGroups: (parent) => {
       if (parent === null)

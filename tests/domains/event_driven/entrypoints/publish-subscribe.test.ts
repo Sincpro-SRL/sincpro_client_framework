@@ -5,13 +5,15 @@ import {
   Command,
   configureProcess,
   DomainEvent,
-  type Envelope,
   Feature,
+} from "@sincpro/client-framework";
+import {
+  type Envelope,
   type MessageQueue,
   Publisher,
   Subscriber,
   syncQueue,
-} from "@sincpro/client-framework";
+} from "@sincpro/client-framework/events";
 import { memoryTracer } from "@sincpro/client-framework/testing";
 import { beforeEach, test } from "vitest";
 

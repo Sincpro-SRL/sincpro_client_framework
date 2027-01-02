@@ -58,8 +58,8 @@ export type {
 } from "@sincpro/client-framework/domains/screens/services/aggregates/declaration";
 export {
   type Aggregates,
+  type AggregatesAnswer,
   type AggregatesOptions,
-  type AggregatesOutcome,
   useAggregates,
 } from "@sincpro/client-framework/domains/screens/services/aggregates/use-aggregates";
 export {
@@ -82,7 +82,7 @@ export {
 } from "@sincpro/client-framework/domains/screens/services/field-reading";
 export {
   BATCH_LIMIT,
-  type BatchOptions,
+  type BatchCommandOptions,
   type BatchState,
 } from "@sincpro/client-framework/domains/screens/services/use-batch";
 export { useBatchCommand } from "@sincpro/client-framework/domains/screens/services/use-batch-command";
@@ -113,7 +113,10 @@ export {
   type Groups,
   useGroups,
 } from "@sincpro/client-framework/domains/screens/services/use-groups";
-export { useHistory } from "@sincpro/client-framework/domains/screens/services/use-history";
+export {
+  type RecordHistory,
+  useHistory,
+} from "@sincpro/client-framework/domains/screens/services/use-history";
 export {
   type Interaction,
   type InteractionGestures,

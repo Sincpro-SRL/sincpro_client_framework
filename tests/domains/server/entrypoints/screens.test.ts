@@ -1,19 +1,21 @@
 import assert from "node:assert/strict";
 
 import {
-  CircuitBreaker,
   configureProcess,
-  guardedTransport,
-  markedAs,
   memoryTransport,
   type OperationTransport,
-  processContext,
   restOperations,
   restTransport,
-  screensOperations,
   TransportError,
 } from "@sincpro/client-framework";
-import { readCollection } from "@sincpro/client-framework/records";
+import { readCollection } from "@sincpro/client-framework/collections";
+import { processContext } from "@sincpro/client-framework/context";
+import {
+  CircuitBreaker,
+  guardedTransport,
+  markedAs,
+  screensOperations,
+} from "@sincpro/client-framework/server";
 import {
   memoryLogger,
   memoryReporter,

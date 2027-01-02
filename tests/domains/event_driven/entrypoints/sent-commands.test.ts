@@ -2,19 +2,21 @@ import assert from "node:assert/strict";
 
 import {
   BoundedContext,
-  combined,
   Command,
   configureProcess,
+  Feature,
+} from "@sincpro/client-framework";
+import {
+  combined,
   DEFAULT_DELIVERY_POLICY,
   type Delivery,
-  Feature,
   memoryMessageStore,
   Publisher,
   storedQueue,
   Subscriber,
   syncQueue,
   verdictOf,
-} from "@sincpro/client-framework";
+} from "@sincpro/client-framework/events";
 import { beforeEach, test } from "vitest";
 
 beforeEach(() => configureProcess({ logger: { engine: false } }));

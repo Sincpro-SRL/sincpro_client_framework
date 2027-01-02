@@ -1,4 +1,4 @@
-import { GroupsSession, type GroupsSource } from "@sincpro/client-framework/records";
+import { GroupsSession, type GroupsSource } from "@sincpro/client-framework/collections";
 import type { Bucket, Criteria, Page } from "@sincpro/criteria";
 import { expect, test } from "vitest";
 
@@ -90,7 +90,7 @@ test("grouped by nothing it asks nothing; split, it asks one level and says what
   await answer(groupsOf(stateOf("ordered", 3), stateOf("shipped", 1)));
   expect(session.snapshot().root).toMatchObject({
     status: "ready",
-    records: 4,
+    recordsCount: 4,
     groupsCount: 2,
   });
   const drawn = session.snapshot();
@@ -189,7 +189,7 @@ test("asked again it says so from that moment, with what was on screen still the
 
   session.read();
   await answer(groupsOf(stateOf("ordered", 2)));
-  expect(session.snapshot().root).toMatchObject({ status: "ready", records: 2 });
+  expect(session.snapshot().root).toMatchObject({ status: "ready", recordsCount: 2 });
 });
 
 test("a first level that failed keeps the groups in hand and says so, whatever was asked of it", async () => {

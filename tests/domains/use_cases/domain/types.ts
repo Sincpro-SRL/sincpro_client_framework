@@ -1,15 +1,15 @@
-import type { Operation, OperationTransport } from "@sincpro/client-framework";
-import { Subscriber } from "@sincpro/client-framework";
 import {
   AnsweredByServer,
   BoundedContext,
-  commandOf,
   DomainEvent,
   EventHandler,
-  type RemoteCommand,
+  type OperationTransport,
   Response,
   servicesWith,
-} from "@sincpro/client-framework/core";
+} from "@sincpro/client-framework";
+import type { Operation } from "@sincpro/client-framework/contracts";
+import { commandOf, type RemoteCommand } from "@sincpro/client-framework/core";
+import { Subscriber } from "@sincpro/client-framework/events";
 
 import {
   CancelIssue,

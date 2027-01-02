@@ -1,17 +1,18 @@
 import assert from "node:assert/strict";
 
-import { changeFeed, configureProcess, criteriaOf } from "@sincpro/client-framework";
+import { configureProcess } from "@sincpro/client-framework";
+import { criteriaOf } from "@sincpro/client-framework/collections";
 import {
   type Collection,
   GlobalContext,
   type Groups,
   type ListSelection,
-  splitOf,
-  useChosenGroups,
   useCollection,
   useGroups,
   useSelection,
 } from "@sincpro/client-framework/react";
+import { splitOf, useChosenGroups } from "@sincpro/client-framework/screens";
+import { changeFeed } from "@sincpro/client-framework/server";
 import { memoryLogger } from "@sincpro/client-framework/testing";
 import { type Bucket, type Expression, filtered } from "@sincpro/criteria";
 import { act } from "react";

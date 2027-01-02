@@ -7,6 +7,7 @@ import {
   memoryTransport,
   restOperations,
 } from "@sincpro/client-framework";
+import { keyFieldOf, recordKeyOf, recordNameOf } from "@sincpro/client-framework/fields";
 import {
   GlobalContext,
   type ListSelection,
@@ -15,7 +16,6 @@ import {
   useSelection,
   useTree,
 } from "@sincpro/client-framework/react";
-import { keyFieldOf, recordKeyOf, recordNameOf } from "@sincpro/client-framework/records";
 import { memoryLogger } from "@sincpro/client-framework/testing";
 import { act } from "react";
 import { beforeEach, test } from "vitest";

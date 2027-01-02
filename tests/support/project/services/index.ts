@@ -1,4 +1,4 @@
-import type { BoundedContext } from "@sincpro/client-framework/core";
+import type { BoundedContext } from "@sincpro/client-framework";
 
 import * as commands from "../domain";
 import type { ProjectContext, ProjectDependencies } from "../infrastructure/dependencies";

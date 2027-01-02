@@ -70,7 +70,7 @@ import {
   Query,
   type RecordOf,
 } from "@sincpro/client-framework";
-import { readCollection } from "@sincpro/client-framework/records";
+import { readCollection } from "@sincpro/client-framework/collections";
 import { type Criteria, criteria, fromRows, type Page } from "@sincpro/criteria";
 
 const dueMeta = defineMeta({
@@ -138,7 +138,7 @@ open.next();
 // commands: { remind: (chosen, { text }: { text: string }, call) => … }, in `defineCollection`
 const { selection } = useSelection(open);
 await open.commands.remind.run(selection, { text: "It is due tomorrow" });
-open.commands.remind.error; // why it was refused; `busy`, whether it is on its way
+open.commands.remind.error; // why it was refused; `isRunning`, whether it is on its way
 ```
 
 What is defined is written outside of the component, once: it is known by being the one it is, and one written inside
@@ -206,8 +206,8 @@ each source works, what it was measured with and when to hand them to an engine 
 Group by group, each one read when it is opened:
 
 ```tsx runnable
+import { detailOf } from "@sincpro/client-framework/collections";
 import { useCollection, useGroups } from "@sincpro/client-framework/react";
-import { detailOf } from "@sincpro/client-framework/records";
 import { renderToString } from "react-dom/server";
 
 const byState = defineCollection({ meta: dueMeta, rows, groupBy: "state" });
@@ -247,27 +247,29 @@ for more, or opens the group again, asks for it again.
 
 ## Reference
 
-| Piece                                           | What it is                                                                            |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `defineCollection`                              | Who has the rows, how it opens (`criteria`, `order`, `groupBy`, `tree`), its commands |
-| `useCollection`                                 | It on a screen: `search`, `filter`, `orderBy`, `next`, `prev`, `more`, `resize`       |
-| `useGroups`, `usePivot`, `useTree`, `useStages` | The same set split, [crossed](analysis.md), hung from one another, counted by stage   |
-| `useSelection`, `collection.commands`           | The ones chosen, and what is done with them at once: `run`, `rehearse`, `busy`        |
-| `useCollectionCommand`                          | The same, of a collection that is not on screen                                       |
-| `useLookup`, `useRelated`, `useCount`           | Its rows as choices, the ones a record points to, how many                            |
-| `readCollection`, `readFirstPage`, `keysOf`     | Asked with nobody drawing: a script, a server that draws                              |
-| `readGroups`                                    | The same, of a question that groups: each group, with what was worked out of it       |
-| `readMatching`                                  | The ones that match a typed text, for a control that keeps its own list               |
-| `readEveryRow`                                  | Every row, whoever has them, to make [another collection](sources.md) of them         |
-| `CollectionSession`, `GroupsSession`            | What the hooks follow, without React                                                  |
-| `Measures`, `measuresOf`, `sumsOf`              | What a group works out: fields by what the structure says, or figures of one's own    |
-| `figuresOf`, `detailOf`                         | What each figure is called and how it reads, and all of them in a line                |
-| `exportCollection`, `exportColumnsOf`, `csvOf`  | Every row of a question, and how a spreadsheet opens them in its region               |
-| `Asking`, `Ordering`, `Splitting`               | Which ones, in what order and split by what, as a component of one's own takes them   |
-| `groupNameOf`, `groupableOf`                    | What a group is called, and the fields a set may be split by, in words                |
-| `useReorder`, `reorderingOf`, `movesFor`        | Rows put in order by hand: the move, and why it was refused                           |
-| `viewsFrom`, `withView`, `SavedViews`           | The views a person keeps                                                              |
-| `stepIn`, `placeOf`                             | The one before and after, also past the page                                          |
+From `@sincpro/client-framework/collections`; the hooks, from `/react`.
+
+| Piece                                           | What it is                                                                             |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `defineCollection`                              | Who has the rows, how it opens (`criteria`, `order`, `groupBy`, `tree`), its commands  |
+| `useCollection`                                 | It on a screen: `search`, `filter`, `orderBy`, `next`, `previous`, `more`, `resize`    |
+| `useGroups`, `usePivot`, `useTree`, `useStages` | The same set split, [crossed](analysis.md), hung from one another, counted by stage    |
+| `useSelection`, `collection.commands`           | The ones chosen, and what is done with them at once: `run`, `rehearse`, `isRunning`    |
+| `useCollectionCommand`                          | The same, of a collection that is not on screen                                        |
+| `useLookup`, `useRelated`, `useCount`           | Its rows as choices, the ones a record points to, how many                             |
+| `readCollection`, `readFirstPage`, `keysOf`     | Asked with nobody drawing — a script, a server that draws —, under what it always asks |
+| `readGroups`                                    | The same, of a question that groups: each group, with what was worked out of it        |
+| `readMatching`                                  | The ones that match a typed text, for a control that keeps its own list                |
+| `readEveryRow`                                  | Every row, whoever has them, to make [another collection](sources.md) of them          |
+| `CollectionSession`, `GroupsSession`            | What the hooks follow, without React                                                   |
+| `Measures`, `measuresOf`, `sumsOf`              | What a group works out: fields by what the structure says, or figures of one's own     |
+| `figuresOf`, `detailOf`                         | What each figure is called and how it reads, and all of them in a line                 |
+| `exportCollection`, `exportColumnsOf`, `csvOf`  | Every row of a question, and how a spreadsheet opens them in its region                |
+| `Asking`, `Ordering`, `Splitting`               | Which ones, in what order and split by what, as a component of one's own takes them    |
+| `groupNameOf`, `groupableOf`                    | What a group is called, and the fields a set may be split by, in words                 |
+| `useReorder`, `reorderingOf`, `movesFor`        | Rows put in order by hand: the move, and why it was refused                            |
+| `viewsFrom`, `withView`, `SavedViews`           | The views a person keeps                                                               |
+| `stepIn`, `placeOf`                             | The one before and after, also past the page                                           |
 
 ## What it does not do
 

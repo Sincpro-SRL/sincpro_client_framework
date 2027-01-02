@@ -1,9 +1,5 @@
-import {
-  type MemoryTable,
-  memoryTransport,
-  type Method,
-  TransportError,
-} from "@sincpro/client-framework";
+import { memoryTransport, TransportError } from "@sincpro/client-framework";
+import type { MemoryTable, Method } from "@sincpro/client-framework/server";
 import type { AnyRecord, Criteria } from "@sincpro/criteria";
 
 import { discoveryDocument, VERSION } from "./discovery";

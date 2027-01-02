@@ -26,11 +26,12 @@ export type Reorder<T> = {
   rows: readonly T[];
   /** Puts `id` in front of `before` (`null`: the end). Absent while the rows cannot move. */
   move?: (id: string, before: string | null) => void;
-  /** The last refusal of a write, until `dismiss`. */
+  /** The last refusal of a write, until `reset`. */
   error: unknown;
   /** The last drop landed outside the row's group, and nothing was written. */
   elsewhere: boolean;
-  dismiss: () => void;
+  /** Lets go of what was refused and of the drop that landed elsewhere. */
+  reset: () => void;
 };
 
 /**
@@ -113,7 +114,7 @@ export function useReorder<T extends object>(
     move,
     error,
     elsewhere,
-    dismiss: () => {
+    reset: () => {
       setError(null);
       setElsewhere(false);
     },

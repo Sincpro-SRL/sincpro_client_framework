@@ -52,7 +52,7 @@ lint:
 SCAN := grep -rnE --include=*.ts --include=*.tsx
 NOT_COMMENT := grep -vE ':[0-9]+: *(\*|//|/\*)'
 NOT_CODEGEN := grep -v '^src/domains/codegen/'
-# The one domain that knows React: what a screen holds, behind an entry of its own (./react).
+# The one domain that knows React: what a screen holds, behind two entries of its own (./react, ./screens).
 NOT_SCREENS := grep -v '^src/domains/screens/'
 # The optional entries over a vendor's SDK: each in the adapters/ of the domain it serves.
 VENDOR_ENTRIES := src/domains/(observability/adapters/(opentelemetry|sentry)|sources/adapters/parquet)\.ts
@@ -73,8 +73,8 @@ doctor:
 	if $(SCAN) 'from "react["/]' src | $(NOT_SCREENS) | $(NOT_COMMENT); then \
 		echo >&2 "✘ React outside domains/screens/ — a job, a queue and a test have none"; found=1; \
 	fi; \
-	if $(SCAN) 'from "$(PACKAGE)/domains/screens' src | $(NOT_SCREENS) | grep -v '^src/entrypoints/react' | $(NOT_COMMENT); then \
-		echo >&2 "✘ screens/ imported by the rest — it is an optional entry (./react)"; found=1; \
+	if $(SCAN) 'from "$(PACKAGE)/domains/screens' src | $(NOT_SCREENS) | grep -vE '^src/entrypoints/(react|screens)' | $(NOT_COMMENT); then \
+		echo >&2 "✘ screens/ imported by the rest — it is an optional entry (./react, ./screens)"; found=1; \
 	fi; \
 	if $(SCAN) '(^|[^.A-Za-z_])(document|window|localStorage|sessionStorage|navigator)\.' src | $(NOT_COMMENT); then \
 		echo >&2 "✘ a browser global — ask the platform through a port"; found=1; \

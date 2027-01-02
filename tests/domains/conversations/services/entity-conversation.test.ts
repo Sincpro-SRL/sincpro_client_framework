@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
 import { defineEntity, operation, type OperationTransport } from "@sincpro/client-framework";
-import { entityConversationSource, messageOf } from "@sincpro/client-framework/records";
+import { entityConversationSource, messageOf } from "@sincpro/client-framework/conversations";
 import { test } from "vitest";
 
 /**

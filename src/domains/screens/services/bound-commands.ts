@@ -31,7 +31,7 @@ export type Asking<Input> = Partial<Input> extends Input ? [asked?: Input] : [as
  * Context: `run` and `rehearse` are written as methods for a button that takes any command to be
  * handed this one. Neither reads `this`.
  */
-export type BoundCommand<Answer = unknown, Input = object> = CommandProgress & {
+export type BoundCommand<Answer = unknown, Input = object> = CommandProgress<Answer> & {
   /** What it answered; `undefined` when it was refused, and why is in `error`. */
   run(this: void, ...asking: Asking<Input>): Promise<Answer | undefined>;
   /** The dry run: what it would do, in the words of whoever would do it, and nothing is touched. */
@@ -97,7 +97,7 @@ export type CollectionCommandState<
   Answer = unknown,
   Input = object,
   T extends object = AnyRecord,
-> = CommandProgress & {
+> = CommandProgress<Answer> & {
   /** What it answered; `undefined` when it was refused, and why is in `error`. */
   run(
     this: void,

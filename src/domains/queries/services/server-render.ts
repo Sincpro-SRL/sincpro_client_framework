@@ -27,7 +27,7 @@ import type { Query } from "@sincpro/client-framework/domains/use_cases/entrypoi
  *     const showcase = useServiceQuery(shopBoundedContext, new QueryShowcase());
  *
  * Context: what crosses from the server to the browser is plain JSON — a Client Component is
- * handed data, never instances, and a `Date` arrives as its text —, so each Response is written
+ * handed data, never instances, and a `Date` arrives as its text —, so each answer is written
  * and read back as JSON here, keyed by its query (`queryOf`): a screen finds it by asking the
  * same with the same values.
  *

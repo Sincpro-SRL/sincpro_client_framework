@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 
-import { configureProcess } from "@sincpro/client-framework";
-import { BoundedContext, Feature } from "@sincpro/client-framework/core";
+import { BoundedContext, configureProcess, Feature } from "@sincpro/client-framework";
 import { memoryReporter, memoryTracer } from "@sincpro/client-framework/testing";
 import { beforeEach, describe, test } from "vitest";
 

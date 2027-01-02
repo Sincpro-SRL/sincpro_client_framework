@@ -1,11 +1,11 @@
-import { type Reorder, useCollection, useReorder } from "@sincpro/client-framework/react";
 import {
   defineCollection,
   defineMeta,
   defineRecord,
   field,
   type RecordOf,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework";
+import { type Reorder, useCollection, useReorder } from "@sincpro/client-framework/react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, test } from "vitest";
@@ -87,7 +87,7 @@ test("a move that is refused goes back to what is stored, and says why until it 
   expect(list.shown()).toEqual(["sand", "prime", "paint"]);
   expect(list.now().error).toBe(refused);
 
-  await act(async () => list.now().dismiss());
+  await act(async () => list.now().reset());
   expect(list.now().error).toBeNull();
   await list.leave();
 });

@@ -1,12 +1,9 @@
 import assert from "node:assert/strict";
 
-import { metaOfRows } from "@sincpro/client-framework";
-import {
-  defineCollection,
-  fieldLabelOf,
-  readCollection,
-  recordNameOf,
-} from "@sincpro/client-framework/records";
+import { defineCollection } from "@sincpro/client-framework";
+import { readCollection } from "@sincpro/client-framework/collections";
+import { metaOfRows } from "@sincpro/client-framework/contracts";
+import { fieldLabelOf, recordNameOf } from "@sincpro/client-framework/fields";
 import { matching } from "@sincpro/criteria";
 import { test } from "vitest";
 

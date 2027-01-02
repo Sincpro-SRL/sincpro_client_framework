@@ -6,16 +6,19 @@
 import assert from "node:assert/strict";
 
 import {
-  jsonRpcOperations,
   memoryTransport,
-  type OperationOptions,
   type OperationTransport,
+  restOperations,
+} from "@sincpro/client-framework";
+import { readCollection } from "@sincpro/client-framework/collections";
+import {
+  type OperationOptions,
   RecordNotAnswered,
   recordOf,
   type RemoteOperation,
-  restOperations,
-} from "@sincpro/client-framework";
-import { readCollection, readHistory, readRecord } from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/contracts";
+import { readHistory, readRecord } from "@sincpro/client-framework/records";
+import { jsonRpcOperations } from "@sincpro/client-framework/server";
 import { criteria, plain, resumingFrom } from "@sincpro/criteria";
 import { test } from "vitest";
 

@@ -98,7 +98,7 @@ the same way underneath and read the same way when something goes wrong.
     internet, telling a person, what they chose there, giving them a file.
 14. **What a screen holds.** Many data with their pages and their groups, one with its draft and its
     conflicts, a question that is kept until somebody writes what it read — over data from anywhere, with
-    nobody drawing them (`./records`), and as React hooks (`./react`). A name for them, an entity, comes
+    nobody drawing them (`./collections`, `./records`), and as React hooks (`./react`). A name for them, an entity, comes
     after: for what is found, linked and told of.
 15. **How the parts of an application join.** Modules, places another one adds to, and actions on a
     record, each a value.

@@ -1,15 +1,17 @@
 import assert from "node:assert/strict";
 
 import {
-  CircuitBreaker,
-  CircuitOpen,
   failureOf,
-  guardedTransport,
   memoryTransport,
   type OperationTransport,
-  outcomeOf,
   TransportError,
 } from "@sincpro/client-framework";
+import { outcomeOf } from "@sincpro/client-framework/observability";
+import {
+  CircuitBreaker,
+  CircuitOpen,
+  guardedTransport,
+} from "@sincpro/client-framework/server";
 import { test } from "vitest";
 
 const down = () => Promise.reject(new TransportError("/x", 503, null));

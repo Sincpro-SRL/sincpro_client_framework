@@ -116,11 +116,14 @@ export type Editing<T = AnyRecord> = {
   advice: Advice[];
   /** Required, visible, editable and empty: what blocks a save. */
   missing: string[];
-  saving: boolean;
+  isSaving: boolean;
   /** The last save's refusal, when it was not a conflict. */
   failure: unknown;
   /** Someone saved after this was read: nothing was overwritten. */
   conflict: boolean;
+  /** Settles the conflict with their version: what was typed goes, and the record is read as they
+   *  left it. Without a conflict it does nothing. */
+  takeTheirs: () => void;
   /** The values came back from a kept draft. */
   restored: boolean;
   /** The draft this caller keeps on the server, when there is one. */
@@ -156,11 +159,10 @@ export type RecordHandle<T, Commands = RecordCommands> = RecordMoves & {
   /** It does not exist yet. */
   isNew: boolean;
   locale: string | undefined;
-  /** Reads it again because the person asked: after a conflict, it drops what they typed. */
+  /** Reads it again: what was typed stays, and a save pressed meanwhile goes over what it brings. In
+   *  a conflict it does nothing: taking the other person's version is asked by its name
+   *  (`edit.takeTheirs`). */
   reload: () => void;
-  /** Reads it again because the screen did something — ran a Command, sent a file —: what was
-   *  typed stays, and in a conflict it does nothing: reading theirs is the person's to ask. */
-  refresh: () => void;
   edit: Editing<T>;
   /** What may be done with it, each by its name: `record.commands.settle.run({ method: "cash" })`.
    *  Run on the record as it is when it is pressed; done or refused, the record is read again, and
@@ -248,9 +250,10 @@ function editingOf(
     errors: errorsLeft(fieldErrorsOf(failure), rewritten),
     advice: now.advice,
     missing: missingOf(meta, values, states, { isNew }),
-    saving: now.saving,
+    isSaving: now.isSaving,
     failure,
     conflict: now.conflict,
+    takeTheirs: session.takeTheirs,
     // Restored: the draft's values were put back over the record (they came apart), or the
     // record itself was answered from the draft (sincpro_framework: no values apart).
     restored: draft !== null && (draft.values === undefined || isDirty),
@@ -466,7 +469,7 @@ export function useRecord(
   useEffect(() => {
     if (inHand.current === object.value) return;
     inHand.current = object.value;
-    session.refresh();
+    session.reload();
   }, [session, object.value]);
   // Another company (the process's context changed), or a write to it — anyone's: a use case, a
   // panel beside —: a record with nothing typed reads again; one being edited keeps what was
@@ -479,7 +482,8 @@ export function useRecord(
   useEffect(() => {
     if (readIn.current === context) return;
     readIn.current = context;
-    if (Object.keys(session.snapshot().typed).length === 0) session.reload();
+    session.outdate();
+    session.catchUp();
   }, [context, session]);
 
   const edit = useMemo((): Editing => {
@@ -498,7 +502,6 @@ export function useRecord(
     isNew,
     locale,
     reload: session.reload,
-    refresh: session.refresh,
     edit,
   };
   if (!isAbsent) return { ...reading, ...handle };

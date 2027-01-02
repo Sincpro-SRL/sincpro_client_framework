@@ -1,31 +1,36 @@
 import assert from "node:assert/strict";
 
 import {
-  announced,
   AnsweredByServer,
   apiOf,
-  BIND,
-  type Bindable,
-  bindableOperations,
   BoundedContext,
-  boundedContextOperations,
-  type Change,
-  CircuitBreaker,
   Command,
   configureProcess,
   Feature,
-  guardedTransport,
   memoryTransport,
-  type OperationOptions,
   type OperationTransport,
-  processChanges,
-  type RemoteCommand,
   restOperations,
-  screensOperations,
   TransportError,
 } from "@sincpro/client-framework";
+import { readCollection } from "@sincpro/client-framework/collections";
+import { BIND } from "@sincpro/client-framework/context";
+import type { OperationOptions } from "@sincpro/client-framework/contracts";
+import {
+  type Bindable,
+  boundedContextOperations,
+  type RemoteCommand,
+} from "@sincpro/client-framework/core";
 import { bindOperations } from "@sincpro/client-framework/domains/server/infrastructure/propagation";
-import { readCollection, readRecord } from "@sincpro/client-framework/records";
+import { readRecord } from "@sincpro/client-framework/records";
+import {
+  announced,
+  bindableOperations,
+  type Change,
+  CircuitBreaker,
+  guardedTransport,
+  processChanges,
+  screensOperations,
+} from "@sincpro/client-framework/server";
 import { memoryTracer } from "@sincpro/client-framework/testing";
 import { beforeEach, test } from "vitest";
 

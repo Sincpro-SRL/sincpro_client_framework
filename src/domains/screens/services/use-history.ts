@@ -13,20 +13,39 @@ import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infr
 import { useLatest } from "@sincpro/client-framework/domains/screens/infrastructure/use-latest";
 import { useWrites } from "@sincpro/client-framework/domains/screens/infrastructure/use-writes";
 import type { AnyRecord, Criteria } from "@sincpro/criteria";
-import { type DependencyList, useEffect, useState } from "react";
+import { type DependencyList, useCallback, useEffect, useState } from "react";
 
 /** The most events a history reads: the newest ones. */
 const SHOWN = 100;
 
+/** A record's history as it is read: how the reading stands, and its facts. */
+export type RecordHistory = {
+  /** `idle` while there is nothing to read: a record not saved yet, or nobody answers its events.
+   *  Read again, the facts on screen stay until the answer. */
+  status: "idle" | "loading" | "ready" | "failed";
+  /** Newest first; `undefined` while they are not in hand: an empty history says «nothing
+   *  happened», which is another claim than «you may not see it». */
+  entries: HistoryEntry[] | undefined;
+  /** Why it could not be read, or `null`. */
+  error: unknown;
+  reload: () => void;
+};
+
+/** What the last reading answered, and the record it was of. */
+type Read = Omit<RecordHistory, "reload"> & { of: string };
+
+const UNREAD = { status: "idle", entries: undefined, error: null } as const;
+const ON_ITS_WAY = { status: "loading", entries: undefined, error: null } as const;
+
 /**
  * A record's business events, newest first — what `Record.Activity` draws.
  *
+ *     const { entries, status, error, reload } = useHistory(invoice, "F-118", [record.record]);
+ *
  * Context: whoever answers for the record answers its events too (`history`) — sincpro_framework's
  * `DomainEvents` (`/issues/{id}/events`), which the generator writes from the contract, or a use
- * case of the application — so it is read like any list, newest first. `undefined`
- * while it is not read, for a record not saved yet, or when it cannot be read: an empty history
- * says «nothing happened», which is a different claim from «you may not see it». Pass the
- * record among `dependencies` so a write that reloads it reads its new facts too.
+ * case of the application — so it is read like any list, newest first. Pass the record among
+ * `dependencies` so a write that reloads it reads its new facts too.
  *
  * Each side of an edit is written by the record's own model when it is known (`metas`), and
  * each kind of fact takes the tone `tones` gives its `name` (`presented(entity, { facts })`).
@@ -38,7 +57,7 @@ export function useHistory<T extends object>(
   id: string,
   dependencies: DependencyList = [],
   options: { tones?: Readonly<Record<string, FactTone>> | undefined } = {},
-): HistoryEntry[] | undefined {
+): RecordHistory {
   const { operations, locale, context, metas, events, dateStyle, currency } =
     useGlobalContext();
   const tones = options.tones;
@@ -48,20 +67,20 @@ export function useHistory<T extends object>(
   const named = Object.keys(events).join("|");
   // How its texts are written: another tone, event, date style or currency writes them again.
   const written = `${toned}\u0000${named}\u0000${dateStyle}\u0000${currency ?? ""}`;
-  const [entries, setEntries] = useState<HistoryEntry[] | undefined>(undefined);
+  const [read, setRead] = useState<Read | null>(null);
+  const [times, setTimes] = useState(0);
+  const reload = useCallback(() => setTimes((now) => now + 1), []);
   const definition = one as RecordDefinition;
   const { key } = definition;
   const latest = useLatest(definition);
-  const isAnswered = definition.history !== undefined;
+  const isAsked = definition.history !== undefined && id !== "";
+  const of = JSON.stringify([key, id]);
   // A write to the entity — anyone's — may add a fact to its history: read it again.
   const names = changeNamesOf(definition);
-  const writes = useWrites(!isAnswered || id === "" ? undefined : names);
+  const writes = useWrites(isAsked ? names : undefined);
 
   useEffect(() => {
-    if (!isAnswered || id === "") {
-      setEntries(undefined);
-      return;
-    }
+    if (!isAsked) return;
     const aborter = new AbortController();
     const criteria: Criteria = {
       order: [{ field: "created_at", descending: true }],
@@ -69,20 +88,25 @@ export function useHistory<T extends object>(
     };
     const call = { operations, signal: aborter.signal };
     readHistory<AnyRecord>(latest.current, id, criteria, call).then(
-      (page) =>
-        aborter.signal.aborted ||
-        setEntries(
-          historyOf(page.rows, page.meta, locale, {
-            record: knownModelOf(metas, latest.current),
-            events,
-            tones,
-          }),
-        ),
-      () => aborter.signal.aborted || setEntries(undefined),
+      (page) => {
+        if (aborter.signal.aborted) return;
+        const entries = historyOf(page.rows, page.meta, locale, {
+          record: knownModelOf(metas, latest.current),
+          events,
+          tones,
+        });
+        setRead({ of, status: "ready", entries, error: null });
+      },
+      (error: unknown) => {
+        if (!aborter.signal.aborted) setRead({ ...UNREAD, of, status: "failed", error });
+      },
     );
     return () => aborter.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the caller names what reloads it
-  }, [operations, key, isAnswered, id, locale, context, writes, written, ...dependencies]);
+  }, [operations, of, isAsked, locale, context, writes, written, times, ...dependencies]);
 
-  return entries;
+  if (!isAsked) return { ...UNREAD, reload };
+  // What was read last is of the record before until this one's answers.
+  const { status, entries, error } = read?.of === of ? read : ON_ITS_WAY;
+  return { status, entries, error, reload };
 }

@@ -1,8 +1,14 @@
 import assert from "node:assert/strict";
 
-import { type OperationTransport, retryKeys } from "@sincpro/client-framework";
-import { BoundedContext, Command, Feature } from "@sincpro/client-framework/core";
-import { defineAction, holdsOn } from "@sincpro/client-framework/records";
+import {
+  BoundedContext,
+  Command,
+  defineAction,
+  Feature,
+  type OperationTransport,
+} from "@sincpro/client-framework";
+import { holdsOn } from "@sincpro/client-framework/composition";
+import { retryKeys } from "@sincpro/client-framework/server";
 import { test } from "vitest";
 
 import { clientOfDues, type Due, DUE_META, dues, operations } from "../../../support/dues";

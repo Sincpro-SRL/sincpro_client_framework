@@ -6,13 +6,15 @@ import {
   configureProcess,
   failureOf,
   Feature,
+  TransportError,
+} from "@sincpro/client-framework";
+import { outcomeOf } from "@sincpro/client-framework/observability";
+import { memoryReporter } from "@sincpro/client-framework/testing";
+import {
   kindOfGrpcCode,
   kindOfHttpStatus,
   kindOfJsonRpcCode,
-  outcomeOf,
-  TransportError,
-} from "@sincpro/client-framework";
-import { memoryReporter } from "@sincpro/client-framework/testing";
+} from "@sincpro/client-framework/values";
 import type { Problem } from "@sincpro/criteria";
 import { beforeEach, test } from "vitest";
 

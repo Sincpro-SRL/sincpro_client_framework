@@ -2,22 +2,24 @@ import assert from "node:assert/strict";
 
 import {
   BoundedContext,
-  CircuitBreaker,
   Command,
   configureProcess,
   Feature,
-  guardedTransport,
   memoryTransport,
   restTransport,
-  type Transport,
   TransportError,
+} from "@sincpro/client-framework";
+import {
+  CircuitBreaker,
+  guardedTransport,
+  type Transport,
   type Uploaded,
   type UploadProgress,
   uploadTo,
-  valuesOf,
   type XhrConstructor,
-} from "@sincpro/client-framework";
+} from "@sincpro/client-framework/server";
 import { memoryTracer } from "@sincpro/client-framework/testing";
+import { valuesOf } from "@sincpro/client-framework/values";
 import { readProblem } from "@sincpro/criteria";
 import { beforeEach, test } from "vitest";
 

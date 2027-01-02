@@ -74,16 +74,17 @@ import {
   Command,
   defineMeta,
   defineRecord,
+  explain,
   Feature,
   field,
-  metaStore,
   Query,
   type RecordEdit,
   type RecordOf,
-  retryKeys,
   TransportError,
 } from "@sincpro/client-framework";
-import { explain, RecordSession } from "@sincpro/client-framework/records";
+import { metaStore } from "@sincpro/client-framework/contracts";
+import { RecordSession } from "@sincpro/client-framework/records";
+import { retryKeys } from "@sincpro/client-framework/server";
 
 const dueMeta = defineMeta({
   identity: "id",
@@ -191,7 +192,7 @@ await record.edit.save();
 
 const { postpone } = record.commands; // what it takes and what it answers are the command's
 await postpone.run({ until: "2027-02-28" }); // `undefined` when it was refused: why, in `postpone.error`
-postpone.busy; // its own: the others are not turned off
+postpone.isRunning; // its own: the others are not turned off
 await record.remove?.rehearse(); // what would go, said first; it is there while it can be done
 ```
 
@@ -234,24 +235,26 @@ throw new CashIsClosed("Open it before collecting.");
 
 ## Reference
 
-| Piece                                         | What it is                                                                       |
-| --------------------------------------------- | -------------------------------------------------------------------------------- |
-| `defineRecord`                                | Who reads it, who stores it, and what else may be done with it                   |
-| `useRecord`                                   | It on a screen: `edit.set`, `edit.save`, `edit.discard`, `edit.keep`, `reload`   |
-| `record.commands`                             | What may be done with it, each by its name: `run`, `rehearse`, `busy`, `error`   |
-| `record.remove`, `archive`, `restore`         | The same for what takes it away or brings it back, while it can be done          |
-| `useRecordCommand`                            | A command of a record that is not on screen: a row's, one known by its key       |
-| `RecordSession`                               | What the hook follows, without React: its fields are the record's too            |
-| `readRecord`, `saveRecord`, `runOnRecord`     | Asked and written with nobody drawing                                            |
-| `formOf`, `summaryOf`                         | What a form shows when nobody says, and what a record says of itself             |
-| `fieldStateOf`, `missingOf`, `needsToReach`   | What is required, hidden or read only now, and what keeps it from its next stage |
-| `editableLines`, `linesAnswered`, `blankLine` | The lines a record holds                                                         |
-| `stagesOf`, `stagesAhead`                     | The way a record goes, and what the next stage asks for                          |
-| `historyOf`                                   | What happened to it, field by field                                              |
-| `explain`, `refusalOf`                        | What a person is told of a failure: under a heading, or in one line              |
-| `errorAt`, `adviceAt`                         | What was said of a field                                                         |
-| `sendFile`, `uploadRefusalOf`, `FileNotSent`  | A file on its way, and why it was not taken                                      |
-| `entityConversationSource`, `chatsSource`     | What is said about a record, and a person's conversations                        |
+From `@sincpro/client-framework/records`; the hooks, from `/react`.
+
+| Piece                                         | What it is                                                                          |
+| --------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `defineRecord`                                | Who reads it, who stores it, and what else may be done with it                      |
+| `useRecord`                                   | It on a screen: `edit.set`, `edit.save`, `edit.discard`, `edit.keep`, `reload`      |
+| `record.commands`                             | What may be done with it, each by its name: `run`, `rehearse`, `isRunning`, `error` |
+| `record.remove`, `archive`, `restore`         | The same for what takes it away or brings it back, while it can be done             |
+| `useRecordCommand`                            | A command of a record that is not on screen: a row's, one known by its key          |
+| `RecordSession`                               | What the hook follows, without React: its fields are the record's too               |
+| `readRecord`, `saveRecord`, `runOnRecord`     | Asked and written with nobody drawing                                               |
+| `formOf`, `summaryOf`                         | What a form shows when nobody says, and what a record says of itself                |
+| `fieldStateOf`, `missingOf`, `needsToReach`   | What is required, hidden or read only now, and what keeps it from its next stage    |
+| `editableLines`, `linesAnswered`, `blankLine` | The lines a record holds                                                            |
+| `stagesOf`, `stagesAhead`                     | The way a record goes, and what the next stage asks for                             |
+| `historyOf`                                   | What happened to it, field by field                                                 |
+| `explain`, `refusalOf`                        | What a person is told of a failure: under a heading, or in one line                 |
+| `errorAt`, `adviceAt`                         | What was said of a field                                                            |
+| `sendFile`, `uploadRefusalOf`, `FileNotSent`  | A file on its way, and why it was not taken (`/files`)                              |
+| `entityConversationSource`, `chatsSource`     | What is said about a record, and a person's conversations (`/conversations`)        |
 
 ## What it does not do
 

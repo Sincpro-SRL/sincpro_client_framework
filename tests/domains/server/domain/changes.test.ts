@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 
-import { type Change, operation } from "@sincpro/client-framework";
+import { operation } from "@sincpro/client-framework";
 import {
   touches,
   touchesOperation,
 } from "@sincpro/client-framework/domains/server/domain/changes";
+import type { Change } from "@sincpro/client-framework/server";
 import { test } from "vitest";
 
 import { clientes, facturas } from "../../../support/screens/ventas";
