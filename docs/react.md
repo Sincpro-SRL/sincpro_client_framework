@@ -164,8 +164,10 @@ Whatever it holds, it is one of three things, and each of them is said with the 
 
 - **`error` is `null` when nothing failed**, in all of them, and `answer` is `undefined` while there is none.
 - **What is on screen stays while it is read again.** `loading` is the first reading of something: `reload()` blinks nothing.
+- **`idle` is that nobody asked it yet**: a question that waits for its month, the history of a record not stored yet. Of a
+  record that does not exist, `useRecord(invoice, null)`, it is known: it is `absent`.
 - **An answer stays until the next one.** `isRunning` says that another is on its way, and `reset()` lets go of it and of its
-  error.
+  error. The one of a batch is what became of each record: while it runs there is none, and its `progress` says how far it is.
 - **`retry()` is sending again what failed**: the ones of a batch, a file, a message. Reading again is `reload()`.
 - **`reload()` never drops what was typed.** When somebody stored first, taking their version and letting go of one's own is
   `record.edit.takeTheirs()`, and only a person asks for it.

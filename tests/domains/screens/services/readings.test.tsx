@@ -44,12 +44,13 @@ const saleMeta = defineMeta({
     id: field.text(),
     customer: field.text(),
     state: field.choice(["open", "paid"]),
+    channel: field.choice(["shop", "web"]),
   },
 });
 type Sale = RecordOf<typeof saleMeta>;
 const SALES: readonly Sale[] = [
-  { id: "1", customer: "Ana", state: "open" },
-  { id: "2", customer: "Luis", state: "paid" },
+  { id: "1", customer: "Ana", state: "open", channel: "shop" },
+  { id: "2", customer: "Luis", state: "paid", channel: "shop" },
 ];
 
 /** A network that is there or is not, and everything that is read over it. */
@@ -66,6 +67,7 @@ function openShop() {
   };
   const sales = defineCollection<Sale>({ meta: saleMeta, source });
   const byState = defineCollection<Sale>({ meta: saleMeta, source, groupBy: "state" });
+  const untold = defineCollection<Sale>({ source });
   const sale = defineRecord<Sale>({
     meta: saleMeta,
     get: (id) => over(() => SALES.find((one) => one.id === id) ?? null),
@@ -85,7 +87,7 @@ function openShop() {
       execute = async () => over(() => 7);
     },
   );
-  return { network, sales, byState, sale, messages, shop, QueryBalance };
+  return { network, sales, byState, untold, sale, messages, shop, QueryBalance };
 }
 
 async function onScreen<Answer>(useWhat: () => Answer) {
@@ -103,15 +105,23 @@ async function onScreen<Answer>(useWhat: () => Answer) {
       gesture();
       await new Promise((done) => setTimeout(done, 5));
     });
-  await act(async () =>
-    root.render(
-      <GlobalContext>
-        <Screen />
-      </GlobalContext>,
-    ),
-  );
+  const draw = () =>
+    act(async () =>
+      root.render(
+        <GlobalContext>
+          <Screen />
+        </GlobalContext>,
+      ),
+    );
+  await draw();
   await after();
-  return { now: () => now, drawn, after, leave: () => act(async () => root.unmount()) };
+  return {
+    now: () => now,
+    drawn,
+    draw,
+    after,
+    leave: () => act(async () => root.unmount()),
+  };
 }
 
 type Shop = ReturnType<typeof openShop>;
@@ -154,6 +164,57 @@ test("a history is not read for a record that is not stored, and is never of the
   id = "1";
   await after(() => now().reload());
   expect(now()).toMatchObject({ status: "ready", entries: [] });
+  await leave();
+});
+
+test("a question nobody asks yet is not on its way", async () => {
+  const { shop, QueryBalance } = openShop();
+  let enabled = false;
+  const { now, drawn, draw, after, leave } = await onScreen(() =>
+    useServiceQuery(shop, new QueryBalance(), { enabled }),
+  );
+  expect(new Set(drawn.map(({ status }) => status))).toEqual(new Set(["idle"]));
+  enabled = true;
+  await draw();
+  await after();
+  expect(drawn.map(({ status }) => status)).toContain("loading");
+  expect(now()).toMatchObject({ status: "ready", answer: 7 });
+  await leave();
+});
+
+test("stages are counted of a field that has them, and are never of the field before", async () => {
+  const { sales, untold } = openShop();
+  let collection = sales;
+  let of: "customer" | "state" | "channel" = "customer";
+  const { now, drawn, draw, after, leave } = await onScreen(() => {
+    const held = useCollection(collection);
+    return { held, ...useStages(held, of) };
+  });
+  const counts = () => drawn.map(({ stages }) => stages.map(({ count }) => count));
+  expect(new Set(drawn.map(({ status }) => status))).toEqual(new Set(["idle"]));
+
+  of = "state";
+  await draw();
+  await after();
+  expect(now()).toMatchObject({ status: "ready", stages: [{ count: 1 }, { count: 1 }] });
+
+  drawn.length = 0;
+  of = "channel";
+  await draw();
+  await after();
+  expect(drawn[0]).toMatchObject({ status: "loading" });
+  expect(counts()).toContainEqual([undefined, undefined]);
+  expect(counts()).not.toContainEqual([0, 0]);
+  expect(now()).toMatchObject({ status: "ready", stages: [{ count: 2 }, { count: 0 }] });
+
+  // Its structure comes with its first answer: its stages are on their way with it.
+  drawn.length = 0;
+  collection = untold;
+  await draw();
+  await after();
+  const waiting = drawn.filter(({ held }) => held.status === "loading" && held.meta === null);
+  expect(new Set(waiting.map(({ status }) => status))).toEqual(new Set(["loading"]));
+  expect(now()).toMatchObject({ status: "ready", stages: [{ count: 2 }, { count: 0 }] });
   await leave();
 });
 

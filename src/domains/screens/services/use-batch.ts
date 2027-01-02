@@ -53,7 +53,8 @@ export type BatchState<Answer, Body = AnyRecord, T extends object = AnyRecord> =
   isRunning: boolean;
   /** How far it is while it runs. */
   progress: { settled: number; total: number } | null;
-  /** One outcome per record, once it ended. */
+  /** One outcome per record, once it ended; `undefined` while it runs, and `progress` says how far
+   *  it is. */
   answer: BatchResult<string, Answer> | undefined;
   /** Why it did not start: too many chosen (`SelectionTooLarge`), the keys could not be read. */
   error: unknown;

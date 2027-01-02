@@ -16,8 +16,9 @@ import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 /** What a screen shows of a query: the answer to what it asks NOW. */
 export type ServiceQuery<Answer> = {
-  /** `loading` until the answer to this query arrives — never another query's. */
-  status: "loading" | "ready" | "failed";
+  /** `idle` while it is not asked (`enabled: false`), `loading` until the answer to this query
+   *  arrives — never another query's. */
+  status: "idle" | "loading" | "ready" | "failed";
   answer: Answer | undefined;
   error: unknown;
   /** Reads it again; the answer stays on screen until the new one lands. */
@@ -29,8 +30,8 @@ export type ServiceQueryOptions = {
   /** Fetch again when a write touches any of these — whoever sent it. An operation follows the
    *  entities its contract says it reads, unless this says others. */
   follows?: readonly { readonly name?: string | undefined }[];
-  /** `false`: nothing to query yet (nobody signed in, a key still unknown) — it stays `loading`
-   *  and fetches nothing, until it is enabled. `true` by default. */
+  /** `false`: nothing to query yet (nobody signed in, a key still unknown) — it is `idle` and
+   *  fetches nothing, until it is enabled. `true` by default. */
   enabled?: boolean;
 };
 
@@ -124,7 +125,7 @@ export function useServiceQuery(
 
   const reload = useCallback(() => queries.invalidate(key), [queries, key]);
   if (state === undefined || state.status === "loading")
-    return { status: "loading", answer: undefined, error: null, reload };
+    return { status: enabled ? "loading" : "idle", answer: undefined, error: null, reload };
   return {
     status: state.status,
     answer: state.answer,

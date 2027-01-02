@@ -75,8 +75,8 @@ export type Aggregates<Definitions extends AggregateDefinitions = AggregateDefin
   /** What a save waits for: the required fields left empty, by aggregate. */
   missing: readonly { reading: RecordReading<AnyRecord>; fields: readonly string[] }[];
   isSaving: boolean;
-  /** What the last save left, while it stands: `undefined` before the first one and after a
-   *  `discard()`. */
+  /** What the last save left, while it stands: `undefined` before the first one, while another is on
+   *  its way and after a `discard()`. */
   answer: AggregatesAnswer | undefined;
   /** Stores what is unsaved, one after the other, until one is refused. Nothing travels while a
    *  required field is empty. */

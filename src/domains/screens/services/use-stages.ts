@@ -32,8 +32,9 @@ export type CountedStage = RecordStage & {
 
 /** How many records stand in each stage, and how that reading went. */
 export type StageCounts = {
-  /** `loading` until the first count. Asked again, the counts on screen stay until the answer. */
-  status: "loading" | "ready" | "failed";
+  /** `idle` while there is nothing to count: its structure names no stage in that field. `loading`
+   *  until the first count. Asked again, the counts on screen stay until the answer. */
+  status: "idle" | "loading" | "ready" | "failed";
   /** Why they could not be counted, or `null`. */
   error: unknown;
   /** Counts them again. */
@@ -45,6 +46,8 @@ export type StageCounts = {
 
 /** What the last count answered, and how it went. */
 type Counted<T> = Pick<StageCounts, "status" | "error"> & {
+  /** The collection and the field it counted. */
+  of: string;
   /** The groups it brought, by the stage each one is; `null` when it brought none. */
   groups: ReadonlyMap<string, Bucket<T>> | null;
   /** There were more groups than it brought: a stage that is not in it was not counted. */
@@ -87,7 +90,8 @@ export function useStages<T extends object, Name extends Fields<NoInfer<T>>>(
   const { context } = useGlobalContext();
   const { definition, meta, locale, read } = collection;
   const { key } = definition;
-  const [counted, setCounted] = useState<Counted<T>>(UNCOUNTED);
+  const of = JSON.stringify([key, field]);
+  const [counted, setCounted] = useState<Counted<T> | null>(null);
   const [times, setTimes] = useState(0);
   const reload = useCallback(() => setTimes((now) => now + 1), []);
   const writes = useWrites(changeNamesOf(definition));
@@ -113,7 +117,7 @@ export function useStages<T extends object, Name extends Fields<NoInfer<T>>>(
     if (known === 0) return;
     const aborter = new AbortController();
     const failed = (error: unknown) => {
-      if (!aborter.signal.aborted) setCounted({ ...UNCOUNTED, status: "failed", error });
+      if (!aborter.signal.aborted) setCounted({ ...UNCOUNTED, of, status: "failed", error });
     };
     read<Bucket<T>>(
       levelQuestion(
@@ -129,14 +133,17 @@ export function useStages<T extends object, Name extends Fields<NoInfer<T>>>(
       if (!isGroupedAnswer(page)) return failed(new NotGrouped(key));
       const groups = new Map(page.rows.map((one) => [groupKeyOf(one), one]));
       const isCut = (page.groupsCount ?? 0) > groups.size;
-      setCounted({ status: "ready", error: null, groups, isCut });
+      setCounted({ of, status: "ready", error: null, groups, isCut });
     }, failed);
     return () => aborter.abort();
-  }, [read, key, question, field, known, limit, measures, context, writes, times]);
+  }, [read, key, of, question, field, known, limit, measures, context, writes, times]);
 
-  const { status, error, groups, isCut } = counted;
+  // What was counted last is of the field before until this one is.
+  const { status, error, groups, isCut } = counted?.of === of ? counted : UNCOUNTED;
+  // With no stage there is nothing to count. Whether there is one, its structure says when it comes.
+  const isComing = meta === null && collection.status === "loading";
   return {
-    status,
+    status: known > 0 || isComing ? status : "idle",
     error,
     reload,
     stages: stagesOf(meta, field, { ...options, locale }).map((one) => {
