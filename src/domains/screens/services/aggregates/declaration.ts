@@ -13,9 +13,7 @@ import type { AnyRecord } from "@sincpro/criteria";
 
 /** The aggregates of a screen by the name each is declared with: what each one is, as `defineRecord`
  *  answers it. */
-export type AggregateDefinitions = Readonly<
-  Record<string, RecordDefinition<object, unknown>>
->;
+export type AggregateDefinitions = Readonly<Record<string, RecordDefinition>>;
 
 /** One of the aggregates: what `useRecord` answers, or that there is none. */
 export type AggregateReading<T extends object, Commands = RecordCommands> =
@@ -57,7 +55,7 @@ export type AggregateOpened = string | NewRecord | null | undefined;
  * with, and what it takes from the ones before.
  */
 export type AggregateDeclaration<
-  Definition extends RecordDefinition<object, unknown>,
+  Definition extends RecordDefinition,
   Definitions extends AggregateDefinitions,
 > = {
   record: Definition;
