@@ -1,7 +1,8 @@
 /**
  * What a screen uses every day, as React hooks: one record, several, a list, a question, a use case and how
  * it stands. They draw nothing — no DOM, no design system —, so a browser's screen and a phone's use
- * the same ones, and they say it with the same words: `docs/react.md`.
+ * the same ones, and they say it with the same words: `docs/react.md`. Beside each hook goes the type of
+ * what it takes and of what it answers, for who receives it in a component of theirs.
  *
  * Context: this door and `/screens`, which has every hook, are the only ones that need React, and React is
  * the application's.
@@ -11,21 +12,27 @@
 export {
   GlobalContext,
   type GlobalContextProps,
+  type GlobalContextValue,
   HydrationBoundary,
   type People,
+  type Readings,
   ReadingsBoundary,
   useGlobalContext,
 } from "@sincpro/client-framework/domains/screens/entrypoints";
 
 // One record, and what hangs from it.
 export {
+  type AbsentRecord,
   type BoundCommand,
+  type CommandState,
   type Editing,
   type FieldReading,
+  type FieldsHolder,
   fieldsOfRecord,
   type Lookup,
   readField,
   type RecordHistory,
+  type RecordInHand,
   type RecordOptions,
   type RecordReading,
   type StageCounts,
@@ -41,10 +48,14 @@ export {
 
 // Several records, with one save for all.
 export {
+  type AggregateDeclarations,
   aggregateNameOf,
+  type AggregateReading,
   type Aggregates,
   type AggregatesAnswer,
+  type AggregatesOptions,
   AggregatesProvider,
+  type AggregatesProviderProps,
   missingOfAggregates,
   refusalOfAggregates,
   useAggregate,
@@ -55,14 +66,20 @@ export {
 
 // Many.
 export {
+  type BatchCommandOptions,
   type BatchState,
   type Collection,
+  type CollectionCommandOptions,
+  type CollectionCommandState,
+  type CollectionFrom,
   type CollectionOptions,
+  type CountAsked,
   type Groups,
   type ListSelection,
   type PivotReading,
   type Reorder,
   type TreeBranches,
+  type TreeOptions,
   useBatchCommand,
   useBatchEdit,
   useCollection,
