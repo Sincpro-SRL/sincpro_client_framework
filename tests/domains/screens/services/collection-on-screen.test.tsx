@@ -51,6 +51,8 @@ const of = (customer: string): Criteria<Import> => ({
 
 type Shown = {
   customer: string;
+  /** Rows a group reads at a time. */
+  pageSize?: number;
   entity?: typeof imports;
   page?: Page<Import>;
   isKnown?: boolean;
@@ -89,9 +91,9 @@ async function opened(first: Shown) {
   const { createRoot } = await import("react-dom/client");
   const root = createRoot(container());
   const seen = {} as { collection: Collection<Import>; groups: Groups<Import> };
-  function Screen({ customer, entity = imports, page }: Shown) {
+  function Screen({ customer, entity = imports, page, pageSize }: Shown) {
     seen.collection = useCollection(entity.collection, { criteria: of(customer), page });
-    seen.groups = useGroups(seen.collection);
+    seen.groups = useGroups(seen.collection, { pageSize });
     return null;
   }
   const settled = async () => {
@@ -157,6 +159,37 @@ test("a group closed before its rows came does not keep them for another questio
   hold(false);
   await press(() => seen.groups.toggle(ordered()));
   expect(idsOf(seen.groups.rowsOf(ordered()))).toEqual(["I-2"]);
+});
+
+test("a group says what it holds is being read: the first of it, the next, and again", async () => {
+  const { seen, press, hold, letGo } = await opened({ customer: "Andina", pageSize: 1 });
+  const states = () => seen.groups.isReading(null);
+  hold(true);
+  await press(() => seen.groups.group([{ field: "state" }]));
+  expect(states()).toBe(true);
+  await press(() => letGo(0));
+  expect(states()).toBe(false);
+
+  const ordered = () => seen.groups.buckets[0]!;
+  const isRead = () => seen.groups.isReading(ordered());
+  expect(isRead(), "closed, nobody asks for it").toBe(false);
+  await press(() => seen.groups.open(ordered()));
+  expect(isRead()).toBe(true);
+  await press(() => letGo(0));
+  expect([isRead(), seen.groups.rowsOf(ordered())?.length]).toEqual([false, 1]);
+
+  await press(() => seen.groups.more(ordered()));
+  expect([isRead(), seen.groups.rowsOf(ordered())?.length]).toEqual([true, 1]);
+  await press(() => letGo(0));
+  expect([isRead(), seen.groups.rowsOf(ordered())?.length]).toEqual([false, 2]);
+
+  // Asked again, what was on screen stays while it arrives.
+  await press(() => seen.groups.reload());
+  expect([states(), seen.groups.rowsOf(ordered())?.length]).toEqual([true, 2]);
+  await press(() => letGo(0));
+  expect([states(), isRead()]).toEqual([false, true]);
+  await press(() => letGo(0));
+  expect(isRead()).toBe(false);
 });
 
 test("split another way, nothing is asked for what was open", async () => {

@@ -238,6 +238,10 @@ assert.match(renderToString(<DuesByState />), /<ul>/);
 `groups.group("state")` splits it another way, and so does `groups.group(["region", ["sold_on", "month"]])`, where
 `groupsOf` is the level inside an opened one.
 
+What is on screen stays while it is read again, and when it could not be: `groups.status` and `groups.error` say it of
+the first level, and `groups.isReading(state)` and `groups.errorOf(state)` of what an opened group holds. Whoever presses
+for more, or opens the group again, asks for it again.
+
 ## Reference
 
 | Piece                                           | What it is                                                                            |

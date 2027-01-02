@@ -173,6 +173,71 @@ test("an answer to the split of before asks for nothing under the new one", asyn
   expect(waiting).toHaveLength(0);
 });
 
+test("asked again it says so from that moment, with what was on screen still there", async () => {
+  const { session, answer, stopReading } = openGroups();
+  // Whole, there is nothing to wait for.
+  session.reload();
+  expect(session.snapshot().root.status).toBe("idle");
+
+  session.group([STATE]);
+  await answer(groupsOf(stateOf("ordered", 1)));
+  // The screen reads from an effect, once it has drawn that it was asked.
+  stopReading();
+  session.reload();
+  expect(session.snapshot().root).toMatchObject({ status: "loading", groupsCount: 1 });
+  expect(session.snapshot().root.buckets).toHaveLength(1);
+
+  session.read();
+  await answer(groupsOf(stateOf("ordered", 2)));
+  expect(session.snapshot().root).toMatchObject({ status: "ready", records: 2 });
+});
+
+test("a first level that failed keeps the groups in hand and says so, whatever was asked of it", async () => {
+  const askedOf = {
+    "the next ones": (session: GroupsSession<Import>) => session.moreGroups(null),
+    "the same again": (session: GroupsSession<Import>) => session.reload(),
+  };
+  for (const [asked, ask] of Object.entries(askedOf)) {
+    const { session, waiting, answer, fail } = openGroups({ groupPageSize: 1 });
+    const twoInAll = (...buckets: Bucket<Import>[]) => ({
+      ...groupsOf(...buckets),
+      groupsCount: 2,
+    });
+    const [ordered, shipped] = [stateOf("ordered", 3), stateOf("shipped", 1)];
+    const shown = () => {
+      const { status, error, buckets } = session.snapshot().root;
+      return { status, error, groups: buckets.map(({ value }) => value) };
+    };
+    session.group([STATE]);
+    await answer(twoInAll(ordered));
+    ask(session);
+    const offline = new Error("offline");
+    await fail(offline);
+    expect(shown(), asked).toEqual({ status: "failed", error: offline, groups: ["ordered"] });
+
+    // «More groups» tries it again: the ones in hand and the next, for the ones in hand may be of
+    // another question.
+    session.moreGroups(null);
+    expect(shown(), asked).toEqual({ status: "loading", error: null, groups: ["ordered"] });
+    expect(waiting[0]?.question.grouping?.pagination, asked).toEqual({ limit: 2 });
+    await answer(twoInAll(ordered, shipped));
+    expect(shown(), asked).toEqual({
+      status: "ready",
+      error: null,
+      groups: ["ordered", "shipped"],
+    });
+  }
+});
+
+test("split another way, a first level that fails keeps nothing of the split of before", async () => {
+  const { session, answer, fail } = openGroups();
+  session.group([STATE]);
+  await answer(groupsOf(stateOf("ordered", 3)));
+  session.group([{ field: "name" }]);
+  await fail(new Error("offline"));
+  expect(session.snapshot().root).toMatchObject({ status: "failed", buckets: [] });
+});
+
 test("a group that failed says it alone, and is asked again when it is opened again", async () => {
   const { session, waiting, answer, fail, rows } = openGroups();
   session.group([STATE]);

@@ -361,6 +361,8 @@ async function broken(seed: number): Promise<string | null> {
     }
   };
   const look = (atRest: boolean) => {
+    if ((groups.status === "failed") !== (groups.error !== null))
+      rules.push(`the list is ${groups.status} and its error is ${String(groups.error)}`);
     if (!isReady() || asked.levels.length === 0) return;
     const all = matching();
     lookAtLevel("the list", groups.buckets, groups.groupsCount, all, asked.levels[0]!);
@@ -373,6 +375,7 @@ async function broken(seed: number): Promise<string | null> {
       if (groups.isOpen(bucket) !== opened.has(key))
         rules.push(`${key} is ${opened.has(key) ? "closed" : "open"} by itself`);
       if (!groups.isOpen(bucket)) continue;
+      if (atRest && groups.isReading(bucket)) rules.push(`${key} says it is being read`);
       const error = groups.errorOf(bucket);
       if (error !== null && !atRest) continue;
       if (error !== null) {

@@ -167,6 +167,8 @@ export class GroupsSession<T extends object> {
    *  way: a group opened while another search was arriving was read with the question of before,
    *  and the one that would have read it anew found it «being read» and left it so. */
   private readonly awaited = new Map<string, { path: readonly string[] }>();
+  /** How many groups past the ones in hand the next reading asks for. */
+  private adding = 0;
   /** How the groups on screen are split, and how they were the time it opened its first ones: once,
    *  after that what is open is the person's. */
   private split: string;
@@ -299,9 +301,11 @@ export class GroupsSession<T extends object> {
     const { question, measures, groupPageSize } = this.source;
     if (measures === undefined) return leave;
     // As many groups as were on screen: a search does not undo the person's «more groups».
-    const limit = Math.max(groupPageSize, was.buckets.length);
+    const limit = Math.max(groupPageSize, was.buckets.length + this.adding);
+    this.adding = 0;
+    // The groups in hand stay, as the rows of a collection that could not be read again do.
     const failed = (error: unknown) =>
-      this.put({ root: { ...UNREAD, status: "failed", error } });
+      this.put({ root: { ...this.now.root, status: "failed", error } });
     this.ask<Bucket<T>>(
       "root",
       [],
@@ -442,9 +446,15 @@ export class GroupsSession<T extends object> {
     const { levels, root } = this.now;
     const { question, groupPageSize } = this.source;
     const [first] = levels;
-    if (first === undefined || root.status !== "ready") return;
+    if (first === undefined || root.status === "loading") return;
     const offset = root.buckets.length;
     if (!nextGroups(offset, root.groupsCount, groupPageSize)) return;
+    // What failed may be the question of now: its next groups would follow the ones of another. They
+    // are read with the ones in hand.
+    if (root.status === "failed") {
+      this.adding = groupPageSize;
+      return this.reload();
+    }
     this.put({ root: { ...root, status: "loading" } });
     this.ask<Bucket<T>>(
       "root",
@@ -466,7 +476,7 @@ export class GroupsSession<T extends object> {
         });
         this.arrived(arriving, []);
       },
-      (error) => this.put({ root: { ...root, error } }),
+      (error) => this.put({ root: { ...root, status: "failed", error } }),
     );
   }
 
@@ -480,7 +490,15 @@ export class GroupsSession<T extends object> {
     this.put({ levels, round: this.now.round + 1 });
   }
 
-  readonly reload = (): void => this.put({ round: this.now.round + 1 });
+  /** Asks them again, and says so from that moment, as a collection does: whoever waits for the answer
+   *  (the gesture that pulls a list down) would take the one in hand for it. */
+  readonly reload = (): void => {
+    const { levels, root, round } = this.now;
+    this.put({
+      round: round + 1,
+      ...(levels.length === 0 ? {} : { root: { ...root, status: "loading", error: null } }),
+    });
+  };
 
   readonly open = (bucket: Bucket<T>): void => {
     // Every Wednesday is no question that reads rows: there is nothing to open it on.

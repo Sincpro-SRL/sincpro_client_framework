@@ -39,10 +39,12 @@ export type Groups<T> = {
   /** Splits it: by `"state"`, by `["state", ["sold_on", "month"]]`. With none (`[]`) it is whole
    *  again. */
   group: (by: Splitting<T>) => void;
-  /** The first level's reading. */
+  /** The first level's reading. Failed, its groups stay, as the rows of a collection do: the next ones
+   *  did not arrive, or the ones of what is asked now, and `moreGroups` asks for them again. */
   status: "idle" | "loading" | "ready" | "failed";
   /** The groups of the first level read so far — its pages, in order. */
   buckets: readonly Bucket<T>[];
+  /** Why the first level could not be read, or `null`. */
   error: unknown;
   /** What a group is called, as a person reads it: «Paid», «November 2026», and a record by its
    *  name. */
@@ -88,6 +90,9 @@ export type Groups<T> = {
   /** Where the rows shown start among the group's — `0` on its first page —: what a
    *  pager reads as «51–100 / 2.328». */
   fromOf: (bucket: Bucket<T>) => number;
+  /** What an open group holds is being read — the first of it, the next, or again —; or the first
+   *  level (`null`). «Show 50 more» says it is on it. */
+  isReading: (bucket: Bucket<T> | null) => boolean;
   /** Why reading what a group holds failed — its level below or its rows —, or `null`. */
   errorOf: (bucket: Bucket<T>) => unknown;
   /** Asks the groups on screen again, as `Collection.reload` does its rows: after a failure. */
@@ -213,7 +218,9 @@ export function useGroups<T extends object>(
   const readOf = (bucket: Bucket<T>) => rows.get(session.keyOf(bucket));
   const hasMore = (bucket: Bucket<T>) => session.hasMore(bucket);
   const isDeepest = (bucket: Bucket<T>) => session.isDeepest(bucket);
-  const next = nextGroups(root.buckets.length, root.groupsCount, groupPageSize);
+  const isOpen = (bucket: Bucket<T>) => opened.has(session.keyOf(bucket));
+  const heldOf = (bucket: Bucket<T>) =>
+    isDeepest(bucket) ? readOf(bucket) : levelOf(bucket);
   return {
     levels: levels as readonly Level<T>[],
     group,
@@ -229,12 +236,12 @@ export function useGroups<T extends object>(
     moreGroups: session.moreGroups,
     bringsGroups: (parent) => {
       if (parent === null)
-        return root.status === "idle" || root.status === "failed" ? undefined : next;
+        return nextGroups(root.buckets.length, root.groupsCount, groupPageSize);
       const level = levelOf(parent);
       return level && nextGroups(level.buckets.length, level.count, groupPageSize);
     },
     isDeepest,
-    isOpen: (bucket) => opened.has(session.keyOf(bucket)),
+    isOpen,
     open: session.open,
     close: session.close,
     toggle: session.toggle,
@@ -266,7 +273,11 @@ export function useGroups<T extends object>(
     },
     page: session.page,
     fromOf: (bucket) => readOf(bucket)?.from ?? 0,
-    errorOf: (bucket) =>
-      (isDeepest(bucket) ? readOf(bucket) : levelOf(bucket))?.error ?? null,
+    isReading: (bucket) =>
+      bucket === null
+        ? root.status === "loading"
+        : // Open and nothing of it in hand yet: the first of it is on its way.
+          isOpen(bucket) && (heldOf(bucket)?.reading ?? true),
+    errorOf: (bucket) => heldOf(bucket)?.error ?? null,
   };
 }
