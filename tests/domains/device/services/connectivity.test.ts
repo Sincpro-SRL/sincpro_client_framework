@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
-import { configureProcess, Connectivity, type Network } from "@sincpro/client-framework";
+import { configureProcess } from "@sincpro/client-framework";
+import { Connectivity, type Network } from "@sincpro/client-framework/device";
 import {
   memoryLogger,
   type MemoryNetwork,

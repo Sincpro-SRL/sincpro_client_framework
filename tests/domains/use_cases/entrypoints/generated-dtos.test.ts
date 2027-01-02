@@ -1,12 +1,7 @@
 import assert from "node:assert/strict";
 
-import {
-  BoundedContext,
-  commandOf,
-  configureProcess,
-  Feature,
-  type RemoteCommand,
-} from "@sincpro/client-framework";
+import { BoundedContext, configureProcess, Feature } from "@sincpro/client-framework";
+import { commandOf, type RemoteCommand } from "@sincpro/client-framework/core";
 import { memoryTracer } from "@sincpro/client-framework/testing";
 import { beforeEach, test } from "vitest";
 

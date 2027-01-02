@@ -5,10 +5,9 @@ import {
   Command,
   configureProcess,
   Feature,
-  plainCodec,
-  processContext,
   restTransport,
 } from "@sincpro/client-framework";
+import { plainCodec, processContext } from "@sincpro/client-framework/context";
 import { memoryTracer } from "@sincpro/client-framework/testing";
 import { beforeEach, test } from "vitest";
 

@@ -1,4 +1,5 @@
-import { retryKeys, TransportError } from "@sincpro/client-framework";
+import { TransportError } from "@sincpro/client-framework";
+import { retryKeys } from "@sincpro/client-framework/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 afterEach(() => vi.unstubAllGlobals());

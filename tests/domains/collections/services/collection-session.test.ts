@@ -1,7 +1,5 @@
 import {
   memoryTransport,
-  type MetaStore,
-  metaStore,
   type OperationTransport,
   restOperations,
 } from "@sincpro/client-framework";
@@ -10,7 +8,8 @@ import {
   type CollectionScope,
   CollectionSession,
   type Paging,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/collections";
+import { type MetaStore, metaStore } from "@sincpro/client-framework/contracts";
 import type { AnyRecord, Criteria } from "@sincpro/criteria";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 

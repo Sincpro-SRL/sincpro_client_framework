@@ -20,7 +20,7 @@ import {
 import { notChangeableOf } from "@sincpro/client-framework/domains/records/entrypoints/internal";
 import { useGlobalContext } from "@sincpro/client-framework/domains/screens/infrastructure/global-context";
 import {
-  type BatchOptions,
+  type BatchCommandOptions,
   type BatchState,
   useBatch,
 } from "@sincpro/client-framework/domains/screens/services/use-batch";
@@ -47,7 +47,7 @@ import { useCallback } from "react";
 export function useBatchEdit<T extends object>(
   collection: CollectionDefinition<T, unknown>,
   one: RecordDefinition<T, unknown>,
-  options: BatchOptions = {},
+  options: BatchCommandOptions = {},
 ): BatchState<unknown, FieldValues<T>, T> {
   const { operations, changes, metas, locale } = useGlobalContext();
   const definition = one as RecordDefinition<AnyRecord>;

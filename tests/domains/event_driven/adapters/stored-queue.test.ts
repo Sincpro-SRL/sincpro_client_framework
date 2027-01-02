@@ -2,19 +2,21 @@ import assert from "node:assert/strict";
 
 import {
   BoundedContext,
-  CircuitBreaker,
   configureProcess,
   DomainEvent,
   Feature,
-  memoryMessageStore,
   Money,
+  TransportError,
+} from "@sincpro/client-framework";
+import {
+  memoryMessageStore,
   Publisher,
   type StoredMessage,
   storedQueue,
   Subscriber,
-  TransportError,
   verdictOf,
-} from "@sincpro/client-framework";
+} from "@sincpro/client-framework/events";
+import { CircuitBreaker } from "@sincpro/client-framework/server";
 import { memoryTracer } from "@sincpro/client-framework/testing";
 import { beforeEach, test } from "vitest";
 

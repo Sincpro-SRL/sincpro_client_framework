@@ -23,6 +23,11 @@ const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
  */
 export const FRAMEWORK = ["@sincpro", "client-framework"].join("/");
 
+/** The door of one of its parts: `server` → `@sincpro/client-framework/server`. */
+export function doorOf(part: string): string {
+  return [FRAMEWORK, part].join("/");
+}
+
 /**
  * Where `generate` writes each layer of a bounded context, from its folder: the domain's types
  * (`models.ts`, `commands.ts`, `events.ts`, `index.ts`) and their structures (`metas.ts`), and the

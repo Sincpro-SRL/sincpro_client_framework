@@ -82,7 +82,7 @@ export {
 } from "@sincpro/client-framework/domains/screens/services/field-reading";
 export {
   BATCH_LIMIT,
-  type BatchOptions,
+  type BatchCommandOptions,
   type BatchState,
 } from "@sincpro/client-framework/domains/screens/services/use-batch";
 export { useBatchCommand } from "@sincpro/client-framework/domains/screens/services/use-batch-command";

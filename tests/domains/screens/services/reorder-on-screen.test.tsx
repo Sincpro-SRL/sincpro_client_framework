@@ -1,11 +1,11 @@
-import { type Reorder, useCollection, useReorder } from "@sincpro/client-framework/react";
 import {
   defineCollection,
   defineMeta,
   defineRecord,
   field,
   type RecordOf,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework";
+import { type Reorder, useCollection, useReorder } from "@sincpro/client-framework/react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, test } from "vitest";

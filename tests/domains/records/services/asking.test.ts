@@ -1,11 +1,7 @@
 import assert from "node:assert/strict";
 
-import {
-  defineRecord,
-  type Operation,
-  operation,
-  type OperationTransport,
-} from "@sincpro/client-framework";
+import { defineRecord, operation, type OperationTransport } from "@sincpro/client-framework";
+import type { Operation } from "@sincpro/client-framework/contracts";
 import { runOnRecord } from "@sincpro/client-framework/records";
 import { test } from "vitest";
 

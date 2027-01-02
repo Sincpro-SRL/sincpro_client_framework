@@ -112,10 +112,13 @@ configureProcess({});
 
 ## Reference: configuring the process
 
+From `@sincpro/client-framework/observability`; `configureProcess` and `configureLogger`, from `/core`.
+
 The platform plugs the implementations once, at startup; nothing breaks without them:
 
 ```ts
-import { configureProcess, memoryContexts } from "@sincpro/client-framework";
+import { configureProcess } from "@sincpro/client-framework";
+import { memoryContexts } from "@sincpro/client-framework/context";
 import { openTelemetryTracer } from "@sincpro/client-framework/opentelemetry";
 import { sentryReporter } from "@sincpro/client-framework/sentry";
 
@@ -204,7 +207,7 @@ its exception, as it always has.
 The application layer imports no logger. Two are predefined, for the code around the use cases:
 
 ```ts
-import { logger, loggerAdapter } from "@sincpro/client-framework";
+import { logger, loggerAdapter } from "@sincpro/client-framework/observability";
 
 logger.info("Database opened"); // infrastructure — the global logger
 loggerAdapter.warn("Printer is slow", { ms: 900 }); // an adapter

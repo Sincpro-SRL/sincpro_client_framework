@@ -9,8 +9,8 @@ import {
   DomainEvent,
   EventHandler,
   Feature,
-  Subscriber,
 } from "@sincpro/client-framework";
+import { Subscriber } from "@sincpro/client-framework/events";
 import { memoryLogger, memoryTracer } from "@sincpro/client-framework/testing";
 import ts from "typescript";
 import { minifySync } from "vite";

@@ -1,12 +1,6 @@
-import {
-  defineMeta,
-  type Draft,
-  field,
-  type MemoryTable,
-  type Method,
-  newEntityId,
-  TransportError,
-} from "@sincpro/client-framework";
+import { defineMeta, field, newEntityId, TransportError } from "@sincpro/client-framework";
+import type { Draft } from "@sincpro/client-framework/contracts";
+import type { MemoryTable, Method } from "@sincpro/client-framework/server";
 import type { AnyRecord } from "@sincpro/criteria";
 
 import { clienteMeta, CLIENTES, type Factura, facturaMeta, FACTURAS, VENTAS } from "./ventas";

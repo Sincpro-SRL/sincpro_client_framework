@@ -1,5 +1,6 @@
-import { defineMeta, field, installTimeZone } from "@sincpro/client-framework";
-import { filterInInstants, filterInWallTime } from "@sincpro/client-framework/records";
+import { defineMeta, field } from "@sincpro/client-framework";
+import { filterInInstants, filterInWallTime } from "@sincpro/client-framework/collections";
+import { installTimeZone } from "@sincpro/client-framework/values";
 import { dynamic, type Expression } from "@sincpro/criteria";
 import { afterEach, beforeEach, expect, test } from "vitest";
 

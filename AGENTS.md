@@ -48,7 +48,7 @@ one is for, its level, and which ports a platform implements.
 | `src/domains/composition/`   | `ApplicationModule`, `extensionPoint`, `defineAction`, the application's routes                  |
 | `src/domains/screens/`       | The React hooks over all of it — the only place React is allowed                                 |
 | `src/domains/codegen/`       | The generator and its CLI (`sincpro-client generate`) — the only place Node is allowed           |
-| `src/entrypoints/`           | The package's entries: the main one, `core`, `records`, `react`, `codegen`, `testing`            |
+| `src/entrypoints/`           | The package's doors: a short one, `react`, and one for each part with everything it gives        |
 | `tests/domains/`             | vitest in Node, each test beside what it tests: `<domain>/<layer>/`                              |
 | `tests/support/`             | Fakes and forge's contracts; `tests/integration/` crosses domains; `tests/docs/`, the guides     |
 
@@ -66,6 +66,8 @@ one is for, its level, and which ports a platform implements.
 - **One direction** (`tests/architecture.test.ts`). A domain knows only the ones below it, by their
   `entrypoints/`; inside one, no layer knows one that stands on it, and `domain/` knows nothing but
   itself. Two that need each other share something below both: find it, and put it there.
+- **A public name is in the door of its part, and in one** (`tests/entrypoints/doors.test.ts`). `index` and `react` are
+  short: a name goes there when applications write it every day, and that is decided, not a side effect.
 - **Vendors in their entry.** A vendor's SDK is imported only in its optional entry
   (`observability/adapters/opentelemetry.ts`, `observability/adapters/sentry.ts`,
   `sources/adapters/parquet.ts`), and nothing in `src/` imports one.

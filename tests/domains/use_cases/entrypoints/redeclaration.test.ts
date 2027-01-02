@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 
-import { configureProcess } from "@sincpro/client-framework";
 import {
   BoundedContext,
   Command,
+  configureProcess,
   DomainEvent,
   EventHandler,
   Feature,
-} from "@sincpro/client-framework/core";
+} from "@sincpro/client-framework";
 import { beforeEach, test } from "vitest";
 
 /**

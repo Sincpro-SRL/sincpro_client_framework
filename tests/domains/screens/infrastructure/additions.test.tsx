@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
-import { AdditionsProvider, useAdded } from "@sincpro/client-framework/react";
-import { extensionPoint, type Piece } from "@sincpro/client-framework/records";
+import { extensionPoint, type Piece } from "@sincpro/client-framework/composition";
+import { AdditionsProvider, useAdded } from "@sincpro/client-framework/screens";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";

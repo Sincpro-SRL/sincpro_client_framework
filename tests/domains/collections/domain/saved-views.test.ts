@@ -3,7 +3,7 @@ import {
   viewsFrom,
   withInitial,
   withView,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/collections";
 import { expect, test } from "vitest";
 
 const view = (id: string, name: string, initial?: boolean): SavedView => ({

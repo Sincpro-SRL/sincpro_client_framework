@@ -67,13 +67,15 @@ import assert from "node:assert/strict";
 import {
   BoundedContext,
   Command,
-  commandFrom,
-  commandMessageOf,
   DomainEvent,
-  envelopeOf,
-  eventMessageOf,
   servicesWith,
 } from "@sincpro/client-framework";
+import {
+  commandFrom,
+  commandMessageOf,
+  envelopeOf,
+  eventMessageOf,
+} from "@sincpro/client-framework/events";
 
 const { Feature } = servicesWith<object>();
 const support = new BoundedContext<object>("support");
@@ -114,6 +116,8 @@ assert.equal(closed.name, "support.issue.v1.closed");
 ```
 
 ## Reference: how each travels
+
+From `@sincpro/client-framework/events`.
 
 |                      | A Command                                                                                                              | An event                                                                           |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |

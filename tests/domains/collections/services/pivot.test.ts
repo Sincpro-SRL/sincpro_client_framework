@@ -1,19 +1,21 @@
 import {
+  defineCollection,
+  defineMeta,
+  field,
+  type RecordOf,
+} from "@sincpro/client-framework";
+import {
   calculated,
   compared,
   type Crossing,
-  defineCollection,
-  defineMeta,
   detailOf,
-  field,
   growthOf,
   NotGrouped,
   readCollection,
   readPivot,
-  type RecordOf,
   runningOf,
   shareOf,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/collections";
 import {
   type Bucket,
   type Criteria,

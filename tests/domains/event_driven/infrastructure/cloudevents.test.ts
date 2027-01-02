@@ -3,19 +3,20 @@ import assert from "node:assert/strict";
 import {
   BoundedContext,
   Command,
-  commandMessageOf,
-  commandOf,
   configureProcess,
   DomainEvent,
+  Feature,
+} from "@sincpro/client-framework";
+import { commandOf, type RemoteCommand } from "@sincpro/client-framework/core";
+import {
+  commandMessageOf,
   envelopeOf,
   eventMessageOf,
-  Feature,
   Publisher,
   readMessage,
-  type RemoteCommand,
   Subscriber,
   syncQueue,
-} from "@sincpro/client-framework";
+} from "@sincpro/client-framework/events";
 import { memoryTracer } from "@sincpro/client-framework/testing";
 import { beforeEach, test } from "vitest";
 

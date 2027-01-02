@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 
-import { defineMeta, field } from "@sincpro/client-framework";
+import { defineMeta, field, relatedOf } from "@sincpro/client-framework";
+import { backReference, relatedScope } from "@sincpro/client-framework/fields";
 import {
   addingOf,
   addManyOf,
-  backReference,
   blankLine,
   editableLines,
   isReference,
@@ -13,8 +13,6 @@ import {
   lineKey,
   linesAnswered,
   moved,
-  relatedOf,
-  relatedScope,
   sameLine,
   writtenInCell,
   writtenLine,

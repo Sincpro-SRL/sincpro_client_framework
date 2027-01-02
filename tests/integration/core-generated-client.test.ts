@@ -1,11 +1,7 @@
 import assert from "node:assert/strict";
 
-import {
-  configureProcess,
-  processContext,
-  restOperations,
-  restTransport,
-} from "@sincpro/client-framework";
+import { configureProcess, restOperations, restTransport } from "@sincpro/client-framework";
+import { processContext } from "@sincpro/client-framework/context";
 import { memoryTracer } from "@sincpro/client-framework/testing";
 import { beforeEach, test } from "vitest";
 

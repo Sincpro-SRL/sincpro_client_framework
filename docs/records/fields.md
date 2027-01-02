@@ -42,7 +42,7 @@ the form did not know that the field was a relation. Each screen asked the model
 ```ts runnable
 import assert from "node:assert/strict";
 
-import { defineMeta, field } from "@sincpro/client-framework";
+import { defineMeta, field, textOf } from "@sincpro/client-framework";
 import {
   fieldKindOf,
   fieldLabelOf,
@@ -50,8 +50,7 @@ import {
   installCurrency,
   installRegion,
   SPANISH_CLIENT_COPY_TU,
-  textOf,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/fields";
 
 const dueMeta = defineMeta({
   aggregate: "Due",
@@ -111,6 +110,8 @@ function PhoneField({ record, name }: { record: RecordReading<Ticket>; name: str
 text, as every exact number is, so no digit goes through a float.
 
 ## Reference
+
+From `@sincpro/client-framework/fields`.
 
 | Piece                                                       | What it says                                                                         |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------ |

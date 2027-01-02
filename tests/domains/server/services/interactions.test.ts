@@ -6,11 +6,11 @@
 import assert from "node:assert/strict";
 
 import {
-  interactionSession,
   operation,
   type OperationTransport,
   TransportError,
 } from "@sincpro/client-framework";
+import { interactionSession } from "@sincpro/client-framework/server";
 import { test } from "vitest";
 
 type Sent = { identity: string; input: Record<string, unknown> };

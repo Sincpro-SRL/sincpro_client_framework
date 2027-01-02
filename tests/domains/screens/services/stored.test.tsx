@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 
 import { defineRecord } from "@sincpro/client-framework";
-import { type RecordReading, useRecord, useStored } from "@sincpro/client-framework/react";
+import { type RecordReading, useRecord } from "@sincpro/client-framework/react";
+import { useStored } from "@sincpro/client-framework/screens";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { test } from "vitest";

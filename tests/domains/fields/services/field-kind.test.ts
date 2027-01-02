@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
 import { defineMeta, field } from "@sincpro/client-framework";
-import { fieldKindOf } from "@sincpro/client-framework/records";
+import { fieldKindOf } from "@sincpro/client-framework/fields";
 import { test } from "vitest";
 
 import { restEntity } from "../../../support/screens/entidad";

@@ -1,5 +1,5 @@
-import type { Operation } from "@sincpro/client-framework";
-import type { StateOf } from "@sincpro/client-framework/react";
+import type { Operation } from "@sincpro/client-framework/contracts";
+import type { StateOf } from "@sincpro/client-framework/screens";
 import type { AnyRecord } from "@sincpro/criteria";
 import { expectTypeOf, test } from "vitest";
 

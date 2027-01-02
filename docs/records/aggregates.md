@@ -214,6 +214,8 @@ assert.throws(
 
 ## Reference
 
+From `@sincpro/client-framework/react`.
+
 ### `useAggregates(declarations, options?)`
 
 | Declaration   | What it is                                                                                                                                       |

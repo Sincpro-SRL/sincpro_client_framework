@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 
-import { defineCollection, defineEntity, type ListedEntity } from "@sincpro/client-framework";
-import { type ChoiceOf, defineList, type FieldName } from "@sincpro/client-framework/records";
+import { defineCollection, defineEntity, defineList } from "@sincpro/client-framework";
+import type { ListedEntity } from "@sincpro/client-framework/entities";
+import type { ChoiceOf, FieldName } from "@sincpro/client-framework/fields";
 import type { AnyRecord, WrittenLevel } from "@sincpro/criteria";
 import { expectTypeOf, test } from "vitest";
 

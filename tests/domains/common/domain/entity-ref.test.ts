@@ -5,7 +5,7 @@ import {
   entityRefOf,
   isEntityRef,
   parseEntityRef,
-} from "@sincpro/client-framework";
+} from "@sincpro/client-framework/values";
 import { test } from "vitest";
 
 /** sincpro_framework's `entity_ref.PATTERN`, as the contract publishes it (3.37.0). */

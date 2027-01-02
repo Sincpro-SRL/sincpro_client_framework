@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 
 import { configureProcess } from "@sincpro/client-framework";
+import { isLate } from "@sincpro/client-framework/queries";
 import {
   GlobalContext,
   type Interaction,
   useInteraction,
 } from "@sincpro/client-framework/react";
-import { isLate } from "@sincpro/client-framework/records";
 import { memoryLogger } from "@sincpro/client-framework/testing";
 import { act, StrictMode } from "react";
 import { beforeEach, test } from "vitest";

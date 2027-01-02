@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
-import { isEntityId, newEntityId } from "@sincpro/client-framework";
+import { newEntityId } from "@sincpro/client-framework";
+import { isEntityId } from "@sincpro/client-framework/values";
 import { test } from "vitest";
 
 test("a new record's key is a UUID v7 written as sincpro_framework writes it: 32 hex", () => {

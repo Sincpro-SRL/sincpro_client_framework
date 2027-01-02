@@ -85,15 +85,13 @@ The sales of a shop, with nobody drawing:
 ```ts runnable
 import assert from "node:assert/strict";
 
+import { defineCollection, defineMeta, field } from "@sincpro/client-framework";
 import {
   calculated,
-  defineCollection,
-  defineMeta,
   detailOf,
-  field,
   readPivot,
   shareOf,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/collections";
 import { measure } from "@sincpro/criteria";
 
 const saleMeta = defineMeta({
@@ -198,8 +196,8 @@ assert.deepEqual(
 On a screen it is asked again when the list is searched, when it is filtered and when somebody writes:
 
 ```tsx runnable
+import type { RecordOf } from "@sincpro/client-framework";
 import { type Collection, useCollection, usePivot } from "@sincpro/client-framework/react";
-import type { RecordOf } from "@sincpro/client-framework/records";
 import { renderToString } from "react-dom/server";
 
 type Sale = RecordOf<typeof saleMeta>;
@@ -237,6 +235,8 @@ assert.match(renderToString(<Report />), /<table>/);
 handed to `useCollection`, they are the list a person opens by pressing a figure.
 
 ## Reference
+
+From `@sincpro/client-framework/collections`; the hooks, from `/react`.
 
 | Written         | What it says                                                                                                              |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------- |

@@ -48,6 +48,18 @@ roots, explains how this package does it and why, and carries an example that ru
 | What a screen holds, in React                         | [docs/react.md](docs/react.md)                                           |
 | Architecture and package layout                       | [docs/architecture.md](docs/architecture.md)                             |
 
+## Where each thing is imported from
+
+```ts
+import { defineCollection, defineMeta, field } from "@sincpro/client-framework"; // what is written every day
+import { useCollection } from "@sincpro/client-framework/react"; // the hooks of a screen
+import { readPivot, shareOf } from "@sincpro/client-framework/collections"; // a whole part, by its door
+```
+
+The first two are short on purpose. Each part has a door with everything it gives: `/values`, `/contracts`, `/fields`,
+`/sources`; `/core`, `/context`, `/server`, `/events`, `/queries`, `/observability`, `/device`; `/collections`, `/records`,
+`/conversations`, `/files`, `/screens`; `/entities`; `/composition`. [What each one has](docs/architecture.md#the-domains).
+
 ## Development
 
 Node 26 (`nvm use`):

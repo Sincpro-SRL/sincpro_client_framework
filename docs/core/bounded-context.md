@@ -119,6 +119,8 @@ assert.equal(answer.total, 339);
 
 ## Reference and details
 
+From `@sincpro/client-framework/core`.
+
 The rest of this page is the reference: how a context is laid out, registered and replaced.
 
 ### Layout of a context

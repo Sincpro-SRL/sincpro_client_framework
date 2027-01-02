@@ -1,21 +1,23 @@
 import assert from "node:assert/strict";
 
 import {
-  assignableValues,
   BoundedContext,
   Command,
   configureProcess,
-  CONTEXT_HEADER,
   defineMeta,
   Feature,
   field,
-  installTimeZone,
   memoryTransport,
-  plainCodec,
-  processContext,
   TransportError,
 } from "@sincpro/client-framework";
+import {
+  CONTEXT_HEADER,
+  plainCodec,
+  processContext,
+} from "@sincpro/client-framework/context";
+import { assignableValues } from "@sincpro/client-framework/server";
 import { memoryTracer } from "@sincpro/client-framework/testing";
+import { installTimeZone } from "@sincpro/client-framework/values";
 import {
   type Criteria,
   criteria,

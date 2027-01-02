@@ -1,23 +1,23 @@
 import {
+  defineCollection,
+  defineEntity,
+  defineMeta,
+  field,
+  type RecordOf,
+} from "@sincpro/client-framework";
+import { groupableOf, groupNameOf, readPivot } from "@sincpro/client-framework/collections";
+import {
+  installClientCopy,
+  partTextOf,
+  periodTextOf,
+  SPANISH_CLIENT_COPY,
+} from "@sincpro/client-framework/fields";
+import {
   GlobalContext,
   useCollection,
   useGroups,
   usePivot,
 } from "@sincpro/client-framework/react";
-import {
-  defineCollection,
-  defineEntity,
-  defineMeta,
-  field,
-  groupableOf,
-  groupNameOf,
-  installClientCopy,
-  partTextOf,
-  periodTextOf,
-  readPivot,
-  type RecordOf,
-  SPANISH_CLIENT_COPY,
-} from "@sincpro/client-framework/records";
 import { type Criteria, criteria, fromRows, measure } from "@sincpro/criteria";
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";

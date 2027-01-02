@@ -4,8 +4,8 @@ import {
   defineEntity,
   operation,
   type OperationTransport,
-  type RemoteOperation,
 } from "@sincpro/client-framework";
+import type { RemoteOperation } from "@sincpro/client-framework/contracts";
 import type { Meta, Page } from "@sincpro/criteria";
 
 /** The dues of a shop: one entity, its model, the operations its server publishes and its client. */

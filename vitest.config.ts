@@ -1,8 +1,10 @@
+import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import { defineConfig } from "vitest/config";
 
 const src = fileURLToPath(new URL("./src", import.meta.url));
+const DOORS = readdirSync(`${src}/entrypoints`).map((file) => file.replace(/\.ts$/, ""));
 
 /**
  * Context: every test runs in Node, with no browser and no React — the package runs on every
@@ -15,8 +17,9 @@ export default defineConfig({
   resolve: {
     alias: [
       { find: /^@sincpro\/client-framework$/, replacement: `${src}/entrypoints/index.ts` },
+      // Every file of entrypoints/ is a door, by its name.
       {
-        find: /^@sincpro\/client-framework\/(core|records|react|codegen|testing)$/,
+        find: new RegExp(`^@sincpro/client-framework/(${DOORS.join("|")})$`),
         replacement: `${src}/entrypoints/$1.ts`,
       },
       // A vendor's adapter is an entry of its own, as package.json's `exports` says.

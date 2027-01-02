@@ -1,14 +1,13 @@
 import assert from "node:assert/strict";
 
+import { defineCollection } from "@sincpro/client-framework";
+import { readCollection } from "@sincpro/client-framework/collections";
 import {
   answerInWorker,
-  defineCollection,
   fromWorker,
-  installTimeZone,
   type MessageSide,
-  timeZoneNow,
-} from "@sincpro/client-framework";
-import { readCollection } from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/sources";
+import { installTimeZone, timeZoneNow } from "@sincpro/client-framework/values";
 import { type Criteria, fromRows, type Source } from "@sincpro/criteria";
 import { afterEach, test } from "vitest";
 

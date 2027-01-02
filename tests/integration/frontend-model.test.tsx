@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import {
   AnsweredByServer,
   BoundedContext,
-  boundedContextOperations,
   configureProcess,
+  defineAction,
   defineCollection,
   defineEntity,
   defineMeta,
@@ -15,23 +15,18 @@ import {
   operation,
   type OperationTransport,
   type RecordOf,
-  type RemoteCommand,
   restOperations,
 } from "@sincpro/client-framework";
+import { boundedContextOperations, type RemoteCommand } from "@sincpro/client-framework/core";
+import { recordKeyOf } from "@sincpro/client-framework/fields";
 import {
-  type CommandState,
   GlobalContext,
   useCollection,
   useRecord,
   useRecordCommand,
 } from "@sincpro/client-framework/react";
-import {
-  canCreate,
-  defineAction,
-  lookupOf,
-  readRecord,
-  recordKeyOf,
-} from "@sincpro/client-framework/records";
+import { canCreate, lookupOf, readRecord } from "@sincpro/client-framework/records";
+import type { CommandState } from "@sincpro/client-framework/screens";
 import { act } from "react";
 import { beforeEach, test } from "vitest";
 

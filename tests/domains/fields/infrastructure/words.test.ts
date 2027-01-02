@@ -5,7 +5,7 @@ import {
   ENGLISH_CLIENT_COPY,
   installClientCopy,
   SPANISH_CLIENT_COPY,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/fields";
 import { afterEach, test } from "vitest";
 
 afterEach(() => installClientCopy(ENGLISH_CLIENT_COPY));

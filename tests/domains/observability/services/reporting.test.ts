@@ -5,10 +5,10 @@ import {
   Command,
   configureProcess,
   Feature,
-  processContext,
-  reportError,
   TransportError,
 } from "@sincpro/client-framework";
+import { processContext } from "@sincpro/client-framework/context";
+import { reportError } from "@sincpro/client-framework/observability";
 import { memoryReporter } from "@sincpro/client-framework/testing";
 import { beforeEach, test } from "vitest";
 

@@ -95,6 +95,8 @@ assert.equal(completed.length, 1);
 
 ## Reference
 
+From `@sincpro/client-framework/core`.
+
 The flow of a run is the core's — context, chain, span, log lines, outcome, report, handlers —,
 and an application changes or hears it from outside, as the backend's `bus_pipeline`:
 

@@ -41,14 +41,15 @@ too early is the opposite problem: a list of expenses written by hand has nobody
 import assert from "node:assert/strict";
 
 import {
+  defineAction,
   defineCollection,
   defineEntity,
+  defineList,
   defineMeta,
   field,
-  openedBy,
   type RecordOf,
 } from "@sincpro/client-framework";
-import { defineAction, defineList } from "@sincpro/client-framework/records";
+import { openedBy } from "@sincpro/client-framework/entities";
 
 const dueMeta = defineMeta({
   identity: "id",
@@ -111,6 +112,8 @@ An application that answers some of it by itself writes its own over the same st
 server, `save` of a use case.
 
 ## Reference
+
+From `@sincpro/client-framework/entities`.
 
 | Piece                                           | What it is                                                               |
 | ----------------------------------------------- | ------------------------------------------------------------------------ |

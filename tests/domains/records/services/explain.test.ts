@@ -1,23 +1,20 @@
 import assert from "node:assert/strict";
 
 import {
-  CircuitOpen,
+  explain,
   memoryTransport,
   operation,
   type OperationTransport,
+  refusalOf,
   restOperations,
   restTransport,
   TransportError,
-} from "@sincpro/client-framework";
-import {
-  cachedOperations,
-  explain,
-  FileNotSent,
-  installClientCopy,
-  refusalOf,
-  SPANISH_CLIENT_COPY,
   WordedError,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework";
+import { installClientCopy, SPANISH_CLIENT_COPY } from "@sincpro/client-framework/fields";
+import { FileNotSent } from "@sincpro/client-framework/files";
+import { cachedOperations } from "@sincpro/client-framework/queries";
+import { CircuitOpen } from "@sincpro/client-framework/server";
 import { test } from "vitest";
 
 installClientCopy(SPANISH_CLIENT_COPY);

@@ -14,7 +14,6 @@ import {
 } from "@sincpro/client-framework";
 import {
   type Collection,
-  type CommandState,
   GlobalContext,
   type RecordReading,
   useCollection,
@@ -24,6 +23,7 @@ import {
   useRecordCommand,
   useSelection,
 } from "@sincpro/client-framework/react";
+import type { CommandState } from "@sincpro/client-framework/screens";
 import { type Criteria, fromRows, type Page, type Source } from "@sincpro/criteria";
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";

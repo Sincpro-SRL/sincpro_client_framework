@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 
 import {
-  type Operation,
+  explain,
   operation,
   type OperationTransport,
   TransportError,
 } from "@sincpro/client-framework";
+import type { Operation } from "@sincpro/client-framework/contracts";
 import { withRepeatableReadings } from "@sincpro/client-framework/domains/queries/domain/repeatable";
-import { explain } from "@sincpro/client-framework/records";
 import { test } from "vitest";
 
 const sale = { entities: ["Sale"], targets: { Sale: "id" } };

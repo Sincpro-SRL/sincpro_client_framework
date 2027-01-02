@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 
 import {
+  type Asking,
+  defineCollection,
   defineMeta,
   field,
   operation,
   type OperationTransport,
 } from "@sincpro/client-framework";
 import {
-  type Asking,
-  defineCollection,
   exportCollection,
   NotGrouped,
   readCollection,
@@ -18,7 +18,7 @@ import {
   readMatching,
   readPivot,
   TooManyRows,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/collections";
 import { type Criteria, criteria, measure } from "@sincpro/criteria";
 import { answer } from "@sincpro/criteria/engine";
 import { test } from "vitest";

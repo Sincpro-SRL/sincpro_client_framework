@@ -27,7 +27,7 @@ export const BATCH_LIMIT = 200;
 
 /** How many records a batch takes at most, how many it writes at a time, and what its list lives
  *  under. */
-export type BatchOptions = {
+export type BatchCommandOptions = {
   limit?: number | undefined;
   concurrency?: number | undefined;
   /** What the collection's search takes beside the criteria, as the list on screen says it
@@ -68,7 +68,7 @@ export type BatchState<Answer, Body = AnyRecord, T extends object = AnyRecord> =
 export function useBatch<Answer, Body, T extends object>(
   collection: CollectionDefinition<T, unknown>,
   send: (key: string, body: AnyRecord, idempotencyKey: string) => Promise<Answer>,
-  { limit = BATCH_LIMIT, concurrency = 1, params }: BatchOptions = {},
+  { limit = BATCH_LIMIT, concurrency = 1, params }: BatchCommandOptions = {},
 ): BatchState<Answer, Body, T> {
   const { operations, metas } = useGlobalContext();
   const [isRunning, setIsRunning] = useState(false);

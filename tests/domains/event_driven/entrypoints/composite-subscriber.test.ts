@@ -5,19 +5,20 @@ import {
   Command,
   configureProcess,
   DomainEvent,
-  envelopeOf,
   EventHandler,
-  eventMessageOf,
-  type ExecutionStarted,
   failureOf,
   Feature,
   handlersWith,
-  memoryMessageStore,
-  processListeners,
   servicesWith,
+} from "@sincpro/client-framework";
+import { type ExecutionStarted, processListeners } from "@sincpro/client-framework/core";
+import {
+  envelopeOf,
+  eventMessageOf,
+  memoryMessageStore,
   storedQueue,
   Subscriber,
-} from "@sincpro/client-framework";
+} from "@sincpro/client-framework/events";
 import { memoryTracer } from "@sincpro/client-framework/testing";
 import { afterEach, beforeEach, test } from "vitest";
 

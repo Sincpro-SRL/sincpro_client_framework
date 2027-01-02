@@ -66,11 +66,9 @@ import {
   BoundedContext,
   Command,
   DomainEvent,
-  Publisher,
   servicesWith,
-  Subscriber,
-  syncQueue,
 } from "@sincpro/client-framework";
+import { Publisher, Subscriber, syncQueue } from "@sincpro/client-framework/events";
 
 class OrderPaid extends DomainEvent {
   static readonly eventName = "shop.order.v1.paid";
@@ -116,6 +114,8 @@ assert.deepEqual(reserved, ["O-17"]);
 ```
 
 ## Reference: consumers, publishing and stored messages
+
+From `@sincpro/client-framework/events`.
 
 An event reaches a use case registered for it — the backend's `@accounting.feature(InvoiceIssued)`,
 when the event is that use case's input — or an event handler, the entrypoint that translates it

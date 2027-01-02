@@ -4,11 +4,11 @@ import {
   defineCollection,
   defineMeta,
   field,
-  fromLoader,
-  installTimeZone,
   type RecordOf,
 } from "@sincpro/client-framework";
-import { readCollection, readEveryRow } from "@sincpro/client-framework/records";
+import { readCollection, readEveryRow } from "@sincpro/client-framework/collections";
+import { fromLoader } from "@sincpro/client-framework/sources";
+import { installTimeZone } from "@sincpro/client-framework/values";
 import { dynamic } from "@sincpro/criteria";
 import { afterEach, beforeEach, test, vi } from "vitest";
 

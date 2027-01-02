@@ -1,4 +1,19 @@
-import { fromLoader } from "@sincpro/client-framework";
+import {
+  defineAction,
+  defineCollection,
+  defineEntity,
+  defineList,
+  defineRecord,
+} from "@sincpro/client-framework";
+import {
+  calculated,
+  compared,
+  exportCollection,
+  readCollection,
+  readEveryRow,
+  readPivot,
+  shareOf,
+} from "@sincpro/client-framework/collections";
 import {
   type Collection,
   type RecordReading,
@@ -12,21 +27,8 @@ import {
   useRelated,
   useStages,
 } from "@sincpro/client-framework/react";
-import {
-  calculated,
-  compared,
-  defineAction,
-  defineCollection,
-  defineEntity,
-  defineList,
-  defineRecord,
-  exportCollection,
-  readCollection,
-  readEveryRow,
-  readPivot,
-  type RecordSession,
-  shareOf,
-} from "@sincpro/client-framework/records";
+import type { RecordSession } from "@sincpro/client-framework/records";
+import { fromLoader } from "@sincpro/client-framework/sources";
 import { criteria, measure, selection } from "@sincpro/criteria";
 import { rank } from "@sincpro/criteria/analysis";
 import { expectTypeOf, test } from "vitest";

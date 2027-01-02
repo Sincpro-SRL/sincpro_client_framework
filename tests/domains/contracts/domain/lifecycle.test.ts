@@ -3,14 +3,12 @@ import assert from "node:assert/strict";
 import {
   defineEntity,
   memoryTransport,
-  NEW_PARAM,
-  PICK_PARAM,
   restTransport,
-  retryKeys,
   startingValuesOf,
   TransportError,
-  unanswered,
 } from "@sincpro/client-framework";
+import { NEW_PARAM, PICK_PARAM } from "@sincpro/client-framework/entities";
+import { retryKeys, unanswered } from "@sincpro/client-framework/server";
 import { test } from "vitest";
 
 import { servidorVentas } from "../../../support/servidor";

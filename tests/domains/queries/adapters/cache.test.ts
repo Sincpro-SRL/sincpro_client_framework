@@ -1,19 +1,16 @@
 import assert from "node:assert/strict";
 
 import {
-  BIND,
   memoryTransport,
   operation,
   type OperationTransport,
   restOperations,
-  targeted,
 } from "@sincpro/client-framework";
-import {
-  cachedOperations,
-  type CacheOptions,
-  readCollection,
-  readRecord,
-} from "@sincpro/client-framework/records";
+import { readCollection } from "@sincpro/client-framework/collections";
+import { BIND } from "@sincpro/client-framework/context";
+import { targeted } from "@sincpro/client-framework/contracts";
+import { cachedOperations, type CacheOptions } from "@sincpro/client-framework/queries";
+import { readRecord } from "@sincpro/client-framework/records";
 import { test } from "vitest";
 
 import { servidorVentas } from "../../../support/screens/servidor";

@@ -7,7 +7,7 @@ import {
   refreshed,
   withOlder,
   withoutEchoes,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/conversations";
 import { test } from "vitest";
 
 /**

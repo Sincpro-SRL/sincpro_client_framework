@@ -10,17 +10,81 @@
       "types": "./dist/entrypoints/index.d.ts",
       "default": "./dist/entrypoints/index.js"
     },
+    "./react": {
+      "types": "./dist/entrypoints/react.d.ts",
+      "default": "./dist/entrypoints/react.js"
+    },
+    "./values": {
+      "types": "./dist/entrypoints/values.d.ts",
+      "default": "./dist/entrypoints/values.js"
+    },
+    "./contracts": {
+      "types": "./dist/entrypoints/contracts.d.ts",
+      "default": "./dist/entrypoints/contracts.js"
+    },
+    "./fields": {
+      "types": "./dist/entrypoints/fields.d.ts",
+      "default": "./dist/entrypoints/fields.js"
+    },
+    "./sources": {
+      "types": "./dist/entrypoints/sources.d.ts",
+      "default": "./dist/entrypoints/sources.js"
+    },
     "./core": {
       "types": "./dist/entrypoints/core.d.ts",
       "default": "./dist/entrypoints/core.js"
+    },
+    "./context": {
+      "types": "./dist/entrypoints/context.d.ts",
+      "default": "./dist/entrypoints/context.js"
+    },
+    "./server": {
+      "types": "./dist/entrypoints/server.d.ts",
+      "default": "./dist/entrypoints/server.js"
+    },
+    "./events": {
+      "types": "./dist/entrypoints/events.d.ts",
+      "default": "./dist/entrypoints/events.js"
+    },
+    "./queries": {
+      "types": "./dist/entrypoints/queries.d.ts",
+      "default": "./dist/entrypoints/queries.js"
+    },
+    "./observability": {
+      "types": "./dist/entrypoints/observability.d.ts",
+      "default": "./dist/entrypoints/observability.js"
+    },
+    "./device": {
+      "types": "./dist/entrypoints/device.d.ts",
+      "default": "./dist/entrypoints/device.js"
+    },
+    "./collections": {
+      "types": "./dist/entrypoints/collections.d.ts",
+      "default": "./dist/entrypoints/collections.js"
     },
     "./records": {
       "types": "./dist/entrypoints/records.d.ts",
       "default": "./dist/entrypoints/records.js"
     },
-    "./react": {
-      "types": "./dist/entrypoints/react.d.ts",
-      "default": "./dist/entrypoints/react.js"
+    "./conversations": {
+      "types": "./dist/entrypoints/conversations.d.ts",
+      "default": "./dist/entrypoints/conversations.js"
+    },
+    "./files": {
+      "types": "./dist/entrypoints/files.d.ts",
+      "default": "./dist/entrypoints/files.js"
+    },
+    "./screens": {
+      "types": "./dist/entrypoints/screens.d.ts",
+      "default": "./dist/entrypoints/screens.js"
+    },
+    "./entities": {
+      "types": "./dist/entrypoints/entities.d.ts",
+      "default": "./dist/entrypoints/entities.js"
+    },
+    "./composition": {
+      "types": "./dist/entrypoints/composition.d.ts",
+      "default": "./dist/entrypoints/composition.js"
     },
     "./codegen": {
       "types": "./dist/entrypoints/codegen.d.ts",

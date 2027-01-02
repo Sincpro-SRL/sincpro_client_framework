@@ -6,7 +6,7 @@ import {
   readCollection,
   stepIn,
   type Trail,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/collections";
 import type { AnyRecord, Criteria } from "@sincpro/criteria";
 import { test } from "vitest";
 

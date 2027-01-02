@@ -1,15 +1,12 @@
 import assert from "node:assert/strict";
 
+import { textOf } from "@sincpro/client-framework";
 import {
   completeMeta,
   metaFromSchema,
   type SchemaComponents,
-} from "@sincpro/client-framework";
-import {
-  installClientCopy,
-  SPANISH_CLIENT_COPY,
-  textOf,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/contracts";
+import { installClientCopy, SPANISH_CLIENT_COPY } from "@sincpro/client-framework/fields";
 import type { Meta } from "@sincpro/criteria";
 import { test } from "vitest";
 

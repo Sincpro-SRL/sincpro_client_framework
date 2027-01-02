@@ -5,9 +5,9 @@ import {
   Command,
   configureProcess,
   DomainEvent,
-  type DtoKey,
   Feature,
 } from "@sincpro/client-framework";
+import type { DtoKey } from "@sincpro/client-framework/core";
 import { memoryTracer } from "@sincpro/client-framework/testing";
 import { beforeEach, describe, test } from "vitest";
 

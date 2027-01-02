@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 
+import { configureProcess } from "@sincpro/client-framework";
 import {
-  configureProcess,
   type ContextStore,
   type ContextValues,
   memoryContexts,
   processContext,
-} from "@sincpro/client-framework";
+} from "@sincpro/client-framework/context";
 import { beforeEach, test } from "vitest";
 
 import { project } from "../../../support/project";

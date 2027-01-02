@@ -7,15 +7,12 @@ import {
   type RecordDefinition,
   restOperations,
 } from "@sincpro/client-framework";
+import { ENGLISH_CLIENT_COPY } from "@sincpro/client-framework/fields";
 import {
-  type AbsentRecord,
   aggregateNameOf,
-  type AggregateReading,
-  type AggregateReadings,
   type Aggregates,
   type AggregatesAnswer,
   AggregatesProvider,
-  type BoundCommands,
   GlobalContext,
   missingOfAggregates,
   type RecordReading,
@@ -27,7 +24,12 @@ import {
   useJoinedAggregate,
   useRecord,
 } from "@sincpro/client-framework/react";
-import { ENGLISH_CLIENT_COPY } from "@sincpro/client-framework/records";
+import type {
+  AbsentRecord,
+  AggregateReading,
+  AggregateReadings,
+  BoundCommands,
+} from "@sincpro/client-framework/screens";
 import { memoryLogger } from "@sincpro/client-framework/testing";
 import type { AnyRecord } from "@sincpro/criteria";
 import { act, type ReactNode, StrictMode } from "react";

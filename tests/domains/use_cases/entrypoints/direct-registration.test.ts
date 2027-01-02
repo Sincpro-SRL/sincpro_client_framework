@@ -4,13 +4,12 @@ import {
   ApplicationService,
   BoundedContext,
   Command,
-  commandOf,
   configureProcess,
   DomainEvent,
   EventHandler,
   Feature,
-  type RemoteCommand,
 } from "@sincpro/client-framework";
+import { commandOf, type RemoteCommand } from "@sincpro/client-framework/core";
 import { beforeEach, test } from "vitest";
 
 import { operations } from "../../../support/forge-contract/project/adapters/generated/client";

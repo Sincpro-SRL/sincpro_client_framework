@@ -1,16 +1,14 @@
 import assert from "node:assert/strict";
 
+import { Decimal, memoryTransport, Money } from "@sincpro/client-framework";
+import { BYTES } from "@sincpro/client-framework/domains/common/domain/serialization";
 import {
-  Decimal,
-  memoryTransport,
-  Money,
   pack,
   readValues,
   rebuilt,
   unpack,
   valuesOf,
-} from "@sincpro/client-framework";
-import { BYTES } from "@sincpro/client-framework/domains/common/domain/serialization";
+} from "@sincpro/client-framework/values";
 import { test } from "vitest";
 
 test("a value is written by the wire's rules: decimals as text, instants as ISO, money with its currency", () => {

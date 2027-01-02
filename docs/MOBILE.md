@@ -32,7 +32,8 @@ each registration names its service (`feature(Command, { name: "Cancel" })`). It
 initializes telemetry once and hands the common process simple port implementations:
 
 ```ts
-import { configureProcess, processContext } from "@sincpro/client-framework";
+import { configureProcess } from "@sincpro/client-framework";
+import { processContext } from "@sincpro/client-framework/context";
 import { openTelemetryTracer } from "@sincpro/client-framework/opentelemetry";
 import { sentryReporter } from "@sincpro/client-framework/sentry";
 
@@ -73,7 +74,7 @@ errors declare their kind.
 ## Registering local work
 
 ```ts
-import { BoundedContext, Command, Feature } from "@sincpro/client-framework/core";
+import { BoundedContext, Command, Feature } from "@sincpro/client-framework";
 
 class CommandReserve extends Command<{ quantity: number }> {
   constructor(

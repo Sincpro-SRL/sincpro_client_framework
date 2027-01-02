@@ -5,18 +5,20 @@ import {
   Command,
   configureProcess,
   Feature,
-  identityOf,
-  logger,
-  processContext,
-  processIdentity,
-  reportError,
   restTransport,
   servicesWith,
+} from "@sincpro/client-framework";
+import { processContext } from "@sincpro/client-framework/context";
+import { processIdentity } from "@sincpro/client-framework/core";
+import {
+  identityOf,
+  logger,
+  reportError,
   TENANT_ID,
   tenantOf,
   USER_ID,
   userOf,
-} from "@sincpro/client-framework";
+} from "@sincpro/client-framework/observability";
 import { sentryReporter } from "@sincpro/client-framework/sentry";
 import {
   memoryLogger,

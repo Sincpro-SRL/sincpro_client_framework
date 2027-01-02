@@ -63,11 +63,8 @@ import {
   restOperations,
   servicesWith,
 } from "@sincpro/client-framework";
-import {
-  cachedOperations,
-  queryKeyOf,
-  readCollection,
-} from "@sincpro/client-framework/records";
+import { readCollection } from "@sincpro/client-framework/collections";
+import { cachedOperations, queryKeyOf } from "@sincpro/client-framework/queries";
 
 const dueMeta = defineMeta({
   identity: "id",
@@ -127,6 +124,8 @@ assert.equal(
 ```
 
 ## Reference
+
+From `@sincpro/client-framework/queries`; the hooks, from `/react`.
 
 | Piece                                     | What it does                                                                  |
 | ----------------------------------------- | ----------------------------------------------------------------------------- |

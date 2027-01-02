@@ -4,10 +4,9 @@ import {
   BoundedContext,
   Command,
   configureProcess,
-  type FileSharing,
   servicesWith,
-  type UserNotifier,
 } from "@sincpro/client-framework";
+import type { FileSharing, UserNotifier } from "@sincpro/client-framework/device";
 import { memoryFileSharing, memoryNotifier } from "@sincpro/client-framework/testing";
 import { beforeEach, test } from "vitest";
 

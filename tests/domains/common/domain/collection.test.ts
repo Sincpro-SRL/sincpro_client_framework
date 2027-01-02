@@ -1,15 +1,14 @@
 import assert from "node:assert/strict";
 
+import { restTransport, TransportError } from "@sincpro/client-framework";
+import { downloadRoute } from "@sincpro/client-framework/server";
 import {
   collectionOf,
-  downloadRoute,
   isCollection,
   isPartial,
   relatedCriteria,
-  restTransport,
   totalOf,
-  TransportError,
-} from "@sincpro/client-framework";
+} from "@sincpro/client-framework/values";
 import { test } from "vitest";
 
 const a = { id: "a" };

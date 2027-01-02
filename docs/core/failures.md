@@ -100,6 +100,8 @@ assert.equal(await sales.execute(new CommandTotal("x")), 0);
 
 ## Reference: error handlers
 
+`failureOf` is in `@sincpro/client-framework/values`, and the circuit breaker in `/server`.
+
 As the backend's, a bounded context has three chains of error handlers, run
 first-registered-first. A handler returns the answer, or throws to hand the error on; the last
 one's throw reaches the caller:

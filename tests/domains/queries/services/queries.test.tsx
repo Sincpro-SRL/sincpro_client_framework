@@ -10,16 +10,16 @@ import {
   TransportError,
 } from "@sincpro/client-framework";
 import {
-  GlobalContext,
-  HydrationBoundary,
-  useServiceQuery,
-} from "@sincpro/client-framework/react";
-import {
   getQueryData,
   prefetchQueries,
   QueryCache,
   queryKeyOf,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/queries";
+import {
+  GlobalContext,
+  HydrationBoundary,
+  useServiceQuery,
+} from "@sincpro/client-framework/react";
 import { memoryLogger } from "@sincpro/client-framework/testing";
 import { renderToString } from "react-dom/server";
 import { afterEach, test } from "vitest";

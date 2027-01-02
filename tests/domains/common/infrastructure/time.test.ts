@@ -1,17 +1,16 @@
 import assert from "node:assert/strict";
 
+import { configureProcess, newEntityId } from "@sincpro/client-framework";
 import {
-  configureProcess,
   dayOf,
   installTimeZone,
   instantOf,
   isDay,
   momentOf,
-  newEntityId,
   timeZoneNow,
   timeZoneOf,
   wallTimeOf,
-} from "@sincpro/client-framework";
+} from "@sincpro/client-framework/values";
 import { afterEach, test, vi } from "vitest";
 
 afterEach(() => {

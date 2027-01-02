@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
+import type { ClientContract } from "@sincpro/client-framework";
 import {
-  type ClientContract,
   entityKeyOf,
   eventMetasOf,
   metasOf,
   versionsOf,
-} from "@sincpro/client-framework";
+} from "@sincpro/client-framework/contracts";
 import { choiceLabelOf, labelOf } from "@sincpro/criteria";
 import { test } from "vitest";
 

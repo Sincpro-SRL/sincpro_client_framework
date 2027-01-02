@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import { defineCollection, restTransport } from "@sincpro/client-framework";
+import { readCollection } from "@sincpro/client-framework/collections";
 import {
   fromParquet,
   PARQUET,
   parquetDecoder,
   parquetRecords,
 } from "@sincpro/client-framework/parquet";
-import { readCollection } from "@sincpro/client-framework/records";
 import { test } from "vitest";
 
 /** Written by sincpro_framework's `searched_as_parquet`: a page of two of three entries, from a

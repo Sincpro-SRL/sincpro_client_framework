@@ -1,26 +1,27 @@
 import assert from "node:assert/strict";
 
 import {
-  ARCHIVED_PARAM,
-  archivedOfRef,
   type ClientContract,
   defineCollection,
   defineEntity,
   defineRecord,
   type Entity,
   type MetaOf,
-  metasOf,
-  openedBy,
   operation,
-  PICK_PARAM,
   type RecordOf,
   type ResourceRef,
+} from "@sincpro/client-framework";
+import { metasOf, targeted } from "@sincpro/client-framework/contracts";
+import {
+  ARCHIVED_PARAM,
+  archivedOfRef,
+  openedBy,
+  PICK_PARAM,
   SCOPE_NAME_PARAM,
   SCOPE_PARAM,
   scopeNameOf,
   scopeOfRef,
-  targeted,
-} from "@sincpro/client-framework";
+} from "@sincpro/client-framework/entities";
 import type { Expression } from "@sincpro/criteria";
 import { test } from "vitest";
 

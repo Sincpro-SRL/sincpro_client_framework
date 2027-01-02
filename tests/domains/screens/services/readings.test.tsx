@@ -9,6 +9,7 @@ import {
   type RecordOf,
   servicesWith,
 } from "@sincpro/client-framework";
+import type { ConversationSource } from "@sincpro/client-framework/conversations";
 import {
   GlobalContext,
   useCollection,
@@ -21,7 +22,6 @@ import {
   useServiceQuery,
   useStages,
 } from "@sincpro/client-framework/react";
-import type { ConversationSource } from "@sincpro/client-framework/records";
 import { fromRows, type Source } from "@sincpro/criteria";
 import { act } from "react";
 import { createRoot } from "react-dom/client";

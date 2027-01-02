@@ -2,18 +2,20 @@ import assert from "node:assert/strict";
 
 import {
   BoundedContext,
-  combineLoggers,
   Command,
   configureProcess,
   Feature,
+} from "@sincpro/client-framework";
+import { consoleLogger, prettyLine } from "@sincpro/client-framework/console";
+import {
+  combineLoggers,
   type LayerLogger,
   logger as infrastructure,
   loggerAdapter,
   type LogLayer,
   type LogLevel,
   type LogRecord,
-} from "@sincpro/client-framework";
-import { consoleLogger, prettyLine } from "@sincpro/client-framework/console";
+} from "@sincpro/client-framework/observability";
 import { memoryLogger } from "@sincpro/client-framework/testing";
 import { afterEach, beforeEach, test, vi } from "vitest";
 

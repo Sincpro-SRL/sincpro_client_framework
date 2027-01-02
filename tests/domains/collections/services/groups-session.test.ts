@@ -1,4 +1,4 @@
-import { GroupsSession, type GroupsSource } from "@sincpro/client-framework/records";
+import { GroupsSession, type GroupsSource } from "@sincpro/client-framework/collections";
 import type { Bucket, Criteria, Page } from "@sincpro/criteria";
 import { expect, test } from "vitest";
 

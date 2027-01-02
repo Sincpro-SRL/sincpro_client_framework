@@ -12,7 +12,7 @@ import {
   noticeHub,
   type NoticeStream,
   serverSentNotices,
-} from "@sincpro/client-framework";
+} from "@sincpro/client-framework/server";
 import { test, vi } from "vitest";
 
 /** A stream that records each line opened, and tells what the test says the server said. */

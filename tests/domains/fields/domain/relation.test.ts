@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 
 import { defineMeta, field } from "@sincpro/client-framework";
+import { entityFor } from "@sincpro/client-framework/entities";
 import {
-  entityFor,
-  errorAt,
   fieldAliasesOf,
   fieldLabelOf,
   isPlaceOf,
@@ -11,7 +10,8 @@ import {
   placeLabelsOf,
   relationFieldOf,
   viewOf,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/fields";
+import { errorAt } from "@sincpro/client-framework/records";
 import type { Meta } from "@sincpro/criteria";
 import { test } from "vitest";
 

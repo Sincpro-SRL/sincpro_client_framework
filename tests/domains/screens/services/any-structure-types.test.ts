@@ -1,4 +1,20 @@
 import {
+  defineAction,
+  defineCollection,
+  defineEntity,
+  defineMeta,
+  defineRecord,
+  field,
+  type Selection,
+} from "@sincpro/client-framework";
+import {
+  exportCollection,
+  keysOf,
+  readCollection,
+  runOnChosen,
+} from "@sincpro/client-framework/collections";
+import { relatedScope } from "@sincpro/client-framework/fields";
+import {
   useAggregates,
   useBatchCommand,
   useBatchEdit,
@@ -10,30 +26,18 @@ import {
   useRecord,
   useRecordCommand,
   useSelection,
-  useStored,
 } from "@sincpro/client-framework/react";
 import {
   createRecord,
-  defineAction,
-  defineCollection,
-  defineEntity,
-  defineMeta,
-  defineRecord,
-  exportCollection,
-  field,
   fieldStateOf,
-  keysOf,
   moveRecord,
-  readCollection,
   readRecord,
   rehearseOnRecord,
-  relatedScope,
-  runOnChosen,
   runOnRecord,
   saveRecord,
-  type Selection,
   stagesAhead,
 } from "@sincpro/client-framework/records";
+import { useStored } from "@sincpro/client-framework/screens";
 import { expectTypeOf, test } from "vitest";
 
 /** Everything that takes a structure takes an interface, and an object with its methods: held by the

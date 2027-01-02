@@ -6,11 +6,10 @@ import {
   field,
   memoryTransport,
   operation,
-  processChanges,
   type RecordOf,
-  type Rehearsal,
   restOperations,
 } from "@sincpro/client-framework";
+import type { Rehearsal } from "@sincpro/client-framework/contracts";
 import {
   type BoundCommand,
   type Collection,
@@ -22,6 +21,7 @@ import {
   useRecord,
   useSelection,
 } from "@sincpro/client-framework/react";
+import { processChanges } from "@sincpro/client-framework/server";
 import type { Criteria } from "@sincpro/criteria";
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";

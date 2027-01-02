@@ -2,7 +2,7 @@
 
 The hooks over a collection, a record, a question and a use case. They draw nothing, so a screen of the web and one
 of a phone use the same ones. They are an entry apart, `@sincpro/client-framework/react`: who does not use React
-installs none.
+installs none. Every hook is in `/screens`, also the ones a design system builds its own with.
 
 ## The problem: the state of a screen, written on each platform
 
@@ -107,7 +107,7 @@ and nothing else of the screen changes. What is neither many nor one — a figur
 run:
 
 ```tsx runnable
-import { apiOf, type OperationTransport, operation } from "@sincpro/client-framework";
+import { apiOf, operation, type OperationTransport } from "@sincpro/client-framework";
 import {
   GlobalContext,
   useServiceCommand,
@@ -172,24 +172,24 @@ Whatever it holds, it is one of three things, and each of them is said with the 
 
 ## Reference
 
-| Hook                                                             | What it holds                                                                   |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `GlobalContext`, `useGlobalContext`, `ModelDefinitions`          | Who answers, the language, the models, how the business writes                  |
-| `useServiceQuery`, `useServiceCommand`                           | A use case's answer, and one that is run on a gesture                           |
-| `useRecord`                                                      | [One record](records/records.md): its draft, its conflict, its save             |
-| `useAggregates`, `useAggregate`                                  | [Several](records/aggregates.md), with one save for all                         |
-| `useStored`                                                      | Stores [one](records/records.md), and tells what it became once it is read back |
-| `fieldsOfRecord`, `readField`                                    | What [each of its fields](records/fields.md) says now, for whoever draws it     |
-| `useCollection`, `useGroups`, `usePivot`, `useTree`, `useStages` | [Many](records/collections.md): pages, groups, a pivot, levels                  |
-| `useSelection`, `useCount`, `useCounts`                          | Which were chosen, and how many answer a question                               |
-| `useReorder`                                                     | Rows put in order by hand: the move, and why it was refused                     |
-| `useRecordCommand`, `useCollectionCommand`                       | A command of one, or of the chosen, that are not what is on screen              |
-| `useHistory`, `useRelated`, `useLookup`, `useNameOf`             | What hangs from a record                                                        |
-| `useUpload`, `useUploads`                                        | A file on its way: its progress, its refusal, sending it again                  |
-| `useConversation`, `useEntityConversation`, `useInteraction`     | What is said about a record, and a process in steps                             |
-| `useBatchCommand`, `useBatchEdit`                                | The same on many records, one by one                                            |
-| `AdditionsProvider`, `useAdded`                                  | What [other modules](records/composition.md) add to a place                     |
-| `HydrationBoundary`                                              | What the server read before drawing                                             |
+| Hook                                                             | What it holds                                                                                |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `GlobalContext`, `useGlobalContext`                              | Who answers, the language, the models, how the business writes                               |
+| `useServiceQuery`, `useServiceCommand`                           | A use case's answer, and one that is run on a gesture                                        |
+| `useRecord`                                                      | [One record](records/records.md): its draft, its conflict, its save                          |
+| `useAggregates`, `useAggregate`                                  | [Several](records/aggregates.md), with one save for all                                      |
+| `useStored`                                                      | Stores [one](records/records.md), and tells what it became once it is read back (`/screens`) |
+| `fieldsOfRecord`, `readField`                                    | What [each of its fields](records/fields.md) says now, for whoever draws it                  |
+| `useCollection`, `useGroups`, `usePivot`, `useTree`, `useStages` | [Many](records/collections.md): pages, groups, a pivot, levels                               |
+| `useSelection`, `useCount`, `useCounts`                          | Which were chosen, and how many answer a question                                            |
+| `useReorder`                                                     | Rows put in order by hand: the move, and why it was refused                                  |
+| `useRecordCommand`, `useCollectionCommand`                       | A command of one, or of the chosen, that are not what is on screen                           |
+| `useHistory`, `useRelated`, `useLookup`, `useNameOf`             | What hangs from a record                                                                     |
+| `useUpload`, `useUploads`                                        | A file on its way: its progress, its refusal, sending it again                               |
+| `useConversation`, `useEntityConversation`, `useInteraction`     | What is said about a record, and a process in steps                                          |
+| `useBatchCommand`, `useBatchEdit`                                | The same on many records, one by one                                                         |
+| `AdditionsProvider`, `useAdded`                                  | What [other modules](records/composition.md) add to a place (`/screens`)                     |
+| `HydrationBoundary`                                              | What the server read before drawing                                                          |
 
 ## What it does not do
 

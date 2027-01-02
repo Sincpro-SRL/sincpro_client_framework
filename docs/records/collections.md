@@ -70,7 +70,7 @@ import {
   Query,
   type RecordOf,
 } from "@sincpro/client-framework";
-import { readCollection } from "@sincpro/client-framework/records";
+import { readCollection } from "@sincpro/client-framework/collections";
 import { type Criteria, criteria, fromRows, type Page } from "@sincpro/criteria";
 
 const dueMeta = defineMeta({
@@ -206,8 +206,8 @@ each source works, what it was measured with and when to hand them to an engine 
 Group by group, each one read when it is opened:
 
 ```tsx runnable
+import { detailOf } from "@sincpro/client-framework/collections";
 import { useCollection, useGroups } from "@sincpro/client-framework/react";
-import { detailOf } from "@sincpro/client-framework/records";
 import { renderToString } from "react-dom/server";
 
 const byState = defineCollection({ meta: dueMeta, rows, groupBy: "state" });
@@ -246,6 +246,8 @@ the first level, and `groups.isReading(state)` and `groups.errorOf(state)` of wh
 for more, or opens the group again, asks for it again.
 
 ## Reference
+
+From `@sincpro/client-framework/collections`; the hooks, from `/react`.
 
 | Piece                                           | What it is                                                                            |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------- |

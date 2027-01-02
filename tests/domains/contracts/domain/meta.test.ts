@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 
 import { defineMeta, field, type RecordOf } from "@sincpro/client-framework";
-import { fieldTotalOf, type MetaSpec, sumsOf } from "@sincpro/client-framework/records";
+import { fieldTotalOf, sumsOf } from "@sincpro/client-framework/collections";
+import type { MetaSpec } from "@sincpro/client-framework/contracts";
 import { fieldsThatFilter, fieldsThatSort, labelOf, searchOver } from "@sincpro/criteria";
 import { test } from "vitest";
 

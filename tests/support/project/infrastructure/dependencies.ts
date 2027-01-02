@@ -1,5 +1,8 @@
-import { restOperations, restTransport } from "@sincpro/client-framework";
-import type { BoundedContext } from "@sincpro/client-framework/core";
+import {
+  type BoundedContext,
+  restOperations,
+  restTransport,
+} from "@sincpro/client-framework";
 
 import { clientOf } from "../../forge-contract/project/adapters/generated/client";
 

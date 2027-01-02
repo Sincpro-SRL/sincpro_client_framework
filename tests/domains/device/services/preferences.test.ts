@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 
+import { configureProcess } from "@sincpro/client-framework";
 import {
-  configureProcess,
   type KeptPreferences,
   type Preference,
   Preferences,
   type PreferenceStore,
-} from "@sincpro/client-framework";
+} from "@sincpro/client-framework/device";
 import { memoryLogger, memoryPreferences } from "@sincpro/client-framework/testing";
 import { beforeEach, test } from "vitest";
 

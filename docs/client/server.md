@@ -62,7 +62,8 @@ nothing else.
 ```ts runnable
 import assert from "node:assert/strict";
 
-import { apiOf, jsonRpcOperations, operation } from "@sincpro/client-framework";
+import { apiOf, operation } from "@sincpro/client-framework";
+import { jsonRpcOperations } from "@sincpro/client-framework/server";
 
 type CommandIssueInvoice = { customer: string; amount: number };
 type ResponseInvoice = { number: string };
@@ -102,6 +103,8 @@ assert.deepEqual(sent[0]?.params, { customer: "ACME", amount: 60 });
 
 ## Reference: transports, entities and writes
 
+From `@sincpro/client-framework/server`.
+
 A remote service is reached through a port. The generated client never names a wire: it says
 which operation, with what input, and the adapter the application injects decides how it
 travels.
@@ -139,7 +142,7 @@ const forge = clientOf(transport, {
 | `restTransport({ base })`         | REST over `fetch`: `Idempotency-Key`, the server's `Problem`, model versions, Parquet                                                    |
 | `memoryTransport(tables)`         | the same REST server in memory, copying by the wire's rules — for tests and demos                                                        |
 | `assignableValues(route, values)` | an `Edit`'s values as the server reads them, for a memory `handle`                                                                       |
-| `readCollection(collection, …)`   | a page of a [collection](../records/collections.md), grouped or not, over any wire (`/records`)                                          |
+| `readCollection(collection, …)`   | a page of a [collection](../records/collections.md), grouped or not, over any wire (`/collections`)                                      |
 | `readRecord(record, id, …)`       | [one record](../records/records.md), with the caller's draft when it keeps them (`/records`)                                             |
 | `retryKeys()`                     | one `Idempotency-Key` per gesture, kept while a retry may repeat it                                                                      |
 | `guardedTransport(t, breaker)`    | every call of a transport through a circuit breaker                                                                                      |
@@ -235,7 +238,7 @@ operation, its entities, the keys of the records it named —, the same over eve
 follows the feed, never the writer's transport:
 
 ```ts
-import { processChanges } from "@sincpro/client-framework";
+import { processChanges } from "@sincpro/client-framework/server";
 
 // { operation: "shop.CommandPayOrder", entities: ["Order"], keys: { Order: ["O-7"] } }
 const stop = processChanges.follow((change) => forget(change.entities, change.keys));
@@ -269,7 +272,7 @@ wrote and the ones the framework adds (`start`, `read`, `list`, `heartbeat`, `pr
 `history`, `release`). `interactionSession` makes each one a function of what it takes:
 
 ```ts
-import { interactionSession } from "@sincpro/client-framework";
+import { interactionSession } from "@sincpro/client-framework/server";
 
 const asistente = interactionSession(operations, api.asistenteDeCuotasInteraction, redraw);
 await asistente.start({ id: "generar-cuotas" }); // opens it, or joins it when it is open
@@ -292,7 +295,7 @@ same operation. Every topic of a screen travels on one line (`noticeHub`) over t
 `EventSource` (`serverSentNotices`, `GET /changes`):
 
 ```ts
-import { noticeHub, serverSentNotices } from "@sincpro/client-framework";
+import { noticeHub, serverSentNotices } from "@sincpro/client-framework/server";
 
 const hub = noticeHub(
   serverSentNotices({ url: "/api/changes", EventSource: globalThis.EventSource }),
@@ -318,7 +321,7 @@ presigned URL. `uploadTo` sends them raw — never a form, never base64 — with
 draws and the signal that cancels it:
 
 ```ts
-import { uploadTo } from "@sincpro/client-framework";
+import { uploadTo } from "@sincpro/client-framework/server";
 
 const kept = await uploadTo(transport, `/files/uploads/${id}`, file, signal, {
   onProgress: ({ loaded, total }) => setProgress(loaded / total),

@@ -5,12 +5,14 @@ import {
   failureOf,
   memoryTransport,
   Money,
-  readRoute,
   restTransport,
-  type Transport,
   TransportError,
-  type VersionDrift,
 } from "@sincpro/client-framework";
+import {
+  readRoute,
+  type Transport,
+  type VersionDrift,
+} from "@sincpro/client-framework/server";
 import { criteria, plain } from "@sincpro/criteria";
 import { test } from "vitest";
 

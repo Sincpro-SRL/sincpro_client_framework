@@ -1,63 +1,102 @@
 /**
- * The main entry of @sincpro/client-framework: what an application is made of, on any platform — its
- * use cases, its structures (`defineMeta`), and who answers for many data (`defineCollection`), for
- * one (`defineRecord`) and by a name (`defineEntity`).
+ * What an application writes every day, on any platform: what its data is and who answers for it, its use
+ * cases, the wire to its server, and how a value and a failure read.
  *
- * Context: one entry, not one per domain — the package has no side effects at import
- * (`sideEffects: false`), so an application pays only for what it uses. What each domain is, its level and
- * what it may know are in `docs/architecture.md`. Apart from it: `/core`, the application layer alone;
- * `/codegen`, the generator; `/testing`, the doubles of a test; and a vendor's adapter each
- * (`/console`, `/opentelemetry`, `/sentry`, `/parquet`).
+ * Context: short on purpose. Each part of the package has a door of its own with everything it gives —
+ * `/values`, `/contracts`, `/fields`, `/sources`; `/core`, `/context`, `/server`, `/events`, `/queries`,
+ * `/observability`, `/device`; `/collections`, `/records`, `/conversations`, `/files`, `/screens`;
+ * `/entities`; `/composition` —, and what is here is there too. The hooks are in `/react`. What each part is,
+ * its level and what it may know: `docs/architecture.md`.
  */
+
+// What a datum is, many of them, one, a name for both, and what may be done on it.
 export {
-  type AllMatching,
-  allMatching,
   type Asking,
-  chosen,
-  type ChosenKeys,
-  type CollectionCommand,
-  type CollectionCommands,
   type CollectionDefinition,
-  type CollectionOpening,
-  type CollectionSpec,
-  type CollectionTree,
-  type CommandsOfMany,
-  criteriaOf,
   defineCollection,
-  isChosen,
-  isCollectionDefinition,
-  isEmpty,
-  NOTHING_CHOSEN,
   type Ordering,
   type Selection,
-  SelectionTooLarge,
-  sizeOf,
   type Splitting,
-  toggled,
 } from "@sincpro/client-framework/domains/collections/entrypoints";
-export * from "@sincpro/client-framework/domains/common";
-export * from "@sincpro/client-framework/domains/context/entrypoints";
-export * from "@sincpro/client-framework/domains/contracts/entrypoints";
-export * from "@sincpro/client-framework/domains/device/entrypoints";
-export * from "@sincpro/client-framework/domains/entities/entrypoints";
-export * from "@sincpro/client-framework/domains/event_driven/entrypoints";
-export * from "@sincpro/client-framework/domains/observability/entrypoints";
 export {
-  type CommandAnswer,
-  type CommandInput,
-  type CommandsOfOne,
+  defineAction,
+  type RecordAction,
+} from "@sincpro/client-framework/domains/composition/entrypoints";
+export {
+  defineMeta,
+  type Field,
+  field,
+  type MetaOf,
+  type RecordOf,
+} from "@sincpro/client-framework/domains/contracts/entrypoints";
+export {
+  defineEntity,
+  defineList,
+  type Entity,
+  type ListDefinition,
+  type ResourceRef,
+  startingValuesOf,
+} from "@sincpro/client-framework/domains/entities/entrypoints";
+export {
   defineRecord,
-  isRecordDefinition,
   type NewRecord,
-  type Preview,
-  type RecordCommand,
-  type RecordCommands,
   type RecordDefinition,
-  type RecordDrafts,
   type RecordEdit,
-  type RecordPreview,
-  type RecordSpec,
 } from "@sincpro/client-framework/domains/records/entrypoints";
-export * from "@sincpro/client-framework/domains/server/entrypoints";
-export * from "@sincpro/client-framework/domains/sources/entrypoints";
-export * from "@sincpro/client-framework/domains/use_cases/entrypoints";
+
+// A use case of one's own, and the process it runs in.
+export {
+  AnsweredByServer,
+  ApplicationService,
+  BoundedContext,
+  Command,
+  configureProcess,
+  DataTransferObject,
+  DomainEvent,
+  EventHandler,
+  type Execution,
+  Feature,
+  handlersWith,
+  type ProcessOptions,
+  Query,
+  Response,
+  servicesWith,
+} from "@sincpro/client-framework/domains/use_cases/entrypoints";
+
+// A server: what it publishes, and the wire to it.
+export {
+  type ClientContract,
+  operation,
+  type OperationTransport,
+} from "@sincpro/client-framework/domains/contracts/entrypoints";
+export {
+  type ApiOf,
+  apiOf,
+  memoryTransport,
+  type Overrides,
+  restOperations,
+  restTransport,
+  TransportError,
+} from "@sincpro/client-framework/domains/server/entrypoints";
+
+// A value, and how it reads.
+export {
+  Decimal,
+  type DecimalLike,
+  Money,
+  newEntityId,
+} from "@sincpro/client-framework/domains/common";
+export {
+  dayTextOf,
+  instantTextOf,
+  moneyTextOf,
+  numberTextOf,
+  type Related,
+  relatedOf,
+  textOf,
+} from "@sincpro/client-framework/domains/fields/entrypoints";
+
+// A failure, and what a person is told of it.
+export { type Failure, failureOf } from "@sincpro/client-framework/domains/common";
+export { WordedError } from "@sincpro/client-framework/domains/fields/entrypoints";
+export { explain, refusalOf } from "@sincpro/client-framework/domains/records/entrypoints";

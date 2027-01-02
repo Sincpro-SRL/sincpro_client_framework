@@ -1,24 +1,24 @@
 import assert from "node:assert/strict";
 
 import {
-  ListScopeProvider,
-  useCollection,
-  useGroups,
-  usePivot,
-  useStages,
-} from "@sincpro/client-framework/react";
-import {
   defineAction,
   defineCollection,
   defineEntity,
   defineList,
   defineMeta,
-  detailOf,
   field,
-  fieldStateOf,
-  partTextOf,
   type RecordOf,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework";
+import { detailOf } from "@sincpro/client-framework/collections";
+import { partTextOf } from "@sincpro/client-framework/fields";
+import {
+  useCollection,
+  useGroups,
+  usePivot,
+  useStages,
+} from "@sincpro/client-framework/react";
+import { fieldStateOf } from "@sincpro/client-framework/records";
+import { ListScopeProvider } from "@sincpro/client-framework/screens";
 import { criteria, measure, selection } from "@sincpro/criteria";
 import { act, Fragment, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";

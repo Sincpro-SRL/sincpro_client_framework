@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { changeFeed, configureProcess } from "@sincpro/client-framework";
+import { configureProcess } from "@sincpro/client-framework";
 import {
   type Collection,
   GlobalContext,
@@ -8,6 +8,7 @@ import {
   useCollection,
   useTree,
 } from "@sincpro/client-framework/react";
+import { changeFeed } from "@sincpro/client-framework/server";
 import { memoryLogger } from "@sincpro/client-framework/testing";
 import { act } from "react";
 import { afterEach, beforeEach, test, vi } from "vitest";

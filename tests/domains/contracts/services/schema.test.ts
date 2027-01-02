@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { metaFromSchema, type SchemaComponents } from "@sincpro/client-framework";
+import { metaFromSchema, type SchemaComponents } from "@sincpro/client-framework/contracts";
 import { test } from "vitest";
 
 import forge from "../../../support/forge-openapi.json" with { type: "json" };

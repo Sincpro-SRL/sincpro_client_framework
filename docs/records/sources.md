@@ -68,14 +68,17 @@ Two collections from two places, joined into a third with another structure, and
 import assert from "node:assert/strict";
 
 import {
-  cachedSource,
   defineCollection,
   defineMeta,
   field,
-  fromLoader,
   type RecordOf,
 } from "@sincpro/client-framework";
-import { readCollection, readEveryRow, readGroups } from "@sincpro/client-framework/records";
+import {
+  readCollection,
+  readEveryRow,
+  readGroups,
+} from "@sincpro/client-framework/collections";
+import { cachedSource, fromLoader } from "@sincpro/client-framework/sources";
 import { criteria, measure } from "@sincpro/criteria";
 
 type Sale = { id: string; sku: string; units: number; amount: number; sold_on: string };
@@ -149,7 +152,7 @@ A file, in a thread of its own:
 
 ```ts
 // sales.worker.ts
-import { answerInWorker, cachedSource } from "@sincpro/client-framework";
+import { answerInWorker, cachedSource } from "@sincpro/client-framework/sources";
 import { fromParquet } from "@sincpro/client-framework/parquet";
 
 answerInWorker(
@@ -189,6 +192,8 @@ over it is three functions, and no screen changes.
 
 ## Reference
 
+From `@sincpro/client-framework/sources`.
+
 | Piece                                    | What it is                                                                                            |
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `fromLoader(load, { meta, identity })`   | Rows brought once, or made of others. `meta` may be a function of the rows. `rows()`, `forget()`      |
@@ -196,7 +201,7 @@ over it is three functions, and no screen changes.
 | `cachedSource(source, { answers })`      | The last answers of any source, fifty unless told. `forget()` lets them go, and the source's rows     |
 | `fromWorker(worker)`                     | Rows in another thread: a `Worker`, or any port messages travel by (`MessageSide`)                    |
 | `answerInWorker(self, source)`           | The other side: one question at a time, on the page's clock                                           |
-| `readEveryRow(collection, { limit, … })` | `/records`: every row of any collection, a server's too, or `TooManyRows`                             |
+| `readEveryRow(collection, { limit, … })` | `/collections`: every row of any collection, a server's too, or `TooManyRows`                         |
 | `fromRows(rows, { meta })`, `Source`     | `@sincpro/criteria`: rows in hand, and the port itself                                                |
 
 ## What it does not do

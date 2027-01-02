@@ -1,6 +1,7 @@
 import type { Metamodel } from "@sincpro/client-framework/domains/codegen/domain/metamodel";
 import {
   aliasOf,
+  doorOf,
   FRAMEWORK,
   GENERATED_ADAPTERS,
   GENERATED_DOMAIN,
@@ -78,7 +79,7 @@ export function scaffoldFilesOf(
     HEADER(`What the services of «${alias}» can count on`),
     "",
     `import type { OperationTransport } from "${FRAMEWORK}";`,
-    `import type { BoundedContext } from "${at(FRAMEWORK, "core")}";`,
+    `import type { BoundedContext } from "${doorOf("core")}";`,
     ...(client
       ? [
           "",
@@ -119,7 +120,7 @@ export function scaffoldFilesOf(
     HEADER(`How «${alias}» is made`),
     "",
     `import { type OperationTransport } from "${FRAMEWORK}";`,
-    `import { BoundedContext, servicesWith } from "${at(FRAMEWORK, "core")}";`,
+    `import { BoundedContext, servicesWith } from "${doorOf("core")}";`,
     "",
     `import { operations } from "${fromInfrastructure(operations)}";`,
     `import { type ${Dependencies}, registerDependencies } from "${at(".", "dependencies")}";`,
@@ -139,7 +140,7 @@ export function scaffoldFilesOf(
   const typedClient = [
     HEADER(`«${alias}» as a client`),
     "",
-    `import { boundedContextOperations } from "${at(FRAMEWORK, "core")}";`,
+    `import { boundedContextOperations } from "${doorOf("core")}";`,
     "",
     `import { clientOf, operations } from "${at("..", GENERATED_ADAPTERS, "client")}";`,
     `import { AnsweredByServer, ${name} } from "${at("..", "infrastructure", "framework")}";`,

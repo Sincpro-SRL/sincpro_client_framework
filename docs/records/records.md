@@ -74,16 +74,17 @@ import {
   Command,
   defineMeta,
   defineRecord,
+  explain,
   Feature,
   field,
-  metaStore,
   Query,
   type RecordEdit,
   type RecordOf,
-  retryKeys,
   TransportError,
 } from "@sincpro/client-framework";
-import { explain, RecordSession } from "@sincpro/client-framework/records";
+import { metaStore } from "@sincpro/client-framework/contracts";
+import { RecordSession } from "@sincpro/client-framework/records";
+import { retryKeys } from "@sincpro/client-framework/server";
 
 const dueMeta = defineMeta({
   identity: "id",
@@ -234,6 +235,8 @@ throw new CashIsClosed("Open it before collecting.");
 
 ## Reference
 
+From `@sincpro/client-framework/records`; the hooks, from `/react`.
+
 | Piece                                         | What it is                                                                          |
 | --------------------------------------------- | ----------------------------------------------------------------------------------- |
 | `defineRecord`                                | Who reads it, who stores it, and what else may be done with it                      |
@@ -250,8 +253,8 @@ throw new CashIsClosed("Open it before collecting.");
 | `historyOf`                                   | What happened to it, field by field                                                 |
 | `explain`, `refusalOf`                        | What a person is told of a failure: under a heading, or in one line                 |
 | `errorAt`, `adviceAt`                         | What was said of a field                                                            |
-| `sendFile`, `uploadRefusalOf`, `FileNotSent`  | A file on its way, and why it was not taken                                         |
-| `entityConversationSource`, `chatsSource`     | What is said about a record, and a person's conversations                           |
+| `sendFile`, `uploadRefusalOf`, `FileNotSent`  | A file on its way, and why it was not taken (`/files`)                              |
+| `entityConversationSource`, `chatsSource`     | What is said about a record, and a person's conversations (`/conversations`)        |
 
 ## What it does not do
 

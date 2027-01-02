@@ -11,6 +11,7 @@ import {
   contextOf,
   deprecationOf,
   docOf,
+  doorOf,
   headerOf,
   identifierOf,
   keyOf,
@@ -64,13 +65,13 @@ const DEFINITIONS = "#/$defs/";
 const IMPORTED: Readonly<Record<string, { name: string; from: string }>> = {
   Bucket: { name: "Bucket", from: "@sincpro/criteria" },
   Criteria: { name: "Criteria", from: "@sincpro/criteria" },
-  Download: { name: "Download", from: "@sincpro/client-framework" },
-  EntityCollection: { name: "EntityCollection", from: "@sincpro/client-framework" },
+  Download: { name: "Download", from: doorOf("server") },
+  EntityCollection: { name: "EntityCollection", from: doorOf("values") },
 };
 /** A text whose `format` a package of the stack already types — the backend's `EntityRef`,
  *  `bounded_context.Entity:key` —: the field is that type, imported. */
 const FORMATS: Readonly<Record<string, { name: string; from: string }>> = {
-  "entity-ref": { name: "EntityRef", from: "@sincpro/client-framework" },
+  "entity-ref": { name: "EntityRef", from: doorOf("values") },
 };
 /** Everything a file may import from the stack, by the name it imports. */
 const STACK: ReadonlyMap<string, { name: string; from: string }> = new Map(

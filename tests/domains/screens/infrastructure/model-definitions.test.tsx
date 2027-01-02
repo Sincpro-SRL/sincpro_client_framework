@@ -5,16 +5,16 @@ import {
   defineMeta,
   field,
   memoryTransport,
-  metaStore,
   restOperations,
 } from "@sincpro/client-framework";
+import { metaStore } from "@sincpro/client-framework/contracts";
+import { knownModelOf, modelsOf } from "@sincpro/client-framework/fields";
 import {
   GlobalContext,
-  ModelDefinitions,
   type People,
   useGlobalContext,
 } from "@sincpro/client-framework/react";
-import { knownModelOf, modelsOf } from "@sincpro/client-framework/records";
+import { ModelDefinitions } from "@sincpro/client-framework/screens";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";

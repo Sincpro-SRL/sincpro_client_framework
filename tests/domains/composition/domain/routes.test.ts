@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 
-import { defineEntity, scopeOfRef, startingValuesOf } from "@sincpro/client-framework";
+import { defineEntity, startingValuesOf } from "@sincpro/client-framework";
 import {
   ApplicationRouter,
   type ApplicationRoutes,
   type EntityPages,
   pathOfReference,
   referenceAtPath,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/composition";
+import { scopeOfRef } from "@sincpro/client-framework/entities";
 import { test } from "vitest";
 
 const dues = defineEntity({ name: "Due", boundedContext: "payments" });

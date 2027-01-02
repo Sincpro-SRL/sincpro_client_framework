@@ -2,7 +2,7 @@
 // Version 5a9473783e7d83ade46ed4972746d65db20404a63a305d2f5308baa9fc22cf69.
 // Do not edit: regenerate it (`sincpro-client generate`).
 
-import type { EntityCollection } from "@sincpro/client-framework";
+import type { EntityCollection } from "@sincpro/client-framework/values";
 
 export type Actor = {
   id: string;

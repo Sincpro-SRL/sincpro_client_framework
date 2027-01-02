@@ -1,13 +1,9 @@
 import assert from "node:assert/strict";
 
-import { defineMeta, field, installTimeZone } from "@sincpro/client-framework";
-import {
-  csvOf,
-  decimalOf,
-  exportColumnsOf,
-  installClientCopy,
-  SPANISH_CLIENT_COPY,
-} from "@sincpro/client-framework/records";
+import { defineMeta, field } from "@sincpro/client-framework";
+import { csvOf, decimalOf, exportColumnsOf } from "@sincpro/client-framework/collections";
+import { installClientCopy, SPANISH_CLIENT_COPY } from "@sincpro/client-framework/fields";
+import { installTimeZone } from "@sincpro/client-framework/values";
 import { afterEach, test } from "vitest";
 
 installClientCopy(SPANISH_CLIENT_COPY);

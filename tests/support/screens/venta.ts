@@ -1,10 +1,5 @@
-import {
-  defineMeta,
-  field,
-  type MemoryTable,
-  type Method,
-  TransportError,
-} from "@sincpro/client-framework";
+import { defineMeta, field, TransportError } from "@sincpro/client-framework";
+import type { MemoryTable, Method } from "@sincpro/client-framework/server";
 import type { AnyRecord } from "@sincpro/criteria";
 
 import { restEntity } from "./entidad";

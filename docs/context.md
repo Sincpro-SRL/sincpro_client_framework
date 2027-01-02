@@ -57,13 +57,9 @@ Three levels, merged into one snapshot a Feature reads:
 ```ts runnable
 import assert from "node:assert/strict";
 
-import {
-  BoundedContext,
-  Command,
-  processContext,
-  servicesWith,
-  TENANT_ID,
-} from "@sincpro/client-framework";
+import { BoundedContext, Command, servicesWith } from "@sincpro/client-framework";
+import { processContext } from "@sincpro/client-framework/context";
+import { TENANT_ID } from "@sincpro/client-framework/observability";
 
 class CommandWhere extends Command<string> {}
 
@@ -88,6 +84,8 @@ processContext.set({ [TENANT_ID]: undefined });
 ```
 
 ## Reference: levels, store and time zone
+
+From `@sincpro/client-framework/context`.
 
 The values every use case runs with — the tenant, the company —, in levels: the process's, the
 bounded context's, a scope's. A root execution reads them once; its Features inherit that

@@ -5,8 +5,8 @@ import {
   Command,
   configureProcess,
   Feature,
-  processListeners,
 } from "@sincpro/client-framework";
+import { processListeners } from "@sincpro/client-framework/core";
 import { afterEach, beforeEach, test } from "vitest";
 
 class CommandPing extends Command<string> {

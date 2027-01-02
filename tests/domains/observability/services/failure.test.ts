@@ -6,11 +6,13 @@ import {
   Command,
   configureProcess,
   Feature,
-  processContext,
   TransportError,
 } from "@sincpro/client-framework";
 import { consoleLogger } from "@sincpro/client-framework/console";
+import { processContext } from "@sincpro/client-framework/context";
+import { describeFailure, outcomeOf } from "@sincpro/client-framework/observability";
 import { sentryReporter } from "@sincpro/client-framework/sentry";
+import { CircuitOpen } from "@sincpro/client-framework/server";
 import { memoryLogger, memoryTracer } from "@sincpro/client-framework/testing";
 import { beforeEach, test, vi } from "vitest";
 
@@ -241,8 +243,6 @@ test("observability that fails — Loki or OTLP down, offline — never fails a 
 });
 
 test("a failure's type is the name the error gives itself — what survives a minified build", async () => {
-  const { describeFailure, outcomeOf, CircuitOpen } =
-    await import("@sincpro/client-framework");
   // As a production bundle leaves it: the class renamed, the name it sets kept.
   class l extends CircuitOpen {}
   const open = new l("billing", 30);
