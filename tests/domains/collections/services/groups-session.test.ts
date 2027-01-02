@@ -98,6 +98,29 @@ test("grouped by nothing it asks nothing; split, it asks one level and says what
   expect(session.snapshot(), "the same split is no change").toBe(drawn);
 });
 
+test("each group arrives with the question that reads its records, not with the page of none it was asked with", async () => {
+  const { session, waiting, answer } = openGroups({ groupPageSize: 1 });
+  const asItComes = (value: string) => {
+    const group = stateOf(value, 1);
+    return { ...group, criteria: { ...group.criteria, pagination: { limit: 0 } } };
+  };
+  const questions = (buckets: readonly Bucket<Import>[] | undefined) =>
+    buckets?.map(({ criteria }) => criteria);
+  const [ordered, shipped] = [stateOf("ordered", 1), stateOf("shipped", 1)];
+  const twoInAll = (bucket: Bucket<Import>) => ({ ...groupsOf(bucket), groupsCount: 2 });
+  session.group([STATE, { field: "country" }]);
+  await answer(twoInAll(asItComes("ordered")));
+  session.moreGroups(null);
+  await answer(twoInAll(asItComes("shipped")));
+  const { buckets } = session.snapshot().root;
+  expect(questions(buckets)).toEqual([ordered.criteria, shipped.criteria]);
+  session.toggle(buckets[0]!);
+  expect(waiting).toHaveLength(1);
+  await answer(twoInAll(asItComes("shipped")));
+  const below = session.snapshot().below.get(session.keyOf(buckets[0]!));
+  expect(questions(below?.buckets), "and the ones inside it").toEqual([shipped.criteria]);
+});
+
 test("the pages of a group are walked there and back, each from where it started", async () => {
   const { session, waiting, answer, rows } = openGroups();
   session.group([STATE]);

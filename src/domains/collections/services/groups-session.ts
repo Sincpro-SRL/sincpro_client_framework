@@ -6,6 +6,7 @@ import {
   levelQuestion,
   nextGroups,
   NotGrouped,
+  readyToOpen,
   rowsQuestion,
 } from "@sincpro/client-framework/domains/collections/domain/groups";
 import {
@@ -304,7 +305,8 @@ export class GroupsSession<T extends object> {
         // Records answered to a grouped question are not groups: the list's failure, never a
         // table drawing piles without a count.
         if (!isGroupedAnswer(page)) return failed(new NotGrouped(this.source.key));
-        const { rows: buckets, groupsCount = null, count } = page;
+        const { groupsCount = null, count } = page;
+        const buckets = readyToOpen(page.rows);
         const records = count?.value ?? null;
         this.put({ root: { status: "ready", buckets, error: null, groupsCount, records } });
         this.arrived(buckets, []);
@@ -375,8 +377,9 @@ export class GroupsSession<T extends object> {
       tag,
       path,
       this.groupsQuestion(bucket.criteria, level, page),
-      ({ rows: arriving, groupsCount: count = null }) => {
-        if (!areGroups(arriving)) return failed(new NotGrouped(this.source.key));
+      ({ rows, groupsCount: count = null }) => {
+        if (!areGroups(rows)) return failed(new NotGrouped(this.source.key));
+        const arriving = readyToOpen<T>(rows);
         const buckets = mode === "more" ? [...held.buckets, ...arriving] : arriving;
         this.putLevel(key, { ...settled, buckets, count });
         this.arrived(arriving, path);
@@ -442,11 +445,12 @@ export class GroupsSession<T extends object> {
       "root",
       [],
       this.groupsQuestion(question, first, { limit: groupPageSize, offset }),
-      ({ rows: arriving, groupsCount }) => {
-        if (!areGroups(arriving)) {
+      ({ rows, groupsCount }) => {
+        if (!areGroups(rows)) {
           const error = new NotGrouped(this.source.key);
           return this.put({ root: { ...root, status: "failed", error } });
         }
+        const arriving = readyToOpen<T>(rows);
         this.put({
           root: {
             ...root,

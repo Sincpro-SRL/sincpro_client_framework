@@ -7,6 +7,7 @@ import {
   areGroups,
   groupsPageOf,
   NotGrouped,
+  readyToOpen,
 } from "@sincpro/client-framework/domains/collections/domain/groups";
 import {
   axisLevels,
@@ -166,7 +167,7 @@ export async function askPivot<T extends object>(
       ...(page.rows === undefined ? {} : { pagination: page.rows }),
     } as Criteria<T>);
     if (!areGroups(answer.rows)) throw new NotGrouped(key);
-    return answer;
+    return { ...answer, rows: readyToOpen<T>(answer.rows) };
   };
 
   const [outermost, ...inner] = rows;

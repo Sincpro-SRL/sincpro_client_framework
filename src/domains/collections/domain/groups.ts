@@ -79,6 +79,20 @@ export function groupsPageOf(
   };
 }
 
+/**
+ * The same groups, each with the question that reads its records: `useCollection(sales, { criteria })`.
+ *
+ * Context: the question of a group is the one that made it and its own value, so it came with the page of
+ * no records it had been asked with (`groupsPageOf`), and a list handed it was empty with nothing wrong.
+ */
+export function readyToOpen<T>(groups: readonly Bucket<T>[]): Bucket<T>[] {
+  return groups.map((group) => {
+    const { pagination: _ofNone, ...criteria } = group.criteria;
+    const inside = group.groups && { groups: readyToOpen(group.groups) };
+    return { ...group, criteria, ...inside };
+  });
+}
+
 /** Where a page of groups starts: the first, or past the groups already in hand. */
 export type GroupPage = { limit: number; offset?: number };
 

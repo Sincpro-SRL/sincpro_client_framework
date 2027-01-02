@@ -13,7 +13,14 @@ import {
   runningOf,
   shareOf,
 } from "@sincpro/client-framework/records";
-import { type Criteria, criteria, fromRows, measure, type Page } from "@sincpro/criteria";
+import {
+  type Bucket,
+  type Criteria,
+  criteria,
+  fromRows,
+  measure,
+  type Page,
+} from "@sincpro/criteria";
 import { numberOf, rank } from "@sincpro/criteria/analysis";
 import { expect, test } from "vitest";
 
@@ -95,6 +102,25 @@ test("two levels down and one across: each line knows the ones it is inside of",
   // The row it is inside of has its own total, and the question that opens it.
   const [north] = pivot.rows[1]!.path;
   expect(north?.measures?.["Sold"]).toBe(300);
+});
+
+test("a row, a column and where they cross read their records, as they come", async () => {
+  const { rows, columns, cellOf } = await readPivot(sales, {
+    rows: ["region", "product"],
+    columns: [["sold_on", "quarter"]],
+    measures: { Sold },
+  });
+  const sold = async (group: Bucket<Sale> | undefined) => {
+    const { rows } = await readCollection(sales, group!.criteria);
+    return rows.map(({ id }) => id);
+  };
+  const [, bread] = rows;
+  const [first, second] = columns;
+  expect(await sold(bread!.total)).toEqual([1, 2]);
+  expect(await sold(bread!.path[0]), "the region it is inside of").toEqual([1, 2, 3]);
+  expect(await sold(first!.total)).toEqual([1, 2, 3, 4]);
+  expect(await sold(cellOf(bread!, first!))).toEqual([1, 2]);
+  expect(cellOf(bread!, second!), "nothing was sold there").toBeUndefined();
 });
 
 test("levels across too: a quarter is inside its year", async () => {
